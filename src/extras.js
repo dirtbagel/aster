@@ -1,0 +1,77 @@
+// Extras: one shared store for every optional touch (glow pulse, seasonal, sounds...).
+// A feature calls registerExtra() once when its module loads, reads its value with
+// extra(key), and listens for 'aster:extras' to react to changes. Settings shows
+// every registered extra in the "Extras" card, in the order they were registered.
+//
+//   registerExtra({ key: 'seasonal', label: 'Seasonal touches', hint: '...', def: true })
+//   registerExtra({ key: 'soundVol', label: 'Sound volume', def: 'low',
+//                   choices: [['low', 'Low'], ['mid', 'Medium'], ['high', 'High']], parent: 'sounds' })
+//
+// Values are saved together in localStorage 'extras'.
+
+const STORE = 'extras';
+const list = [];
+let saved = {};
+try { saved = JSON.parse(localStorage.getItem(STORE) || '{}') || {}; } catch { saved = {}; }
+
+export function registerExtra(def) {
+  if (!def?.key || list.some((d) => d.key === def.key)) return;
+  list.push(def);
+}
+
+export function extra(key) {
+  if (key in saved) return saved[key];
+  return list.find((d) => d.key === key)?.def;
+}
+
+export function setExtra(key, value) {
+  saved[key] = value;
+  try { localStorage.setItem(STORE, JSON.stringify(saved)); } catch { /* storage full: keep in memory */ }
+  window.dispatchEvent(new CustomEvent('aster:extras', { detail: { key, value } }));
+}
+
+// Builds the rows for Settings. `sw` is Settings' own switch maker so the look matches.
+export function extrasRows(sw) {
+  const rows = [];
+  const byParent = new Map();
+  for (const d of list) {
+    let row;
+    if (d.choices) {
+      row = document.createElement('div');
+      row.className = 'choice-row x-choice';
+      const lab = document.createElement('span');
+      lab.textContent = d.label;
+      const seg = document.createElement('div');
+      seg.className = 'seg';
+      seg.setAttribute('role', 'radiogroup');
+      seg.setAttribute('aria-label', d.label);
+      for (const [v, text] of d.choices) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = text;
+        b.setAttribute('role', 'radio');
+        const mark = () => seg.querySelectorAll('button').forEach((x, i) => { const on = d.choices[i][0] === extra(d.key); x.classList.toggle('on', on); x.setAttribute('aria-checked', String(on)); });
+        b.onclick = () => { setExtra(d.key, v); mark(); };
+        seg.append(b);
+        queueMicrotask(mark);
+      }
+      row.append(lab, seg);
+    } else {
+      row = sw(d.label, () => !!extra(d.key), (on) => setExtra(d.key, on));
+    }
+    if (d.hint) row.title = d.hint;
+    row.dataset.extra = d.key;
+    if (d.parent) {
+      row.classList.add('x-sub');
+      row.hidden = !extra(d.parent);
+      if (!byParent.has(d.parent)) byParent.set(d.parent, []);
+      byParent.get(d.parent).push(row);
+    }
+    rows.push(row);
+  }
+  for (const [p, kids] of byParent) {
+    const parent = rows.find((r) => r.dataset.extra === p);
+    parent?.addEventListener('click', () => kids.forEach((k) => { k.hidden = !extra(p); }));
+  }
+  return rows;
+}

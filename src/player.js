@@ -1,0 +1,364 @@
+// The player: now playing, the seek bar, album art and its colours, Windows volume,
+// the source picker and the transport controls.
+import { invoke } from '@tauri-apps/api/core';
+import { DEFAULT_PALETTE, paletteFromImage } from './color.js';
+import { extra } from './extras.js';
+import { moodPalette } from './gaming.js';
+import { toast } from './util.js';
+import { isGaming } from './launcher.js';
+import { onThemeChange, themePalette, themeWantsAlbum } from './themes.js';
+import { listenNote } from './listening.js';
+import { appName, dull, seen, setSnapState, snap } from './state.js';
+import { el } from './dom.js';
+import { lastQueueKey, loadQueue, queueTimer, renderLinks, renderQueue, renderTrackActions, setLastQueueKeyState, setQueueTimerState } from './spotify.js';
+import { infoTrackChanged } from './songinfo.js';
+import { vizUpdate } from './visualizer.js';
+import { viewEls } from './pages.js';
+
+export const send = (cmd) => invoke('media_command', { cmd }).catch((e) => console.error(e));
+
+let seeking = false;
+let artKey = null;
+
+// ---------- Now playing ----------
+
+let lastTrackKey = '';
+let lastPlaying = null;
+export function render(s) {
+  setSnapState(s);
+  listenNote(s);
+  const has = Boolean(s.active);
+  el.source.classList.toggle('idle', !has);
+  el.sourceName.textContent = has ? s.activeName : s.sources.length ? 'Choose a source' : 'Nothing playing';
+
+  const title = has && s.title ? s.title : 'Nothing playing';
+  const artist = has ? s.artist || s.activeName : 'Play something in Spotify, a browser or any music app';
+  const album = has && s.album && s.album !== s.title ? s.album : '';
+  if (el.title.textContent !== title) {
+    // Re-trigger the small fade-up on track change.
+    el.meta.classList.remove('swap');
+    void el.meta.offsetWidth;
+    el.meta.classList.add('swap');
+  }
+  el.title.textContent = title;
+  el.title.title = title;
+  el.artist.textContent = artist;
+  el.album.textContent = album;
+  el.album.hidden = !album;
+  el.app.classList.toggle('is-playing', Boolean(has && s.playing));
+  if (Boolean(has && s.playing) !== lastPlaying) { lastPlaying = Boolean(has && s.playing); choosePalette(); }
+  document.title = has && s.title ? `${s.title} · ${s.artist}` : appName;
+  el.art.setAttribute('aria-label', has && s.album ? `Album art for ${s.album}` : 'Album art');
+
+  el.play.classList.toggle('playing', s.playing);
+  el.play.setAttribute('aria-label', s.playing ? 'Pause' : 'Play');
+  el.play.disabled = !s.canPlayPause;
+  el.prev.disabled = !s.canPrev;
+  el.next.disabled = !s.canNext;
+  el.seek.disabled = !s.canSeek || s.durationMs <= 0;
+
+  el.shuffle.disabled = !s.canShuffle;
+  el.shuffle.classList.toggle('on', s.shuffle);
+  el.shuffle.setAttribute('aria-pressed', String(s.shuffle));
+  el.repeat.disabled = !s.canRepeat;
+  el.repeat.classList.toggle('on', s.repeat !== 'none');
+  el.repeat.classList.toggle('track', s.repeat === 'track');
+  el.repeat.setAttribute('aria-pressed', String(s.repeat !== 'none'));
+  el.repeat.setAttribute('aria-label', `Repeat: ${{ none: 'off', list: 'all', track: 'one' }[s.repeat]}`);
+
+  if (s.trackKey !== lastQueueKey) {
+    setLastQueueKeyState(s.trackKey);
+    // Spotify's API lags Windows by a moment after a skip.
+    clearTimeout(queueTimer);
+    setQueueTimerState(setTimeout(loadQueue, 900));
+  }
+  // The queue, track buttons, info and links only change with the song
+  // (most updates are just play/pause or a new position).
+  const trackKey = JSON.stringify([s.trackKey, s.active, s.title, s.artist, s.album]);
+  if (trackKey !== lastTrackKey) {
+    lastTrackKey = trackKey;
+    renderQueue();
+    renderTrackActions();
+    infoTrackChanged();
+    renderLinks();
+  }
+  vizUpdate();
+
+  // Rebuild the source menu and Settings only when what they show changed:
+  // rebuilding loses focus and anything being typed.
+  const menuKey = JSON.stringify([s.following, s.active, (s.sources ?? []).map((x) => x.id)]);
+  if (!el.menu.hidden && menuKey !== lastMenuKey) { const f = document.activeElement?.dataset?.src; renderMenu(); if (f !== undefined) el.menu.querySelector(`[data-src="${CSS.escape(f)}"]`)?.focus(); }
+  lastMenuKey = menuKey;
+  tick();
+}
+
+// Windows only reports position when something changes, so extrapolate.
+function currentPosition() {
+  if (!snap || snap.durationMs <= 0) return 0;
+  let pos = snap.positionMs;
+  if (snap.playing && snap.updatedAtMs > 0) pos += Date.now() - snap.updatedAtMs;
+  return Math.min(Math.max(pos, 0), snap.durationMs);
+}
+
+export const fmt = (ms) => {
+  const s = Math.max(0, Math.floor(ms / 1000));
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = String(s % 60).padStart(2, '0');
+  return h ? `${h}:${String(m).padStart(2, '0')}:${sec}` : `${m}:${sec}`;
+};
+
+// Only touch the page when something visible changed, so a paused or
+// steady player costs nothing between ticks.
+const shown = { p: null, e: null, r: null };
+export function tick() {
+  if (!snap) return;
+  const dur = snap.durationMs;
+  const pos = seeking ? (Number(el.seek.value) / 1000) * dur : currentPosition();
+  // The bar moves once a second, with the time readout, rather than at every tick.
+  const at = seeking ? pos : Math.floor(pos / 1000) * 1000;
+  const v = dur > 0 ? Math.round((at / dur) * 1000) : 0;
+  if (!seeking && Number(el.seek.value) !== v) el.seek.value = v;
+  const p = `${dur > 0 ? Math.round((at / dur) * 10000) / 100 : 0}%`;
+  if (p !== shown.p) el.seek.style.setProperty('--p', (shown.p = p));
+  const e = fmt(pos), rem = dur > 0 ? `-${fmt(dur - pos)}` : '-0:00';
+  if (e !== shown.e) el.elapsed.textContent = shown.e = e;
+  if (rem !== shown.r) el.remaining.textContent = shown.r = rem;
+}
+// Four times a second while the bar is dragged; otherwise
+// once a second (the readout only changes that often), and not at all while hidden.
+let tickN = 0;
+setInterval(() => {
+  if (document.hidden || !seen) return;
+  if (!seeking && ++tickN % 4) return;
+  tick();
+}, 250);
+
+// ---------- Album art and ambient colours ----------
+
+export let basePalette = DEFAULT_PALETTE; // the album's own colours, before a game's mood
+export function applyPalette(p) {
+  basePalette = p;
+  p = moodPalette(p);
+  for (const k of ['bg', 'c1', 'c2', 'c3', 'accent']) el.app.style.setProperty(`--${k}`, p[k]);
+  el.app.style.setProperty('--on-accent', p.onAccent);
+  el.app.style.setProperty('--dim', String(p.dim ?? 0));
+}
+
+// The colours come from the album, or from a game cover or today's space photo
+// (Settings › Look › Colours from), which can take over only while nothing plays.
+let albumPalette = null; // the current cover's palette, or null
+let paletteSeq = 0;
+export async function choosePalette() {
+  const seq = ++paletteSeq;
+  const playing = Boolean(snap?.active && snap.playing);
+  if (!themeWantsAlbum(playing)) {
+    const t = await themePalette().catch(() => null);
+    if (seq !== paletteSeq) return;
+    if (t) return applyPalette(t);
+  }
+  applyPalette(albumPalette ?? DEFAULT_PALETTE);
+}
+onThemeChange(choosePalette);
+
+export async function showArt({ trackKey, dataUrl }) {
+  artKey = trackKey;
+  if (!dataUrl) {
+    el.artImg.classList.remove('shown');
+    viewEls.thumb.removeAttribute('src');
+    albumPalette = null;
+    choosePalette();
+    return;
+  }
+  try {
+    const palette = await paletteFromImage(dataUrl);
+    if (artKey !== trackKey) return; // a newer track arrived meanwhile
+    const smooth = extra('smoothChange') && !dull && el.artImg.classList.contains('shown') && el.artImg.src;
+    if (smooth) {
+      // The old cover stays on top and fades out once the new one is ready underneath
+      const prev = el.artImg.cloneNode();
+      prev.removeAttribute('id');
+      prev.className = 'art-prev';
+      el.artImg.after(prev);
+      el.artImg.onload = () => { el.artImg.classList.add('shown'); prev.classList.add('out'); setTimeout(() => prev.remove(), 800); };
+      el.artImg.classList.add('swap');
+    } else {
+      el.artImg.classList.remove('shown');
+      el.artImg.onload = () => el.artImg.classList.add('shown');
+    }
+    el.art.querySelectorAll('.art-prev:not(:last-of-type)').forEach((x) => x.remove());
+    el.app.classList.toggle('pal-ease', !!extra('smoothChange') && !dull && !isGaming());
+    el.artImg.src = dataUrl;
+    viewEls.thumb.src = dataUrl;
+    el.info.style.setProperty('--cover', `url("${dataUrl}")`);
+    albumPalette = palette;
+    choosePalette();
+  } catch (e) {
+    console.error('Could not read cover', e);
+  }
+}
+
+// ---------- Windows volume ----------
+export let vol = { available: false, level: 0, muted: false };
+export function setVolState(v) { vol = v; }
+export let volDragging = false;
+export let volSendAt = 0;
+let volPending = null;
+
+export function renderVol() {
+  el.volume.hidden = !vol.available;
+  const pct = Math.round(vol.level * 100);
+  if (!volDragging) el.vol.value = pct;
+  const shown = volDragging ? Number(el.vol.value) : pct;
+  el.vol.style.setProperty('--p', `${shown}%`);
+  el.volume.classList.toggle('muted', vol.muted);
+  el.volume.dataset.level = shown === 0 ? '0' : shown < 50 ? '1' : '2';
+  el.volPct.textContent = vol.muted ? 'off' : String(shown);
+  el.vol.setAttribute('aria-valuetext', vol.muted ? 'Muted' : `${shown}%`);
+  el.mute.setAttribute('aria-pressed', String(vol.muted));
+  el.mute.setAttribute('aria-label', vol.muted ? 'Unmute' : 'Mute');
+  const who = vol.scope === 'app' && vol.app ? `${vol.app} volume` : 'System volume';
+  el.vol.setAttribute('aria-label', who);
+  el.volume.title = vol.scope === 'app' ? who : `${who} (no audio from the player app found)`;
+  el.volume.dataset.scope = vol.scope || 'system';
+  el.mute.title = el.mute.getAttribute('aria-label');
+}
+// Send at most every 40ms while dragging, and always the final value.
+let adjustTimer = null;
+function setVolume(pct) {
+  el.volume.classList.add('adjusting');
+  clearTimeout(adjustTimer);
+  adjustTimer = setTimeout(() => el.volume.classList.remove('adjusting'), 900);
+  const level = Math.min(100, Math.max(0, pct)) / 100;
+  vol.level = level;
+  if (level > 0) vol.muted = false;
+  clearTimeout(volPending);
+  const wait = 40 - (Date.now() - volSendAt);
+  const go = () => { volSendAt = Date.now(); invoke('volume_set', { level }).catch(console.error); };
+  if (wait <= 0) go(); else volPending = setTimeout(go, wait);
+  renderVol();
+}
+el.vol.addEventListener('input', () => { volDragging = true; setVolume(Number(el.vol.value)); });
+el.vol.addEventListener('change', () => { volDragging = false; setVolume(Number(el.vol.value)); });
+el.mute.onclick = () => {
+  vol.muted = !vol.muted;
+  renderVol();
+  invoke('volume_set', { muted: vol.muted }).catch(console.error);
+};
+el.volume.addEventListener('wheel', (e) => {
+  e.preventDefault();
+  e.stopPropagation();
+  setVolume(Math.round(vol.level * 100) + (e.deltaY < 0 ? 2 : -2));
+}, { passive: false });
+// Scroll anywhere on the player (or the cover) to change the volume (Settings › Playback).
+export let wheelVol = localStorage.getItem('wheelVol') !== '0';
+export function setWheelVolState(v) { wheelVol = v; }
+function playerWheel(e) {
+  if (!wheelVol || !vol.available || e.ctrlKey || !e.deltaY) return;
+  if (e.target.closest('#playlists, .info, input[type="search"]')) return;
+  e.preventDefault();
+  setVolume(Math.round(vol.level * 100) + (e.deltaY < 0 ? 2 : -2));
+}
+el.panel.addEventListener('wheel', playerWheel, { passive: false });
+el.art.addEventListener('wheel', playerWheel, { passive: false });
+
+// ---------- Source picker ----------
+
+let lastMenuKey = '';
+function renderMenu() {
+  const items = [];
+  const follow = document.createElement('button');
+  follow.type = 'button';
+  follow.setAttribute('role', 'option');
+  follow.setAttribute('aria-selected', String(snap?.following ?? true));
+  follow.innerHTML = '<span>Follow what\'s playing</span>';
+  follow.onclick = () => pickSource(null);
+  follow.dataset.src = '';
+  items.push(follow);
+
+  const sep = document.createElement('div');
+  sep.className = 'sep';
+  items.push(sep);
+
+  const sources = snap?.sources ?? [];
+  if (!sources.length) {
+    const none = document.createElement('div');
+    none.className = 'hint';
+    none.style.padding = '8px 12px';
+    none.textContent = 'No apps are playing right now';
+    items.push(none);
+  }
+  for (const s of sources) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.setAttribute('role', 'option');
+    b.setAttribute('aria-selected', String(!snap.following && snap.active === s.id));
+    b.textContent = s.name;
+    b.title = s.id;
+    b.dataset.src = s.id;
+    b.onclick = () => pickSource(s.id);
+    items.push(b);
+  }
+
+  el.menu.replaceChildren(...items);
+}
+
+function pickSource(id) {
+  send({ type: 'select', id });
+  closeMenu();
+}
+function openMenu() {
+  renderMenu();
+  el.menu.hidden = false;
+  el.source.setAttribute('aria-expanded', 'true');
+  el.menu.querySelector('button')?.focus();
+}
+export function closeMenu() {
+  el.menu.hidden = true;
+  el.source.setAttribute('aria-expanded', 'false');
+}
+el.source.onclick = () => (el.menu.hidden ? openMenu() : closeMenu());
+document.addEventListener('pointerdown', (e) => {
+  if (!el.menu.hidden && !e.target.closest('.source-wrap')) closeMenu();
+});
+el.menu.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') { closeMenu(); el.source.focus(); }
+});
+
+// ---------- Controls ----------
+
+el.play.onclick = () => {
+  // Optimistic flip, so the button and the glow answer at once; the next update
+  // confirms it, and a failed command puts it back.
+  const flip = (playing) => {
+    if (!snap) return;
+    snap.positionMs = currentPosition();
+    snap.updatedAtMs = Date.now();
+    snap.playing = playing;
+    el.play.classList.toggle('playing', playing);
+    el.play.setAttribute('aria-label', playing ? 'Pause' : 'Play');
+    el.app.classList.toggle('is-playing', playing);
+    vizUpdate();
+    choosePalette();
+  };
+  const was = snap?.playing;
+  if (snap) flip(!was);
+  invoke('media_command', { cmd: { type: 'playPause' } }).catch((e) => {
+    console.error(e);
+    if (snap) flip(was);
+    toast("Couldn't reach the player");
+  });
+};
+el.next.onclick = () => send({ type: 'next' });
+el.prev.onclick = () => send({ type: 'previous' });
+el.shuffle.onclick = () => send({ type: 'shuffle' });
+el.repeat.onclick = () => send({ type: 'repeat' });
+
+el.seek.addEventListener('input', () => { seeking = true; tick(); });
+el.seek.addEventListener('change', () => {
+  if (!snap) return;
+  const ms = Math.round((Number(el.seek.value) / 1000) * snap.durationMs);
+  snap.positionMs = ms;
+  snap.updatedAtMs = Date.now();
+  seeking = false;
+  send({ type: 'seek', ms });
+});
+

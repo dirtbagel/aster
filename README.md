@@ -1,0 +1,180 @@
+<p align="center"><img src="src-tauri/icons/128x128@2x.png" width="128" alt="Aster icon"></p>
+
+<p align="center"><a href="https://github.com/dirtbagel/aster-app/releases/latest/download/Aster-Setup.exe"><b>Download Aster for Windows</b></a> · <a href="https://github.com/dirtbagel/aster-app/releases/latest">Latest release</a></p>
+
+<h1 align="center">Aster</h1>
+
+<p align="center">A now-playing window for your second screen, wrapped in light from the album art.</p>
+
+Aster is a compact, always-available player window. The background takes its colours
+from the current album art, under frosted-glass controls, and a visualizer glows around
+the art in time with the music.
+
+It reads and controls playback through Windows' media controls (the same feed as the
+volume flyout), so it works with Spotify, browsers (YouTube Music, SoundCloud…),
+Apple Music, Media Player and most other apps, with no accounts or sign-in.
+
+## Run
+
+```powershell
+npm install
+npm run tauri dev      # development, with hot reload
+npm run tauri build    # installer under <target-dir>/release/bundle/nsis
+```
+
+**Test builds.** `npm run tauri build -- --config src-tauri/tauri.sunrise.conf.json` builds
+**Aster Sunrise**: the same app under another name and id, so it installs beside your
+everyday Aster with its own settings and Spotify connection, and doesn't open at login.
+Every pull request builds it on GitHub (the *Build* check), with the installer attached
+to the run under *Artifacts*.
+
+Needs Windows 10 or 11 (WebView2 is built into Windows 11), Node.js and Rust. If your
+project path is very deep and the Windows linker hits its path-length limit, point Cargo
+at a shorter build folder, for example with `src-tauri/.cargo/config.toml`:
+
+```toml
+[build]
+target-dir = "C:/build/aster"
+```
+
+## Using it
+
+- Drag the window by its top bar. Hover to show pin (keep on top), minimise and close.
+- The source chip picks which app to control, or "Follow what's playing".
+- Space toggles play/pause while the window has focus.
+- "Dull mode" in Settings › Look (or the D key) turns off the page colours, the album wash and the glow for a plain, low-key look (remembered). "Dull while gaming" does the same on its own while a game runs (off by default).
+- **Breathing light** (Settings, on by default): the glow behind the player slowly swells and drifts while music plays. It stops when music pauses, when Aster is hidden or covered, while a game is running, and when Windows' animation effects are off. Only the graphics card moves it, so nothing is redrawn. New songs cross-fade their colours over 1.5 seconds.
+- The play button takes its colour from the cover.
+- Shuffle and repeat are greyed out when the app doesn't let Windows change them.
+
+## Up next (Spotify)
+
+Windows doesn't expose any app's queue. For Spotify, connect your account once:
+
+1. Create an app at https://developer.spotify.com/dashboard (tick Web API).
+2. Add the redirect URI `http://127.0.0.1:43821/callback`.
+3. In the player, click **Connect Spotify** (or Settings) and paste the Client ID.
+
+Once connected, the heart saves the current song to Liked Songs and the ⊕ button
+adds it to one of your playlists (your own and collaborative ones).
+
+It uses Authorization Code with PKCE (no client secret) with playback-state,
+library and playlist scopes. Accounts connected before like/playlist support are
+asked to approve the extra access once, the first time either button is used. Tokens are kept in
+`%APPDATA%\com.ambientplayer.app\spotify.json`; "Disconnect Spotify account" in the
+Settings page deletes them. The queue refreshes on each track change and every 30 s.
+Other apps show "Not available".
+
+## Sky and today
+
+Each of these can be turned off under Settings › Extras.
+
+- **Planes overhead.** When a plane is about to pass over you, a card slides in at the top right with where it's flying from and to, its height and speed. Aster checks the aircraft near you every 3 minutes while it's on screen and times the card for when the plane is closest. Aircraft and routes come from [adsb.lol](https://adsb.lol) (ODbL); routes are kept for 12 hours. "Plane distance" sets how close counts (about 3, 5 or 10 km).
+- **Sky alerts.** A notice 10 minutes before the space station passes over in the dark (orbit from CelesTrak), on the night a major meteor shower peaks (a built-in list, nothing downloaded), and when an aurora is likely where you are (NOAA SWPC's Kp forecast, public domain, checked every 3 hours at most). Each kind has its own switch.
+- **Morning card.** Once a day, the first time Aster is on screen after the hour you pick (7 AM by default): the weather, NASA's image of the day, the first song you played and how long the day is. Settings › Today and listening › "Show the morning card now" opens it any time. It's also a My page card.
+- **Listening heat map** (My page › Music): when you listen, by day of the week and hour, over the last 4 or 12 weeks. The minutes played per hour and each day's first song are kept only on this PC; "Keep listening history" turns it off and "Clear listening history" deletes it.
+- Alerts and the Overhead card wait while a game is running, unless "Alerts while gaming" is on.
+
+## Volume and links
+
+- **Volume** under the controls sets the playing app's own volume (its slider in the Windows volume mixer), not the whole system's and not through Spotify's API. If the app has no audio session it can find, it falls back to the Windows master volume; hover the slider to see which. Scroll over it to nudge it; the speaker icon mutes. Changes made elsewhere show up here too.
+- **Open in Spotify:** with Spotify playing, the title, artist and album open that page in the Spotify app (a search if your account isn't connected).
+- **Up next:** click a song to skip ahead to it.
+- **Wide layout:** stretch the window wider than it is tall and the art moves left, with the player and Up next on the right.
+
+## Limits
+
+- Clicking a queued song skips forward to it, so it only works for songs in the next few spots and needs the app to allow skipping.
+- Some apps update their position rarely; the bar extrapolates between updates.
+
+## Layout
+
+- `src-tauri/src/media.rs`: bridge to Windows media sessions (polls every 400 ms,
+  emits `media` and `art` events, takes commands via `media_command`).
+- `src-tauri/src/spotify.rs`: optional Spotify sign-in and queue fetch.
+- `src/main.js`: window UI; `src/color.js`: palette extraction from the cover.
+
+## Song info, visualizer, window
+
+- **Song info:** click the album art (or press I) and it turns over to show the song's BPM, key (with its Camelot code), release date, length and track number, how energetic, danceable, bright and acoustic it is, the writing, production and engineering credits, and the label line. Click the card or the ↺ button to turn it back. BPM, key and feel come from ReccoBeats and need Spotify connected; credits come from MusicBrainz and work for any app, though not every song has them listed. These are looked up only while the card is turned over.
+- **Visualizer:** bars of light around the art move with the music, in the album's colour. It hears only the app the player is showing (Spotify, a browser…), not other sounds, calls or games. It listens only while music is playing and the window is visible, and nothing is recorded. In Settings you can switch it off, pick **Bars** or **Wave** (a smooth line around the art), and turn **Gradient colours** on or off: on, it uses several colours from the album art and slowly rotates them around the art; off, just the accent colour.
+- **Keep on top:** the pin button keeps the player above other windows.
+- **Lock position and size** (Settings): the window can't be dragged or resized, so it stays put on your second screen.
+- **Open at login** (Settings): the installed app turns this on the first time it runs. The player reopens on the same screen, at the same place and size, as when you closed it.
+
+## Night dimming and visualizer intensity
+
+- **Dim at night** (Settings): between the hours you pick (11pm to 7am to start), the whole player dims. Moving the mouse over it or pressing a key lights it back up for a minute.
+- **Intensity** (Settings): Subtle, Normal or Bold sets how far the visualizer's bars or wave reach and how bright they are.
+
+## Pages
+
+A side menu switches pages: click one, or press 1–9. Under 900 px wide it's an icon rail;
+wider, it shows the page names too.
+
+1. **Music**: the big album art, the player, and Up next.
+2. **Weather**: the temperature, the next 6 hours, the next 5 days, and chance of rain, humidity, sunrise and sunset.
+3. **PC stats**: how long the PC has been on, rings for CPU, GPU (with video memory), memory and drive space, and a network card with a 60-second download and upload graph, ping and jitter. Temperatures, fans, power and frame rate need extra helper programs, so they are not shown yet.
+4. **Launcher**: a big card for the game you're playing or played last (with a Play button), your installed games as a grid of covers, and Apps (quick launch).
+5. **Notes**: quick notes, each with free text and a checklist. They save as you type and stay on this PC. Click a note's name to rename it; the bin asks once before deleting.
+6. **News**: headlines from RSS or Atom feeds, newest first, with topic chips (All, Tech, Games, World to start). **Sources** lists the feeds: remove one with ×, or paste a feed address and a topic to add one. Click a story to open it in your browser. Feeds are only fetched while News is open (on opening if older than 15 minutes, and every 15 minutes while it stays open); Aster downloads the feeds and pictures itself.
+7. **World**: five views. **Sky** draws where the sun, moon and space station are over your place right now, with the moon phase, the next space station pass, sunrise or sunset and the next full moon. **Live Earth** lists this week's earthquakes (4.5 and stronger, USGS) and active hurricanes (NHC). **Window** is NASA's Image of the Day. **Launches** shows upcoming rocket launches in your time (The Space Devs). **Overhead** shows aircraft within about 60 miles (adsb.lol; no account needed). Data is only fetched while World is open; the sky and aircraft refresh every 90 seconds.
+8. **My page**: the player at the top, with the album light shining from behind the cover, then cards you pick from the other pages: weather (now, next hours, 5 days), PC stats (CPU and GPU, network, memory and drive), last played game with Play, your latest note, the top story or headlines, and World cards (moon, space station, next launch, earthquakes, planes overhead). Choose **Edit** to drag cards into a new order, remove one with ×, or add more from the panel. Click a card to open its page.
+9. **Settings**: every switch: look, visualizer, weather place, window, Spotify account, and the keyboard shortcuts.
+
+On every page but Music, the player stays docked at the bottom. While music plays elsewhere,
+the Music item shows a dot.
+
+- **Weather** comes from MET Norway, in °F. Until you pick a city (Settings › Weather), it uses Windows' location service; if that is off, it asks you to pick a city.
+- **Game tracker** spots a running program installed in a Steam, Epic, Xbox, Riot, GOG, EA or Ubisoft games folder, and times it from when it started. Right-click the game card if it found something that isn't a game.
+- **Games**: the games installed on this PC from Steam, Epic, Riot, Battle.net, Rockstar, EA, Ubisoft Connect and GOG (Xbox app games aren't found yet). Steam games show their cover from Steam's own picture cache (nothing is downloaded); others show their icon. Click one to start it. Aster only starts games it found itself.
+- **Quick launch**: + opens a searchable list of your Steam games and Start menu programs (Windows tools, SDK shortcuts, readmes and uninstallers are left out), or browse for any file; each tile shows its own icon. Aster keeps the pinned list itself and opens only what's on it. Right-click a tile (or press Delete on it) to remove it.
+- **Ping and jitter** are measured to 1.1.1.1 every two seconds, only while PC stats is open. Stats are only sampled then too.
+
+## Staying light
+
+The player is meant to sit on a second screen all day, so it avoids redrawing when nothing changed, and keeps what it must redraw small:
+
+- The background blobs are soft radial gradients (no live blur). They drift in small steps every two seconds, set from script rather than a CSS animation: any animation makes each blob its own layer, and those layers were re-blended under every visualizer frame. Set from script they paint flat with the page, once per step.
+- Cards and bars that stay on screen have no background blur (the costliest effect for a window over a game); only menus that open for a moment are blurred.
+- While a game runs: colours snap instead of fading, the drift stops, the breathing light stops, page animations are skipped and the visualizer draws 15 times a second.
+- The song clock updates once a second (four times a second while you drag the bar) and not at all while the window is hidden.
+- The visualizer draws 30 times a second (as often as levels arrive), whatever the screen's refresh rate; its easing is time-based so it looks the same at any rate.
+- To look smoother at 30 frames a second, each frame also draws the last two frames faintly underneath (a short motion trail, without glow), and a rise eases in over two or three frames instead of jumping. The trail settles onto the line when the music holds, so a held note shows no smear.
+- It draws into four thin canvases around the art instead of one canvas covering the whole area, so less of the window is redrawn each frame.
+- In bars style, each bar's glow is blurred once per length and reused (with the bar's sub-pixel offset, so it lands on the same pixels) instead of blurring ~300 bars every frame.
+- Silence is sent from the audio thread once, not 30 times a second, and the visualizer stops drawing once it has faded out.
+- Dials jump to new values instead of easing; the playing dot pulses a few times, not forever; the progress bar, clocks and dials only write to the page when what they show changed.
+- When nothing would look different, it doesn't draw: if every point of the wave (or every bar) is within half a pixel of the last frame, and the look and gradient angle are unchanged, the frame is skipped. Held notes and quiet passages cost almost nothing. The mini player's wave does the same.
+- When no one can see it, it stops: if the displays are off, the session is locked, the screensaver is running, or another window fully covers the player, the visualizer and the system dials pause and the blobs stop drifting. A light background thread checks this once a second and picks up where it left off as soon as the player is visible again.
+- The card's turn-over 3D setup (perspective, the hidden back face) is only applied while it is turning, so the front face is a plain layer the rest of the time.
+- After the pointer has been away from the window for 10 seconds, it asks WebView2 to keep its memory low (`memory_low`), and goes back to normal as soon as the pointer returns.
+
+Measured on a 60 Hz screen with a beat-heavy test signal, RTX 5060 (whole app, all WebView2 processes; RAM is private working set):
+
+| View | CPU | GPU | RAM |
+|---|---|---|---|
+| Standard (wave) | ~0.8% | ~1.0% | 90–190 MB |
+| Standard (bars) | ~1.7% | ~1.1% | 90–190 MB |
+| Info (wave) | ~0.8% | ~1.3% | 90–190 MB |
+| Info (bars) | ~1.5% | ~1.5% | 90–190 MB |
+| Mini player | ~0.4% | ~0.3% | ~130 MB |
+| Dense | ~0.2% | ~0.1% | ~100 MB |
+| Rest | ~0.1% | <0.1% | ~120 MB |
+| Paused, any view | ~0.1% | <0.1% | 30–120 MB |
+| Playing, displays off, locked or covered | ~0.1% | ~0.1% | 30–90 MB |
+
+GPU figures are the GPU's busy share and depend on its clock and the screen's refresh rate (on a 171 Hz screen Standard measured ~3%), so compare them within one session. Most of what remains while playing is WebView2's fixed cost per frame, so savings come from drawing fewer frames rather than smaller ones: the visualizer skips any frame that would move nothing by more than half a pixel. Info costs a little more because its two glass cards sit within the blur's reach of the visualizer and get re-blurred with it. Running the visualizer at 60 fps measured 50–100% more GPU than 30 fps with the trail, for little visible gain.
+
+Before: 4–7% CPU, 7–14% GPU, 260–280 MB.
+
+## Credits
+
+- Built with [Tauri](https://tauri.app) and plain HTML, CSS and JavaScript.
+- Fonts: [Bricolage Grotesque](https://fonts.google.com/specimen/Bricolage+Grotesque), [Instrument Sans](https://fonts.google.com/specimen/Instrument+Sans) and [Geist Mono](https://github.com/vercel/geist-font), all under the SIL Open Font License 1.1, bundled through [Fontsource](https://fontsource.org).
+- Online services, none of which need an account: [MusicBrainz](https://musicbrainz.org) for credits, [ReccoBeats](https://reccobeats.com) for tempo and key, [MET Norway](https://api.met.no) for weather, and [OpenStreetMap Nominatim](https://nominatim.org) for city search. Every outside source, its licence and the credit Aster shows are listed in [SOURCES.md](SOURCES.md). The optional Spotify features use the [Spotify Web API](https://developer.spotify.com) with your own app's Client ID.
+- Not affiliated with Spotify or any other player it controls.
+
+## License
+
+MIT. See [LICENSE](LICENSE).

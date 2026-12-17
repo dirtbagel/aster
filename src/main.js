@@ -1,0 +1,192 @@
+import '@fontsource/bricolage-grotesque/600.css';
+import '@fontsource/bricolage-grotesque/700.css';
+import '@fontsource/bricolage-grotesque/800.css';
+import '@fontsource/instrument-sans/400.css';
+import '@fontsource/instrument-sans/500.css';
+import '@fontsource/instrument-sans/600.css';
+import '@fontsource/geist-mono/400.css';
+import './style.css';
+import './about.css';
+import './native.js';
+import { marquee } from './marquee.js';
+
+import { invoke } from '@tauri-apps/api/core';
+import { listen } from '@tauri-apps/api/event';
+import { DEFAULT_PALETTE } from './color.js';
+// These load first and in this order: some add their Settings › Extras rows as they load.
+import './extras.js';
+import './ambience.js';
+import { initGaming } from './gaming.js';
+import { esc, toast } from './util.js';
+import { showSys, sysShownWhen, sysUpdate } from './pcstats.js';
+import { weatherCheck, weatherShownWhen } from './weather.js';
+import './notes.js';
+import { newsShownWhen } from './news.js';
+import { worldShownWhen } from './world.js';
+import { initMine, mineWantsSys, mineWantsWeather } from './mypage.js';
+import { initLauncher, isGaming, setGame } from './launcher.js';
+import { initSearch } from './search.js';
+import { initFocus, focusStart, focusToggle } from './focus.js';
+import './themes.js';
+import './sounds.js';
+import './listening.js';
+import { initDaily, dailyWantsWeather } from './daily.js';
+import { initSkyAlerts } from './sky-alerts.js';
+import { initOverhead } from './overhead-card.js';
+import './sky-settings.js';
+
+// The app's own modules. pages.js must be imported first: each of them imports the one
+// before it (pages → window → visualizer → songinfo → keys → settings → spotify → player),
+// so they run in that order, player first, exactly as the sections of the old single
+// main.js did. Their other imports between each other only hand over functions and state.
+import './pages.js';
+import { dull, seen, spotify, locked, appName, setSpotifyState, setSeenState, setBootedState } from './state.js';
+import { el, calm } from './dom.js';
+import { send, render, showArt, applyPalette, basePalette, choosePalette, vol, setVolState, volDragging, volSendAt, renderVol } from './player.js';
+import { openSetup } from './spotify.js';
+import { renderSettings, showSetting, mediaKeys, setMediaKeys } from './settings.js';
+import { toggleKeys } from './keys.js';
+import { setFlipped } from './songinfo.js';
+import { vizUpdate, vizFrame } from './visualizer.js';
+import { setDull, applyDull, applyDrag, setLocked, setAutostartState } from './window.js';
+import { page, setPage, railBtns, viewEls } from './pages.js';
+// ---------- Start ----------
+
+// Readings are only fetched while their page is open.
+sysShownWhen(() => (page === 'pc' || (page === 'mine' && mineWantsSys())) && seen);
+weatherShownWhen(() => page === 'weather' || (page === 'mine' && mineWantsWeather()) || dailyWantsWeather());
+// Sky alerts, the Overhead card and the morning card (they check on their own, only while Aster is seen).
+for (const init of [initDaily, initSkyAlerts, initOverhead]) init({ seen: () => seen, go: (p) => setPage(p) });
+initMine({ go: (p) => setPage(p), shown: () => page === 'mine', wants: () => { sysUpdate(); weatherCheck(); } });
+newsShownWhen(() => page === 'news');
+worldShownWhen(() => page === 'world');
+initLauncher(viewEls.launcher);
+initFocus({ mount: el.topRight });
+// Ctrl+K or / : search pages, games, notes, settings and actions
+const setting = (title) => () => showSetting(title);
+initSearch({
+  go: (p) => setPage(p),
+  pages: railBtns.map((b) => [b.dataset.page, b.querySelector('span').textContent]),
+  settings: [
+    ['Dull mode', 'quiet plain grey look colours', setting('Look')],
+    ['Breathing light', 'glow animation', setting('Look')],
+    ['Dim at night', 'night dark hours brightness', setting('Look')],
+    ['Media keys', 'keyboard play pause next previous', setting('Playback')],
+    ['Scroll for volume', 'wheel mouse volume', setting('Playback')],
+    ['Visualizer', 'bars wave intensity gradient', setting('Visualizer')],
+    ['Weather place', 'city location', setting('Weather')],
+    ['Lock position and size', 'window move resize', setting('Window')],
+    ['Open at login', 'startup autostart boot', setting('Window')],
+    ['Spotify account', 'connect disconnect sign in', setting('Spotify')],
+    ['Focus timer', 'pomodoro glow chime length', setting('Focus')],
+    ['Extras', 'sounds seasonal background theme colours game cover space photo', setting('Extras')],
+    ['Soft sounds', 'ui sound clicks chime volume', setting('Extras')],
+    ['Colours from a game or space photo', 'theme art cover nasa', setting('Extras')],
+    ['About', 'version update credits privacy', setting('About')],
+    ['Check for updates', 'update new version release', setting('About')],
+  ],
+  actions: [
+    ['Play or pause', 'music toggle', () => el.play.click()],
+    ['Next song', 'skip track', () => send({ type: 'next' })],
+    ['Previous song', 'back track', () => send({ type: 'previous' })],
+    ['Song info', 'bpm key credits flip', () => { setPage('music'); setFlipped(true); }],
+    ['Dull mode on or off', 'quiet grey', () => { setDull(!dull); toast(dull ? 'Dull mode on' : 'Dull mode off'); }],
+    ['Start focus timer', 'focus timer pomodoro', () => focusStart()],
+    ['Pause or resume focus timer', 'focus pause resume', () => focusToggle()],
+    ['Keep on top', 'pin window always', () => el.pin.click()],
+    ['Show keyboard shortcuts', 'keys help', () => toggleKeys(true)],
+  ],
+});
+if (mediaKeys) setMediaKeys(true);
+await initGaming({ repaint: () => applyPalette(basePalette), applyDull, settings: () => { if (page === 'settings') renderSettings(); } });
+
+applyPalette(DEFAULT_PALETTE);
+choosePalette();
+setSpotifyState(await invoke('spotify_status').catch(() => spotify));
+await listen('media', (e) => render(e.payload));
+await listen('art', (e) => showArt(e.payload));
+await listen('volume', (e) => {
+  setVolState(e.payload);
+  if (volDragging || Date.now() - volSendAt < 300) vol.level = Number(el.vol.value) / 100; // don't fight the slider
+  renderVol();
+});
+invoke('volume_set', {}).catch(console.error);
+await listen('viz', (e) => vizFrame(e.payload));
+await listen('seen', (e) => { setSeenState(e.payload); vizUpdate(); sysUpdate(); });
+await listen('sys', (e) => showSys(e.payload));
+await listen('game', (e) => { setGame(e.payload); vizUpdate(); });
+setAutostartState(await invoke('autostart_get').catch(() => false));
+applyDrag();
+if (locked) setLocked(true);
+setBootedState(true);
+
+// ---------- First run: a short welcome, once ----------
+if (!localStorage.getItem('welcomed')) {
+  const w = document.createElement('div');
+  w.className = 'keys-ov welcome';
+  w.setAttribute('role', 'dialog');
+  w.setAttribute('aria-modal', 'true');
+  w.setAttribute('aria-label', 'Welcome to Aster');
+  const tip = (icon, t, d) => `<div class="wel-tip"><span class="wel-i"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">${icon}</svg></span><span><b>${t}</b>${d}</span></div>`;
+  w.innerHTML = `<div class="keys-card wel-card">
+    <div class="wel-mark"></div>
+    <h2 class="wel-h">Welcome to ${esc(appName)}</h2>
+    <p class="wel-p">A calm companion for the music you play, your PC and your day.</p>
+    ${tip('<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>', 'Just play something.', 'Spotify, a browser or any music app. Aster follows along and takes on the colours of the cover.')}
+    ${tip('<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>', 'Pages on the left.', 'Press 1 to 9 to jump between them. My page puts your favourites together.')}
+    ${tip('<circle cx="12" cy="12" r="4"/><path d="M12 3v1.5M12 19.5V21M3 12h1.5M19.5 12H21"/>', 'Make it quieter.', 'Press D for Dull mode, or ? for every shortcut.')}
+    <div class="wel-actions">${spotify.connected ? '' : '<button type="button" class="ghost-btn wel-sp">Connect Spotify</button>'}<button type="button" class="pill-btn wel-go">Get started</button></div>
+  </div>`;
+  const done = () => { localStorage.setItem('welcomed', '1'); w.remove(); };
+  w.querySelector('.wel-go').onclick = done;
+  w.querySelector('.wel-sp')?.addEventListener('click', () => { done(); openSetup(); });
+  w.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); done(); } });
+  el.app.append(w);
+  w.querySelector('.wel-go').focus({ preventScroll: true });
+}
+setPage(page);
+document.addEventListener('visibilitychange', vizUpdate);
+
+// The background drift: each blob eases out to its far point and back (38, 44 and 52 s round
+// trips), moving in one small step every 2 s. Set here rather than as a CSS animation so the
+// blobs paint flat with the page instead of being layers re-blended under every frame.
+const DRIFT = [
+  { el: document.querySelector('.b1'), half: 38, to: [8, 6, 1.06] },
+  { el: document.querySelector('.b2'), half: 44, to: [-6, -8, 0.95] },
+  { el: document.querySelector('.b3'), half: 52, to: [10, -12, 1.1] },
+];
+const DRIFT_STEP_S = 2;
+let driftT = 0;
+function driftStep() {
+  if (document.hidden || !seen || calm.matches || dull || isGaming()) return;
+  driftT += DRIFT_STEP_S;
+  for (const d of DRIFT) {
+    const steps = d.half / DRIFT_STEP_S, k = Math.floor(driftT / DRIFT_STEP_S) % (2 * steps);
+    const p = (k <= steps ? k : 2 * steps - k) / steps; // out, then back
+    const [x, y, sc] = d.to;
+    d.el.style.transform = p ? `translate(${(x * p).toFixed(3)}%, ${(y * p).toFixed(3)}%) scale(${(1 + (sc - 1) * p).toFixed(4)})` : '';
+  }
+}
+setInterval(driftStep, DRIFT_STEP_S * 1000);
+
+// ---------- Memory ----------
+// Once the pointer has been away from the window for a little while, ask WebView2
+// to keep its memory low (it only drops caches it can rebuild, so this is safe even
+// while the window has focus); back to normal as soon as the pointer comes back.
+{
+  let over = false, low = false, timer = 0;
+  const apply = () => {
+    clearTimeout(timer);
+    const want = !over;
+    if (!want) { if (low) { low = false; invoke('memory_low', { on: false }).catch(() => {}); } return; }
+    if (!low) timer = setTimeout(() => { low = true; invoke('memory_low', { on: true }).catch(() => {}); }, 10_000);
+  };
+  document.documentElement.addEventListener('pointerenter', () => { over = true; apply(); });
+  document.documentElement.addEventListener('pointerleave', () => { over = false; apply(); });
+  apply();
+}
+send({ type: 'refresh' });
+
+// Long song titles and artist names scroll when they don't fit
+marquee(document.getElementById('title'));
+marquee(document.getElementById('artist'));

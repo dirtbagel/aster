@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Aster</title>
+  <script type="module" src="/src/main.js"></script>
+</head>
+<body>
+<div id="app">
+  <div class="ambient" aria-hidden="true">
+    <div class="blob b1"></div>
+    <div class="blob b2"></div>
+    <div class="blob b3"></div>
+    <div class="shade"></div>
+    <div class="page-bg pb-weather"></div>
+    <div class="page-bg pb-pc"></div>
+    <div class="page-bg pb-launcher"></div>
+    <div class="page-bg pb-notes"></div>
+    <div class="page-bg pb-news"></div>
+    <div class="page-bg pb-world"></div>
+    <div class="page-bg pb-mine"></div>
+    <div class="page-bg pb-settings"></div>
+    <div class="album-light"></div>
+  </div>
+
+  <canvas id="viz-mini" class="viz-mini" aria-hidden="true"></canvas>
+
+  <div class="shell">
+  <nav id="rail" class="rail" aria-label="Pages" data-tauri-drag-region>
+    <span class="rail-mark" aria-hidden="true" data-tauri-drag-region><span class="rm-a"><svg class="lg-mark" viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="lg-grad" x1="0" y1="14" x2="0" y2="80" gradientUnits="userSpaceOnUse"><stop offset="0" class="lg-s1"/><stop offset=".5" class="lg-s2"/><stop offset="1" class="lg-s3"/></linearGradient><filter id="lg-glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3.2"/></filter><filter id="lg-soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="1.4"/></filter></defs><g class="lg-halo" filter="url(#lg-glow)"><rect x="13.40" y="69" width="5.2" height="11.00" rx="2.6"/><rect x="20.20" y="58" width="5.2" height="22.00" rx="2.6"/><rect x="27.00" y="47" width="5.2" height="33.00" rx="2.6"/><rect x="33.80" y="36" width="5.2" height="40.95" rx="2.6"/><rect x="40.60" y="25" width="5.2" height="34.00" rx="2.6"/><rect x="47.40" y="14" width="5.2" height="18.65" rx="2.6"/><rect x="47.40" y="45.5" width="5.2" height="4.50" rx="2.6"/><rect x="54.20" y="25" width="5.2" height="34.10" rx="2.6"/><rect x="61.00" y="36" width="5.2" height="41.10" rx="2.6"/><rect x="67.80" y="47" width="5.2" height="33.00" rx="2.6"/><rect x="74.60" y="58" width="5.2" height="22.00" rx="2.6"/><rect x="81.40" y="69" width="5.2" height="11.00" rx="2.6"/></g><g class="lg-sheen" filter="url(#lg-soft)"><rect x="13.40" y="69" width="5.2" height="11.00" rx="2.6"/><rect x="20.20" y="58" width="5.2" height="22.00" rx="2.6"/><rect x="27.00" y="47" width="5.2" height="33.00" rx="2.6"/><rect x="33.80" y="36" width="5.2" height="40.95" rx="2.6"/><rect x="40.60" y="25" width="5.2" height="34.00" rx="2.6"/><rect x="47.40" y="14" width="5.2" height="18.65" rx="2.6"/><rect x="47.40" y="45.5" width="5.2" height="4.50" rx="2.6"/><rect x="54.20" y="25" width="5.2" height="34.10" rx="2.6"/><rect x="61.00" y="36" width="5.2" height="41.10" rx="2.6"/><rect x="67.80" y="47" width="5.2" height="33.00" rx="2.6"/><rect x="74.60" y="58" width="5.2" height="22.00" rx="2.6"/><rect x="81.40" y="69" width="5.2" height="11.00" rx="2.6"/></g><g fill="url(#lg-grad)"><rect x="13.40" y="69" width="5.2" height="11.00" rx="2.6"/><rect x="20.20" y="58" width="5.2" height="22.00" rx="2.6"/><rect x="27.00" y="47" width="5.2" height="33.00" rx="2.6"/><rect x="33.80" y="36" width="5.2" height="40.95" rx="2.6"/><rect x="40.60" y="25" width="5.2" height="34.00" rx="2.6"/><rect x="47.40" y="14" width="5.2" height="18.65" rx="2.6"/><rect x="47.40" y="45.5" width="5.2" height="4.50" rx="2.6"/><rect x="54.20" y="25" width="5.2" height="34.10" rx="2.6"/><rect x="61.00" y="36" width="5.2" height="41.10" rx="2.6"/><rect x="67.80" y="47" width="5.2" height="33.00" rx="2.6"/><rect x="74.60" y="58" width="5.2" height="22.00" rx="2.6"/><rect x="81.40" y="69" width="5.2" height="11.00" rx="2.6"/></g><g class="lg-tips"><circle cx="16" cy="71.60" r="1.43"/><circle cx="22.8" cy="60.60" r="1.43"/><circle cx="29.6" cy="49.60" r="1.43"/><circle cx="36.4" cy="38.60" r="1.43"/><circle cx="43.2" cy="27.60" r="1.43"/><circle cx="50" cy="16.60" r="1.43"/><circle cx="56.8" cy="27.60" r="1.43"/><circle cx="63.6" cy="38.60" r="1.43"/><circle cx="70.4" cy="49.60" r="1.43"/><circle cx="77.2" cy="60.60" r="1.43"/><circle cx="84" cy="71.60" r="1.43"/></g><ellipse class="lg-floor" cx="50" cy="81" rx="31" ry="2" filter="url(#lg-soft)"/></svg></span><span class="rm-rest"><svg class="lg-word" viewBox="86 0 169.2 100" aria-hidden="true"><g class="lg-halo" filter="url(#lg-glow)"><rect x="94.60" y="43.85" width="5.2" height="13.45" rx="2.6"/><rect x="94.60" y="68.75" width="5.2" height="8.40" rx="2.6"/><rect x="101.40" y="38.7" width="5.2" height="23.25" rx="2.6"/><rect x="101.40" y="70" width="5.2" height="10.05" rx="2.6"/><rect x="108.20" y="37.55" width="5.2" height="9.65" rx="2.6"/><rect x="108.20" y="53.75" width="5.2" height="10.30" rx="2.6"/><rect x="108.20" y="71.35" width="5.2" height="9.60" rx="2.6"/><rect x="115.00" y="38.35" width="5.2" height="10.45" rx="2.6"/><rect x="115.00" y="55.8" width="5.2" height="24.20" rx="2.6"/><rect x="121.80" y="41.65" width="5.2" height="6.20" rx="2.6"/><rect x="121.80" y="60.15" width="5.2" height="15.40" rx="2.6"/><rect x="135.40" y="38.6" width="5.2" height="9.90" rx="2.6"/><rect x="142.20" y="28" width="5.2" height="52.00" rx="2.6"/><rect x="149.00" y="28" width="5.2" height="52.00" rx="2.6"/><rect x="155.80" y="38.6" width="5.2" height="9.90" rx="2.6"/><rect x="169.40" y="46.25" width="5.2" height="26.00" rx="2.6"/><rect x="176.20" y="40.4" width="5.2" height="37.70" rx="2.6"/><rect x="183.00" y="38" width="5.2" height="9.65" rx="2.6"/><rect x="183.00" y="54.85" width="5.2" height="8.40" rx="2.6"/><rect x="183.00" y="70.65" width="5.2" height="9.80" rx="2.6"/><rect x="189.80" y="37.85" width="5.2" height="9.45" rx="2.6"/><rect x="189.80" y="54.85" width="5.2" height="8.40" rx="2.6"/><rect x="189.80" y="71.3" width="5.2" height="9.50" rx="2.6"/><rect x="196.60" y="39.85" width="5.2" height="23.40" rx="2.6"/><rect x="196.60" y="68.4" width="5.2" height="10.85" rx="2.6"/><rect x="203.40" y="45.65" width="5.2" height="17.55" rx="2.6"/><rect x="203.40" y="72.7" width="5.2" height="2.15" rx="2.6"/><rect x="217.00" y="38.6" width="5.2" height="41.40" rx="2.6"/><rect x="223.80" y="38.6" width="5.2" height="41.40" rx="2.6"/><rect x="230.60" y="38.6" width="5.2" height="9.75" rx="2.6"/><rect x="237.40" y="37.8" width="5.2" height="11.15" rx="2.6"/><rect x="244.20" y="40.45" width="5.2" height="3.25" rx="2.6"/></g><g class="lg-sheen" filter="url(#lg-soft)"><rect x="94.60" y="43.85" width="5.2" height="13.45" rx="2.6"/><rect x="94.60" y="68.75" width="5.2" height="8.40" rx="2.6"/><rect x="101.40" y="38.7" width="5.2" height="23.25" rx="2.6"/><rect x="101.40" y="70" width="5.2" height="10.05" rx="2.6"/><rect x="108.20" y="37.55" width="5.2" height="9.65" rx="2.6"/><rect x="108.20" y="53.75" width="5.2" height="10.30" rx="2.6"/><rect x="108.20" y="71.35" width="5.2" height="9.60" rx="2.6"/><rect x="115.00" y="38.35" width="5.2" height="10.45" rx="2.6"/><rect x="115.00" y="55.8" width="5.2" height="24.20" rx="2.6"/><rect x="121.80" y="41.65" width="5.2" height="6.20" rx="2.6"/><rect x="121.80" y="60.15" width="5.2" height="15.40" rx="2.6"/><rect x="135.40" y="38.6" width="5.2" height="9.90" rx="2.6"/><rect x="142.20" y="28" width="5.2" height="52.00" rx="2.6"/><rect x="149.00" y="28" width="5.2" height="52.00" rx="2.6"/><rect x="155.80" y="38.6" width="5.2" height="9.90" rx="2.6"/><rect x="169.40" y="46.25" width="5.2" height="26.00" rx="2.6"/><rect x="176.20" y="40.4" width="5.2" height="37.70" rx="2.6"/><rect x="183.00" y="38" width="5.2" height="9.65" rx="2.6"/><rect x="183.00" y="54.85" width="5.2" height="8.40" rx="2.6"/><rect x="183.00" y="70.65" width="5.2" height="9.80" rx="2.6"/><rect x="189.80" y="37.85" width="5.2" height="9.45" rx="2.6"/><rect x="189.80" y="54.85" width="5.2" height="8.40" rx="2.6"/><rect x="189.80" y="71.3" width="5.2" height="9.50" rx="2.6"/><rect x="196.60" y="39.85" width="5.2" height="23.40" rx="2.6"/><rect x="196.60" y="68.4" width="5.2" height="10.85" rx="2.6"/><rect x="203.40" y="45.65" width="5.2" height="17.55" rx="2.6"/><rect x="203.40" y="72.7" width="5.2" height="2.15" rx="2.6"/><rect x="217.00" y="38.6" width="5.2" height="41.40" rx="2.6"/><rect x="223.80" y="38.6" width="5.2" height="41.40" rx="2.6"/><rect x="230.60" y="38.6" width="5.2" height="9.75" rx="2.6"/><rect x="237.40" y="37.8" width="5.2" height="11.15" rx="2.6"/><rect x="244.20" y="40.45" width="5.2" height="3.25" rx="2.6"/></g><g fill="url(#lg-grad)"><rect x="94.60" y="43.85" width="5.2" height="13.45" rx="2.6"/><rect x="94.60" y="68.75" width="5.2" height="8.40" rx="2.6"/><rect x="101.40" y="38.7" width="5.2" height="23.25" rx="2.6"/><rect x="101.40" y="70" width="5.2" height="10.05" rx="2.6"/><rect x="108.20" y="37.55" width="5.2" height="9.65" rx="2.6"/><rect x="108.20" y="53.75" width="5.2" height="10.30" rx="2.6"/><rect x="108.20" y="71.35" width="5.2" height="9.60" rx="2.6"/><rect x="115.00" y="38.35" width="5.2" height="10.45" rx="2.6"/><rect x="115.00" y="55.8" width="5.2" height="24.20" rx="2.6"/><rect x="121.80" y="41.65" width="5.2" height="6.20" rx="2.6"/><rect x="121.80" y="60.15" width="5.2" height="15.40" rx="2.6"/><rect x="135.40" y="38.6" width="5.2" height="9.90" rx="2.6"/><rect x="142.20" y="28" width="5.2" height="52.00" rx="2.6"/><rect x="149.00" y="28" width="5.2" height="52.00" rx="2.6"/><rect x="155.80" y="38.6" width="5.2" height="9.90" rx="2.6"/><rect x="169.40" y="46.25" width="5.2" height="26.00" rx="2.6"/><rect x="176.20" y="40.4" width="5.2" height="37.70" rx="2.6"/><rect x="183.00" y="38" width="5.2" height="9.65" rx="2.6"/><rect x="183.00" y="54.85" width="5.2" height="8.40" rx="2.6"/><rect x="183.00" y="70.65" width="5.2" height="9.80" rx="2.6"/><rect x="189.80" y="37.85" width="5.2" height="9.45" rx="2.6"/><rect x="189.80" y="54.85" width="5.2" height="8.40" rx="2.6"/><rect x="189.80" y="71.3" width="5.2" height="9.50" rx="2.6"/><rect x="196.60" y="39.85" width="5.2" height="23.40" rx="2.6"/><rect x="196.60" y="68.4" width="5.2" height="10.85" rx="2.6"/><rect x="203.40" y="45.65" width="5.2" height="17.55" rx="2.6"/><rect x="203.40" y="72.7" width="5.2" height="2.15" rx="2.6"/><rect x="217.00" y="38.6" width="5.2" height="41.40" rx="2.6"/><rect x="223.80" y="38.6" width="5.2" height="41.40" rx="2.6"/><rect x="230.60" y="38.6" width="5.2" height="9.75" rx="2.6"/><rect x="237.40" y="37.8" width="5.2" height="11.15" rx="2.6"/><rect x="244.20" y="40.45" width="5.2" height="3.25" rx="2.6"/></g><g class="lg-tips"><circle cx="97.2" cy="46.45" r="1.43"/><circle cx="104" cy="41.30" r="1.43"/><circle cx="110.8" cy="40.15" r="1.43"/><circle cx="117.6" cy="40.95" r="1.43"/><circle cx="138" cy="41.20" r="1.43"/><circle cx="144.8" cy="30.60" r="1.43"/><circle cx="151.6" cy="30.60" r="1.43"/><circle cx="158.4" cy="41.20" r="1.43"/><circle cx="172" cy="48.85" r="1.43"/><circle cx="178.8" cy="43.00" r="1.43"/><circle cx="185.6" cy="40.60" r="1.43"/><circle cx="192.4" cy="40.45" r="1.43"/><circle cx="199.2" cy="42.45" r="1.43"/><circle cx="206" cy="48.25" r="1.43"/><circle cx="219.6" cy="41.20" r="1.43"/><circle cx="226.4" cy="41.20" r="1.43"/><circle cx="233.2" cy="41.20" r="1.43"/><circle cx="240" cy="40.40" r="1.43"/></g><ellipse class="lg-floor" cx="164.1" cy="81" rx="86.1" ry="2" filter="url(#lg-soft)"/></svg></span></span>
+    <button type="button" class="rail-item" data-page="music" title="Music (1)"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg><span>Music</span></button>
+    <button type="button" class="rail-item" data-page="weather" title="Weather (2)"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v2M4.9 4.9l1.4 1.4M20 12h2M19.1 4.9l-1.4 1.4"/><path d="M15.9 13A4 4 0 0 0 8.1 11"/><path d="M13 22H7a5 5 0 1 1 4.9-6H13a3 3 0 0 1 0 6z"/></svg><span>Weather</span></button>
+    <button type="button" class="rail-item" data-page="pc" title="PC stats (3)"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="14" height="14" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/></svg><span>PC stats</span></button>
+    <button type="button" class="rail-item" data-page="launcher" title="Launcher (4)"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 8h10a4 4 0 0 1 4 4.5l-.6 4a2.5 2.5 0 0 1-4.3 1.3L14.5 16h-5l-1.6 1.8a2.5 2.5 0 0 1-4.3-1.3l-.6-4A4 4 0 0 1 7 8z"/><path d="M7.5 11v3M6 12.5h3"/></svg><span>Launcher</span></button>
+    <button type="button" class="rail-item" data-page="notes" title="Notes (5)"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg><span>Notes</span></button>
+    <button type="button" class="rail-item" data-page="news" title="News (6)"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h13a2 2 0 0 1 2 2v13a1 1 0 0 0 2 0V8"/><path d="M4 4v14a2 2 0 0 0 2 2h15"/><path d="M8 8h7M8 12h7M8 16h4"/></svg><span>News</span></button>
+    <button type="button" class="rail-item" data-page="world" title="World (7)"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg><span>World</span></button>
+    <button type="button" class="rail-item" data-page="mine" title="My page (8)"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="5" rx="2"/><rect x="13" y="10" width="8" height="11" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/></svg><span>My page</span></button>
+    <div class="rail-gap" data-tauri-drag-region></div>
+    <button type="button" class="rail-item" data-page="settings" title="Settings (9)"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Settings</span></button>
+  </nav>
+  <div class="main">
+  <main class="layout">
+    <header class="top" data-tauri-drag-region>
+      <div class="top-left">
+      <div class="source-wrap">
+        <button id="source" class="chip" type="button" aria-haspopup="listbox" aria-expanded="false">
+          <span class="dot" aria-hidden="true"></span>
+          <span id="source-name">Nothing playing</span>
+          <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+        </button>
+        <div id="source-menu" class="menu" role="listbox" aria-label="Source" hidden></div>
+      </div>
+      </div>
+      <div class="top-right" data-tauri-drag-region>
+        <span id="clock" class="clock" data-tauri-drag-region>--:--</span>
+        <span class="win-btns">
+        <button id="mini-btn" class="win-btn" type="button" aria-label="Mini player" aria-pressed="false" title="Mini player (M)">
+          <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><rect x="11" y="12" width="7" height="4.5" rx="1" fill="currentColor" stroke="none"/></svg>
+        </button>
+        <button id="pin" class="win-btn" type="button" aria-label="Keep on top" aria-pressed="false" title="Keep on top">
+          <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5M9 3h6l-1 6 4 4H6l4-4z"/></svg>
+        </button>
+        <button id="minimize" class="win-btn" type="button" aria-label="Minimize" title="Minimize">
+          <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14"/></svg>
+        </button>
+        <button id="close" class="win-btn" type="button" aria-label="Close" title="Close">
+          <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+        </span>
+      </div>
+    </header>
+
+    <!-- Pages other than Music. The player stays docked under them. -->
+    <section id="pages" class="pages" aria-live="off">
+      <div class="pg pg-weather" data-page="weather" aria-label="Weather">
+        <div class="wx-page"></div>
+      </div>
+      <div class="pg pg-pc" data-page="pc" aria-label="PC stats">
+        <div class="pc-head"><h2 class="pc-title">This PC</h2><span class="pc-up"></span></div>
+        <div class="dials pc-rings" data-dials="pc"></div>
+        <div class="pc-net">
+          <div class="pc-net-head"><span class="pc-net-t">Network</span><span class="pc-peak"></span></div>
+          <svg class="pc-graph" viewBox="0 0 600 120" preserveAspectRatio="none" aria-hidden="true">
+            <path class="g-fill"/><path class="g-down"/><path class="g-up"/>
+          </svg>
+          <div class="pc-nums">
+            <div class="pc-n" data-n="down"><span class="pc-nl"><i class="sw sw-down"></i>Download</span><span><span class="pc-nv">–</span> <small>Mbps</small></span></div>
+            <div class="pc-n" data-n="up"><span class="pc-nl"><i class="sw sw-up"></i>Upload</span><span><span class="pc-nv">–</span> <small>Mbps</small></span></div>
+            <div class="pc-n" data-n="ping" title="Round trip to 1.1.1.1"><span class="pc-nl">Ping</span><span><span class="pc-nv">–</span> <small>ms</small></span></div>
+            <div class="pc-n" data-n="jitter" title="How much the ping varies"><span class="pc-nl">Jitter</span><span><span class="pc-nv">–</span> <small>ms</small></span></div>
+          </div>
+        </div>
+        <div class="pc-load pc-card">
+          <div class="pc-net-head"><span class="pc-net-t">Load, last minute</span><span class="pc-clock"></span></div>
+          <svg class="pc-graph pc-graph2" viewBox="0 0 600 120" preserveAspectRatio="none" aria-hidden="true">
+            <path class="g-cpu"/><path class="g-gpu"/>
+          </svg>
+          <div class="pc-legend"><span><i class="sw sw-cpu"></i>CPU</span><span><i class="sw sw-gpu"></i>GPU</span></div>
+        </div>
+        <div class="pc-pair">
+          <div class="pc-card pc-disk">
+            <div class="pc-net-head"><span class="pc-net-t">Disk</span><span class="pc-busy"></span></div>
+            <div class="pc-bar" aria-hidden="true"><span></span></div>
+            <div class="pc-nums pc-nums2">
+              <div class="pc-n" data-n="read"><span class="pc-nl">Read</span><span><span class="pc-nv">–</span> <small>MB/s</small></span></div>
+              <div class="pc-n" data-n="write"><span class="pc-nl">Write</span><span><span class="pc-nv">–</span> <small>MB/s</small></span></div>
+            </div>
+          </div>
+          <div class="pc-card pc-sys">
+            <div class="pc-net-head"><span class="pc-net-t">System</span><span class="pc-procs"></span></div>
+            <dl class="pc-facts">
+              <dt>Processor</dt><dd class="f-cpu">–</dd>
+              <dt>Graphics</dt><dd class="f-gpu">–</dd>
+            </dl>
+          </div>
+        </div>
+      </div>
+      <div class="pg pg-launcher" data-page="launcher" aria-label="Launcher">
+        <h2 class="lp-title">Launcher</h2>
+        <div class="lp-hero d-game none">
+          <div class="lp-art" aria-hidden="true"></div>
+          <div class="lp-info">
+            <div class="g-label">Last played</div>
+            <div class="g-name">No game played yet</div>
+            <div class="g-meta"><span class="g-dur"></span><span class="g-since"></span></div>
+          </div>
+          <button class="lp-play" type="button" hidden>
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5z"/></svg>
+            <span>Play</span>
+          </button>
+        </div>
+        <section class="lp-sec" aria-label="Games">
+          <div class="lp-head"><span class="lp-h">Games</span><span class="lp-stores"></span></div>
+          <div class="lp-grid"></div>
+        </section>
+        <section class="lp-sec" aria-label="Apps">
+          <div class="lp-head"><span class="lp-h">Apps</span><span class="lp-stores">Right-click to remove</span></div>
+          <div id="launcher" class="launcher" aria-label="Quick launch"></div>
+        </section>
+      </div>
+      <div class="pg pg-notes" data-page="notes" aria-label="Notes">
+        <div class="nt-head"><h2 class="lp-title">Notes</h2><span class="nt-saved">Saved as you type</span></div>
+        <div class="nt-tabs" role="group" aria-label="Your notes"></div>
+        <div class="nt-pad">
+          <div class="nt-bar">
+            <input class="nt-title" type="text" maxlength="60" aria-label="Note name" spellcheck="false">
+            <button class="nt-btn nt-check" type="button" aria-label="Add a checklist item" title="Add a checklist item"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="6" height="6" rx="1.5"/><path d="M4.5 7l1 1 2-2M13 7h8M3 17h6M13 17h8"/></svg></button>
+            <button class="nt-btn nt-del" type="button" aria-label="Delete this note" title="Delete this note"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg><span></span></button>
+          </div>
+          <textarea class="nt-text" rows="3" placeholder="Type here…" aria-label="Note text"></textarea>
+          <div class="nt-items"></div>
+          <div class="nt-foot"><span class="nt-edited"></span><span class="nt-words"></span></div>
+        </div>
+      </div>
+      <div class="pg pg-news" data-page="news" aria-label="News">
+        <div class="nt-head"><h2 class="lp-title">News</h2><span class="nw-head-r"><span class="nt-saved nw-updated"></span><button type="button" class="nt-btn nw-refresh" aria-label="Refresh the news" title="Refresh"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg></button></span></div>
+        <div class="nt-tabs nw-chips" role="group" aria-label="Topics"></div>
+        <div class="nw-sources" hidden>
+          <div class="nw-src-list"></div>
+          <form class="nw-add">
+            <input name="url" type="text" placeholder="Feed address, e.g. example.com/rss" aria-label="Feed address" spellcheck="false" autocomplete="off">
+            <input name="topic" type="text" list="nw-topics" placeholder="Topic" aria-label="Topic" maxlength="20" autocomplete="off">
+            <datalist id="nw-topics"></datalist>
+            <button type="submit">Add</button>
+          </form>
+          <p class="nw-help">Most news sites have an RSS feed. Paste its address here.</p>
+        </div>
+        <p class="nw-note"></p>
+        <button type="button" class="nw-top" hidden>
+          <span class="nw-art" aria-hidden="true"></span>
+          <span class="nw-body"><span class="nw-kicker"></span><span class="nw-title"></span><span class="nw-sum"></span></span>
+        </button>
+        <div class="nw-list"></div>
+      </div>
+      <div class="pg pg-world" data-page="world" aria-label="World">
+        <div class="nt-head"><h2 class="lp-title">World</h2><span class="nt-saved wd-where"></span></div>
+        <div class="wd-seg" role="group" aria-label="View">
+          <button type="button" data-view="sky">Sky</button><button type="button" data-view="earth">Live Earth</button><button type="button" data-view="window">Window</button><button type="button" data-view="launches">Launches</button><button type="button" data-view="overhead">Overhead</button>
+        </div>
+        <div class="wd-body"></div>
+      </div>
+      <div class="pg pg-mine" data-page="mine" aria-label="My page">
+        <div class="nt-head"><h2 class="lp-title">My page</h2><button type="button" class="mp-edit" aria-label="Edit My page"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg><span>Edit</span></button></div>
+        <div class="mp-player"></div>
+        <div class="mp-grid"></div>
+        <section class="mp-sheet" aria-label="Add a card" hidden>
+          <div class="mp-sheet-h"><span class="mp-sheet-t">Add a card</span><span class="mp-s">Drag a card to move it · × removes it</span></div>
+          <div class="mp-chips"></div>
+        </section>
+      </div>
+      <div class="pg pg-settings glass" data-page="settings">
+        <h2 class="pg-title">Settings</h2>
+        <div id="settings" class="settings"></div>
+      </div>
+    </section>
+
+    <div class="art-wrap">
+      <div id="viz" class="viz" aria-hidden="true"><canvas></canvas><canvas></canvas><canvas></canvas><canvas></canvas></div>
+      <div id="art" class="art empty" role="button" tabindex="0" aria-label="Album art. Show song info" title="Song info (I)">
+        <img id="art-img" alt="">
+        <span class="art-hint" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v6"/><circle cx="12" cy="7.6" r="0.6" fill="currentColor"/></svg>
+        </span>
+      </div>
+      <section id="info" class="info" aria-label="Song info" aria-hidden="true" inert>
+        <div class="info-scroll">
+          <header class="info-head">
+            <span class="label">Song info</span>
+            <button id="info-close" class="info-close" type="button" aria-label="Back to album art" title="Back to album art">
+              <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>
+            </button>
+          </header>
+          <div id="info-body" class="info-body"></div>
+        </div>
+      </section>
+    </div>
+
+    <section class="panel glass" aria-label="Now playing">
+      <div class="meta-row">
+        <div class="np-thumb" aria-hidden="true"><img id="np-thumb-img" alt=""></div>
+        <div id="meta" class="meta">
+          <h1 id="title">Nothing playing</h1>
+          <p class="sub"><span id="artist">Play something in Spotify, a browser or any music app</span><span id="album" hidden></span></p>
+        </div>
+        <div id="track-actions" class="track-actions" hidden>
+          <button id="add" class="ib small" type="button" aria-label="Add to playlist" aria-haspopup="dialog" aria-expanded="false" title="Add to playlist">
+            <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
+          </button>
+          <button id="like" class="ib small" type="button" aria-label="Like" aria-pressed="false" title="Like">
+            <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z"/></svg>
+          </button>
+        </div>
+      </div>
+      <div id="playlists" class="playlists" role="dialog" aria-label="Add to playlist" hidden>
+        <input id="pl-filter" class="pl-filter" type="search" placeholder="Find a playlist" aria-label="Find a playlist" autocomplete="off" spellcheck="false">
+        <ul id="pl-list" class="pl-list"></ul>
+      </div>
+      <div class="seek-wrap">
+        <input id="seek" class="seek" type="range" min="0" max="1000" value="0" step="1" aria-label="Seek">
+        <div class="times"><span id="elapsed">0:00</span><span id="remaining">-0:00</span></div>
+      </div>
+      <div class="controls">
+        <button id="shuffle" class="ib small" type="button" aria-label="Shuffle" aria-pressed="false">
+          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>
+        </button>
+        <button id="prev" class="ib" type="button" aria-label="Previous track">
+          <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><polygon points="19 20 9 12 19 4 19 20"/><line x1="5" y1="19" x2="5" y2="5"/></svg>
+        </button>
+        <button id="play" class="play" type="button" aria-label="Play">
+          <svg class="icon-play" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><polygon points="8 4 20 12 8 20 8 4"/></svg>
+          <svg class="icon-pause" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
+        </button>
+        <button id="next" class="ib" type="button" aria-label="Next track">
+          <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19"/></svg>
+        </button>
+        <button id="repeat" class="ib small" type="button" aria-label="Repeat: off">
+          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 1l4 4-4 4M3 11V9a4 4 0 0 1 4-4h14M7 23l-4-4 4-4M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+          <span class="repeat-one" aria-hidden="true">1</span>
+        </button>
+      </div>
+      <div id="volume" class="volume" hidden>
+        <button id="mute" class="vol-btn" type="button" aria-label="Mute" aria-pressed="false" title="Mute">
+          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z" fill="currentColor"/><path class="wave1" d="M15.5 8.5a5 5 0 0 1 0 7"/><path class="wave2" d="M19 5a10 10 0 0 1 0 14"/><path class="cross" d="M22 9l-6 6M16 9l6 6"/></svg>
+        </button>
+        <input id="vol" class="seek vol-slider" type="range" min="0" max="100" value="0" step="1" aria-label="Volume">
+        <span class="vol-end" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg>
+          <span id="vol-pct" class="vol-pct">0</span>
+        </span>
+      </div>
+    </section>
+
+    <section class="queue glass" aria-label="Up next">
+      <div class="queue-head">
+        <span class="label">Up next</span>
+        <span id="queue-note" class="note">Not available</span>
+      </div>
+      <ol id="queue-list" class="queue-list" hidden></ol>
+      <p id="queue-msg" class="queue-msg">This app doesn't share its queue with Windows. Playback controls still work.</p>
+      <button id="queue-connect" class="pill-btn" type="button" hidden>Connect Spotify</button>
+    </section>
+  </main>
+  </div>
+  </div>
+
+  <div id="app-picker" class="app-picker" role="dialog" aria-label="Add to quick launch" hidden>
+    <div class="ap-head">
+      <span>Add to quick launch</span>
+      <button id="ap-close" class="info-close" type="button" aria-label="Close"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <input id="ap-search" class="pl-filter" type="search" placeholder="Search your programs and games" aria-label="Search your programs and games" autocomplete="off" spellcheck="false">
+    <ul id="ap-list" class="pl-list"></ul>
+    <button id="ap-browse" class="ghost-btn ap-browse" type="button">Browse for a file…</button>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <div id="setup" class="setup" role="dialog" aria-modal="true" aria-labelledby="setup-title" hidden>
+    <div class="setup-card glass">
+      <h2 id="setup-title">Connect Spotify</h2>
+      <p class="setup-lead">Spotify only shares your queue with apps you approve. This takes a minute, once.</p>
+      <ol class="steps">
+        <li>Open the <button id="dash-link" class="link-btn" type="button">Spotify developer dashboard</button>, sign in, and create an app. Any name works; tick <b>Web API</b>.</li>
+        <li>Add this as its redirect URI:
+          <span class="redirect-row"><code id="redirect-uri"></code><button id="copy-redirect" class="mini-btn" type="button">Copy</button></span>
+        </li>
+        <li>Paste the app's Client ID here, then approve the player in your browser.</li>
+      </ol>
+      <label for="client-id" class="field-label">Client ID</label>
+      <input id="client-id" class="field" type="text" spellcheck="false" autocomplete="off" placeholder="32-character code">
+      <p id="setup-error" class="setup-error" role="alert" hidden></p>
+      <div class="setup-actions">
+        <button id="setup-cancel" class="ghost-btn" type="button">Cancel</button>
+        <button id="setup-go" class="pill-btn" type="button">Connect</button>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

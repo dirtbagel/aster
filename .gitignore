@@ -1,0 +1,9 @@
+node_modules/
+dist/
+src-tauri/target/
+src-tauri/gen/
+installer/
+
+# Local build settings (e.g. a shorter target dir for deep paths)
+src-tauri/.cargo/
+*.log

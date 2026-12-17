@@ -1,0 +1,415 @@
+//! Bridge to Windows' Global System Media Transport Controls (the same feed the
+//! volume flyout uses). Works with Spotify, browsers, Apple Music and any app
+//! that reports its playback to Windows.
+
+use base64::Engine;
+use serde::{Deserialize, Serialize};
+use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
+use std::time::{Duration, Instant};
+use tauri::{AppHandle, Emitter};
+use windows::core::Result;
+use windows::Media::Control::{
+    GlobalSystemMediaTransportControlsSession as Session,
+    GlobalSystemMediaTransportControlsSessionManager as Manager,
+    GlobalSystemMediaTransportControlsSessionPlaybackStatus as Status,
+};
+use windows::Media::MediaPlaybackAutoRepeatMode as RepeatMode;
+use windows::Storage::Streams::DataReader;
+
+const POLL: Duration = Duration::from_millis(400);
+/// Wait this long after a track change before reading the cover, so apps that
+/// update the title before the thumbnail don't hand us the previous cover.
+const ART_SETTLE: Duration = Duration::from_millis(500);
+const ART_GIVE_UP: Duration = Duration::from_secs(5);
+
+/// Limits for waiting on the music app. A hung app must never freeze the card.
+const PROPS_LIMIT: Duration = Duration::from_secs(2);
+const CMD_LIMIT: Duration = Duration::from_secs(3);
+const ART_LIMIT: Duration = Duration::from_secs(4);
+const ASYNC_TICK: Duration = Duration::from_millis(5);
+
+/// Like `.get()` on a WinRT `IAsyncOperation`, but gives up after `$limit`:
+/// the operation is cancelled and an `ERROR_TIMEOUT` error is returned, so
+/// callers take their usual failure path. A macro because windows 0.61 does
+/// not re-export `IAsyncOperation`/`AsyncStatus` (they live in windows-future).
+macro_rules! wait {
+    ($op:expr, $limit:expr) => {{
+        let op = $op;
+        let deadline = Instant::now() + $limit;
+        loop {
+            match op.Status() {
+                // AsyncStatus::Started == 0; anything else means finished.
+                Ok(st) if st.0 == 0 => {
+                    if Instant::now() >= deadline {
+                        let _ = op.Cancel();
+                        // HRESULT_FROM_WIN32(ERROR_TIMEOUT)
+                        break Err(windows::core::Error::from_hresult(windows::core::HRESULT(
+                            0x8007_05B4_u32 as i32,
+                        )));
+                    }
+                    std::thread::sleep(ASYNC_TICK);
+                }
+                _ => break op.GetResults(),
+            }
+        }
+    }};
+}
+
+#[derive(Deserialize, Debug)]
+#[serde(tag = "type", rename_all = "camelCase")]
+pub enum Command {
+    PlayPause,
+    Next,
+    Previous,
+    Seek {
+        ms: i64,
+    },
+    Shuffle,
+    Repeat,
+    /// `None` follows whatever Windows considers the current session.
+    Select {
+        id: Option<String>,
+    },
+    /// Re-send the current state (the window just loaded).
+    Refresh,
+}
+
+#[derive(Serialize, Clone, PartialEq, Default)]
+#[serde(rename_all = "camelCase")]
+struct Source {
+    id: String,
+    name: String,
+}
+
+#[derive(Serialize, Clone, PartialEq, Default)]
+#[serde(rename_all = "camelCase")]
+struct Snapshot {
+    sources: Vec<Source>,
+    active: Option<String>,
+    active_name: String,
+    following: bool,
+    title: String,
+    artist: String,
+    album: String,
+    playing: bool,
+    position_ms: i64,
+    duration_ms: i64,
+    updated_at_ms: i64,
+    can_play_pause: bool,
+    can_next: bool,
+    can_prev: bool,
+    can_seek: bool,
+    can_shuffle: bool,
+    can_repeat: bool,
+    shuffle: bool,
+    repeat: String,
+    track_key: String,
+}
+
+#[derive(Serialize, Clone)]
+#[serde(rename_all = "camelCase")]
+struct Art {
+    track_key: String,
+    data_url: Option<String>,
+}
+
+pub fn spawn(app: AppHandle) -> Sender<Command> {
+    let (tx, rx) = mpsc::channel();
+    std::thread::spawn(move || {
+        unsafe {
+            let _ = windows::Win32::System::WinRT::RoInitialize(
+                windows::Win32::System::WinRT::RO_INIT_MULTITHREADED,
+            );
+        }
+        run(app, rx);
+    });
+    tx
+}
+
+fn run(app: AppHandle, rx: Receiver<Command>) {
+    let manager = loop {
+        match Manager::RequestAsync().and_then(|op| wait!(op, CMD_LIMIT)) {
+            Ok(m) => break m,
+            Err(_) => std::thread::sleep(Duration::from_secs(2)),
+        }
+    };
+
+    let mut selected: Option<String> = None;
+    let mut last: Option<Snapshot> = None;
+    let mut fails = 0u32;
+    // Art bookkeeping: the track we last sent a cover for, and when the current one started.
+    let mut art_sent_for = String::from("\u{0}");
+    let mut track_seen: (String, Instant) = (String::new(), Instant::now());
+
+    loop {
+        // Poll less often while the player can't be seen (the page keeps the
+        // clock moving on its own; track changes still arrive within 1.5 s).
+        let wait = if crate::seen::SEEN.load(std::sync::atomic::Ordering::Relaxed) {
+            POLL
+        } else {
+            Duration::from_millis(1500)
+        };
+        match rx.recv_timeout(wait) {
+            Ok(Command::Select { id }) => selected = id,
+            Ok(Command::Refresh) => {
+                last = None;
+                art_sent_for = String::from("\u{0}");
+            }
+            Ok(cmd) => {
+                if let Some(s) = pick(&manager, &selected) {
+                    let _ = apply(&s, cmd);
+                    // Give the app a moment to publish its new state.
+                    std::thread::sleep(Duration::from_millis(120));
+                }
+            }
+            Err(RecvTimeoutError::Timeout) => {}
+            Err(RecvTimeoutError::Disconnected) => return,
+        }
+
+        // A source the user picked has gone away: fall back to following.
+        let session = pick(&manager, &selected);
+        if selected.is_some() && session.is_none() {
+            selected = None;
+        }
+        let session = session.or_else(|| manager.GetCurrentSession().ok());
+
+        // One failed Windows call (it happens while an app is busy) shouldn't blank the
+        // player: keep showing the last state, and only clear it after three failures in
+        // a row, or at once when there is no session at all.
+        let snap = match snapshot(&manager, session.as_ref(), &selected) {
+            Ok(s) => {
+                fails = 0;
+                s
+            }
+            Err(_) => {
+                fails += 1;
+                if session.is_some() && fails < 3 && last.is_some() {
+                    continue;
+                }
+                Snapshot {
+                    following: selected.is_none(),
+                    repeat: "none".into(),
+                    ..Default::default()
+                }
+            }
+        };
+
+        if snap.track_key != track_seen.0 {
+            track_seen = (snap.track_key.clone(), Instant::now());
+        }
+        if snap.track_key != art_sent_for && track_seen.1.elapsed() >= ART_SETTLE {
+            let data_url = session.as_ref().and_then(|s| art(s).ok().flatten());
+            if data_url.is_some() || track_seen.1.elapsed() >= ART_GIVE_UP || session.is_none() {
+                let _ = app.emit(
+                    "art",
+                    Art {
+                        track_key: snap.track_key.clone(),
+                        data_url,
+                    },
+                );
+                art_sent_for = snap.track_key.clone();
+            }
+        }
+
+        crate::volume::set_target(snap.active.as_deref().unwrap_or(""), &snap.active_name);
+        if last.as_ref() != Some(&snap) {
+            let _ = app.emit("media", &snap);
+            last = Some(snap);
+        }
+    }
+}
+
+fn id_of(s: &Session) -> String {
+    s.SourceAppUserModelId()
+        .map(|h| h.to_string())
+        .unwrap_or_default()
+}
+
+/// The session the user picked, if it still exists; otherwise Windows' current one.
+fn pick(m: &Manager, selected: &Option<String>) -> Option<Session> {
+    if let Some(want) = selected {
+        let list = m.GetSessions().ok()?;
+        for i in 0..list.Size().unwrap_or(0) {
+            if let Ok(s) = list.GetAt(i) {
+                if &id_of(&s) == want {
+                    return Some(s);
+                }
+            }
+        }
+        return None;
+    }
+    m.GetCurrentSession().ok()
+}
+
+fn snapshot(m: &Manager, s: Option<&Session>, selected: &Option<String>) -> Result<Snapshot> {
+    let mut snap = Snapshot {
+        following: selected.is_none(),
+        repeat: "none".into(),
+        ..Default::default()
+    };
+    let list = m.GetSessions()?;
+    for i in 0..list.Size()? {
+        let id = id_of(&list.GetAt(i)?);
+        if !id.is_empty() && !snap.sources.iter().any(|x| x.id == id) {
+            snap.sources.push(Source {
+                name: friendly(&id),
+                id,
+            });
+        }
+    }
+    let Some(s) = s else { return Ok(snap) };
+
+    let id = id_of(s);
+    snap.active_name = friendly(&id);
+    snap.active = Some(id);
+
+    if let Ok(p) = s
+        .TryGetMediaPropertiesAsync()
+        .and_then(|op| wait!(op, PROPS_LIMIT))
+    {
+        snap.title = p.Title().map(|h| h.to_string()).unwrap_or_default();
+        snap.artist = p.Artist().map(|h| h.to_string()).unwrap_or_default();
+        snap.album = p.AlbumTitle().map(|h| h.to_string()).unwrap_or_default();
+        if snap.artist.is_empty() {
+            snap.artist = p.AlbumArtist().map(|h| h.to_string()).unwrap_or_default();
+        }
+    }
+
+    let info = s.GetPlaybackInfo()?;
+    snap.playing = info.PlaybackStatus()? == Status::Playing;
+    let c = info.Controls()?;
+    snap.can_play_pause =
+        c.IsPlayPauseToggleEnabled()? || c.IsPlayEnabled()? || c.IsPauseEnabled()?;
+    snap.can_next = c.IsNextEnabled()?;
+    snap.can_prev = c.IsPreviousEnabled()?;
+    snap.can_seek = c.IsPlaybackPositionEnabled()?;
+    snap.can_shuffle = c.IsShuffleEnabled()?;
+    snap.can_repeat = c.IsRepeatEnabled()?;
+    snap.shuffle = info
+        .IsShuffleActive()
+        .and_then(|r| r.Value())
+        .unwrap_or(false);
+    snap.repeat = match info.AutoRepeatMode().and_then(|r| r.Value()) {
+        Ok(RepeatMode::Track) => "track",
+        Ok(RepeatMode::List) => "list",
+        _ => "none",
+    }
+    .into();
+
+    let t = s.GetTimelineProperties()?;
+    snap.position_ms = t.Position()?.Duration / 10_000;
+    snap.duration_ms = (t.EndTime()?.Duration - t.StartTime()?.Duration).max(0) / 10_000;
+    // Windows DateTime: 100 ns ticks since 1601-01-01 UTC.
+    snap.updated_at_ms = (t.LastUpdatedTime()?.UniversalTime - 116_444_736_000_000_000) / 10_000;
+
+    snap.track_key = format!(
+        "{}\u{1}{}\u{1}{}\u{1}{}",
+        snap.active.as_deref().unwrap_or(""),
+        snap.title,
+        snap.artist,
+        snap.album
+    );
+    Ok(snap)
+}
+
+fn apply(s: &Session, cmd: Command) -> Result<()> {
+    match cmd {
+        Command::PlayPause => {
+            wait!(s.TryTogglePlayPauseAsync()?, CMD_LIMIT)?;
+        }
+        Command::Next => {
+            wait!(s.TrySkipNextAsync()?, CMD_LIMIT)?;
+        }
+        Command::Previous => {
+            wait!(s.TrySkipPreviousAsync()?, CMD_LIMIT)?;
+        }
+        Command::Seek { ms } => {
+            wait!(
+                s.TryChangePlaybackPositionAsync(ms.max(0) * 10_000)?,
+                CMD_LIMIT
+            )?;
+        }
+        Command::Shuffle => {
+            let on = s
+                .GetPlaybackInfo()?
+                .IsShuffleActive()
+                .and_then(|r| r.Value())
+                .unwrap_or(false);
+            wait!(s.TryChangeShuffleActiveAsync(!on)?, CMD_LIMIT)?;
+        }
+        Command::Repeat => {
+            let now = s
+                .GetPlaybackInfo()?
+                .AutoRepeatMode()
+                .and_then(|r| r.Value())
+                .unwrap_or(RepeatMode::None);
+            let next = if now == RepeatMode::None {
+                RepeatMode::List
+            } else if now == RepeatMode::List {
+                RepeatMode::Track
+            } else {
+                RepeatMode::None
+            };
+            wait!(s.TryChangeAutoRepeatModeAsync(next)?, CMD_LIMIT)?;
+        }
+        Command::Select { .. } | Command::Refresh => {}
+    }
+    Ok(())
+}
+
+/// The current cover as a data: URL, if the app provides one.
+fn art(s: &Session) -> Result<Option<String>> {
+    let p = wait!(s.TryGetMediaPropertiesAsync()?, ART_LIMIT)?;
+    let Ok(thumb) = p.Thumbnail() else {
+        return Ok(None);
+    };
+    let stream = wait!(thumb.OpenReadAsync()?, ART_LIMIT)?;
+    let size = stream.Size()? as u32;
+    if size == 0 {
+        return Ok(None);
+    }
+    let mime = stream
+        .ContentType()
+        .map(|h| h.to_string())
+        .ok()
+        .filter(|m| m.starts_with("image/"))
+        .unwrap_or_else(|| "image/png".into());
+    let reader = DataReader::CreateDataReader(&stream)?;
+    wait!(reader.LoadAsync(size)?, ART_LIMIT)?;
+    let mut buf = vec![0u8; size as usize];
+    reader.ReadBytes(&mut buf)?;
+    Ok(Some(format!(
+        "data:{};base64,{}",
+        mime,
+        base64::engine::general_purpose::STANDARD.encode(&buf)
+    )))
+}
+
+fn friendly(id: &str) -> String {
+    let lower = id.to_lowercase();
+    const KNOWN: &[(&str, &str)] = &[
+        ("spotify", "Spotify"),
+        ("applemusic", "Apple Music"),
+        ("itunes", "iTunes"),
+        ("msedge", "Edge"),
+        ("chrome", "Chrome"),
+        ("firefox", "Firefox"),
+        ("brave", "Brave"),
+        ("opera", "Opera"),
+        ("zunemusic", "Media Player"),
+        ("vlc", "VLC"),
+        ("tidal", "TIDAL"),
+        ("deezer", "Deezer"),
+        ("amazon", "Amazon Music"),
+    ];
+    if let Some((_, name)) = KNOWN.iter().find(|(k, _)| lower.contains(k)) {
+        return (*name).into();
+    }
+    let base = id.rsplit(['\\', '/']).next().unwrap_or(id);
+    let base = base.split('!').next().unwrap_or(base);
+    let base = base
+        .strip_suffix(".exe")
+        .or_else(|| base.strip_suffix(".EXE"))
+        .unwrap_or(base);
+    base.rsplit('.').next().unwrap_or(base).to_string()
+}

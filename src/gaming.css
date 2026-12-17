@@ -1,0 +1,48 @@
+/* Gaming extras in the main window: the game recap card and the Game moods list.
+   (The mini player and ticker windows have their own styles in overlay.css.) */
+
+/* ---------- Recap after a game ---------- */
+.recap { --pt: #d8409c; }
+.rc-card { width: min(460px, 100%); display: flex; flex-direction: column; gap: 16px; padding: 22px 22px 18px; }
+.rc-top { display: flex; align-items: center; gap: 14px; }
+.rc-cover { flex: none; width: 56px; height: 56px; display: grid; place-items: center; color: color-mix(in srgb, var(--pt) 70%, #fff); border-radius: var(--r-sm, 12px); overflow: hidden;
+  background: color-mix(in srgb, var(--pt) 22%, rgba(255,255,255,0.06)); }
+.rc-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.rc-kicker { display: block; font-size: 12.5px; font-weight: 600; color: color-mix(in srgb, var(--pt) 55%, #fff); }
+.rc-name { margin: 2px 0 2px; font-family: var(--f-display); font-weight: 800; font-size: 24px; letter-spacing: -0.02em; line-height: 1.15; overflow-wrap: anywhere; }
+.rc-when { font-family: var(--f-mono); font-size: 12px; color: var(--text-3); }
+.rc-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; border-radius: var(--r-md, 18px); background: var(--tile); }
+.rc-tile { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; }
+.rc-tile + .rc-tile { box-shadow: inset 1px 0 0 var(--tile-line); }
+.rc-l { font-size: 12px; font-weight: 500; color: var(--text-3); }
+.rc-v { font-family: var(--f-display); font-weight: 700; font-size: 24px; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+.rc-s { font-size: 11.5px; color: var(--text-3); }
+.rc-songs { display: flex; flex-direction: column; gap: 0; padding: 10px 14px 6px; border-radius: var(--r-md, 18px); background: var(--tile); }
+.rc-songs > .rc-l { padding-bottom: 4px; }
+.rc-song { display: flex; flex-direction: column; padding: 7px 0; min-width: 0; }
+.rc-song + .rc-song { box-shadow: inset 0 1px 0 var(--tile-line); }
+.rc-t { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rc-a { font-size: 12.5px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rc-more { padding: 6px 0 4px; font-size: 12.5px; color: var(--text-3); }
+.rc-note { margin: -4px 0 0; font-size: 12.5px; line-height: 1.45; color: var(--text-3); }
+.rc-card .wel-actions { margin-top: 0; }
+.dull .recap { --pt: #9a9aa6; }
+@container main (max-width: 400px) { .rc-v { font-size: 20px; } .rc-tile { padding: 10px; } }
+
+/* ---------- Settings: Game moods ---------- */
+.set-card.sc-mood { --sc: #d8409c; }
+.set-card[hidden] { display: none; }
+.gm-list { display: flex; flex-direction: column; margin: 0 8px; }
+.gm-row { display: flex; flex-direction: column; gap: 6px; padding: 10px 10px; }
+.gm-row + .gm-row { box-shadow: inset 0 1px 0 var(--tile-line); }
+.gm-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 24px; }
+.gm-name { font-size: 13.5px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gm-ctrls { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.gm-ctrls .hour-sel { flex: 1 1 120px; min-width: 0; }
+.gm-color { flex: none; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 50%; overflow: hidden; background: none; cursor: pointer; }
+.gm-color::-webkit-color-swatch-wrapper { padding: 0; }
+.gm-color::-webkit-color-swatch { border: 2px solid rgba(255,255,255,0.25); border-radius: 50%; }
+.gm-color[hidden] { display: none; }
+.settings .gm-x { flex: none; min-height: 0; padding: 0; justify-content: center; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; color: var(--text-3); transition: background .2s, color .2s; }
+.settings .gm-x:hover { background: rgba(255,255,255,0.12); color: #fff; }
+.gm-empty { margin: 0; padding: 4px 10px 10px; font-size: 13px; line-height: 1.45; color: var(--text-3); }

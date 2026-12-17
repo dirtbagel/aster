@@ -1,0 +1,21 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Aster Sunrise",
+  "identifier": "com.ambientplayer.sunrise",
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "Aster Sunrise",
+        "width": 420,
+        "height": 800,
+        "minWidth": 320,
+        "minHeight": 520,
+        "decorations": false,
+        "resizable": true,
+        "backgroundColor": "#141420",
+        "dragDropEnabled": false
+      }
+    ]
+  }
+}

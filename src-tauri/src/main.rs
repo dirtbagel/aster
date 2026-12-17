@@ -1,0 +1,186 @@
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
+mod about;
+mod apps;
+mod games;
+mod gaming;
+mod info;
+mod media;
+mod net;
+mod news;
+mod pins;
+mod seen;
+mod sky;
+mod spotify;
+mod sys;
+mod viz;
+mod volume;
+mod world;
+
+use std::sync::{mpsc::Sender, Mutex};
+use tauri::{Manager, State};
+use tauri_plugin_autostart::ManagerExt;
+use tauri_plugin_window_state::StateFlags;
+
+/// The everyday Aster's id. Test builds use another, so both can be installed.
+const MAIN_ID: &str = "com.ambientplayer.app";
+
+struct Bridge(Mutex<Sender<media::Command>>);
+
+#[tauri::command]
+fn media_command(cmd: media::Command, bridge: State<Bridge>) -> Result<(), String> {
+    bridge
+        .0
+        .lock()
+        .map_err(|e| e.to_string())?
+        .send(cmd)
+        .map_err(|e| e.to_string())
+}
+
+/// Ask WebView2 to keep its memory low (it drops caches it can rebuild).
+/// The page turns this on whenever the window isn't being used.
+#[tauri::command]
+fn memory_low(window: tauri::WebviewWindow, on: bool) -> Result<(), String> {
+    window
+        .with_webview(move |wv| unsafe {
+            use webview2_com::Microsoft::Web::WebView2::Win32::{
+                ICoreWebView2_19, COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_LOW,
+                COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_NORMAL,
+            };
+            use windows_core_62::Interface;
+            let Ok(core) = wv.controller().CoreWebView2() else {
+                return;
+            };
+            let Ok(core) = core.cast::<ICoreWebView2_19>() else {
+                return;
+            };
+            let _ = core.SetMemoryUsageTargetLevel(if on {
+                COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_LOW
+            } else {
+                COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_NORMAL
+            });
+        })
+        .map_err(|e| e.to_string())
+}
+
+/// Whether the player opens when you sign in to Windows.
+#[tauri::command]
+fn autostart_get(app: tauri::AppHandle) -> Result<bool, String> {
+    app.autolaunch().is_enabled().map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn autostart_set(on: bool, app: tauri::AppHandle) -> Result<bool, String> {
+    if cfg!(debug_assertions) {
+        return Err("Open at login only works in the installed app".into());
+    }
+    let l = app.autolaunch();
+    if on { l.enable() } else { l.disable() }.map_err(|e| e.to_string())?;
+    l.is_enabled().map_err(|e| e.to_string())
+}
+
+fn main() {
+    tauri::Builder::default()
+        .plugin(tauri_plugin_autostart::init(
+            tauri_plugin_autostart::MacosLauncher::LaunchAgent,
+            None,
+        ))
+        // Reopen where it was left: same screen, position and size.
+        .plugin(
+            tauri_plugin_window_state::Builder::default()
+                .with_state_flags(StateFlags::POSITION | StateFlags::SIZE | StateFlags::MAXIMIZED)
+                // The mini player and ticker place themselves.
+                .with_denylist(&["mini", "ticker"])
+                .build(),
+        )
+        .plugin(tauri_plugin_dialog::init())
+        // Media keys (Settings › Playback): the page registers them while the switch is on.
+        .plugin(tauri_plugin_global_shortcut::Builder::new().build())
+        .setup(|app| {
+            let tx = media::spawn(app.handle().clone());
+            app.manage(Bridge(Mutex::new(tx)));
+            app.manage(spotify::load(app.handle()));
+            app.manage(pins::load(app.handle()));
+            app.manage(volume::spawn(app.handle().clone()));
+            viz::spawn(app.handle().clone());
+            sys::spawn(app.handle().clone());
+            gaming::spawn(app.handle().clone());
+            if let Some(w) = app.get_webview_window("main") {
+                if let Ok(h) = w.hwnd() {
+                    seen::spawn(app.handle().clone(), h.0 as isize);
+                }
+            }
+
+            // The installed app turns on "open at login" the first time it runs.
+            // Test builds (Aster Sunrise) leave it off, so they don't start
+            // beside your everyday Aster.
+            if !cfg!(debug_assertions) && app.config().identifier == MAIN_ID {
+                if let Ok(dir) = app.path().app_config_dir() {
+                    let marker = dir.join("autostart-set");
+                    if !marker.exists() {
+                        let _ = app.autolaunch().enable();
+                        let _ = std::fs::create_dir_all(&dir);
+                        let _ = std::fs::write(marker, b"1");
+                    }
+                }
+            }
+            Ok(())
+        })
+        // Closing the main window quits, even while the mini player or ticker is open.
+        .on_window_event(|w, e| {
+            if w.label() == "main" && matches!(e, tauri::WindowEvent::Destroyed) {
+                w.app_handle().exit(0);
+            }
+        })
+        .invoke_handler(tauri::generate_handler![
+            media_command,
+            memory_low,
+            autostart_get,
+            autostart_set,
+            info::track_info,
+            spotify::spotify_status,
+            spotify::spotify_connect,
+            spotify::spotify_cancel,
+            spotify::spotify_disconnect,
+            spotify::spotify_queue,
+            spotify::spotify_current,
+            spotify::spotify_album,
+            spotify::spotify_set_liked,
+            spotify::spotify_playlists,
+            spotify::spotify_add_to_playlist,
+            spotify::open_spotify_dashboard,
+            spotify::open_spotify_uri,
+            viz::viz_enable,
+            sys::sys_enable,
+            sys::game_ignore,
+            gaming::temps_enable,
+            gaming::mini_open,
+            gaming::mini_close,
+            gaming::ticker_open,
+            gaming::ticker_close,
+            apps::app_icon,
+            apps::app_launch,
+            pins::app_pin,
+            pins::app_pin_browse,
+            pins::app_unpin,
+            pins::app_pins_import,
+            apps::app_list,
+            games::game_library,
+            games::game_cover,
+            news::news_fetch,
+            news::news_image,
+            news::news_open,
+            world::world_get,
+            world::world_image,
+            sky::sky_kp,
+            sky::sky_routes,
+            apps::weather,
+            apps::weather_place,
+            apps::weather_locate,
+            volume::volume_set,
+            about::update_check,
+            about::about_open
+        ])
+        .run(tauri::generate_context!())
+        .expect("error while running Aster");
+}

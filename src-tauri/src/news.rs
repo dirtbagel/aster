@@ -1,0 +1,211 @@
+//! News: reads the RSS and Atom feeds you chose (feed-rs does the parsing).
+//!
+//! - `news_fetch` downloads one feed and returns its newest stories.
+//! - `news_image` downloads a story's picture and hands it to the page as a
+//!   data URL, so the page itself never loads anything from news sites.
+//! - `news_open` opens a story in your web browser, but only a link that a
+//!   feed fetched here actually listed.
+
+use base64::Engine;
+use serde::Serialize;
+use std::collections::HashSet;
+use std::sync::{Mutex, OnceLock};
+use windows::core::{HSTRING, PCWSTR};
+use windows::Win32::UI::Shell::ShellExecuteW;
+use windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Story {
+    title: String,
+    link: String,
+    summary: String,
+    /// Unix ms, 0 if the feed gave no date.
+    published_ms: i64,
+    /// The story's picture, if the feed names one.
+    image: Option<String>,
+}
+
+#[derive(Serialize)]
+pub struct Feed {
+    title: String,
+    stories: Vec<Story>,
+}
+
+fn links() -> &'static Mutex<HashSet<String>> {
+    static L: OnceLock<Mutex<HashSet<String>>> = OnceLock::new();
+    L.get_or_init(|| Mutex::new(HashSet::new()))
+}
+fn web(url: &str) -> bool {
+    url.starts_with("https://") || url.starts_with("http://")
+}
+
+/// Feed text without HTML tags or runs of spaces, cut to about `max` characters.
+pub(crate) fn plain(s: &str, max: usize) -> String {
+    let mut out = String::new();
+    let mut in_tag = false;
+    for c in s.chars() {
+        match c {
+            '<' => in_tag = true,
+            '>' => {
+                in_tag = false;
+                out.push(' ');
+            }
+            _ if !in_tag => out.push(c),
+            _ => {}
+        }
+    }
+    let out = out
+        .replace("&nbsp;", " ")
+        .replace("&amp;", "&")
+        .replace("&quot;", "\"")
+        .replace("&#39;", "'")
+        .replace("&lt;", "<")
+        .replace("&gt;", ">");
+    let words: Vec<&str> = out.split_whitespace().collect();
+    let mut s = words.join(" ");
+    if s.chars().count() > max {
+        s = s
+            .chars()
+            .take(max)
+            .collect::<String>()
+            .trim_end()
+            .to_string()
+            + "…";
+    }
+    s
+}
+
+/// The address of the first `<img src="…">` in some HTML.
+fn first_img(html: &str) -> Option<String> {
+    let at = html.find("<img")?;
+    let rest = &html[at..];
+    let src = rest.find("src=")? + 4;
+    let rest = &rest[src..];
+    let quote = rest.chars().next().filter(|c| *c == '"' || *c == '\'')?;
+    let url = rest[1..].split(quote).next()?.replace("&amp;", "&");
+    Some(url)
+}
+
+#[tauri::command]
+pub async fn news_fetch(url: String) -> Result<Feed, String> {
+    if !web(&url) {
+        return Err("A feed address starts with https://".into());
+    }
+    let r = crate::net::http()
+        .get(&url)
+        .send()
+        .await
+        .map_err(|_| "Couldn't reach that news source".to_string())?;
+    if !r.status().is_success() {
+        return Err(format!("The news source answered {}", r.status()));
+    }
+    let bytes = r.bytes().await.map_err(|e| e.to_string())?;
+    let feed = feed_rs::parser::parse(&bytes[..])
+        .map_err(|_| "That address isn't a news feed (RSS or Atom)".to_string())?;
+    let mut stories = Vec::new();
+    for e in feed.entries.into_iter().take(30) {
+        let Some(link) = e.links.first().map(|l| l.href.clone()).filter(|l| web(l)) else {
+            continue;
+        };
+        let title = e.title.map(|t| plain(&t.content, 200)).unwrap_or_default();
+        if title.is_empty() {
+            continue;
+        }
+        let html = e
+            .summary
+            .map(|t| t.content)
+            .or_else(|| e.content.and_then(|c| c.body))
+            .unwrap_or_default();
+        let summary = plain(&html, 240);
+        let image = e.media.iter().find_map(|m| {
+            m.thumbnails
+                .first()
+                .map(|t| t.image.uri.clone())
+                .or_else(|| {
+                    m.content
+                        .iter()
+                        .filter(|c| {
+                            c.content_type
+                                .as_ref()
+                                .is_none_or(|t| t.to_string().starts_with("image/"))
+                        })
+                        .find_map(|c| c.url.as_ref().map(|u| u.to_string()))
+                })
+        });
+        // Many feeds only put the picture inside the story's HTML.
+        let image = image.or_else(|| first_img(&html));
+        let published_ms = e
+            .published
+            .or(e.updated)
+            .map(|d| d.timestamp().as_millisecond())
+            .unwrap_or(0);
+        links().lock().unwrap().insert(link.clone());
+        stories.push(Story {
+            title,
+            link,
+            summary,
+            published_ms,
+            image: image.filter(|u| web(u)),
+        });
+    }
+    Ok(Feed {
+        title: feed
+            .title
+            .map(|t| plain(&t.content, 60))
+            .unwrap_or_default(),
+        stories,
+    })
+}
+
+/// A story's picture as a data URL (pictures only, up to 3 MB).
+#[tauri::command]
+pub async fn news_image(url: String) -> Option<String> {
+    if !web(&url) {
+        return None;
+    }
+    let r = crate::net::http().get(&url).send().await.ok()?;
+    let kind = r
+        .headers()
+        .get(reqwest::header::CONTENT_TYPE)?
+        .to_str()
+        .ok()?
+        .split(';')
+        .next()?
+        .trim()
+        .to_string();
+    if !kind.starts_with("image/") || kind.contains("svg") || !r.status().is_success() {
+        return None;
+    }
+    // Skip big pictures before downloading them, when the server says their size.
+    if r.content_length().is_some_and(|n| n > 3 * 1024 * 1024) {
+        return None;
+    }
+    let bytes = r.bytes().await.ok()?;
+    if bytes.len() > 3 * 1024 * 1024 {
+        return None;
+    }
+    let b64 = base64::engine::general_purpose::STANDARD.encode(&bytes);
+    Some(format!("data:{kind};base64,{b64}"))
+}
+
+#[tauri::command]
+pub fn news_open(url: String) -> Result<(), String> {
+    if !web(&url) || !links().lock().unwrap().contains(&url) {
+        return Err("Aster only opens stories from your news feeds".into());
+    }
+    unsafe {
+        let r = ShellExecuteW(
+            None,
+            &HSTRING::from("open"),
+            &HSTRING::from(url.as_str()),
+            PCWSTR::null(),
+            PCWSTR::null(),
+            SW_SHOWNORMAL,
+        );
+        if r.0 as isize <= 32 {
+            return Err("Windows couldn't open your browser".into());
+        }
+    }
+    Ok(())
+}

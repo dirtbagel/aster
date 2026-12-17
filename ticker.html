@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Aster ticker</title>
+  <script type="module" src="/src/ticker.js"></script>
+</head>
+<body class="ov-body tk-body">
+<div id="ticker" class="tk" aria-hidden="true">
+  <span class="tk-item tk-song"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg><span id="tk-song" class="tk-text"></span></span>
+  <span class="tk-item tk-temp tk-cpu"><span class="tk-l">CPU</span><span id="tk-cpu" class="tk-num">–</span></span>
+  <span class="tk-item tk-temp tk-gpu"><span class="tk-l">GPU</span><span id="tk-gpu" class="tk-num">–</span></span>
+  <span class="tk-item tk-clock"><span id="tk-clock" class="tk-num"></span></span>
+</div>
+</body>
+</html>

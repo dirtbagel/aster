@@ -1,0 +1,312 @@
+//! Song facts for the back of the album art.
+//! - BPM, key, energy and mood from ReccoBeats (needs the Spotify track id).
+//! - Writing, production and other credits from MusicBrainz, found by the
+//!   song's ISRC code or, failing that, by title and artist.
+//!
+//! Only the track id, ISRC, title, artist and length are sent, and only when
+//! the art is flipped.
+
+use crate::net::{clean_title, http};
+use serde::Serialize;
+use serde_json::Value;
+use std::sync::Mutex;
+use std::time::{Duration, Instant};
+
+#[derive(Serialize, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct Features {
+    tempo: f64,
+    key: i64,
+    mode: i64,
+    energy: f64,
+    danceability: f64,
+    valence: f64,
+    acousticness: f64,
+    instrumentalness: f64,
+    loudness: f64,
+}
+
+#[derive(Serialize)]
+pub struct Credit {
+    role: String,
+    names: Vec<String>,
+}
+
+#[derive(Serialize, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct Info {
+    features: Option<Features>,
+    credits: Vec<Credit>,
+    first_release: Option<String>,
+    /// Link to the song's MusicBrainz page, for "see more".
+    musicbrainz: Option<String>,
+}
+
+#[tauri::command]
+pub async fn track_info(
+    spotify_id: Option<String>,
+    isrc: Option<String>,
+    title: String,
+    artist: String,
+    duration_ms: i64,
+) -> Result<Info, String> {
+    let mut info = Info::default();
+    let mut isrc = isrc.filter(|s| !s.is_empty());
+
+    if let Some(id) =
+        spotify_id.filter(|s| s.chars().all(|c| c.is_ascii_alphanumeric()) && !s.is_empty())
+    {
+        if let Ok((f, found_isrc)) = features(&id).await {
+            info.features = f;
+            isrc = isrc.or(found_isrc);
+        }
+    }
+
+    let rec = match recording_id(isrc.as_deref(), &title, &artist, duration_ms).await {
+        Ok(r) => r,
+        Err(e) if info.features.is_none() => return Err(e),
+        Err(_) => Vec::new(),
+    };
+    // The same song is often entered more than once; the first entry with
+    // credits wins.
+    for id in rec.iter().take(2) {
+        let Ok(v) = mb_get(&format!(
+            "recording/{id}?inc=artist-credits+artist-rels+work-rels+work-level-rels&fmt=json"
+        ))
+        .await
+        else {
+            break;
+        };
+        info.musicbrainz = Some(format!("https://musicbrainz.org/recording/{id}"));
+        info.first_release = v["first-release-date"]
+            .as_str()
+            .filter(|s| !s.is_empty())
+            .map(String::from);
+        info.credits = credits(&v);
+        if !info.credits.is_empty() {
+            break;
+        }
+    }
+    Ok(info)
+}
+
+async fn features(spotify_id: &str) -> Result<(Option<Features>, Option<String>), String> {
+    let v: Value = http()
+        .get("https://api.reccobeats.com/v1/audio-features")
+        .query(&[("ids", spotify_id)])
+        .send()
+        .await
+        .map_err(|e| e.to_string())?
+        .json()
+        .await
+        .map_err(|e| e.to_string())?;
+    let Some(f) = v["content"].get(0) else {
+        return Ok((None, None));
+    };
+    let n = |k: &str| f[k].as_f64().unwrap_or(0.0);
+    let isrc = f["isrc"].as_str().map(String::from);
+    if f["tempo"].as_f64().is_none() {
+        return Ok((None, isrc));
+    }
+    Ok((
+        Some(Features {
+            tempo: n("tempo"),
+            key: f["key"].as_i64().unwrap_or(-1),
+            mode: f["mode"].as_i64().unwrap_or(1),
+            energy: n("energy"),
+            danceability: n("danceability"),
+            valence: n("valence"),
+            acousticness: n("acousticness"),
+            instrumentalness: n("instrumentalness"),
+            loudness: n("loudness"),
+        }),
+        isrc,
+    ))
+}
+
+/// MusicBrainz asks for at most one request a second.
+async fn mb_get(path: &str) -> Result<Value, String> {
+    static LAST: Mutex<Option<Instant>> = Mutex::new(None);
+    let wait = {
+        let mut last = LAST.lock().map_err(|e| e.to_string())?;
+        let now = Instant::now();
+        let next = last
+            .map(|t| t + Duration::from_millis(1100))
+            .unwrap_or(now)
+            .max(now);
+        *last = Some(next);
+        next - now
+    };
+    tokio::time::sleep(wait).await;
+    let r = http()
+        .get(format!("https://musicbrainz.org/ws/2/{path}"))
+        .header("Accept", "application/json")
+        .send()
+        .await
+        .map_err(|_| "Couldn't reach MusicBrainz".to_string())?;
+    if !r.status().is_success() {
+        return Err(format!("MusicBrainz said {}", r.status().as_u16()));
+    }
+    r.json().await.map_err(|e| e.to_string())
+}
+
+/// Candidate MusicBrainz recordings, best match first.
+async fn recording_id(
+    isrc: Option<&str>,
+    title: &str,
+    artist: &str,
+    duration_ms: i64,
+) -> Result<Vec<String>, String> {
+    let closest = |list: &[Value]| {
+        let mut v: Vec<&Value> = list.iter().collect();
+        if duration_ms > 0 {
+            v.sort_by_key(|r| {
+                r["length"]
+                    .as_i64()
+                    .map(|l| (l - duration_ms).abs())
+                    .unwrap_or(i64::MAX)
+            });
+        }
+        v.into_iter()
+            .filter_map(|r| r["id"].as_str().map(String::from))
+            .collect::<Vec<_>>()
+    };
+    if let Some(isrc) = isrc.filter(|s| s.chars().all(|c| c.is_ascii_alphanumeric())) {
+        if let Ok(v) = mb_get(&format!("isrc/{isrc}?fmt=json")).await {
+            let ids = closest(v["recordings"].as_array().map(Vec::as_slice).unwrap_or(&[]));
+            if !ids.is_empty() {
+                return Ok(ids);
+            }
+        }
+    }
+    let q = |s: &str| s.replace(['\\', '"'], "");
+    let first_artist = artist.split([',', '&']).next().unwrap_or(artist).trim();
+    let query = format!(
+        "recording:\"{}\" AND artist:\"{}\"",
+        q(&clean_title(title)),
+        q(first_artist)
+    );
+    let v = mb_get(&format!(
+        "recording?query={}&limit=8&fmt=json",
+        urlencode(&query)
+    ))
+    .await?;
+    let list: Vec<Value> = v["recordings"]
+        .as_array()
+        .map(|a| {
+            a.iter()
+                .filter(|r| r["score"].as_i64().unwrap_or(0) >= 90)
+                .cloned()
+                .collect()
+        })
+        .unwrap_or_default();
+    let ids = closest(&list);
+    if ids.is_empty() {
+        return Err("No credits found for this song".into());
+    }
+    Ok(ids)
+}
+
+fn urlencode(s: &str) -> String {
+    s.bytes()
+        .map(|b| match b {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => {
+                (b as char).to_string()
+            }
+            _ => format!("%{b:02X}"),
+        })
+        .collect()
+}
+
+fn cap(s: &str) -> String {
+    let mut c = s.chars();
+    c.next()
+        .map(|f| f.to_uppercase().chain(c).collect())
+        .unwrap_or_default()
+}
+
+/// Group MusicBrainz relationships into roles, songwriters first.
+fn credits(v: &Value) -> Vec<Credit> {
+    let mut out: Vec<Credit> = Vec::new();
+    let mut add = |role: String, name: &str| {
+        if name.is_empty() {
+            return;
+        }
+        match out.iter_mut().find(|c| c.role == role) {
+            Some(c) => {
+                if !c.names.iter().any(|n| n == name) {
+                    c.names.push(name.to_string());
+                }
+            }
+            None => out.push(Credit {
+                role,
+                names: vec![name.to_string()],
+            }),
+        }
+    };
+    let rels = v["relations"].as_array().cloned().unwrap_or_default();
+
+    // Songwriting lives on the "work" (the composition), not the recording.
+    for r in &rels {
+        for w in r["work"]["relations"].as_array().into_iter().flatten() {
+            let name = w["artist"]["name"].as_str().unwrap_or("");
+            let role = match w["type"].as_str().unwrap_or("") {
+                "writer" | "composer" | "lyricist" => "Written by",
+                "arranger" => "Arrangement",
+                "translator" => "Translation",
+                _ => continue,
+            };
+            add(role.into(), name);
+        }
+    }
+    for r in &rels {
+        if r["target-type"].as_str() != Some("artist") {
+            continue;
+        }
+        let name = r["artist"]["name"].as_str().unwrap_or("");
+        let attrs: Vec<&str> = r["attributes"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(Value::as_str)
+            .filter(|a| {
+                !matches!(
+                    *a,
+                    "additional" | "co" | "guest" | "solo" | "executive" | "assistant"
+                )
+            })
+            .collect();
+        let role = match r["type"].as_str().unwrap_or("") {
+            "producer" => "Producer".to_string(),
+            "mix" => "Mixing".to_string(),
+            "mastering" => "Mastering".to_string(),
+            "recording" | "engineer" | "audio" | "sound" => "Engineering".to_string(),
+            "programming" => "Programming".to_string(),
+            "remixer" => "Remix".to_string(),
+            "arranger" | "instrument arranger" | "vocal arranger" => "Arrangement".to_string(),
+            "conductor" => "Conductor".to_string(),
+            "vocal" => attrs
+                .first()
+                .map(|a| cap(a))
+                .unwrap_or_else(|| "Vocals".into()),
+            "instrument" => attrs
+                .first()
+                .map(|a| cap(a))
+                .unwrap_or_else(|| "Instruments".into()),
+            "performer" => "Performer".to_string(),
+            _ => continue,
+        };
+        add(role, name);
+    }
+    let order = |r: &str| match r {
+        "Written by" => 0,
+        "Producer" => 1,
+        "Mixing" => 2,
+        "Mastering" => 3,
+        "Engineering" => 4,
+        "Programming" | "Arrangement" | "Remix" | "Conductor" => 6,
+        _ => 5, // vocals and instruments
+    };
+    out.sort_by_key(|c| order(&c.role));
+    out
+}
