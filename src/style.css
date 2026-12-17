@@ -89,8 +89,8 @@ button:disabled { opacity: 0.3; cursor: default; }
 .clock { font-family: var(--f-mono); font-size: 12.5px; font-variant-numeric: tabular-nums; color: var(--text-3); padding-right: 4px; letter-spacing: 0.02em; }
 /* Window buttons tuck away until the pointer is over the window; a pinned window keeps its pin visible */
 .win-btns { display: flex; gap: 2px; overflow: hidden; max-width: 0; transition: max-width .3s var(--ease); }
-.layout:hover .win-btns, .win-btns:focus-within { max-width: 110px; }
-.win-btns:has(#pin[aria-pressed="true"]) { max-width: 110px; }
+.layout:hover .win-btns, .win-btns:focus-within { max-width: 130px; }
+.win-btns:has(#pin[aria-pressed="true"]) { max-width: 130px; }
 .win-btn { flex: none; width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; color: var(--text-3); transition: background .2s, color .2s, opacity .25s; }
 .win-btn:hover { background: rgba(255,255,255,0.14); color: #fff; }
 #close:hover { background: rgba(232, 17, 35, 0.85); }
