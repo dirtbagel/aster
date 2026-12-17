@@ -60,7 +60,11 @@ fn save(app: &AppHandle, set: &BTreeSet<String>) {
             let _ = std::fs::create_dir_all(dir);
         }
         if let Ok(json) = serde_json::to_vec(&set.iter().collect::<Vec<_>>()) {
-            let _ = std::fs::write(p, json);
+            // Write beside, then swap in, so a crash can't leave a half-written file.
+            let tmp = p.with_extension("json.tmp");
+            if std::fs::write(&tmp, json).is_ok() {
+                let _ = std::fs::rename(&tmp, &p);
+            }
         }
     }
 }
@@ -166,7 +170,7 @@ pub fn app_pins_import(paths: Vec<String>, app: AppHandle, pins: State<Pins>) {
     }
     *can = false;
     let mut set = pins.set.lock().unwrap();
-    for p in paths.iter().filter(|p| launchable(p)) {
+    for p in paths.iter().filter(|p| launchable(p) && !p.starts_with("\\\\") && !p.starts_with("//")) {
         set.insert(key(p));
     }
     save(&app, &set);

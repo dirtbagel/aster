@@ -96,7 +96,7 @@ async function openPicker() {
   picker.input.focus({ preventScroll: true });
   if (!picker.all) {
     picker.list.innerHTML = '<li class="pl-empty">Looking for your programs and games…</li>';
-    picker.all = await invoke('app_list').catch(() => []);
+    try { picker.all = await invoke('app_list'); } catch { picker.list.innerHTML = '<li class="pl-empty">Couldn\'t load your programs. Close and reopen to try again.</li>'; }
   }
   renderPicker();
 }
@@ -166,7 +166,7 @@ const grid = document.querySelector('.lp-grid');
 
 async function loadLibrary() {
   libraryAt = Date.now();
-  library = await invoke('game_library').catch(() => []);
+  library = await invoke('game_library').catch(() => { libraryAt = 0; return []; });
   renderLibrary();
   renderGame();
 }

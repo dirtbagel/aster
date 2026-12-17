@@ -121,7 +121,11 @@ fn save(app: &AppHandle, t: &Tokens) {
         if let Some(dir) = p.parent() {
             let _ = std::fs::create_dir_all(dir);
         }
-        let _ = std::fs::write(p, serde_json::to_vec(t).unwrap_or_default());
+        // Write beside, then swap in, so a crash can't leave a half-written file.
+        let tmp = p.with_extension("json.tmp");
+        if std::fs::write(&tmp, serde_json::to_vec(t).unwrap_or_default()).is_ok() {
+            let _ = std::fs::rename(&tmp, &p);
+        }
     }
 }
 
@@ -445,7 +449,7 @@ async fn api(
     if now() + 30 >= t.expires_at {
         t = refresh(app, state, &t).await?;
     }
-    let url = if path.starts_with("https://") {
+    let url = if path.starts_with("https://api.spotify.com/") {
         path.to_string()
     } else {
         format!("{API}{path}")

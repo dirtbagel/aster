@@ -11,7 +11,9 @@ if (!notes.some((n) => n.id === current)) current = notes[0].id;
 function load() {
   try {
     const n = JSON.parse(localStorage.getItem(KEY));
-    if (Array.isArray(n) && n.length) return n;
+    if (Array.isArray(n) && n.length) {
+      return n.filter(Boolean).map((x) => ({ ...blank(''), ...x, items: Array.isArray(x.items) ? x.items : [] }));
+    }
   } catch { /* fall through to a fresh pad */ }
   return [blank('Scratch pad')];
 }

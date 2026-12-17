@@ -14,8 +14,9 @@ export let vizGradient = localStorage.getItem('vizGrad') !== '0'; // colours fro
 export const VIZ_LEVELS = { subtle: 0.6, normal: 1, bold: 1.5 };
 export let vizIntensity = VIZ_LEVELS[localStorage.getItem('vizInt')] ? localStorage.getItem('vizInt') : 'normal';
 export let nightDim = localStorage.getItem('nightDim') === '1';
-export let nightFrom = Number(localStorage.getItem('nightFrom') ?? 23);
-export let nightTo = Number(localStorage.getItem('nightTo') ?? 7);
+const hourOr = (k, d) => { const n = Number(localStorage.getItem(k) ?? d); return Number.isFinite(n) ? n : d; };
+export let nightFrom = hourOr('nightFrom', 23);
+export let nightTo = hourOr('nightTo', 7);
 export let mode = 1;                                            // 1: the Music page (big art); 3: any other page (player docked)
 // "Aster", or "Aster Sunrise" for test builds.
 export let appName = 'Aster';

@@ -9,6 +9,7 @@ import './overlay.css';
 import './native.js';
 
 import { emit, listen } from '@tauri-apps/api/event';
+const safeListen = (name, fn) => listen(name, fn).catch(console.error); // one failed hook must not stop the app starting
 
 const $ = (id) => document.getElementById(id);
 const root = $('ticker');
@@ -63,10 +64,10 @@ function clock() {
 
 layout();
 clock();
-await listen('media', (e) => song(e.payload));
-await listen('temps', (e) => temps(e.payload));
-await listen('overlay-look', (e) => root.classList.toggle('dull', Boolean(e.payload?.dull)));
-await listen('overlay-state', (e) => {
+await safeListen('media', (e) => song(e.payload));
+await safeListen('temps', (e) => temps(e.payload));
+await safeListen('overlay-look', (e) => root.classList.toggle('dull', Boolean(e.payload?.dull)));
+await safeListen('overlay-state', (e) => {
   const p = e.payload ?? {};
   if (p.snap) song(p.snap);
   temps(p.temps);

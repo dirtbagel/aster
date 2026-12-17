@@ -12,6 +12,7 @@ import { marquee } from './marquee.js';
 
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
+const safeListen = (name, fn) => listen(name, fn).catch(console.error); // one failed hook must not stop the app starting
 import { DEFAULT_PALETTE } from './color.js';
 // These load first and in this order: some add their Settings › Extras rows as they load.
 import './extras.js';
@@ -103,18 +104,18 @@ await initGaming({ repaint: () => applyPalette(basePalette), applyDull, settings
 applyPalette(DEFAULT_PALETTE);
 choosePalette();
 setSpotifyState(await invoke('spotify_status').catch(() => spotify));
-await listen('media', (e) => render(e.payload));
-await listen('art', (e) => showArt(e.payload));
-await listen('volume', (e) => {
+await safeListen('media', (e) => render(e.payload));
+await safeListen('art', (e) => showArt(e.payload));
+await safeListen('volume', (e) => {
   setVolState(e.payload);
   if (volDragging || Date.now() - volSendAt < 300) vol.level = Number(el.vol.value) / 100; // don't fight the slider
   renderVol();
 });
 invoke('volume_set', {}).catch(console.error);
-await listen('viz', (e) => vizFrame(e.payload));
-await listen('seen', (e) => { setSeenState(e.payload); vizUpdate(); sysUpdate(); });
-await listen('sys', (e) => showSys(e.payload));
-await listen('game', (e) => { setGame(e.payload); vizUpdate(); });
+await safeListen('viz', (e) => vizFrame(e.payload));
+await safeListen('seen', (e) => { setSeenState(e.payload); vizUpdate(); sysUpdate(); });
+await safeListen('sys', (e) => showSys(e.payload));
+await safeListen('game', (e) => { setGame(e.payload); vizUpdate(); });
 setAutostartState(await invoke('autostart_get').catch(() => false));
 applyDrag();
 if (locked) setLocked(true);

@@ -44,7 +44,7 @@ fn newer(latest: &str, current: &str) -> bool {
 #[tauri::command]
 pub async fn update_check(app: tauri::AppHandle) -> Result<Update, String> {
     let client = reqwest::Client::builder()
-        .user_agent("Aster/1.0 (+https://github.com/dirtbagel/aster-app)")
+        .user_agent("Aster/1.1 (+https://github.com/dirtbagel/aster-app)")
         .timeout(Duration::from_secs(10))
         .build()
         .map_err(|e| e.to_string())?;

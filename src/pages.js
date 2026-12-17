@@ -109,7 +109,7 @@ function placeRailInd() {
 window.addEventListener('resize', () => requestAnimationFrame(placeRailInd));
 el.rail.addEventListener('scroll', () => requestAnimationFrame(placeRailInd), { passive: true });
 document.addEventListener('keydown', (e) => {
-  if (searchOpen() || e.target.closest('input, textarea, select, .menu, .setup') || e.ctrlKey || e.altKey || e.metaKey) return;
+  if (searchOpen() || e.target.closest('input, textarea, select, .menu, .setup, .keys-ov, .mp-sheet, [aria-modal="true"]') || e.ctrlKey || e.altKey || e.metaKey) return;
   const m = /^(?:Digit|Numpad)([1-9])$/.exec(e.code);
   const n = m ? Number(m[1]) - 1 : null;
   if (n != null && n < PAGES.length) setPage(PAGES[n]);

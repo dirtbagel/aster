@@ -8,7 +8,7 @@ pub(crate) fn http() -> &'static reqwest::Client {
     static C: OnceLock<reqwest::Client> = OnceLock::new();
     C.get_or_init(|| {
         reqwest::Client::builder()
-            .user_agent("Aster/1.0 (+https://github.com/dirtbagel/aster-app)")
+            .user_agent("Aster/1.1 (+https://github.com/dirtbagel/aster-app)")
             .timeout(Duration::from_secs(10))
             .build()
             .expect("http client")

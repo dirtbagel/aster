@@ -114,7 +114,9 @@ const DIRS = ['north', 'northeast', 'east', 'southeast', 'south', 'southwest', '
 const dirOf = (az) => DIRS[Math.round(((az * 180 / Math.PI) % 360 + 360) % 360 / 45) % 8];
 
 // ---------- Checking ----------
-const done = new Set(JSON.parse(localStorage.getItem('skyAlerted') ?? '[]'));
+const done = new Set((() => {
+  try { const v = JSON.parse(localStorage.getItem('skyAlerted') ?? '[]'); return Array.isArray(v) ? v : []; } catch { return []; }
+})());
 function once(key) {
   if (done.has(key)) return false;
   done.add(key);

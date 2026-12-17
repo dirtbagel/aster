@@ -29,7 +29,7 @@ export function render(s) {
   listenNote(s);
   const has = Boolean(s.active);
   el.source.classList.toggle('idle', !has);
-  el.sourceName.textContent = has ? s.activeName : s.sources.length ? 'Choose a source' : 'Nothing playing';
+  el.sourceName.textContent = has ? s.activeName : (s.sources ?? []).length ? 'Choose a source' : 'Nothing playing';
 
   const title = has && s.title ? s.title : 'Nothing playing';
   const artist = has ? s.artist || s.activeName : 'Play something in Spotify, a browser or any music app';
@@ -48,7 +48,6 @@ export function render(s) {
   el.app.classList.toggle('is-playing', Boolean(has && s.playing));
   if (Boolean(has && s.playing) !== lastPlaying) { lastPlaying = Boolean(has && s.playing); choosePalette(); }
   document.title = has && s.title ? `${s.title} · ${s.artist}` : appName;
-  el.art.setAttribute('aria-label', has && s.album ? `Album art for ${s.album}` : 'Album art');
 
   el.play.classList.toggle('playing', s.playing);
   el.play.setAttribute('aria-label', s.playing ? 'Pause' : 'Play');
@@ -64,7 +63,7 @@ export function render(s) {
   el.repeat.classList.toggle('on', s.repeat !== 'none');
   el.repeat.classList.toggle('track', s.repeat === 'track');
   el.repeat.setAttribute('aria-pressed', String(s.repeat !== 'none'));
-  el.repeat.setAttribute('aria-label', `Repeat: ${{ none: 'off', list: 'all', track: 'one' }[s.repeat]}`);
+  el.repeat.setAttribute('aria-label', `Repeat: ${{ none: 'off', list: 'all', track: 'one' }[s.repeat] ?? 'off'}`);
 
   if (s.trackKey !== lastQueueKey) {
     setLastQueueKeyState(s.trackKey);

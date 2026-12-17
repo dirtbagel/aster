@@ -119,7 +119,11 @@ function fetchPicture(url, small) {
   if (small && thumbs.has(url)) return Promise.resolve(thumbs.get(url));
   if (images.has(key)) return images.get(key);
   let p = images.get(url) ?? invoke('news_image', { url }).catch(() => null);
-  if (!images.has(url)) images.set(url, p);
+  if (!images.has(url)) {
+    images.set(url, p);
+    // Keep memory bounded: forget the oldest pictures beyond 60.
+    while (images.size > 60) images.delete(images.keys().next().value);
+  }
   if (small) {
     p = p.then((data) => (data ? shrink(data).then((t) => { keepThumb(url, t); return t; }).catch(() => data) : null));
     images.set(key, p);
