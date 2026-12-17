@@ -36,6 +36,10 @@ pub struct Icon {
 
 #[tauri::command]
 pub async fn app_icon(path: String) -> Result<Icon, String> {
+    // Network (UNC) paths would make Windows open a connection to another machine.
+    if path.starts_with("\\\\") || path.starts_with("//") {
+        return Err("unsupported path".into());
+    }
     // The shell wants one single-threaded COM apartment, and it drops icons when
     // many are asked for at once, so one worker thread takes them in turn.
     type Job = (String, std::sync::mpsc::Sender<Result<Icon, String>>);
@@ -385,7 +389,7 @@ pub struct AppEntry {
 #[tauri::command]
 pub async fn app_list(app: tauri::AppHandle) -> Vec<AppEntry> {
     use tauri::Manager;
-    let list = std::thread::spawn(|| {
+    let list = tauri::async_runtime::spawn_blocking(|| {
         let mut out: Vec<AppEntry> = Vec::new();
         let mut seen = std::collections::HashSet::new();
         for e in steam_games().into_iter().chain(start_menu()) {
@@ -396,7 +400,7 @@ pub async fn app_list(app: tauri::AppHandle) -> Vec<AppEntry> {
         out.sort_by_key(|e| e.name.to_lowercase());
         out
     })
-    .join()
+    .await
     .unwrap_or_default();
     // What was found here may be pinned to quick launch.
     crate::pins::remember_found(

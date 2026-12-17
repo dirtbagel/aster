@@ -9,6 +9,7 @@ import './native.js';
 
 import { invoke } from '@tauri-apps/api/core';
 import { emit, listen } from '@tauri-apps/api/event';
+const safeListen = (name, fn) => listen(name, fn).catch(console.error); // one failed hook must not stop the app starting
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { DEFAULT_PALETTE, paletteFromImage } from './color.js';
 
@@ -76,7 +77,7 @@ $('mn-prev').onclick = () => send('previous');
 $('mn-next').onclick = () => send('next');
 $('mn-expand').onclick = () => invoke('mini_close').catch(console.error);
 document.addEventListener('keydown', (e) => {
-  if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) send('playPause'); }
+  if (e.code === 'Space' && !e.target.closest?.('button')) { e.preventDefault(); if (!e.repeat) send('playPause'); }
   if (e.code === 'Escape' || e.code === 'KeyM') invoke('mini_close').catch(console.error);
 });
 
@@ -93,11 +94,11 @@ win.onMoved(({ payload }) => {
 });
 
 // No breathing glow while a game runs.
-await listen('game', (e) => root.classList.toggle('gaming', Boolean(e.payload)));
-await listen('media', (e) => render(e.payload));
-await listen('art', (e) => showArt(e.payload));
-await listen('overlay-look', (e) => setLook(e.payload));
-await listen('overlay-state', (e) => {
+await safeListen('game', (e) => root.classList.toggle('gaming', Boolean(e.payload)));
+await safeListen('media', (e) => render(e.payload));
+await safeListen('art', (e) => showArt(e.payload));
+await safeListen('overlay-look', (e) => setLook(e.payload));
+await safeListen('overlay-state', (e) => {
   const { snap: s, art, look, gaming } = e.payload ?? {};
   root.classList.toggle('gaming', Boolean(gaming));
   setLook(look);

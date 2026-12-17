@@ -350,7 +350,7 @@ function mapLayer(lat, lon) {
   }
   return out;
 }
-const tileImg = (t, src) => `<image href="${src}" x="${t.x.toFixed(2)}" y="${t.y.toFixed(2)}" width="${(t.size + 0.5).toFixed(2)}" height="${(t.size + 0.5).toFixed(2)}" preserveAspectRatio="none"/>`;
+const tileImg = (t, src) => `<image href="${esc(src)}" x="${t.x.toFixed(2)}" y="${t.y.toFixed(2)}" width="${(t.size + 0.5).toFixed(2)}" height="${(t.size + 0.5).toFixed(2)}" preserveAspectRatio="none"/>`;
 async function fillMap(svg, list) {
   const g = svg.querySelector('.wd-map');
   await Promise.all(list.map(async (t) => {

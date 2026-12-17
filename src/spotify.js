@@ -29,13 +29,13 @@ export async function loadQueue() {
   // Nobody is looking (hidden, covered, or a game is up): check back later.
   if (document.hidden || !seen) { queueTimer = setTimeout(loadQueue, 30_000); return; }
   if (spotify.connected && isSpotify()) {
-    let soon = false;
+    let soon;
     const [qr, cr] = await Promise.allSettled([
       invoke('spotify_queue'),
       spotify.needsReconnect ? Promise.resolve(null) : invoke('spotify_current'),
     ]);
     if (qr.status === 'fulfilled') {
-      const q = qr.value;
+      const q = qr.value ?? { items: [] };
       // Spotify's API catches up a beat after Windows does. If it still
       // reports the previous song, ask again shortly. (An empty queue is
       // real: DJ mode and some radio stations don't expose one.)
@@ -367,7 +367,7 @@ el.queueConnect.onclick = openSetup;
 const cancelSetup = () => { invoke('spotify_cancel').catch(() => {}); closeSetup(); };
 el.setupCancel.onclick = cancelSetup;
 el.setup.addEventListener('keydown', (e) => { if (e.key === 'Escape') cancelSetup(); });
-el.dashLink.onclick = () => invoke('open_spotify_dashboard');
+el.dashLink.onclick = () => invoke('open_spotify_dashboard').catch((e) => toast(String(e)));
 el.copyRedirect.onclick = async () => {
   try {
     await navigator.clipboard.writeText(spotify.redirectUri);
@@ -381,7 +381,7 @@ el.setupGo.onclick = async () => {
   el.setupGo.disabled = true;
   el.setupGo.textContent = 'Waiting for your browser…';
   try {
-    await invoke('spotify_connect', { clientId: el.clientId.value });
+    await invoke('spotify_connect', { clientId: el.clientId.value.trim() });
     setSpotifyState(await invoke('spotify_status'));
     closeSetup();
     queue = null;

@@ -346,7 +346,7 @@ export async function initGaming(h) {
   });
   await listen('art', (e) => { art = e.payload; });
   await listen('temps', (e) => {
-    temps = e.payload;
+    temps = e.payload ?? { cpu: null, gpu: null };
     if (session && !session.endedMs) {
       if (temps.cpu != null) session.peakCpu = Math.max(session.peakCpu ?? 0, temps.cpu);
       if (temps.gpu != null) session.peakGpu = Math.max(session.peakGpu ?? 0, temps.gpu);

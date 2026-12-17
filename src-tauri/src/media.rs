@@ -325,7 +325,7 @@ fn apply(s: &Session, cmd: Command) -> Result<()> {
         }
         Command::Seek { ms } => {
             wait!(
-                s.TryChangePlaybackPositionAsync(ms.max(0) * 10_000)?,
+                s.TryChangePlaybackPositionAsync(ms.clamp(0, i64::MAX / 10_000) * 10_000)?,
                 CMD_LIMIT
             )?;
         }
