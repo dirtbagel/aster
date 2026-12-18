@@ -16,7 +16,7 @@ const safeListen = (name, fn) => listen(name, fn).catch(console.error); // one f
 import { DEFAULT_PALETTE } from './color.js';
 // These load first and in this order: some add their Settings › Extras rows as they load.
 import './extras.js';
-import { ambienceWantsWeather } from './ambience.js';
+import { ambienceWantsWeather, gameCalm } from './ambience.js';
 import { initGaming } from './gaming.js';
 import { esc, toast } from './util.js';
 import { showSys, sysShownWhen, sysUpdate } from './pcstats.js';
@@ -25,7 +25,7 @@ import './notes.js';
 import { newsShownWhen } from './news.js';
 import { worldShownWhen } from './world.js';
 import { initMine, mineWantsSys, mineWantsWeather } from './mypage.js';
-import { initLauncher, isGaming, setGame } from './launcher.js';
+import { initLauncher, setGame } from './launcher.js';
 import { initSearch } from './search.js';
 import { initFocus, focusStart, focusToggle } from './focus.js';
 import './themes.js';
@@ -162,7 +162,7 @@ const DRIFT = [
 const DRIFT_STEP_S = 2;
 let driftT = 0;
 function driftStep() {
-  if (document.hidden || !seen || calm.matches || dull || isGaming()) return;
+  if (document.hidden || !seen || calm.matches || dull || gameCalm()) return;
   driftT += DRIFT_STEP_S;
   for (const d of DRIFT) {
     const steps = d.half / DRIFT_STEP_S, k = Math.floor(driftT / DRIFT_STEP_S) % (2 * steps);
