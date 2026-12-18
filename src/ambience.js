@@ -1,9 +1,10 @@
-// Living background and seasonal touches (Extras). Both are plain CSS layers moved
+// Living background and the sidebar's weather (seasons.js has the seasonal touches). Plain CSS layers moved
 // only with transform/opacity, re-checked once a minute, and switched off while
 // gaming (unless 'Keep effects during games' is on), in Dull mode, or when the window is hidden.
 import { registerExtra, extra } from './extras.js';
 import { weatherCheck, weatherNow, wxOf } from './weather.js';
 import { isGaming } from './launcher.js';
+import { seasonsUpdate } from './seasons.js';
 
 registerExtra({ key: 'livingBg', label: 'Living background', def: true,
   hint: 'The backdrop follows the sky outside: warm at sunrise and sunset, deep blue at night, rain or snow when it is falling' });
@@ -11,8 +12,6 @@ registerExtra({ key: 'livingWx', label: 'Show rain and snow', def: true, parent:
   hint: 'Soft falling rain or snow behind the pages and down the sidebar when it is raining or snowing where you are' });
 registerExtra({ key: 'railStars', label: 'Stars on the sidebar', def: true,
   hint: 'A few faint stars that twinkle and drift slowly down the sidebar' });
-registerExtra({ key: 'seasonal', label: 'Seasonal touches', def: true,
-  hint: 'Small touches for the time of year, like snow on the sidebar in December' });
 registerExtra({ key: 'gameEffects', label: 'Keep effects during games', def: false,
   hint: 'Aster normally goes quiet while a game or full-screen app runs, to leave your PC its full speed. Turn this on to keep the stars, snow, rain and moving background' });
 
@@ -91,11 +90,6 @@ function falling() {
   const k = wxOf(c)[2];
   return k === 'rain' || k === 'storm' ? 'rain' : k === 'snow' ? 'snow' : k === 'cloud' || k === 'fog' ? 'grey' : '';
 }
-// Winter snow from 1 December to 6 January
-function seasonNow(now) {
-  const m = now.getMonth(), day = now.getDate();
-  return m === 11 || (m === 0 && day <= 6) ? 'snow' : '';
-}
 
 /** Whether a running game should calm Aster down (Settings › Gaming › Keep effects during games). */
 export const gameCalm = () => isGaming() && !extra('gameEffects');
@@ -110,13 +104,13 @@ export function ambienceUpdate() {
     sky.dataset.sky = phase(now);
     sky.dataset.wx = extra('livingWx') ? falling() : '';
   }
-  const s = extra('seasonal') && !quiet ? seasonNow(now) : '';
-  // Rain or snow falling outside also comes down the sidebar, which sits over the backdrop.
+  // Rain or snow falling outside also comes down the sidebar, which sits over the backdrop,
+  // in place of the season's own particles.
   const wx = on && extra('livingWx') ? falling() : '';
   const railWx = wx === 'rain' || wx === 'snow' ? wx : '';
-  season.dataset.season = s;
-  season.dataset.wx = s === 'snow' && railWx === 'snow' ? '' : railWx; // seasonal snow already falls
-  season.hidden = !s && !railWx;
+  season.dataset.wx = railWx;
+  season.hidden = !railWx;
+  seasonsUpdate({ dull: app.classList.contains('dull'), still: gameCalm(), railWx });
   railStars.hidden = !extra('railStars') || quiet;
   // The sidebar's layers match its width (it widens to a labelled menu in big windows).
   app.style.setProperty('--rail-w', `${document.getElementById('rail')?.offsetWidth ?? 0}px`);

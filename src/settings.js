@@ -16,6 +16,7 @@ import { showDaily } from './daily.js';
 import { listenClear } from './listening.js';
 import { notice } from './notice.js';
 import { forgetNotGame, notGamesList } from './launcher.js';
+import { seasonPreview, seasonPreviewAllowed, setSeasonPreview } from './seasons.js';
 import { moveRailPage, railHidden, railOrder, railShown, resetRail, setRailHidden } from './sidebar.js';
 import './spotify.js'; // runs before this module (load order: see main.js)
 import { APP_VERSION, appName, breathOn, dull, dullGaming, theme, locked, nightDim, nightFrom, nightTo, setBreathOnState, setDullGamingState, setNightFromState, setNightToState, setVizGradientState, setVizStyleState, snap, spotify, vizGradient, vizIntensity, vizOn, vizStyle } from './state.js';
@@ -306,6 +307,12 @@ export function renderSettings() {
   // gaming.js builds the per-game list as a card; here it becomes a group.
   const moods = moodsCard((t, icon, ...kids) => group('Per game', kids));
 
+  // Seasons: the main switch turns every seasonal touch off, the day's figures included.
+  // Like the glow, it has nothing to show in Dull mode.
+  const seasonsG = group('Seasons', x('seasonal', 'seasonRail', 'seasonMain'));
+  seasonsG.hidden = dull;
+  dullBtn.addEventListener('click', () => { seasonsG.hidden = dull; });
+
   const panes = {
     general: [
       group('Window', [pinBtn, fullRow, lockBtn, loginBtn, ...x('miniHideMain')]),
@@ -318,7 +325,8 @@ export function renderSettings() {
       group('Background colour', [srcRow, presetRow, whenRow, themeHint, ...x('smoothChange')]),
       group('Glow', [breathBtn, ...x('beatAura')]),
       group('Night', [dimBtn, hoursRow]),
-      group('Effects', x('livingBg', 'livingWx', 'railStars', 'seasonal')),
+      group('Effects', x('livingBg', 'livingWx', 'railStars')),
+      seasonsG,
     ],
     sidebar: sidebarGroups(group, sw),
     visualizer: [group('Visualizer', [vizBtn, styleBtn, intRow, gradBtn])],
@@ -654,7 +662,34 @@ function aboutGroups(group, sw) {
   privacyG.classList.add('set-about-g');
   const creditsG = group('Where the data comes from', [credits]);
   creditsG.classList.add('set-about-g');
-  return [head, group('Updates', [auto]), creditsG, privacyG];
+  const out = [head, group('Updates', [auto]), creditsG, privacyG];
+  if (seasonPreviewAllowed()) out.splice(2, 0, seasonPreviewGroup(group));
+  return out;
+}
+
+// Sunrise builds only: pretend it's another date and time, to check every season's touches.
+// Kept until Aster closes (sessionStorage), and never shown in everyday Aster.
+function seasonPreviewGroup(group) {
+  const row = document.createElement('div');
+  row.className = 'choice-row set-action';
+  row.dataset.desc = 'Shows the seasonal touches for any date and time. Only in Sunrise; forgotten when Aster closes.';
+  row.append(Object.assign(document.createElement('span'), { textContent: 'Preview a date' }));
+  const wrap = document.createElement('span');
+  wrap.className = 'ssn-prev';
+  const input = document.createElement('input');
+  input.type = 'datetime-local';
+  input.className = 'set-input';
+  input.setAttribute('aria-label', 'Date and time to preview');
+  input.value = seasonPreview();
+  input.onchange = () => setSeasonPreview(input.value);
+  const clear = document.createElement('button');
+  clear.type = 'button';
+  clear.className = 'set-btn';
+  clear.textContent = 'Today';
+  clear.onclick = () => { input.value = ''; setSeasonPreview(''); };
+  wrap.append(input, clear);
+  row.append(wrap);
+  return group('Seasons preview', [row]);
 }
 
 // ---------- Media keys ----------

@@ -1875,7 +1875,7 @@ button:disabled, button:disabled:hover { cursor: default; transform: none !impor
 @media (prefers-reduced-motion: reduce) {
   .sky-tint[data-wx="rain"] .sky-fall, .season-fx[data-wx="rain"]::after { animation: none; }
   .sky-tint[data-wx="snow"] .sky-fall { animation-duration: 44s; }
-  .season-fx[data-season="snow"]::before, .season-fx[data-wx="snow"]::after { animation: sky-fall 30s linear infinite; }
+  .season-fx[data-wx="snow"]::after { animation: sky-fall 30s linear infinite; }
 }
 
 /* The sidebar's own weather: seasonal snow in December (::before), and rain or snow
@@ -1884,7 +1884,7 @@ button:disabled, button:disabled:hover { cursor: default; transform: none !impor
 .season-fx[hidden] { display: none; }
 .season-fx { -webkit-mask-image: linear-gradient(180deg, #000 55%, transparent 98%); mask-image: linear-gradient(180deg, #000 55%, transparent 98%); }
 .season-fx::before, .season-fx::after { content: ''; position: absolute; left: 0; right: 0; top: calc(-1 * var(--tile)); height: calc(100% + var(--tile)); display: none; will-change: transform; }
-.season-fx[data-season="snow"]::before, .season-fx[data-wx="snow"]::after { --tile: 420px; display: block; opacity: 1;
+.season-fx[data-wx="snow"]::after { --tile: 420px; display: block; opacity: 1;
   background: var(--snow-rail) 0 0 / 72px 420px; animation: rail-snow 14s linear infinite; }
 .season-fx[data-wx="rain"]::after { --tile: 300px; display: block; opacity: .9; background: var(--rain-rail) 0 0 / 72px 300px; animation: sky-fall .9s linear infinite; }
 /* Falling one tile per loop with a gentle side-to-side sway that ends where it starts */
@@ -2235,3 +2235,56 @@ button:disabled, button:disabled:hover { cursor: default; transform: none !impor
 .set-about-g .about-credits dd { min-width: 0; overflow-wrap: anywhere; }
 .settings .set-card > .set-first::before { display: none; }
 .settings .seg button { white-space: nowrap; }
+
+/* ---- Seasons (seasons.js): the month's aura and a few slow particles on the sidebar,
+   a faint corner aura in the main window and on the album glow, and the day's figure
+   by the logo. Subtle first: low opacity, slow, nothing over text. ---- */
+#app { --ssn-c: #ffd0a0; --ssn-k: 1; }
+.ssn-rail { position: fixed; left: 0; top: 0; bottom: 0; width: var(--rail-w, 76px); overflow: hidden; pointer-events: none; z-index: 2; }
+.ssn-rail[hidden], .ssn-main[hidden], .ssn-bits[hidden], .ssn-fig[hidden] { display: none; }
+.ssn-aura { position: absolute; left: -40%; right: -40%; top: -120px; height: 380px; border-radius: 50%;
+  background: radial-gradient(closest-side, var(--ssn-c), transparent);
+  opacity: calc(.42 * var(--ssn-k)); transition: opacity 2s ease, background 2s ease; }
+.ssn-bits { position: absolute; inset: 0;
+  -webkit-mask-image: linear-gradient(180deg, #000 50%, rgba(0,0,0,.4) 80%, transparent 97%); mask-image: linear-gradient(180deg, #000 50%, rgba(0,0,0,.4) 80%, transparent 97%); }
+.ssn-bits i { position: absolute; display: block; opacity: var(--o); will-change: transform, opacity;
+  animation-iteration-count: infinite; }
+.ssn-bits .ssn-fall { animation-name: ssn-fall; animation-timing-function: linear; }
+.ssn-bits .ssn-twinkle { animation-name: ssn-twinkle; animation-timing-function: ease-in-out; }
+.ssn-bits .ssn-hover { animation-name: ssn-hover; animation-timing-function: ease-in-out; }
+@keyframes ssn-fall {
+  0% { transform: translate(0, 0) rotate(0); }
+  50% { transform: translate(var(--dx), 52vh) rotate(calc(var(--rot) / 2)); }
+  100% { transform: translate(0, 106vh) rotate(var(--rot)); }
+}
+@keyframes ssn-twinkle { 0%, 100% { opacity: calc(var(--o) * .3); } 50% { opacity: var(--o); } }
+@keyframes ssn-hover {
+  0%, 100% { transform: translate(0, 0); opacity: calc(var(--o) * .2); }
+  50% { transform: translate(var(--dx), -26px); opacity: var(--o); }
+}
+/* The main window: only a faint aura in the top corner, and the album glow takes the tint */
+.ssn-main { position: absolute; right: -18%; top: -30%; width: 70%; height: 70%; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(closest-side, var(--ssn-c), transparent); opacity: calc(.3 * var(--ssn-k)); transition: opacity 2s ease; }
+#app.ssn-tint:not(.page-mine) .album-light::before { content: ''; position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--ssn-c) 70%, transparent), transparent 75%); opacity: .35; mix-blend-mode: soft-light; }
+/* The day's figure: beside the word in the wide menu, just above the logo's corner in the narrow rail */
+.rail-mark { position: relative; }
+.ssn-fig { position: absolute; right: -22px; top: -3px; width: 27px; height: 18px; pointer-events: none; z-index: 1;
+  animation: ssn-bob 4s ease-in-out infinite; filter: drop-shadow(0 1px 2px rgba(0,0,0,.35)); }
+.ssn-fig svg { display: block; width: 100%; height: 100%; overflow: visible; }
+@media (min-width: 900px) {
+  .ssn-fig { position: relative; right: auto; top: auto; width: 42px; height: 28px; margin-left: 10px; align-self: center; }
+}
+@keyframes ssn-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
+.ssn-flicker { animation: ssn-flicker 2.6s ease-in-out infinite; }
+@keyframes ssn-flicker { 0%, 100% { opacity: 1; } 40% { opacity: .75; } 60% { opacity: .9; } }
+/* A game running: everything holds still. Hidden window: paused. */
+#app.ssn-still :is(.ssn-bits i, .ssn-fig, .ssn-flicker), #app.is-hidden :is(.ssn-bits i, .ssn-fig, .ssn-flicker) { animation-play-state: paused; }
+/* Windows' animation effects off: nothing falls or rises, the figure stays put */
+@media (prefers-reduced-motion: reduce) {
+  .ssn-bits i, .ssn-fig, .ssn-flicker { animation-play-state: paused; }
+}
+.dull :is(.ssn-rail, .ssn-main) { display: none; }
+.ssn-prev { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.ssn-prev input { font: inherit; font-size: 13px; color: inherit; background: var(--inset, rgba(255,255,255,.08)); border: 1px solid rgba(255,255,255,.14); border-radius: 10px; padding: 6px 10px; color-scheme: dark; }
+#app.theme-light .ssn-prev input { color-scheme: light; border-color: rgba(0,0,0,.14); }
