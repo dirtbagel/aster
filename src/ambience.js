@@ -97,7 +97,7 @@ function seasonNow(now) {
   return m === 11 || (m === 0 && day <= 6) ? 'snow' : '';
 }
 
-/** Whether a running game should calm Aster down (Settings › Extras › Keep effects during games). */
+/** Whether a running game should calm Aster down (Settings › Gaming › Keep effects during games). */
 export const gameCalm = () => isGaming() && !extra('gameEffects');
 
 export function ambienceUpdate() {

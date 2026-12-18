@@ -59,7 +59,7 @@ function render() {
     head.append(clear);
   }
   if (!extra('clipHistory')) {
-    box.replaceChildren(Object.assign(document.createElement('p'), { className: 'cb-empty', textContent: 'Clipboard history is off. Turn it on in Settings › Extras.' }));
+    box.replaceChildren(Object.assign(document.createElement('p'), { className: 'cb-empty', textContent: 'Clipboard history is off. Turn it on in Settings › General › Notes.' }));
     return;
   }
   if (!items.length) {

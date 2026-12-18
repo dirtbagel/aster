@@ -3,7 +3,7 @@ import { $ } from './util.js';
 
 export const el = {
   app: $('app'), source: $('source'), sourceName: $('source-name'), menu: $('source-menu'),
-  clock: $('clock'), pin: $('pin'), minimize: $('minimize'), close: $('close'),
+  clock: $('clock'), pin: $('pin'), full: $('full'), minimize: $('minimize'), close: $('close'),
   art: $('art'), artImg: $('art-img'), meta: $('meta'), title: $('title'), artist: $('artist'), album: $('album'),
   seek: $('seek'), elapsed: $('elapsed'), remaining: $('remaining'),
   shuffle: $('shuffle'), prev: $('prev'), play: $('play'), next: $('next'), repeat: $('repeat'),

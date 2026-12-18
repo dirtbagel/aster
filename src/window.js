@@ -32,7 +32,7 @@ export function applyTheme() { el.app.classList.toggle('theme-light', theme === 
 applyTheme();
 
 export function applyDull() {
-  // A game's mood (Settings › Game moods) can choose Dull mode on or off while it runs.
+  // A game's mood (Settings › Gaming › Per game) can choose Dull mode on or off while it runs.
   const gameDull = isGaming() ? (moodDull() ?? dullGaming) : false;
   el.app.classList.toggle('dull', dull || gameDull);
   ambienceUpdate();
@@ -44,15 +44,53 @@ export function applyDull() {
 const win = getCurrentWindow();
 el.close.onclick = () => { window.dispatchEvent(new Event('pagehide')); win.close(); }; // save open notes first
 el.minimize.onclick = () => win.minimize();
-let pinned = localStorage.getItem('pinned') === '1';
-const setPinned = (on) => {
+export let pinned = localStorage.getItem('pinned') === '1';
+export const setPinned = (on) => {
   pinned = on;
   localStorage.setItem('pinned', on ? '1' : '0');
   el.pin.setAttribute('aria-pressed', String(on));
   win.setAlwaysOnTop(on).catch(console.error);
+  window.dispatchEvent(new Event('aster:pin'));
 };
 el.pin.onclick = () => setPinned(!pinned);
 setPinned(pinned);
+
+// ---------- Full screen ----------
+// The button beside the pin, F11, or Settings › General. Esc or F11 leaves.
+// A small pill says how; it shows on the way in and when the pointer nears the top.
+export let fullscreen = false;
+const fullPill = document.createElement('button');
+fullPill.type = 'button';
+fullPill.className = 'full-exit';
+fullPill.hidden = true;
+fullPill.innerHTML = '<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg><span>Exit full screen</span><kbd>Esc</kbd><span class="fe-or">or</span><kbd>F11</kbd>';
+fullPill.onclick = () => setFullscreen(false);
+el.app.append(fullPill);
+let pillTimer = 0;
+function showPill() {
+  fullPill.hidden = false;
+  fullPill.classList.add('on');
+  clearTimeout(pillTimer);
+  pillTimer = setTimeout(() => fullPill.classList.remove('on'), 3000);
+}
+document.addEventListener('pointermove', (e) => { if (fullscreen && e.clientY < 36) showPill(); }, { passive: true });
+export async function setFullscreen(on) {
+  try {
+    await win.setFullscreen(on);
+  } catch (e) {
+    console.error('Full screen', e);
+    toast('Full screen isn’t available');
+    return;
+  }
+  fullscreen = on;
+  el.app.classList.toggle('fullscreen', on);
+  el.full.setAttribute('aria-pressed', String(on));
+  el.full.setAttribute('aria-label', on ? 'Exit full screen' : 'Full screen');
+  el.full.title = on ? 'Exit full screen (F11)' : 'Full screen (F11)';
+  if (on) showPill(); else { fullPill.classList.remove('on'); fullPill.hidden = true; }
+  window.dispatchEvent(new Event('aster:full'));
+}
+el.full.onclick = () => setFullscreen(!fullscreen);
 
 // The time large, AM/PM small beside it, and Windows' short date ("Fri, Dec 18")
 // before it. Follows the system's 12 or 24 hour setting; never shows seconds.

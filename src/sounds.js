@@ -1,5 +1,5 @@
 // Soft UI sounds: tiny tones made on the spot with the Web Audio API, so there
-// are no sound files to load. Off by default (Settings › Extras › Soft sounds).
+// are no sound files to load. Off by default (Settings › General › Sounds).
 // Web Audio doesn't register a media session, so these never take over the
 // keyboard's media keys or show up in Windows' media controls.
 

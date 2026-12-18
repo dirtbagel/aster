@@ -1,12 +1,9 @@
 // Settings for the morning card, sky alerts, the Overhead card and listening
-// history. The switches and choices live in the shared Extras store (Settings ›
-// Extras). The two actions, clearing the history and showing the morning card
-// now, sit on a small card of their own, since they aren't on/off settings.
+// history. The switches and choices live in the shared Extras store; Settings ›
+// Today and listening shows them, with its two buttons (show the morning card
+// now, clear the history).
 
 import { registerExtra } from './extras.js';
-import { notice } from './notice.js';
-import { listenClear } from './listening.js';
-import { showDaily } from './daily.js';
 
 const hour = (h) => new Date(2000, 0, 1, h).toLocaleTimeString([], { hour: 'numeric' });
 for (const d of [
@@ -23,24 +20,3 @@ for (const d of [
   { key: 'heatWeeks', label: 'Heat map covers', def: 4, parent: 'listenOn', choices: [[4, '4 weeks'], [12, '12 weeks']] },
 ]) registerExtra(d);
 window.addEventListener('aster:extras', (e) => { if (e.detail?.key === 'heatWeeks' || e.detail?.key === 'listenOn') window.dispatchEvent(new Event('aster:listen')); });
-
-function action(text, fn) {
-  const b = document.createElement('button');
-  b.type = 'button';
-  b.className = 'menu-quiet';
-  b.textContent = text;
-  b.onclick = fn;
-  return b;
-}
-
-/** The actions card. `card` is Settings' own card builder. */
-export function skySettingsCards(card) {
-  const c = card('Today and listening', '<path d="M4 14v4M8 10v8M12 6v12M16 10v8M20 13v5"/>',
-    action('Show the morning card now', () => showDaily()),
-    action('Clear listening history', () => {
-      listenClear();
-      notice({ id: 'cleared', kind: 'sun', label: 'Listening', title: 'Listening history cleared', ms: 4000 });
-    }));
-  c.classList.add('set-listen');
-  return [c];
-}

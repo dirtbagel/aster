@@ -250,6 +250,13 @@ if (/snipping tool|screen ?clipping/i.test(last?.name ?? '')) { last = null; loc
 let notGames = readJson('notGames');
 if (!Array.isArray(notGames)) notGames = [];
 invoke('game_ignore', { names: notGames }).catch(console.error);
+/** Apps you said aren't games (Settings › Gaming lists them). */
+export const notGamesList = () => [...notGames];
+export function forgetNotGame(name) {
+  notGames = notGames.filter((n) => n !== name);
+  localStorage.setItem('notGames', JSON.stringify(notGames));
+  invoke('game_ignore', { names: notGames }).catch(console.error);
+}
 const hero = document.querySelector('.lp-hero');
 hero.addEventListener('contextmenu', (e) => {
   e.preventDefault();

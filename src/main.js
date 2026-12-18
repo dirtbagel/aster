@@ -14,7 +14,7 @@ import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 const safeListen = (name, fn) => listen(name, fn).catch(console.error); // one failed hook must not stop the app starting
 import { DEFAULT_PALETTE } from './color.js';
-// These load first and in this order: some add their Settings › Extras rows as they load.
+// These load first and in this order: some register their Settings rows (extras.js) as they load.
 import './extras.js';
 import { ambienceWantsWeather, gameCalm } from './ambience.js';
 import { initGaming } from './gaming.js';
@@ -66,27 +66,35 @@ worldShownWhen(() => page === 'world');
 initLauncher(viewEls.launcher);
 initFocus({ mount: el.topRight });
 // Ctrl+K or / : search pages, games, notes, settings and actions
-const setting = (title) => () => showSetting(title);
+const setting = (cat, group) => () => { setPage('settings'); showSetting(cat, group); };
 initSearch({
   go: (p) => setPage(p),
   pages: railBtns.map((b) => [b.dataset.page, b.querySelector('span').textContent]),
   settings: [
-    ['Dull mode', 'quiet plain grey look colours', setting('Look')],
-    ['Breathing light', 'glow animation', setting('Look')],
-    ['Dim at night', 'night dark hours brightness', setting('Look')],
-    ['Media keys', 'keyboard play pause next previous', setting('Playback')],
-    ['Scroll for volume', 'wheel mouse volume', setting('Playback')],
-    ['Visualizer', 'bars wave intensity gradient', setting('Visualizer')],
-    ['Weather place', 'city location', setting('Weather')],
-    ['Lock position and size', 'window move resize', setting('Window')],
-    ['Open at login', 'startup autostart boot', setting('Window')],
-    ['Spotify account', 'connect disconnect sign in', setting('Spotify')],
-    ['Focus timer', 'pomodoro glow chime length', setting('Focus')],
-    ['Extras', 'sounds seasonal background theme colours game cover space photo', setting('Extras')],
-    ['Soft sounds', 'ui sound clicks chime volume', setting('Extras')],
-    ['Colours from a game or space photo', 'theme art cover nasa', setting('Extras')],
-    ['About', 'version update credits privacy', setting('About')],
-    ['Check for updates', 'update new version release', setting('About')],
+    ['Keep on top', 'pin window always above', setting('general', 'Window')],
+    ['Full screen', 'fullscreen f11 maximise', setting('general', 'Window')],
+    ['Lock position and size', 'window move resize', setting('general', 'Window')],
+    ['Open at login', 'startup autostart boot', setting('general', 'Window')],
+    ['Media keys', 'keyboard play pause next previous', setting('general', 'Playback')],
+    ['Scroll for volume', 'wheel mouse volume', setting('general', 'Playback')],
+    ['Soft sounds', 'ui sound clicks chime volume', setting('general', 'Sounds')],
+    ['Theme', 'dark light look', setting('appearance', 'Look')],
+    ['Dull mode', 'quiet plain grey look colours', setting('appearance', 'Look')],
+    ['Background colours', 'theme album game cover space photo nasa preset', setting('appearance', 'Background colour')],
+    ['Breathing light', 'glow animation pulse', setting('appearance', 'Glow')],
+    ['Dim at night', 'night dark hours brightness', setting('appearance', 'Night')],
+    ['Effects', 'living background rain snow stars seasonal', setting('appearance', 'Effects')],
+    ['Sidebar', 'pages order hide reorder menu', setting('sidebar')],
+    ['Visualizer', 'bars wave intensity gradient', setting('visualizer')],
+    ['Weather place', 'city location', setting('weather')],
+    ['Morning card and sky alerts', 'daily planes overhead space station meteor aurora', setting('today', 'Today')],
+    ['Listening history', 'heat map clear', setting('today', 'Listening')],
+    ['Focus timer', 'pomodoro glow chime length', setting('focus')],
+    ['Gaming', 'recap moods ticker overlay game', setting('gaming')],
+    ['Spotify account', 'connect disconnect sign in', setting('spotify')],
+    ['Keyboard shortcuts', 'keys hotkeys', setting('keyboard')],
+    ['About', 'version credits privacy', setting('about')],
+    ['Check for updates', 'update new version release', setting('about', 'Updates')],
   ],
   actions: [
     ['Play or pause', 'music toggle', () => el.play.click()],
@@ -97,6 +105,7 @@ initSearch({
     ['Start focus timer', 'focus timer pomodoro', () => focusStart()],
     ['Pause or resume focus timer', 'focus pause resume', () => focusToggle()],
     ['Keep on top', 'pin window always', () => el.pin.click()],
+    ['Full screen on or off', 'fullscreen f11', () => el.full.click()],
     ['Show keyboard shortcuts', 'keys help', () => toggleKeys(true)],
   ],
 });

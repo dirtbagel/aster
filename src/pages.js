@@ -18,6 +18,7 @@ import { renderSettings } from './settings.js';
 import { setFlipped } from './songinfo.js';
 import { vizUpdate } from './visualizer.js';
 import { applyDull } from './window.js';
+import { railShown } from './sidebar.js';
 
 // ---------- Pages ----------
 // The side menu switches pages. Music shows the big player; on every other
@@ -97,6 +98,8 @@ export function setPage(p) {
 for (const b of railBtns) b.onclick = () => setPage(b.dataset.page);
 // Buttons elsewhere that open a page (for example "Open Settings" on an empty state)
 document.addEventListener('click', (e) => { const g = e.target.closest('[data-go]'); if (g) setPage(g.dataset.go); });
+// Other modules ask for a page without importing this one (Settings › Sidebar, the logo)
+window.addEventListener('aster:go', (e) => setPage(e.detail));
 // One lit marker that slides to the active page instead of each item having its own
 railInd = Object.assign(document.createElement('span'), { className: 'rail-ind' });
 el.rail.append(railInd);
@@ -107,12 +110,16 @@ function placeRailInd() {
   railInd.style.setProperty('--pc', getComputedStyle(b).getPropertyValue('--pc'));
 }
 window.addEventListener('resize', () => requestAnimationFrame(placeRailInd));
+window.addEventListener('aster:rail', () => requestAnimationFrame(placeRailInd));
 el.rail.addEventListener('scroll', () => requestAnimationFrame(placeRailInd), { passive: true });
 document.addEventListener('keydown', (e) => {
   if (searchOpen() || e.target.closest('input, textarea, select, .menu, .setup, .keys-ov, .mp-sheet, [aria-modal="true"]') || e.ctrlKey || e.altKey || e.metaKey) return;
   const m = /^(?:Digit|Numpad)([1-9])$/.exec(e.code);
-  const n = m ? Number(m[1]) - 1 : null;
-  if (n != null && n < PAGES.length) setPage(PAGES[n]);
+  if (!m) return;
+  // 1–8 follow the sidebar's order (Settings › Sidebar); 9 is always Settings.
+  const n = Number(m[1]);
+  const p = n === 9 ? 'settings' : railShown()[n - 1];
+  if (p) setPage(p);
 });
 
 // ---------- Clocks ----------

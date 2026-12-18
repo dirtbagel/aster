@@ -16,7 +16,7 @@ import { extra, registerExtra } from './extras.js';
 import { esc, readJson, toast } from './util.js';
 import './gaming.css';
 
-// ---------- Settings: switches live in Settings › Extras (extras.js) ----------
+// ---------- Settings: switches live in Settings › Gaming (extras.js) ----------
 registerExtra({ key: 'miniHideMain', label: 'Mini player hides the main window', def: true,
   hint: 'While the mini player is open (press M), the main window steps aside' });
 registerExtra({ key: 'gameRecap', label: 'Recap after a game', def: true,
@@ -34,7 +34,7 @@ registerExtra({ key: 'tickerSong', label: 'Song', parent: 'ticker', def: true })
 registerExtra({ key: 'tickerTemps', label: 'CPU and GPU heat', parent: 'ticker', def: true });
 registerExtra({ key: 'tickerClock', label: 'Time', parent: 'ticker', def: true });
 registerExtra({ key: 'autoMoods', label: 'Game moods', def: true,
-  hint: 'Each game can bring its own colour and Dull mode choice while it runs (pick them under Game moods)' });
+  hint: 'Each game can bring its own colour and Dull mode choice while it runs (pick them under Per game, below)' });
 registerExtra({ key: 'moodGlow', label: 'Mood colours the glow too', parent: 'autoMoods', def: true,
   hint: "The game's colour also tints the album light, not just the buttons" });
 
@@ -273,7 +273,7 @@ export async function toggleMini(on = !miniOpen) {
 }
 
 // ---------- Settings: the per-game moods list ----------
-// The switches are in Settings › Extras; this card holds the one thing a switch
+// The switches are in Settings › Gaming; this card holds the one thing a switch
 // can't: a colour and a Dull mode choice for each game Aster has seen.
 function select(label, options, get, set) {
   const sel = document.createElement('select');

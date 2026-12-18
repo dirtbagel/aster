@@ -1,7 +1,7 @@
 // Extras: one shared store for every optional touch (glow pulse, seasonal, sounds...).
 // A feature calls registerExtra() once when its module loads, reads its value with
 // extra(key), and listens for 'aster:extras' to react to changes. Settings shows
-// every registered extra in the "Extras" card, in the order they were registered.
+// every registered extra in the category its settings.js mapping names (any it doesn't name go under General › More).
 //
 //   registerExtra({ key: 'seasonal', label: 'Seasonal touches', hint: '...', def: true })
 //   registerExtra({ key: 'soundVol', label: 'Sound volume', def: 'low',
