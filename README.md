@@ -46,8 +46,9 @@ notice to click when it suits you, so Aster never restarts mid-song. Installing 
 Aster, shows a small progress bar and opens it again. **Check for updates** and
 **Update now** are under Settings › About.
 
-- **A version tag publishes an update.** Set the version in `package.json`,
-  `src-tauri/Cargo.toml` and `src-tauri/tauri.conf.json`, merge, then tag that commit
+- **A version tag publishes an update.** Set the version in all five of `package.json`,
+  `package-lock.json` (both top-level entries), `src-tauri/Cargo.toml`, `src-tauri/Cargo.lock`
+  (the `aster` entry) and `src-tauri/tauri.conf.json`, merge, then tag that commit
   (`git tag v1.2.0`, `git push origin v1.2.0`). The build checks the tag matches the
   version, signs the installer, and publishes it as the latest release with `latest.json`,
   the file installed copies read. The download link above always gets this release.
