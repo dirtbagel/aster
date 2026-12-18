@@ -23,6 +23,20 @@ export function setQueueTimerState(v) { queueTimer = v; }
 
 export const isSpotify = () => snap?.activeName === 'Spotify';
 
+// A failed Spotify call, as a short message. "not_connected" means the account was
+// disconnected (here or on Spotify's side): show the Connect button again.
+function spotifyFailed(e) {
+  const why = String(e);
+  if (why !== 'not_connected') return toast(why);
+  setSpotifyState({ ...spotify, connected: false, needsReconnect: false });
+  queue = null;
+  current = null;
+  renderQueue();
+  renderTrackActions();
+  if (page === 'settings') renderSettings();
+  toast('Spotify was disconnected. Connect it again to use Up next.');
+}
+
 let queueFails = 0;
 export async function loadQueue() {
   clearTimeout(queueTimer);
@@ -46,7 +60,7 @@ export async function loadQueue() {
     } else {
       queueFails++;
       queueError = String(qr.reason);
-      if (queueError === 'not_connected') { spotify.connected = false; queue = null; }
+      if (queueError === 'not_connected') { setSpotifyState({ ...spotify, connected: false, needsReconnect: false }); queue = null; current = null; }
       soon = true;
     }
     if (cr.status === 'fulfilled') {
@@ -224,7 +238,7 @@ async function reconnect() {
     toast('Spotify reconnected');
     loadQueue();
   } catch (e) {
-    toast(String(e));
+    if (String(e) !== 'Cancelled') toast(String(e));
   }
 }
 
@@ -242,7 +256,7 @@ el.like.onclick = async () => {
   } catch (e) {
     t.liked = !want;
     renderTrackActions();
-    toast(String(e));
+    spotifyFailed(e);
   }
 };
 
@@ -296,7 +310,7 @@ async function addTo(p) {
     p.count += 1;
     toast(`Added to ${p.name}`);
   } catch (e) {
-    toast(String(e));
+    spotifyFailed(e);
   }
 }
 
@@ -313,7 +327,7 @@ async function openPlaylists() {
       playlistsAt = Date.now();
     } catch (e) {
       closePlaylists();
-      return toast(String(e));
+      return spotifyFailed(e);
     }
     if (!el.playlists.hidden) renderPlaylists();
   }

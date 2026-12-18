@@ -51,8 +51,8 @@ async function photo() {
 }
 
 function weatherPart(compact) {
-  const { wx, place } = weatherNow();
-  if (!wx) return `<div class="dy-wx"><span class="mp-s">Getting the weather…</span></div>`;
+  const { wx, place, err } = weatherNow();
+  if (!wx) return `<div class="dy-wx"><span class="mp-s">${err ? "The weather isn't available right now" : 'Getting the weather…'}</span></div>`;
   const c = wx.current, d = wx.daily;
   return `<div class="dy-wx">${wxSvg(iconFor(c.weather_code, c.is_day ?? 1), compact ? 30 : 40)}
     <span class="${compact ? 'mp-big2' : 'dy-temp'}">${r(c.temperature_2m)}°</span>
@@ -113,7 +113,7 @@ export async function showDaily() {
       <h2 class="dy-hello">${esc(hello)}</h2>
       <div class="dy-body"></div>
       <div class="dy-pic" hidden><img alt=""><span class="dy-cap"></span></div>
-      <span class="dy-c">Image: NASA</span>
+      <span class="dy-c" hidden>Image: NASA</span>
     </section>`;
   document.getElementById('app').append(layer);
   layer.addEventListener('click', (e) => { if (e.target === layer || e.target.closest('.dy-x')) close(); });
@@ -129,6 +129,7 @@ export async function showDaily() {
   box.querySelector('img').src = ph.url;
   box.querySelector('.dy-cap').textContent = ph.title;
   box.hidden = false;
+  layer.querySelector('.dy-c').hidden = false;
 }
 
 /** Show the card if it hasn't been shown today and it's past the chosen hour. */

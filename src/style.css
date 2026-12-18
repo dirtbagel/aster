@@ -1246,8 +1246,8 @@ h1 { font-size: clamp(26px, 4.4cqw, 36px); }
 @container main (max-width: 440px) { .nw-art { height: 130px; } .nw-thumb { width: 56px; height: 56px; } .nw-h { font-size: 15px; } }
 
 /* ---------- World page (step 8) ---------- */
-.wd-seg { display: flex; gap: 4px; padding: 4px; border-radius: 14px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.12); }
-.wd-seg button { flex: 1; min-width: 0; height: 36px; border-radius: 10px; font-size: 13px; font-weight: 500; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wd-seg { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; border-radius: 14px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.12); }
+.wd-seg button { flex: 1 0 auto; padding: 0 8px; height: 36px; border-radius: 10px; font-size: 13px; font-weight: 500; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .wd-seg button:hover { background: rgba(255,255,255,0.08); }
 .wd-seg button.on { font-weight: 600; color: #fff; background: rgba(140,156,255,0.38); }
 .wd-body { display: flex; flex-direction: column; gap: 12px; }
@@ -1278,7 +1278,7 @@ h1 { font-size: clamp(26px, 4.4cqw, 36px); }
 .wd-radar-card { align-items: center; }
 .wd-radar { width: min(100%, 280px); height: auto; }
 .wd-radar-card .wd-ch { align-self: stretch; }
-@container main (max-width: 440px) { .wd-seg button { font-size: 12px; } .wd-v { font-size: 19px; } }
+@container main (max-width: 440px) { .wd-seg { gap: 2px; } .wd-seg button { font-size: 12px; padding: 0 5px; } .wd-v { font-size: 19px; } }
 .wd-moon-tile { position: relative; padding-right: 64px; }
 .wd-moon { position: absolute; right: 14px; top: 50%; width: 40px; height: 40px; transform: translateY(-50%); }
 .wd-radar { width: min(100%, 340px); }
