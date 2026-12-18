@@ -321,7 +321,6 @@ export function renderSettings() {
       group('Dashboard', [...dashSettingsRows({ sw, choice, action }), ...x('miniHideMain')]),
       group('Playback', [mediaBtn, wheelBtn]),
       group('Sounds', x('sounds', 'soundVol')),
-      group('Notes', x('clipHistory')),
     ],
     appearance: [
       group('Look', [themeRow, dullBtn]),

@@ -14,8 +14,8 @@ server of its own and no tracking. What you put in it stays on your PC.
 - If you connect Spotify, its sign-in (access and refresh tokens) is kept in
   %APPDATA%\com.ambientplayer.app\spotify.json. "Disconnect Spotify account" in
   Settings deletes it.
-- The game tracker, play times, listening history, clipboard history (only if
-  you turn it on) and PC stats are worked out and kept on your PC.
+- The game tracker, play times, listening history and PC stats are worked out
+  and kept on your PC. Aster never reads your clipboard.
 - The PC sensors add-on (PawnIO) reads temperatures and power from your
   hardware. It runs on your PC and sends nothing anywhere.
 
