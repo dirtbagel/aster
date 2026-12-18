@@ -166,13 +166,15 @@ onThemeChange(choosePalette);
 // largest cover while Spotify plays and is connected, otherwise the Cover Art
 // Archive's. A cover that is still small is never blown up past 1.5x: it shows
 // at that size on a blurred, darkened fill of itself (fitArt).
-let artFinal = false;
+let artFinal = false;     // the picture on screen is the one this track keeps (for fitArt)
+let artUpgraded = false;  // a sharper picture was found for this track
 let artTried = null;
 let spCurrent = null;
 window.addEventListener('aster:spotify-current', (e) => { spCurrent = e.detail; upgradeArt(); });
 async function upgradeArt() {
   const key = artKey;
-  if (!key || artFinal || !snap?.title || !el.artImg.getAttribute('src')) return;
+  // A late answer from Spotify still upgrades the picture, even after Aster settled on the thumbnail.
+  if (!key || artUpgraded || !snap?.title || !el.artImg.getAttribute('src')) return;
   let url = null;
   if (snap.activeName === 'Spotify' && spotify.connected && !spotify.needsReconnect) {
     if (spCurrent?.title !== snap.title) return; // Spotify hasn't caught up yet; it calls again
@@ -184,16 +186,20 @@ async function upgradeArt() {
     const big = el.art.clientWidth * devicePixelRatio > 600;
     url = await invoke('cover_art', { artist: snap.artist ?? '', album: snap.album, big }).catch(() => null);
   }
-  if (artKey !== key || artFinal) return;
-  artFinal = true;
-  if (!url) return fitArt();
+  if (artKey !== key || artUpgraded) return;
+  if (!url) { artFinal = true; return fitArt(); }
+  artUpgraded = true;
   const img = new Image();
   img.onload = () => {
     if (artKey !== key) return;
+    artFinal = true;
     el.artImg.onload = () => { el.artImg.classList.add('shown'); fitArt(); };
     el.artImg.src = url;
+    // My page and the small layouts show the cover through their own image
+    viewEls.thumb.src = url;
+    el.info.style.setProperty('--cover', `url("${url}")`);
   };
-  img.onerror = () => fitArt();
+  img.onerror = () => { artUpgraded = false; artFinal = true; fitArt(); };
   img.src = url;
 }
 function fitArt() {
@@ -207,6 +213,7 @@ new ResizeObserver(() => { if (artFinal) fitArt(); }).observe(el.art);
 export async function showArt({ trackKey, dataUrl }) {
   artKey = trackKey;
   artFinal = false;
+  artUpgraded = false;
   artTried = null;
   el.art.classList.remove('art-small');
   if (!dataUrl) {
