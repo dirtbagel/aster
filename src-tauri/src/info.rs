@@ -316,12 +316,17 @@ fn credits(v: &Value) -> Vec<Credit> {
 
 /// A sharper cover than Windows' thumbnail (usually 300px or less), for players
 /// that aren't Spotify: the album's front cover from the Cover Art Archive at
-/// 500px, found through a MusicBrainz search by album and artist. Returned as a
+/// 500px (1200px when `big`, for a large window), found through a MusicBrainz search by album and artist. Returned as a
 /// data: URL, since the page only loads pictures from Spotify's servers.
 /// None when there is no confident match or no cover; both are remembered for
 /// the session so a song's album is only looked up once.
 #[tauri::command]
-pub async fn cover_art(artist: String, album: String) -> Result<Option<String>, String> {
+pub async fn cover_art(
+    artist: String,
+    album: String,
+    big: Option<bool>,
+) -> Result<Option<String>, String> {
+    let size = if big.unwrap_or(false) { 1200 } else { 500 };
     let q = |s: &str| s.replace(['\\', '"'], "");
     let album = clean_title(album.trim());
     let first_artist = artist
@@ -334,7 +339,7 @@ pub async fn cover_art(artist: String, album: String) -> Result<Option<String>, 
         return Ok(None);
     }
     let key = format!(
-        "{}\u{1f}{}",
+        "{size}\u{1f}{}\u{1f}{}",
         first_artist.to_lowercase(),
         album.to_lowercase()
     );
@@ -373,7 +378,7 @@ pub async fn cover_art(artist: String, album: String) -> Result<Option<String>, 
         // The archive answers with a redirect to the file on archive.org.
         let Ok(r) = http()
             .get(format!(
-                "https://coverartarchive.org/release-group/{id}/front-500"
+                "https://coverartarchive.org/release-group/{id}/front-{size}"
             ))
             .send()
             .await

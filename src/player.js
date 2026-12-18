@@ -181,7 +181,8 @@ async function upgradeArt() {
   if (!url && snap.album) {
     if (artTried === key) return;
     artTried = key;
-    url = await invoke('cover_art', { artist: snap.artist ?? '', album: snap.album }).catch(() => null);
+    const big = el.art.clientWidth * devicePixelRatio > 600;
+    url = await invoke('cover_art', { artist: snap.artist ?? '', album: snap.album, big }).catch(() => null);
   }
   if (artKey !== key || artFinal) return;
   artFinal = true;

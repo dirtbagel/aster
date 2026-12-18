@@ -84,12 +84,15 @@ a commit that includes it. A tag only carries what was merged before the commit 
 
 ## Using it
 
-- Drag the window by its top bar. Hover to show pin (keep on top), minimise and close.
+- Drag the window by its top bar. Hover to show pin (keep on top), minimise and close. The top bar's clock shows the time and the date (the date steps aside in a narrow window).
+- **Theme** (Settings › Look): Dark or Light. The side menu and the cards always match: in Dark the cards take the side menu's dark glass, in Light the side menu takes the cards' light glass, tinted with the page's colour.
 - The source chip picks which app to control, or "Follow what's playing".
 - Space toggles play/pause while the window has focus.
 - "Dull mode" in Settings › Look (or the D key) turns off the page colours, the album wash and the glow for a plain, low-key look (remembered). "Dull while gaming" does the same on its own while a game runs (off by default).
 - **Breathing light** (Settings, on by default): the glow behind the player slowly swells and drifts while music plays. It stops when music pauses, when Aster is hidden or covered, while a game is running, and when Windows' animation effects are off. Only the graphics card moves it, so nothing is redrawn. New songs cross-fade their colours over 1.5 seconds.
 - The play button takes its colour from the cover.
+- **Album art** shows the sharpest cover it can find: Spotify's largest when Spotify is connected, otherwise the Cover Art Archive's (looked up by album and artist), otherwise Windows' own. A cover too small to fill the frame sharply is shown at up to 1.5 times its size on a soft, blurred fill of itself instead of being stretched.
+- When something Aster relies on isn't available (the internet, a news feed, the weather service), the card says so with a small coloured dot and a word (Offline, not answering, not set up), keeps the last data dimmed, and offers Try again. Weather updates every 10 minutes, or every 30 while a game runs.
 - Shuffle and repeat are greyed out when the app doesn't let Windows change them.
 
 ## Up next (Spotify)
@@ -133,6 +136,8 @@ Each of these can be turned off under Settings › Extras.
 - Some apps update their position rarely; the bar extrapolates between updates.
 
 ## Layout
+
+- `docs/design-spec.md`: the design spec. How Aster looks and behaves, with every surface and status value; changes are designed against it.
 
 - `src-tauri/src/media.rs`: bridge to Windows media sessions (polls every 400 ms,
   emits `media` and `art` events, takes commands via `media_command`).
@@ -217,7 +222,7 @@ Before: 4–7% CPU, 7–14% GPU, 260–280 MB.
 
 - Built with [Tauri](https://tauri.app) and plain HTML, CSS and JavaScript.
 - Fonts: [Bricolage Grotesque](https://fonts.google.com/specimen/Bricolage+Grotesque), [Instrument Sans](https://fonts.google.com/specimen/Instrument+Sans) and [Geist Mono](https://github.com/vercel/geist-font), all under the SIL Open Font License 1.1, bundled through [Fontsource](https://fontsource.org).
-- Online services, none of which need an account: [MusicBrainz](https://musicbrainz.org) for credits, [ReccoBeats](https://reccobeats.com) for tempo and key, [MET Norway](https://api.met.no) for weather, and [OpenStreetMap Nominatim](https://nominatim.org) for city search. Every outside source, its licence and the credit Aster shows are listed in [SOURCES.md](SOURCES.md). The optional Spotify features use the [Spotify Web API](https://developer.spotify.com) with your own app's Client ID.
+- Online services, none of which need an account: [MusicBrainz](https://musicbrainz.org) for credits, the [Cover Art Archive](https://coverartarchive.org) for album covers, [ReccoBeats](https://reccobeats.com) for tempo and key, [MET Norway](https://api.met.no) for weather, and [OpenStreetMap Nominatim](https://nominatim.org) for city search. Every outside source, its licence and the credit Aster shows are listed in [SOURCES.md](SOURCES.md). The optional Spotify features use the [Spotify Web API](https://developer.spotify.com) with your own app's Client ID.
 - Not affiliated with Spotify or any other player it controls.
 
 ## License
