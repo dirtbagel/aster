@@ -34,6 +34,7 @@ import './listening.js';
 import { initDaily, dailyWantsWeather } from './daily.js';
 import { initSkyAlerts } from './sky-alerts.js';
 import { initOverhead } from './overhead-card.js';
+import { initUpdates } from './updates.js';
 import './sky-settings.js';
 
 // The app's own modules. pages.js must be imported first: each of them imports the one
@@ -121,6 +122,7 @@ setAutostartState(await invoke('autostart_get').catch(() => false));
 applyDrag();
 if (locked) setLocked(true);
 setBootedState(true);
+initUpdates();
 
 // ---------- First run: a short welcome, once ----------
 if (!localStorage.getItem('welcomed')) {

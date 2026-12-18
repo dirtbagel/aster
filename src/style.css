@@ -1860,7 +1860,7 @@ button:disabled, button:disabled:hover { cursor: default; transform: none !impor
   opacity: 0; transform: translateX(18px); transition: opacity .28s ease, transform .32s var(--ease); }
 .al-card.in { opacity: 1; transform: none; }
 .al-card.out { opacity: 0; transform: translateX(18px); }
-.al-plane { --ac: #7b8cff; } .al-station { --ac: #6fc8ff; } .al-meteor { --ac: #ffc861; } .al-aurora { --ac: #4fe0a0; } .al-sun { --ac: #f2a33a; }
+.al-plane { --ac: #7b8cff; } .al-station { --ac: #6fc8ff; } .al-meteor { --ac: #ffc861; } .al-aurora { --ac: #4fe0a0; } .al-sun { --ac: #f2a33a; } .al-update { --ac: #8fd18b; }
 .al-h { display: flex; align-items: center; gap: 7px; color: var(--ac); font-size: 12px; font-weight: 600; letter-spacing: 0.02em; }
 .al-l { flex: 1; }
 .al-x { width: 28px; height: 28px; margin: -6px -6px -6px 0; border-radius: 99px; font-size: 18px; line-height: 1; color: var(--text-3); }

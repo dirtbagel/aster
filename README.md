@@ -37,6 +37,32 @@ at a shorter build folder, for example with `src-tauri/.cargo/config.toml`:
 target-dir = "C:/build/aster"
 ```
 
+## Updates and releases
+
+Aster updates itself. Shortly after it starts, and twice a day, it looks at the newest
+release here for a newer version. With **Update automatically** on (Settings › About, the
+default), one found at start-up installs straight away; one found later shows a small
+notice to click when it suits you, so Aster never restarts mid-song. Installing closes
+Aster, shows a small progress bar and opens it again. **Check for updates** and
+**Update now** are under Settings › About.
+
+- **A version tag publishes an update.** Set the version in `package.json`,
+  `src-tauri/Cargo.toml` and `src-tauri/tauri.conf.json`, merge, then tag that commit
+  (`git tag v1.2.0`, `git push origin v1.2.0`). The build checks the tag matches the
+  version, signs the installer, and publishes it as the latest release with `latest.json`,
+  the file installed copies read. The download link above always gets this release.
+- **The main branch publishes previews** ("Aster (build N)", marked pre-release) for trying
+  out what's been merged. They never reach anyone on their own.
+- **Updates are signed.** Each copy of Aster knows the public half of the update key and
+  refuses an update that isn't signed with the private half. The keys are set up once in the
+  repository's *Settings › Secrets and variables › Actions*: the variable `UPDATER_PUBKEY`
+  (the public key) and the secrets `TAURI_SIGNING_PRIVATE_KEY` and
+  `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` (made with `npx tauri signer generate`). Keep a copy of
+  the private key and its password somewhere safe: without them, installed copies can't be
+  updated and people would have to reinstall by hand.
+- Test builds (Aster Sunrise) and copies built on your own PC don't have the key: they say
+  when a new version is out and link to the download page.
+
 ## Using it
 
 - Drag the window by its top bar. Hover to show pin (keep on top), minimise and close.
