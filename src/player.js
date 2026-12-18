@@ -8,7 +8,7 @@ import { toast } from './util.js';
 import { isGaming } from './launcher.js';
 import { onThemeChange, setAlbumColours, themePalette, themeWantsAlbum } from './themes.js';
 import { listenNote } from './listening.js';
-import { appName, dull, seen, setSnapState, snap } from './state.js';
+import { appName, dull, seen, setSnapState, snap, spotify } from './state.js';
 import { el } from './dom.js';
 import { lastQueueKey, loadQueue, queueTimer, renderLinks, renderQueue, renderTrackActions, setLastQueueKeyState, setQueueTimerState } from './spotify.js';
 import { infoTrackChanged } from './songinfo.js';
@@ -160,8 +160,54 @@ export async function choosePalette() {
 }
 onThemeChange(choosePalette);
 
+// ---------- Sharper art ----------
+// Windows hands over a small thumbnail (often 300px or less). Its colours are
+// used at once; then the picture is swapped for a sharper one: Spotify's
+// largest cover while Spotify plays and is connected, otherwise the Cover Art
+// Archive's. A cover that is still small is never blown up past 1.5x: it shows
+// at that size on a blurred, darkened fill of itself (fitArt).
+let artFinal = false;
+let artTried = null;
+let spCurrent = null;
+window.addEventListener('aster:spotify-current', (e) => { spCurrent = e.detail; upgradeArt(); });
+async function upgradeArt() {
+  const key = artKey;
+  if (!key || artFinal || !snap?.title || !el.artImg.getAttribute('src')) return;
+  let url = null;
+  if (snap.activeName === 'Spotify' && spotify.connected && !spotify.needsReconnect) {
+    if (spCurrent?.title !== snap.title) return; // Spotify hasn't caught up yet; it calls again
+    url = spCurrent.image ?? null;
+  }
+  if (!url && snap.album) {
+    if (artTried === key) return;
+    artTried = key;
+    url = await invoke('cover_art', { artist: snap.artist ?? '', album: snap.album }).catch(() => null);
+  }
+  if (artKey !== key || artFinal) return;
+  artFinal = true;
+  if (!url) return fitArt();
+  const img = new Image();
+  img.onload = () => {
+    if (artKey !== key) return;
+    el.artImg.onload = () => { el.artImg.classList.add('shown'); fitArt(); };
+    el.artImg.src = url;
+  };
+  img.onerror = () => fitArt();
+  img.src = url;
+}
+function fitArt() {
+  const img = el.artImg, w = el.art.clientWidth;
+  const small = artFinal && img.naturalWidth > 0 && w * devicePixelRatio > img.naturalWidth * 1.5;
+  el.art.classList.toggle('art-small', small);
+  el.art.style.setProperty('--art-max', small ? `${Math.round((img.naturalWidth * 1.5) / devicePixelRatio)}px` : '');
+}
+new ResizeObserver(() => { if (artFinal) fitArt(); }).observe(el.art);
+
 export async function showArt({ trackKey, dataUrl }) {
   artKey = trackKey;
+  artFinal = false;
+  artTried = null;
+  el.art.classList.remove('art-small');
   if (!dataUrl) {
     el.artImg.classList.remove('shown');
     viewEls.thumb.removeAttribute('src');
@@ -190,8 +236,12 @@ export async function showArt({ trackKey, dataUrl }) {
     el.artImg.src = dataUrl;
     viewEls.thumb.src = dataUrl;
     el.info.style.setProperty('--cover', `url("${dataUrl}")`);
+    el.art.style.setProperty('--art-fill', `url("${dataUrl}")`);
     albumPalette = palette;
     choosePalette();
+    upgradeArt();
+    // Nothing sharper within a few seconds (Spotify slow to answer): settle on what's there.
+    setTimeout(() => { if (artKey === trackKey && !artFinal && artTried !== trackKey) { artFinal = true; fitArt(); } }, 8000);
   } catch (e) {
     console.error('Could not read cover', e);
   }

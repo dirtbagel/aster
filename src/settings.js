@@ -223,6 +223,7 @@ const CREDITS = [
   ['Weather licence', 'creativecommons.org/licenses/by/4.0', 'ccby'],
   ['Place search', '© OpenStreetMap contributors, ODbL', 'osm'],
   ['Song facts', 'MusicBrainz and ReccoBeats', 'musicbrainz'],
+  ['Album covers', 'Cover Art Archive', 'caa'],
   ['Account, queue and likes', 'Spotify Web API', 'spotify'],
   ['Space photo', 'NASA', 'nasa'],
   ['Earthquakes', 'USGS', 'usgs'],

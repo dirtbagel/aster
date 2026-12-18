@@ -5,8 +5,11 @@
 //!
 //! Only the track id, ISRC, title, artist and length are sent, and only when
 //! the art is flipped.
+//! - A sharper album cover for players other than Spotify, from the Cover Art
+//!   Archive (only the album and artist names are sent).
 
 use crate::net::{clean_title, http};
+use base64::Engine;
 use serde::Serialize;
 use serde_json::Value;
 use std::sync::Mutex;
@@ -309,4 +312,96 @@ fn credits(v: &Value) -> Vec<Credit> {
     };
     out.sort_by_key(|c| order(&c.role));
     out
+}
+
+/// A sharper cover than Windows' thumbnail (usually 300px or less), for players
+/// that aren't Spotify: the album's front cover from the Cover Art Archive at
+/// 500px, found through a MusicBrainz search by album and artist. Returned as a
+/// data: URL, since the page only loads pictures from Spotify's servers.
+/// None when there is no confident match or no cover; both are remembered for
+/// the session so a song's album is only looked up once.
+#[tauri::command]
+pub async fn cover_art(artist: String, album: String) -> Result<Option<String>, String> {
+    let q = |s: &str| s.replace(['\\', '"'], "");
+    let album = clean_title(album.trim());
+    let first_artist = artist
+        .split([',', '&'])
+        .next()
+        .unwrap_or(&artist)
+        .trim()
+        .to_string();
+    if album.is_empty() || first_artist.is_empty() {
+        return Ok(None);
+    }
+    let key = format!(
+        "{}\u{1f}{}",
+        first_artist.to_lowercase(),
+        album.to_lowercase()
+    );
+    static CACHE: Mutex<Vec<(String, Option<String>)>> = Mutex::new(Vec::new());
+    if let Some(hit) = CACHE
+        .lock()
+        .map_err(|e| e.to_string())?
+        .iter()
+        .find(|(k, _)| *k == key)
+        .map(|(_, v)| v.clone())
+    {
+        return Ok(hit);
+    }
+    let query = format!(
+        "releasegroup:\"{}\" AND artist:\"{}\"",
+        q(&album),
+        q(&first_artist)
+    );
+    let v = mb_get(&format!(
+        "release-group?query={}&limit=5&fmt=json",
+        urlencode(&query)
+    ))
+    .await?;
+    let ids: Vec<String> = v["release-groups"]
+        .as_array()
+        .map(|a| {
+            a.iter()
+                .filter(|g| g["score"].as_i64().unwrap_or(0) >= 95)
+                .filter_map(|g| g["id"].as_str().map(String::from))
+                .take(2)
+                .collect()
+        })
+        .unwrap_or_default();
+    let mut found = None;
+    for id in ids {
+        // The archive answers with a redirect to the file on archive.org.
+        let Ok(r) = http()
+            .get(format!(
+                "https://coverartarchive.org/release-group/{id}/front-500"
+            ))
+            .send()
+            .await
+        else {
+            return Err("Couldn't reach the Cover Art Archive".into());
+        };
+        if !r.status().is_success() {
+            continue; // no front cover for this one
+        }
+        let mime = r
+            .headers()
+            .get(reqwest::header::CONTENT_TYPE)
+            .and_then(|v| v.to_str().ok())
+            .filter(|m| m.starts_with("image/"))
+            .unwrap_or("image/jpeg")
+            .to_string();
+        let bytes = r.bytes().await.map_err(|e| e.to_string())?;
+        if bytes.is_empty() || bytes.len() > 4_000_000 {
+            continue;
+        }
+        let b64 = base64::engine::general_purpose::STANDARD.encode(&bytes);
+        found = Some(format!("data:{mime};base64,{b64}"));
+        break;
+    }
+    let mut cache = CACHE.lock().map_err(|e| e.to_string())?;
+    if cache.len() >= 24 {
+        cache.remove(0);
+    }
+    cache.push((key, found.clone()));
+    Ok(found)
 }

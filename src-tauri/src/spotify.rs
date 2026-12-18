@@ -78,6 +78,8 @@ pub struct Current {
     total_tracks: Option<i64>,
     explicit: bool,
     popularity: Option<i64>,
+    /// The album cover at its largest (usually 640px), sharper than Windows' thumbnail.
+    image: Option<String>,
 }
 
 #[derive(Serialize)]
@@ -598,6 +600,13 @@ pub async fn spotify_current(
         total_tracks: item["album"]["total_tracks"].as_i64(),
         explicit: item["explicit"].as_bool().unwrap_or(false),
         popularity: item["popularity"].as_i64(),
+        image: item["album"]["images"].as_array().and_then(|list| {
+            list.iter()
+                .max_by_key(|i| i["width"].as_i64().unwrap_or(0))
+                .and_then(|i| i["url"].as_str())
+                .filter(|u| u.starts_with("https://"))
+                .map(String::from)
+        }),
     }))
 }
 

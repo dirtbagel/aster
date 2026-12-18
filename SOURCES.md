@@ -24,6 +24,7 @@ redistribution, and add it here and to the credits list in Settings › About (`
 | Route data behind the routeset | [Virtual Radar Server standing data](https://github.com/vradarserver/standing-data) | CC0 (repository label) | Listed in Settings |
 | Meteor showers | Built-in table of peak dates | Facts, no outside source | – |
 | Song credits | [MusicBrainz](https://musicbrainz.org) | Core data CC0; 1 request/s | "MusicBrainz" |
+| Album covers for players other than Spotify | [Cover Art Archive](https://coverartarchive.org), found through a MusicBrainz search by album and artist | Free, no key. Each cover belongs to its rights holder, as with the covers Windows and Spotify supply | "Cover Art Archive" |
 | BPM and key | [ReccoBeats](https://reccobeats.com) | **No written terms found** | "ReccoBeats" |
 | News | Feeds the user picks. Defaults: NASA (public domain), Global Voices (CC BY) | Each story belongs to its publisher | Source name on every story |
 | Spotify | Spotify Web API with the user's own Client ID | Spotify Developer Terms apply to each user's own app | – |

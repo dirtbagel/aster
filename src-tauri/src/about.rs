@@ -16,6 +16,7 @@ pub fn about_open(what: String) -> Result<(), String> {
         "met" => "https://api.met.no",
         "ccby" => "https://creativecommons.org/licenses/by/4.0/",
         "musicbrainz" => "https://musicbrainz.org",
+        "caa" => "https://coverartarchive.org",
         "reccobeats" => "https://reccobeats.com",
         "nasa" => "https://www.nasa.gov",
         "usgs" => "https://earthquake.usgs.gov",
