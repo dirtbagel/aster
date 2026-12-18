@@ -1942,16 +1942,26 @@ button:disabled, button:disabled:hover { cursor: default; transform: none !impor
 .sky-tint[data-wx="rain"] .sky-fall { --tile: 300px; display: block; opacity: .8; background: var(--rain-sky) 0 0 / 300px 300px; animation: sky-fall .9s linear infinite; }
 .sky-tint[data-wx="snow"] .sky-fall { --tile: 360px; display: block; opacity: .6; background: var(--snow-sky) 0 0 / 360px 360px; animation: sky-fall 22s linear infinite; }
 @keyframes sky-fall { from { transform: translateY(0); } to { transform: translateY(var(--tile)); } }
-#app.is-hidden .sky-fall, #app.is-hidden .season-fx::before { animation-play-state: paused; }
-@media (prefers-reduced-motion: reduce) { .sky-fall, .season-fx::before { animation: none !important; } }
+#app.is-hidden .sky-fall, #app.is-hidden .season-fx::before, #app.is-hidden .season-fx::after { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) { .sky-fall, .season-fx::before, .season-fx::after { animation: none !important; } }
 
-/* Seasonal: snow drifting down the sidebar in December */
-.season-fx { position: fixed; left: 0; top: 0; bottom: 0; width: var(--rail-w, 72px); overflow: hidden; pointer-events: none; z-index: 3; }
+/* The sidebar's own weather: seasonal snow in December (::before), and rain or snow
+   when it is falling outside (::after), since the sidebar covers the backdrop's. */
+.season-fx { position: fixed; left: 0; top: 0; bottom: 0; width: var(--rail-w, 72px); overflow: hidden; pointer-events: none; z-index: 2; }
 .season-fx[hidden] { display: none; }
-.season-fx { -webkit-mask-image: linear-gradient(180deg, #000 40%, transparent 92%); mask-image: linear-gradient(180deg, #000 40%, transparent 92%); }
-.season-fx[data-season="snow"]::before { --tile: 420px; content: ''; position: absolute; left: 0; right: 0; top: -420px; height: calc(100% + 420px); opacity: .4; will-change: transform;
-  background: var(--snow-rail) 0 0 / 140px 420px;
-  animation: sky-fall 30s linear infinite; }
+.season-fx { -webkit-mask-image: linear-gradient(180deg, #000 55%, transparent 98%); mask-image: linear-gradient(180deg, #000 55%, transparent 98%); }
+.season-fx::before, .season-fx::after { content: ''; position: absolute; left: 0; right: 0; top: calc(-1 * var(--tile)); height: calc(100% + var(--tile)); display: none; will-change: transform; }
+.season-fx[data-season="snow"]::before, .season-fx[data-wx="snow"]::after { --tile: 420px; display: block; opacity: .8;
+  background: var(--snow-rail) 0 0 / 140px 420px; animation: rail-snow 20s linear infinite; }
+.season-fx[data-wx="rain"]::after { --tile: 300px; display: block; opacity: .9; background: var(--rain-rail) 0 0 / 140px 300px; animation: sky-fall .9s linear infinite; }
+/* Falling one tile per loop with a gentle side-to-side sway that ends where it starts */
+@keyframes rail-snow {
+  0% { transform: translate(0, 0); }
+  25% { transform: translate(5px, calc(var(--tile) * .25)); }
+  50% { transform: translate(0, calc(var(--tile) * .5)); }
+  75% { transform: translate(-5px, calc(var(--tile) * .75)); }
+  100% { transform: translate(0, var(--tile)); }
+}
 
 /* Games without a tall cover: a wide picture sits centred on a blurred copy of itself */
 .lg-cover.is-wide { position: relative; }
