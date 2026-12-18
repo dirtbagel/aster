@@ -175,16 +175,19 @@ async function upgradeArt() {
   const key = artKey;
   // A late answer from Spotify still upgrades the picture, even after Aster settled on the thumbnail.
   if (!key || artUpgraded || !snap?.title || !el.artImg.getAttribute('src')) return;
-  let url = null;
+  let url = null, from = '';
   if (snap.activeName === 'Spotify' && spotify.connected && !spotify.needsReconnect) {
     if (spCurrent?.title !== snap.title) return; // Spotify hasn't caught up yet; it calls again
     url = spCurrent.image ?? null;
+    from = 'Spotify';
   }
-  if (!url && snap.album) {
+  if (!url) {
     if (artTried === key) return;
     artTried = key;
     const big = el.art.clientWidth * devicePixelRatio > 600;
-    url = await invoke('cover_art', { artist: snap.artist ?? '', album: snap.album, big }).catch(() => null);
+    url = await invoke('cover_art', { artist: snap.artist ?? '', album: snap.album ?? '', title: snap.title, big })
+      .catch((e) => { el.art.dataset.coverNote = String(e); return null; });
+    from = 'the Cover Art Archive';
   }
   if (artKey !== key || artUpgraded) return;
   if (!url) { artFinal = true; return fitArt(); }
@@ -193,6 +196,7 @@ async function upgradeArt() {
   img.onload = () => {
     if (artKey !== key) return;
     artFinal = true;
+    el.art.dataset.coverFrom = `${from}, ${img.naturalWidth}px`;
     el.artImg.onload = () => { el.artImg.classList.add('shown'); fitArt(); };
     el.artImg.src = url;
     // My page and the small layouts show the cover through their own image
@@ -215,6 +219,7 @@ export async function showArt({ trackKey, dataUrl }) {
   artFinal = false;
   artUpgraded = false;
   artTried = null;
+  delete el.art.dataset.coverNote;
   el.art.classList.remove('art-small');
   if (!dataUrl) {
     el.artImg.classList.remove('shown');
@@ -243,6 +248,9 @@ export async function showArt({ trackKey, dataUrl }) {
     el.app.classList.toggle('pal-ease', !!extra('smoothChange') && !dull && !isGaming());
     el.artImg.src = dataUrl;
     viewEls.thumb.src = dataUrl;
+    const probe = new Image();
+    probe.onload = () => { if (artKey === trackKey && !artUpgraded) el.art.dataset.coverFrom = `Windows, ${probe.naturalWidth}px`; };
+    probe.src = dataUrl;
     el.info.style.setProperty('--cover', `url("${dataUrl}")`);
     el.art.style.setProperty('--art-fill', `url("${dataUrl}")`);
     albumPalette = palette;

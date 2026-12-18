@@ -207,6 +207,9 @@ function renderInfo() {
   if (src.length) foot.append(h('p', 'info-src', src.join(' · ').replace(/^./, (c) => c.toUpperCase())));
   if (!t && isSpotify() && !spotify.connected) foot.append(h('p', 'info-src', 'Connect Spotify for BPM, key and the label.'));
   if (!isSpotify()) foot.append(h('p', 'info-src', 'BPM and key need Spotify. Credits work for any app.'));
+  // Where the picture came from, and how big it is (Windows' own is often small)
+  const art = document.getElementById('art');
+  if (art?.dataset.coverFrom) foot.append(h('p', 'info-src', `Cover from ${art.dataset.coverFrom}${art.dataset.coverNote ? ` (${art.dataset.coverNote})` : ''}`));
   if (foot.childElementCount) parts.push(foot);
 
   body.replaceChildren(...parts);

@@ -314,34 +314,42 @@ fn credits(v: &Value) -> Vec<Credit> {
     out
 }
 
-/// A sharper cover than Windows' thumbnail (usually 300px or less), for players
-/// that aren't Spotify: the album's front cover from the Cover Art Archive at
-/// 500px (1200px when `big`, for a large window), found through a MusicBrainz search by album and artist. Returned as a
-/// data: URL, since the page only loads pictures from Spotify's servers.
-/// None when there is no confident match or no cover; both are remembered for
-/// the session so a song's album is only looked up once.
+/// A sharper cover than Windows' thumbnail (usually 300px or less), for when
+/// Spotify can't supply one: the album's front cover from the Cover Art Archive
+/// at 500px (1200px when `big`, for a large window). The album is found through
+/// a MusicBrainz search by album and artist, or, when the player doesn't name
+/// the album, by song title and artist. Returned as a data: URL, since the page
+/// only loads pictures from Spotify's servers. None when there is no confident
+/// match or no cover; both are remembered for the session.
 #[tauri::command]
 pub async fn cover_art(
     artist: String,
     album: String,
+    title: Option<String>,
     big: Option<bool>,
 ) -> Result<Option<String>, String> {
     let size = if big.unwrap_or(false) { 1200 } else { 500 };
     let q = |s: &str| s.replace(['\\', '"'], "");
     let album = clean_title(album.trim());
+    let title = clean_title(title.as_deref().unwrap_or("").trim());
     let first_artist = artist
         .split([',', '&'])
         .next()
         .unwrap_or(&artist)
         .trim()
         .to_string();
-    if album.is_empty() || first_artist.is_empty() {
+    if first_artist.is_empty() || (album.is_empty() && title.is_empty()) {
         return Ok(None);
     }
     let key = format!(
-        "{size}\u{1f}{}\u{1f}{}",
+        "{size}\u{1f}{}\u{1f}{}\u{1f}{}",
         first_artist.to_lowercase(),
-        album.to_lowercase()
+        album.to_lowercase(),
+        if album.is_empty() {
+            title.to_lowercase()
+        } else {
+            String::new()
+        }
     );
     static CACHE: Mutex<Vec<(String, Option<String>)>> = Mutex::new(Vec::new());
     if let Some(hit) = CACHE
@@ -353,55 +361,105 @@ pub async fn cover_art(
     {
         return Ok(hit);
     }
-    let query = format!(
-        "releasegroup:\"{}\" AND artist:\"{}\"",
-        q(&album),
-        q(&first_artist)
-    );
-    let v = mb_get(&format!(
-        "release-group?query={}&limit=5&fmt=json",
-        urlencode(&query)
-    ))
-    .await?;
-    let ids: Vec<String> = v["release-groups"]
-        .as_array()
-        .map(|a| {
-            a.iter()
-                .filter(|g| g["score"].as_i64().unwrap_or(0) >= 95)
-                .filter_map(|g| g["id"].as_str().map(String::from))
-                .take(2)
-                .collect()
-        })
-        .unwrap_or_default();
+    let mut ids: Vec<String> = Vec::new();
+    if !album.is_empty() {
+        let query = format!(
+            "releasegroup:\"{}\" AND artist:\"{}\"",
+            q(&album),
+            q(&first_artist)
+        );
+        let v = mb_get(&format!(
+            "release-group?query={}&limit=5&fmt=json",
+            urlencode(&query)
+        ))
+        .await?;
+        for g in v["release-groups"].as_array().into_iter().flatten() {
+            if g["score"].as_i64().unwrap_or(0) >= 90 {
+                if let Some(id) = g["id"].as_str() {
+                    ids.push(id.to_string());
+                }
+            }
+        }
+    }
+    if ids.is_empty() && !title.is_empty() {
+        // No album named, or none matched: the albums this song is on, albums first.
+        let query = format!(
+            "recording:\"{}\" AND artist:\"{}\"",
+            q(&title),
+            q(&first_artist)
+        );
+        let v = mb_get(&format!(
+            "recording?query={}&limit=5&fmt=json",
+            urlencode(&query)
+        ))
+        .await?;
+        let mut albums = Vec::new();
+        let mut others = Vec::new();
+        for r in v["recordings"].as_array().into_iter().flatten() {
+            if r["score"].as_i64().unwrap_or(0) < 90 {
+                continue;
+            }
+            for rel in r["releases"].as_array().into_iter().flatten() {
+                let g = &rel["release-group"];
+                let Some(id) = g["id"].as_str() else { continue };
+                let list = if g["primary-type"].as_str() == Some("Album") {
+                    &mut albums
+                } else {
+                    &mut others
+                };
+                if !list.iter().any(|x: &String| x == id) {
+                    list.push(id.to_string());
+                }
+            }
+        }
+        ids = albums.into_iter().chain(others).collect();
+    }
+    // archive.org can be slow to hand over the file: allow it longer than other lookups.
+    static SLOW: std::sync::OnceLock<reqwest::Client> = std::sync::OnceLock::new();
+    let client = SLOW.get_or_init(|| crate::net::client(Duration::from_secs(30)));
     let mut found = None;
-    for id in ids {
-        // The archive answers with a redirect to the file on archive.org.
-        let Ok(r) = http()
-            .get(format!(
-                "https://coverartarchive.org/release-group/{id}/front-{size}"
-            ))
-            .send()
-            .await
-        else {
-            return Err("Couldn't reach the Cover Art Archive".into());
-        };
-        if !r.status().is_success() {
-            continue; // no front cover for this one
+    'groups: for id in ids.iter().take(3) {
+        // Not every cover has a 1200px copy: fall back to 500px.
+        for s in if size == 1200 {
+            &[1200, 500][..]
+        } else {
+            &[500][..]
+        } {
+            // The archive answers with a redirect to the file on archive.org.
+            let r = client
+                .get(format!(
+                    "https://coverartarchive.org/release-group/{id}/front-{s}"
+                ))
+                .send()
+                .await
+                .map_err(|_| "Couldn't reach the Cover Art Archive".to_string())?;
+            if r.status() == reqwest::StatusCode::NOT_FOUND {
+                if *s == 500 {
+                    continue 'groups; // this album has no front cover
+                }
+                continue;
+            }
+            if !r.status().is_success() {
+                return Err(format!(
+                    "The Cover Art Archive said {}",
+                    r.status().as_u16()
+                ));
+            }
+            let mime = r
+                .headers()
+                .get(reqwest::header::CONTENT_TYPE)
+                .and_then(|v| v.to_str().ok())
+                .filter(|m| m.starts_with("image/"))
+                .unwrap_or("image/jpeg")
+                .to_string();
+            let bytes = r.bytes().await.map_err(|e| e.to_string())?;
+            if bytes.is_empty() || bytes.len() > 6_000_000 {
+                continue 'groups;
+            }
+            let b64 = base64::engine::general_purpose::STANDARD.encode(&bytes);
+            found = Some(format!("data:{mime};base64,{b64}"));
+            break 'groups;
         }
-        let mime = r
-            .headers()
-            .get(reqwest::header::CONTENT_TYPE)
-            .and_then(|v| v.to_str().ok())
-            .filter(|m| m.starts_with("image/"))
-            .unwrap_or("image/jpeg")
-            .to_string();
-        let bytes = r.bytes().await.map_err(|e| e.to_string())?;
-        if bytes.is_empty() || bytes.len() > 4_000_000 {
-            continue;
-        }
-        let b64 = base64::engine::general_purpose::STANDARD.encode(&bytes);
-        found = Some(format!("data:{mime};base64,{b64}"));
-        break;
     }
     let mut cache = CACHE.lock().map_err(|e| e.to_string())?;
     if cache.len() >= 24 {
