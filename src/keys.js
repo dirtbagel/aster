@@ -46,6 +46,7 @@ const SHORTCUTS = [
   ['Look', [['Ctrl+K', 'Search anywhere'], ['/', 'Search'], ['D', 'Dull mode on or off'], ['M', 'Mini player'], ['?', 'Show or hide this list'], ['Esc', 'Close']]],
 ];
 let keysEl = null;
+let keysReturn = null; // what had focus before the list opened, to give it back
 const keysOpen = () => Boolean(keysEl && !keysEl.hidden);
 export function toggleKeys(on = !keysOpen()) {
   if (!keysEl) {
@@ -61,7 +62,9 @@ export function toggleKeys(on = !keysOpen()) {
     el.app.append(keysEl);
   }
   if (keysEl.hidden === on) play(on ? 'open' : 'close');
+  if (on && keysEl.hidden) keysReturn = document.activeElement;
   keysEl.hidden = !on;
   if (on) keysEl.querySelector('.keys-x').focus();
+  else if (keysReturn?.isConnected) { keysReturn.focus({ preventScroll: true }); keysReturn = null; }
 }
 

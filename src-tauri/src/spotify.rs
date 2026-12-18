@@ -19,6 +19,8 @@ const LISTEN_ADDR: &str = "127.0.0.1:43821";
 const SCOPES: &str = "user-read-playback-state user-read-currently-playing user-library-read user-library-modify playlist-read-private playlist-read-collaborative playlist-modify-private playlist-modify-public";
 const DASHBOARD: &str = "https://developer.spotify.com/dashboard";
 const API: &str = "https://api.spotify.com/v1";
+/// Shown when Spotify can't be reached at all (offline, or a request timed out).
+const OFFLINE: &str = "Couldn't reach Spotify. Check your connection.";
 
 #[derive(Serialize, Deserialize, Clone, Default)]
 struct Tokens {
@@ -42,6 +44,10 @@ impl Tokens {
 #[derive(Default)]
 pub struct Spotify {
     tokens: Mutex<Option<Tokens>>,
+    /// Held while tokens are refreshed, so calls made at the same moment (the
+    /// queue, the current song and the album all load on a track change)
+    /// share one refresh instead of racing to spend the same refresh token.
+    refreshing: tokio::sync::Mutex<()>,
     http: reqwest::Client,
 }
 
@@ -135,6 +141,7 @@ pub fn load(app: &AppHandle) -> Spotify {
         .and_then(|b| serde_json::from_slice::<Tokens>(&b).ok());
     Spotify {
         tokens: Mutex::new(tokens),
+        refreshing: tokio::sync::Mutex::new(()),
         // A hung request would freeze the queue and leave Like / Add waiting forever.
         http: reqwest::Client::builder()
             .timeout(std::time::Duration::from_secs(10))
@@ -319,7 +326,7 @@ pub async fn spotify_connect(
         ])
         .send()
         .await
-        .map_err(|e| e.to_string())?;
+        .map_err(|_| OFFLINE.to_string())?;
     let tokens = read_tokens(res, &client_id, None).await?;
     save(&app, &tokens);
     *state.tokens.lock().unwrap() = Some(tokens);
@@ -388,7 +395,10 @@ async fn read_tokens(
     old: Option<&Tokens>,
 ) -> Result<Tokens, String> {
     let status = res.status();
-    let body: Value = res.json().await.map_err(|e| e.to_string())?;
+    let body: Value = res
+        .json()
+        .await
+        .map_err(|_| "Spotify sent a reply Aster couldn't read. Try again.".to_string())?;
     if !status.is_success() {
         let why = body["error_description"]
             .as_str()
@@ -417,6 +427,13 @@ async fn read_tokens(
 }
 
 async fn refresh(app: &AppHandle, state: &Spotify, t: &Tokens) -> Result<Tokens, String> {
+    let _one_at_a_time = state.refreshing.lock().await;
+    // Another call may have refreshed while this one waited: use its tokens.
+    if let Some(cur) = state.tokens.lock().unwrap().clone() {
+        if cur.access_token != t.access_token && now() + 30 < cur.expires_at {
+            return Ok(cur);
+        }
+    }
     let res = state
         .http
         .post("https://accounts.spotify.com/api/token")
@@ -427,7 +444,25 @@ async fn refresh(app: &AppHandle, state: &Spotify, t: &Tokens) -> Result<Tokens,
         ])
         .send()
         .await
-        .map_err(|e| e.to_string())?;
+        .map_err(|_| OFFLINE.to_string())?;
+    // The account was disconnected on Spotify's side (access removed, the app
+    // deleted, or the password changed): forget the tokens so the player
+    // offers to connect again instead of failing on every call.
+    if res.status() == reqwest::StatusCode::BAD_REQUEST {
+        let body: Value = res.json().await.unwrap_or(Value::Null);
+        if body["error"].as_str() == Some("invalid_grant") {
+            *state.tokens.lock().unwrap() = None;
+            if let Some(p) = store_path(app) {
+                let _ = std::fs::remove_file(p);
+            }
+            return Err("not_connected".into());
+        }
+        let why = body["error_description"]
+            .as_str()
+            .or(body["error"].as_str())
+            .unwrap_or("unknown error");
+        return Err(format!("Spotify refused the sign-in: {why}"));
+    }
     let fresh = read_tokens(res, &t.client_id, Some(t)).await?;
     save(app, &fresh);
     *state.tokens.lock().unwrap() = Some(fresh.clone());
@@ -466,12 +501,12 @@ async fn api(
     };
     let mut res = send(t.access_token.clone())
         .await
-        .map_err(|e| e.to_string())?;
+        .map_err(|_| OFFLINE.to_string())?;
     if res.status() == reqwest::StatusCode::UNAUTHORIZED {
         t = refresh(app, state, &t).await?;
         res = send(t.access_token.clone())
             .await
-            .map_err(|e| e.to_string())?;
+            .map_err(|_| OFFLINE.to_string())?;
     }
     let status = res.status();
     let text = res.text().await.unwrap_or_default();
@@ -482,6 +517,9 @@ async fn api(
 /// Turn a failed call into a short message for the UI.
 fn api_error(status: reqwest::StatusCode, body: &Value) -> String {
     let why = body["error"]["message"].as_str().unwrap_or("");
+    if status == reqwest::StatusCode::TOO_MANY_REQUESTS {
+        return "Spotify is busy right now. Try again in a minute.".into();
+    }
     if status == reqwest::StatusCode::FORBIDDEN {
         return if why.is_empty() || why == "Forbidden" {
             "Spotify refused that request (403).".into()

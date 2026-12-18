@@ -170,7 +170,10 @@ pub fn app_pins_import(paths: Vec<String>, app: AppHandle, pins: State<Pins>) {
     }
     *can = false;
     let mut set = pins.set.lock().unwrap();
-    for p in paths.iter().filter(|p| launchable(p) && !p.starts_with("\\\\") && !p.starts_with("//")) {
+    for p in paths
+        .iter()
+        .filter(|p| launchable(p) && !p.starts_with("\\\\") && !p.starts_with("//"))
+    {
         set.insert(key(p));
     }
     save(&app, &set);

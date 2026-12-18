@@ -16,7 +16,7 @@ const safeListen = (name, fn) => listen(name, fn).catch(console.error); // one f
 import { DEFAULT_PALETTE } from './color.js';
 // These load first and in this order: some add their Settings › Extras rows as they load.
 import './extras.js';
-import './ambience.js';
+import { ambienceWantsWeather } from './ambience.js';
 import { initGaming } from './gaming.js';
 import { esc, toast } from './util.js';
 import { showSys, sysShownWhen, sysUpdate } from './pcstats.js';
@@ -53,9 +53,10 @@ import { setDull, applyDull, applyDrag, setLocked, setAutostartState } from './w
 import { page, setPage, railBtns, viewEls } from './pages.js';
 // ---------- Start ----------
 
-// Readings are only fetched while their page is open.
+// Readings are only fetched while their page is open (the weather also while the
+// living background shows rain and snow; it is fetched at most every 15 minutes).
 sysShownWhen(() => (page === 'pc' || (page === 'mine' && mineWantsSys())) && seen);
-weatherShownWhen(() => page === 'weather' || (page === 'mine' && mineWantsWeather()) || dailyWantsWeather());
+weatherShownWhen(() => page === 'weather' || (page === 'mine' && mineWantsWeather()) || dailyWantsWeather() || ambienceWantsWeather());
 // Sky alerts, the Overhead card and the morning card (they check on their own, only while Aster is seen).
 for (const init of [initDaily, initSkyAlerts, initOverhead]) init({ seen: () => seen, go: (p) => setPage(p) });
 initMine({ go: (p) => setPage(p), shown: () => page === 'mine', wants: () => { sysUpdate(); weatherCheck(); } });

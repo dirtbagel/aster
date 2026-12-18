@@ -60,13 +60,7 @@ pub async fn world_image(url: String) -> Result<String, String> {
         return Err("Not a web address".into());
     }
     static C: OnceLock<reqwest::Client> = OnceLock::new();
-    let client = C.get_or_init(|| {
-        reqwest::Client::builder()
-            .user_agent("Aster/1.1 (+https://github.com/dirtbagel/aster-app)")
-            .timeout(Duration::from_secs(45))
-            .build()
-            .expect("http client")
-    });
+    let client = C.get_or_init(|| crate::net::client(Duration::from_secs(45)));
     let r = client.get(&url).send().await.map_err(|e| {
         if e.is_timeout() {
             "NASA took too long to send the picture".to_string()

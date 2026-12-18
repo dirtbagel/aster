@@ -2,13 +2,15 @@
 // only with transform/opacity, re-checked once a minute, and switched off while
 // gaming, in Dull mode, or when the window is hidden.
 import { registerExtra, extra } from './extras.js';
-import { weatherNow, wxOf } from './weather.js';
+import { weatherCheck, weatherNow, wxOf } from './weather.js';
 import { isGaming } from './launcher.js';
 
 registerExtra({ key: 'livingBg', label: 'Living background', def: true,
   hint: 'The backdrop follows the sky outside: warm at sunrise and sunset, deep blue at night, rain or snow when it is falling' });
 registerExtra({ key: 'livingWx', label: 'Show rain and snow', def: true, parent: 'livingBg',
-  hint: 'Soft falling rain or snow behind the pages when the forecast says so' });
+  hint: 'Soft falling rain or snow behind the pages and down the sidebar when it is raining or snowing where you are' });
+registerExtra({ key: 'railStars', label: 'Stars on the sidebar', def: true,
+  hint: 'A few faint stars that twinkle and drift slowly down the sidebar' });
 registerExtra({ key: 'seasonal', label: 'Seasonal touches', def: true,
   hint: 'Small touches for the time of year, like snow on the sidebar in December' });
 
@@ -24,35 +26,51 @@ season.className = 'season-fx';
 season.setAttribute('aria-hidden', 'true');
 app.append(season);
 
-// A tile of randomly placed flakes, made once, so falling snow doesn't look like a grid
-function flakes(w, h, n, max) {
+// A tile of randomly placed flakes, made once, so falling snow doesn't look like a grid.
+// `min` is the smallest radius and `soft` gives each flake a feathered edge (real
+// snow, rather than dots that read as dust).
+function flakes(w, h, n, max, { min = 0.6, lo = 0.35, soft = false } = {}) {
   let c = '';
   for (let i = 0; i < n; i++) {
-    const r = (0.6 + Math.random() * (max - 0.6)).toFixed(2);
-    c += `<circle cx="${(Math.random() * w).toFixed(1)}" cy="${(Math.random() * h).toFixed(1)}" r="${r}" fill="#fff" fill-opacity="${(0.35 + Math.random() * 0.55).toFixed(2)}"/>`;
+    const r = (min + Math.random() * (max - min)).toFixed(2);
+    c += `<circle cx="${(Math.random() * w).toFixed(1)}" cy="${(Math.random() * h).toFixed(1)}" r="${r}" fill="${soft ? 'url(#f)' : '#fff'}" fill-opacity="${(lo + Math.random() * (1 - lo)).toFixed(2)}"/>`;
   }
-  return `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='${w}' height='${h}'>${c}</svg>`)}")`;
+  const defs = soft ? "<defs><radialGradient id='f'><stop offset='0' stop-color='#fff'/><stop offset='.55' stop-color='#fff' stop-opacity='.9'/><stop offset='1' stop-color='#fff' stop-opacity='0'/></radialGradient></defs>" : '';
+  return `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='${w}' height='${h}'>${defs}${c}</svg>`)}")`;
 }
-app.style.setProperty('--snow-rail', flakes(140, 420, 26, 1.9));
-app.style.setProperty('--snow-sky', flakes(360, 360, 34, 2.1));
-// Faint stars behind the Music page: two random tiles, one of them twinkles slowly
+app.style.setProperty('--snow-rail', flakes(140, 420, 22, 3.2, { min: 1.3, lo: 0.55, soft: true }));
+app.style.setProperty('--snow-sky', flakes(360, 360, 34, 2.6, { min: 0.9, lo: 0.45, soft: true }));
+// Faint stars behind the Music page: a steady field (a), and two sparser tiles (b, c)
+// that twinkle out of step with each other. All three drift very slowly (style.css).
 app.style.setProperty('--stars-a', flakes(420, 420, 30, 1.2));
 app.style.setProperty('--stars-b', flakes(340, 340, 16, 1.5));
+app.style.setProperty('--stars-c', flakes(380, 380, 12, 1.6, { min: 0.8, lo: 0.5 }));
 {
   const stars = document.createElement('div');
   stars.className = 'music-stars';
   stars.setAttribute('aria-hidden', 'true');
+  stars.innerHTML = '<i></i>';
   ambient.querySelector('.album-light')?.before(stars);
 }
+// Stars on the sidebar (Extras): the same idea in a narrow strip, behind the icons
+app.style.setProperty('--stars-rail-a', flakes(140, 300, 10, 1.3, { min: 0.7, lo: 0.55 }));
+app.style.setProperty('--stars-rail-b', flakes(140, 260, 6, 1.9, { min: 1.1, lo: 0.75, soft: true }));
+const railStars = document.createElement('div');
+railStars.className = 'rail-stars';
+railStars.setAttribute('aria-hidden', 'true');
+railStars.innerHTML = '<i></i>';
+app.append(railStars);
 // Rain: short slanted streaks, also random within one tile
-{
+function rain(w, h, n, lo, hi) {
   let c = '';
-  for (let i = 0; i < 40; i++) {
-    const x = Math.random() * 300, y = Math.random() * 300, l = 10 + Math.random() * 16;
-    c += `<path d="M${x.toFixed(1)} ${y.toFixed(1)}l${(-l * 0.22).toFixed(1)} ${l.toFixed(1)}" stroke="#c8d8ff" stroke-opacity="${(0.15 + Math.random() * 0.25).toFixed(2)}" stroke-width="1"/>`;
+  for (let i = 0; i < n; i++) {
+    const x = Math.random() * w, y = Math.random() * h, l = 10 + Math.random() * 16;
+    c += `<path d="M${x.toFixed(1)} ${y.toFixed(1)}l${(-l * 0.22).toFixed(1)} ${l.toFixed(1)}" stroke="#c8d8ff" stroke-linecap="round" stroke-opacity="${(lo + Math.random() * (hi - lo)).toFixed(2)}" stroke-width="1.2"/>`;
   }
-  app.style.setProperty('--rain-sky', `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'>${c}</svg>`)}")`);
+  return `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='${w}' height='${h}'>${c}</svg>`)}")`;
 }
+app.style.setProperty('--rain-sky', rain(300, 300, 40, 0.15, 0.4));
+app.style.setProperty('--rain-rail', rain(140, 300, 14, 0.3, 0.6));
 
 const MIN = 60_000;
 // Time of day from today's sunrise and sunset (fixed 6:30 and 18:00 until the forecast arrives)
@@ -87,14 +105,25 @@ export function ambienceUpdate() {
     sky.dataset.wx = extra('livingWx') ? falling() : '';
   }
   const s = extra('seasonal') && !quiet ? seasonNow(now) : '';
+  // Rain or snow falling outside also comes down the sidebar, which sits over the backdrop.
+  const wx = on && extra('livingWx') ? falling() : '';
+  const railWx = wx === 'rain' || wx === 'snow' ? wx : '';
   season.dataset.season = s;
-  season.hidden = !s;
-  if (s) season.style.setProperty('--rail-w', `${document.getElementById('rail')?.offsetWidth ?? 0}px`);
+  season.dataset.wx = s === 'snow' && railWx === 'snow' ? '' : railWx; // seasonal snow already falls
+  season.hidden = !s && !railWx;
+  railStars.hidden = !extra('railStars') || quiet;
+  // The sidebar's layers match its width (it widens to a labelled menu in big windows).
+  app.style.setProperty('--rail-w', `${document.getElementById('rail')?.offsetWidth ?? 0}px`);
 }
+
+/** Whether rain and snow need the forecast even when no weather is on screen. */
+export const ambienceWantsWeather = () => Boolean(extra('livingBg') && extra('livingWx'))
+  && !isGaming() && !app.classList.contains('dull');
 
 ambienceUpdate();
 setInterval(() => { if (!document.hidden) ambienceUpdate(); }, MIN);
-window.addEventListener('aster:extras', ambienceUpdate);
+window.addEventListener('aster:extras', () => { ambienceUpdate(); weatherCheck(); });
+window.addEventListener('aster:weather', ambienceUpdate); // the forecast arrived or changed
 window.addEventListener('aster:game', ambienceUpdate);
 window.addEventListener('resize', ambienceUpdate);
 document.addEventListener('visibilitychange', () => { app.classList.toggle('is-hidden', document.hidden); if (!document.hidden) ambienceUpdate(); });

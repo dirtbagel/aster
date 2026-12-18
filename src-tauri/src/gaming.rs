@@ -93,7 +93,7 @@ impl GpuTemp {
                     continue;
                 }
                 let mem = d.DedicatedVideoMemory as u64;
-                if best.map_or(true, |(m, _)| mem > m) {
+                if best.is_none_or(|(m, _)| mem > m) {
                     best = Some((mem, d.AdapterLuid));
                 }
             }
@@ -128,11 +128,11 @@ impl GpuTemp {
 
 impl Drop for GpuTemp {
     fn drop(&mut self) {
-        let mut c = D3DKMT_CLOSEADAPTER {
+        let c = D3DKMT_CLOSEADAPTER {
             hAdapter: self.adapter,
         };
         unsafe {
-            let _ = D3DKMTCloseAdapter(&mut c);
+            let _ = D3DKMTCloseAdapter(&c);
         }
     }
 }

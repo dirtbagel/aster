@@ -29,6 +29,7 @@ export function render(s) {
   listenNote(s);
   const has = Boolean(s.active);
   el.source.classList.toggle('idle', !has);
+  el.art.classList.toggle('no-art', !has); // nothing to turn over (no song info hint)
   el.sourceName.textContent = has ? s.activeName : (s.sources ?? []).length ? 'Choose a source' : 'Nothing playing';
 
   const title = has && s.title ? s.title : 'Nothing playing';
@@ -47,7 +48,7 @@ export function render(s) {
   el.album.hidden = !album;
   el.app.classList.toggle('is-playing', Boolean(has && s.playing));
   if (Boolean(has && s.playing) !== lastPlaying) { lastPlaying = Boolean(has && s.playing); choosePalette(); }
-  document.title = has && s.title ? `${s.title} · ${s.artist}` : appName;
+  document.title = has && s.title ? (s.artist ? `${s.title} · ${s.artist}` : s.title) : appName;
 
   el.play.classList.toggle('playing', s.playing);
   el.play.setAttribute('aria-label', s.playing ? 'Pause' : 'Play');

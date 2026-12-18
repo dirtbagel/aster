@@ -161,7 +161,7 @@ pub fn spawn(app: AppHandle) {
             }
             // The GPU counters list every process's engines, so they are read
             // every other second (the last reading is reused in between).
-            if tick % 2 == 0 || gpu_last.is_none() {
+            if tick.is_multiple_of(2) || gpu_last.is_none() {
                 gpu_last = gpu.as_mut().and_then(|g| g.sample());
             }
             {
@@ -709,7 +709,11 @@ fn fullscreen_game() -> Option<Game> {
     let path = processes().into_iter().find(|(_, p)| *p == pid)?.0;
     let exe = path.rsplit('\\').next()?.to_lowercase();
     // Anything inside the Windows folder is part of Windows, not a game
-    if path.to_ascii_lowercase().contains("\\windows\\system32\\") || path.to_ascii_lowercase().contains("\\windows\\systemapps\\") {
+    if path.to_ascii_lowercase().contains("\\windows\\system32\\")
+        || path
+            .to_ascii_lowercase()
+            .contains("\\windows\\systemapps\\")
+    {
         return None;
     }
     if NOT_FULLSCREEN_GAMES.iter().any(|x| exe.starts_with(x))

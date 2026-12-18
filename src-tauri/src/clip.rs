@@ -53,7 +53,10 @@ fn read_text() -> Option<String> {
             RegisterClipboardFormatW(w!("CanIncludeInClipboardHistory")),
             RegisterClipboardFormatW(w!("Clipboard Viewer Ignore")),
         ];
-        if private.iter().any(|&f| f != 0 && IsClipboardFormatAvailable(f).is_ok()) {
+        if private
+            .iter()
+            .any(|&f| f != 0 && IsClipboardFormatAvailable(f).is_ok())
+        {
             return None;
         }
         IsClipboardFormatAvailable(CF_UNICODETEXT).ok()?;

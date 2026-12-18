@@ -250,7 +250,9 @@ function aboutCard(card) {
     status.textContent = 'Checking…';
     try {
       const u = await invoke('update_check');
-      updateMsg = u.newer ? `Version ${u.latest} is out (${u.name}).` : `You're up to date. The newest release is ${u.name}.`;
+      updateMsg = u.newer
+        ? (u.latest === u.name ? `${u.name} is out.` : `Version ${u.latest} is out (${u.name}).`)
+        : "You're up to date.";
       status.textContent = updateMsg;
       if (u.newer) {
         const get = document.createElement('button');

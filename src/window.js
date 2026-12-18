@@ -46,8 +46,11 @@ setPinned(pinned);
 const updateClock = () => {
   el.clock.textContent = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 };
-updateClock();
-setInterval(updateClock, 10_000);
+// Tick on the minute, so the clock never runs up to a few seconds behind.
+(function clockLoop() {
+  updateClock();
+  setTimeout(clockLoop, 60_000 - (Date.now() % 60_000) + 50);
+})();
 
 // ---------- Lock position ----------
 // Locked, the window can't be dragged or resized, so it stays put on the second screen.
