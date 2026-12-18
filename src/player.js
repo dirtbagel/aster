@@ -6,7 +6,7 @@ import { extra } from './extras.js';
 import { moodPalette } from './gaming.js';
 import { toast } from './util.js';
 import { isGaming } from './launcher.js';
-import { onThemeChange, themePalette, themeWantsAlbum } from './themes.js';
+import { onThemeChange, setAlbumColours, themePalette, themeWantsAlbum } from './themes.js';
 import { listenNote } from './listening.js';
 import { appName, dull, seen, setSnapState, snap } from './state.js';
 import { el } from './dom.js';
@@ -145,6 +145,7 @@ export function applyPalette(p) {
 // The colours come from the album, or from a game cover or today's space photo
 // (Settings › Look › Colours from), which can take over only while nothing plays.
 let albumPalette = null; // the current cover's palette, or null
+setAlbumColours(() => albumPalette); // for saving the album's colours as a preset
 let paletteSeq = 0;
 export async function choosePalette() {
   const seq = ++paletteSeq;

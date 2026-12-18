@@ -2,11 +2,15 @@
 // Saved in Aster's own storage as you type (localStorage, like its settings).
 
 import { setText, toast } from './util.js';
+import { clipShow } from './clipboard.js';
+import { extra } from './extras.js';
+
+const CLIP = 'clip'; // the Clipboard tab's id
 
 const KEY = 'notes';
 let notes = load();
 let current = localStorage.getItem('noteOpen') ?? notes[0].id;
-if (!notes.some((n) => n.id === current)) current = notes[0].id;
+if (current !== CLIP && !notes.some((n) => n.id === current)) current = notes[0].id;
 
 function load() {
   try {
@@ -41,6 +45,8 @@ const title = box.querySelector('.nt-title');
 const text = box.querySelector('.nt-text');
 const list = box.querySelector('.nt-items');
 const del = box.querySelector('.nt-del');
+const pad = box.querySelector('.nt-pad:not(.nt-clip)');
+const clipBox = box.querySelector('.nt-clip');
 
 // ---------- Tabs ----------
 function renderTabs() {
@@ -67,16 +73,37 @@ function renderTabs() {
     title.focus();
     title.select();
   };
-  tabs.replaceChildren(...btns, add);
+  // Clipboard history sits after the notes, only while it's switched on.
+  const extras = [add];
+  if (extra('clipHistory')) {
+    const cb = document.createElement('button');
+    cb.type = 'button';
+    cb.className = 'nt-tab nt-cliptab';
+    cb.textContent = 'Clipboard';
+    if (current === CLIP) { cb.classList.add('on'); cb.setAttribute('aria-current', 'true'); }
+    cb.onclick = () => open(CLIP);
+    extras.push(cb);
+  }
+  tabs.replaceChildren(...btns, ...extras);
 }
 
 function open(id) {
+  if (id === CLIP && !extra('clipHistory')) id = notes[0].id;
   current = id;
   localStorage.setItem('noteOpen', id);
   armed = false;
   renderTabs();
-  renderNote();
+  const clip = id === CLIP;
+  pad.hidden = clip;
+  clipBox.hidden = !clip;
+  clipShow(clipBox);
+  if (!clip) renderNote();
 }
+// Turning clipboard history off in Settings takes its tab away.
+window.addEventListener('aster:extras', (e) => {
+  if (e.detail?.key !== 'clipHistory') return;
+  if (current === CLIP && !e.detail.value) open(notes[0].id); else renderTabs();
+});
 
 // ---------- The note ----------
 function grow() { text.rows = note()?.items?.length ? 1 : 3; text.style.height = 'auto'; text.style.height = `${text.scrollHeight}px`; }
@@ -176,16 +203,16 @@ function ago(ms) {
 }
 export function renderFoot() {
   const n = note();
+  if (!n) return;
   const words = [n.text, ...n.items.map((i) => i.text)].join(' ').trim().split(/\s+/).filter(Boolean).length;
   setText(box.querySelector('.nt-edited'), `Edited ${ago(n.edited)}`);
   setText(box.querySelector('.nt-words'), `${words} word${words === 1 ? '' : 's'}`);
 }
 
 /** The Notes page opened: the text box grows to fit now that it can be measured. */
-export function notesShown() { grow(); renderFoot(); }
+export function notesShown() { if (current === CLIP) clipShow(clipBox); else { grow(); renderFoot(); } }
 
-renderTabs();
-renderNote();
+open(current);
 
 /** Every note's id, title and text, for search. */
 export const notesList = () => notes.map((n) => ({ id: n.id, title: n.title || 'Untitled', text: [n.text, ...(n.items ?? []).map((i) => i.text ?? '')].join(' ') }));
