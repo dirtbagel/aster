@@ -14,6 +14,7 @@ const ICONS = {
   station: '<rect x="9" y="9" width="6" height="6" rx="1"/><path d="M3 6h4v12H3zM17 6h4v12h-4zM7 12h2M15 12h2"/>',
   meteor: '<path d="M4 4l9 9M8 3l7 7M3 8l7 7"/><circle cx="17" cy="17" r="3.5"/>',
   aurora: '<path d="M3 19c2-6 4-9 6-9s2.5 5 4 5 3-7 4.5-7S20 12 21 14"/><path d="M3 21h18"/>',
+  update: '<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5"/><path d="M5 19h14"/>',
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 3v1.5M12 19.5V21M3 12h1.5M19.5 12H21M5.6 5.6l1 1M17.4 17.4l1 1M5.6 18.4l1-1M17.4 6.6l1-1"/>',
 };
 export const icon = (name, size = 18) => `<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">${ICONS[name] ?? ICONS.sun}</svg>`;

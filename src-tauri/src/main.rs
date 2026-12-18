@@ -14,6 +14,7 @@ mod seen;
 mod sky;
 mod spotify;
 mod sys;
+mod update;
 mod viz;
 mod volume;
 mod world;
@@ -95,6 +96,8 @@ fn main() {
                 .build(),
         )
         .plugin(tauri_plugin_dialog::init())
+        // Updates from tagged releases (update.rs).
+        .plugin(tauri_plugin_updater::Builder::new().build())
         // Media keys (Settings › Playback): the page registers them while the switch is on.
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .setup(|app| {
@@ -181,7 +184,8 @@ fn main() {
             apps::weather_place,
             apps::weather_locate,
             volume::volume_set,
-            about::update_check,
+            update::update_check,
+            update::update_install,
             about::about_open
         ])
         .run(tauri::generate_context!())

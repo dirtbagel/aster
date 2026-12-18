@@ -1,6 +1,7 @@
 // The Settings page, its About card and the media-keys switch.
 import appIcon from '../src-tauri/icons/128x128.png';
 import { invoke } from '@tauri-apps/api/core';
+import { autoUpdate, checkForUpdate, found, installUpdate, installing, onUpdateChange, setAutoUpdate, updateProgress } from './updates.js';
 import { extrasRows } from './extras.js';
 import { moodsCard } from './gaming.js';
 import { esc, toast } from './util.js';
@@ -207,12 +208,12 @@ export function renderSettings() {
     ...skySettingsCards(card),
     moodsCard(card),
     card('Keyboard', '<rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6.5 10h.01M10 10h.01M14 10h.01M17.5 10h.01M7.5 14h9"/>', keys),
-    aboutCard(card),
+    aboutCard(card, sw),
   );
 }
 
 // ---------- Settings › About ----------
-// The version, where Aster's data comes from, what it keeps, and a check for a newer release.
+// The version, updates, where Aster's data comes from and what it keeps.
 // Each licence's credit (SOURCES.md lists the terms). Every source here allows
 // Aster to be sold or shared; add new ones only if theirs do too.
 const CREDITS = [
@@ -232,7 +233,7 @@ const CREDITS = [
   ['Maps', '© OpenStreetMap contributors', 'osm'],
 ];
 let updateMsg = '';
-function aboutCard(card) {
+function aboutCard(card, sw) {
   const top = document.createElement('div');
   top.className = 'about-top';
   top.style.setProperty('--about-icon', `url("${appIcon}")`);
@@ -244,29 +245,46 @@ function aboutCard(card) {
   const status = document.createElement('div');
   status.className = 'hint about-status';
   status.setAttribute('aria-live', 'polite');
-  status.textContent = updateMsg;
+  // What the last check found, and the button that acts on it.
+  const show = () => {
+    if (!status.isConnected && status.dataset.drawn) { stop(); return; }
+    status.dataset.drawn = '1';
+    if (installing) {
+      const p = updateProgress();
+      status.textContent = p == null ? 'Getting the update…' : p >= 1 ? 'Installing… Aster will open again in a moment.' : `Downloading the update… ${Math.round(p * 100)}%`;
+      check.disabled = true;
+      return;
+    }
+    check.disabled = false;
+    if (!found) { status.textContent = updateMsg; return; }
+    if (!found.available) { status.textContent = updateMsg = "You're up to date."; return; }
+    status.textContent = updateMsg = `Version ${found.version} is out.`;
+    const go = document.createElement('button');
+    go.type = 'button';
+    go.className = 'pill-btn about-get';
+    if (found.canInstall) {
+      go.textContent = 'Update now';
+      go.onclick = () => installUpdate();
+    } else {
+      go.textContent = 'Open the download page';
+      go.onclick = () => invoke('about_open', { what: 'releases' }).catch((e) => toast(String(e)));
+    }
+    status.append(' ', go);
+  };
+  const stop = onUpdateChange(show);
+  show();
   check.onclick = async () => {
     check.disabled = true;
     status.textContent = 'Checking…';
     try {
-      const u = await invoke('update_check');
-      updateMsg = u.newer
-        ? (u.latest === u.name ? `${u.name} is out.` : `Version ${u.latest} is out (${u.name}).`)
-        : "You're up to date.";
-      status.textContent = updateMsg;
-      if (u.newer) {
-        const get = document.createElement('button');
-        get.type = 'button';
-        get.className = 'pill-btn about-get';
-        get.textContent = 'Open the download page';
-        get.onclick = () => invoke('about_open', { what: 'releases' }).catch((e) => toast(String(e)));
-        status.append(' ', get);
-      }
+      await checkForUpdate();
     } catch (e) {
       updateMsg = '';
       status.textContent = String(e);
+      check.disabled = false;
+      return;
     }
-    check.disabled = false;
+    show();
   };
   top.append(check);
   const credits = document.createElement('dl');
@@ -286,13 +304,16 @@ function aboutCard(card) {
   privacy.className = 'about-p';
   privacy.textContent = 'Your settings, notes and pinned apps stay on this PC. Aster has no account and sends no tracking or usage data. '
     + 'It asks the services above only for what a page shows (your weather place, the song playing for song info), and only while that page is open. '
-    + 'A connected Spotify account talks to Spotify directly, and its sign-in is stored on this PC.';
+    + 'A connected Spotify account talks to Spotify directly, and its sign-in is stored on this PC. '
+    + 'To look for updates, Aster downloads a small file from its GitHub releases when it starts and twice a day; it sends nothing about you.';
   const repo = document.createElement('button');
   repo.type = 'button';
   repo.className = 'about-link';
   repo.textContent = 'Aster on GitHub';
   repo.onclick = () => invoke('about_open', { what: 'repo' }).catch((e) => toast(String(e)));
-  const c = card('About', '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>', top, status,
+  const auto = sw('Update automatically', () => autoUpdate, (on) => setAutoUpdate(on));
+  auto.title = 'When Aster starts and a new version is out, install it right away. Updates found later wait for you to click them.';
+  const c = card('About', '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>', top, status, auto,
     Object.assign(document.createElement('h4'), { className: 'about-h', textContent: 'Data from' }), credits,
     Object.assign(document.createElement('h4'), { className: 'about-h', textContent: 'Privacy' }), privacy, repo);
   c.classList.add('set-card-about');
