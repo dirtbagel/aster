@@ -1,6 +1,6 @@
 <p align="center"><img src="src-tauri/icons/128x128@2x.png" width="128" alt="Aster icon"></p>
 
-<p align="center"><a href="https://github.com/dirtbagel/aster-app/releases/latest/download/Aster-Setup.exe"><b>Download Aster for Windows</b></a> · <a href="https://github.com/dirtbagel/aster-app/releases/latest">Latest release</a></p>
+<p align="center"><a href="https://github.com/dirtbagel/aster/releases/latest/download/Aster-Setup.exe"><b>Download Aster for Windows</b></a> · <a href="https://github.com/dirtbagel/aster/releases/latest">Latest release</a></p>
 
 <h1 align="center">Aster</h1>
 
