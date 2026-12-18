@@ -38,13 +38,13 @@ function flakes(w, h, n, max, { min = 0.6, lo = 0.35, soft = false } = {}) {
   const defs = soft ? "<defs><radialGradient id='f'><stop offset='0' stop-color='#fff'/><stop offset='.55' stop-color='#fff' stop-opacity='.9'/><stop offset='1' stop-color='#fff' stop-opacity='0'/></radialGradient></defs>" : '';
   return `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='${w}' height='${h}'>${defs}${c}</svg>`)}")`;
 }
-app.style.setProperty('--snow-rail', flakes(140, 420, 22, 3.2, { min: 1.3, lo: 0.55, soft: true }));
+app.style.setProperty('--snow-rail', flakes(72, 420, 16, 3.4, { min: 1.6, lo: 0.7, soft: true }));
 app.style.setProperty('--snow-sky', flakes(360, 360, 34, 2.6, { min: 0.9, lo: 0.45, soft: true }));
 // Faint stars behind the Music page: a steady field (a), and two sparser tiles (b, c)
 // that twinkle out of step with each other. All three drift very slowly (style.css).
-app.style.setProperty('--stars-a', flakes(420, 420, 30, 1.2));
-app.style.setProperty('--stars-b', flakes(340, 340, 16, 1.5));
-app.style.setProperty('--stars-c', flakes(380, 380, 12, 1.6, { min: 0.8, lo: 0.5 }));
+app.style.setProperty('--stars-a', flakes(420, 420, 42, 1.4, { min: 0.7, lo: 0.5 }));
+app.style.setProperty('--stars-b', flakes(340, 340, 20, 1.7, { min: 0.9, lo: 0.6 }));
+app.style.setProperty('--stars-c', flakes(380, 380, 14, 1.9, { min: 1, lo: 0.7, soft: true }));
 {
   const stars = document.createElement('div');
   stars.className = 'music-stars';
@@ -53,8 +53,8 @@ app.style.setProperty('--stars-c', flakes(380, 380, 12, 1.6, { min: 0.8, lo: 0.5
   ambient.querySelector('.album-light')?.before(stars);
 }
 // Stars on the sidebar (Extras): the same idea in a narrow strip, behind the icons
-app.style.setProperty('--stars-rail-a', flakes(140, 300, 10, 1.3, { min: 0.7, lo: 0.55 }));
-app.style.setProperty('--stars-rail-b', flakes(140, 260, 6, 1.9, { min: 1.1, lo: 0.75, soft: true }));
+app.style.setProperty('--stars-rail-a', flakes(72, 300, 9, 1.4, { min: 0.8, lo: 0.65 }));
+app.style.setProperty('--stars-rail-b', flakes(72, 260, 5, 2.2, { min: 1.3, lo: 0.85, soft: true }));
 const railStars = document.createElement('div');
 railStars.className = 'rail-stars';
 railStars.setAttribute('aria-hidden', 'true');
@@ -70,7 +70,7 @@ function rain(w, h, n, lo, hi) {
   return `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='${w}' height='${h}'>${c}</svg>`)}")`;
 }
 app.style.setProperty('--rain-sky', rain(300, 300, 40, 0.15, 0.4));
-app.style.setProperty('--rain-rail', rain(140, 300, 14, 0.3, 0.6));
+app.style.setProperty('--rain-rail', rain(72, 300, 8, 0.3, 0.6));
 
 const MIN = 60_000;
 // Time of day from today's sunrise and sunset (fixed 6:30 and 18:00 until the forecast arrives)
