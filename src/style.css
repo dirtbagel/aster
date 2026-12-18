@@ -86,7 +86,11 @@ button:disabled { opacity: 0.3; cursor: default; }
 /* ---------- Top bar (window drag handle) ---------- */
 .top { align-self: stretch; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 34px; }
 .top-right { display: flex; align-items: center; }
-.clock { font-family: var(--f-mono); font-size: 12.5px; font-variant-numeric: tabular-nums; color: var(--text-3); padding-right: 4px; letter-spacing: 0.02em; }
+.clock { display: inline-flex; align-items: baseline; gap: 8px; padding-right: 6px; white-space: nowrap; }
+.ck-date { font-size: 12px; color: var(--text-3); }
+.ck-time { font-family: var(--f-display); font-weight: 600; font-size: 22px; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: var(--text-1, #fff); }
+.ck-ap { font-family: var(--f-text); font-size: 13px; font-weight: 500; letter-spacing: 0; color: var(--text-3); }
+@container main (max-width: 440px) { .ck-date { display: none; } }
 /* Window buttons tuck away until the pointer is over the window; a pinned window keeps its pin visible */
 .win-btns { display: flex; gap: 2px; overflow: hidden; max-width: 0; transition: max-width .3s var(--ease); }
 .layout:hover .win-btns, .win-btns:focus-within { max-width: 130px; }

@@ -18,7 +18,7 @@ import './gaming.css';
 
 // ---------- Settings: switches live in Settings › Extras (extras.js) ----------
 registerExtra({ key: 'miniHideMain', label: 'Mini player hides the main window', def: true,
-  hint: 'While the mini player is open (M, or the button by the clock), the main window steps aside' });
+  hint: 'While the mini player is open (press M), the main window steps aside' });
 registerExtra({ key: 'gameRecap', label: 'Recap after a game', def: true,
   hint: 'When a game closes: time played, peak temperatures and the songs you heard' });
 registerExtra({ key: 'recapMin', label: 'Recap only after', parent: 'gameRecap', def: 10,
@@ -270,7 +270,6 @@ export async function toggleMini(on = !miniOpen) {
   } else {
     await invoke('mini_close').catch(console.error);
   }
-  document.getElementById('mini-btn')?.setAttribute('aria-pressed', String(miniOpen));
 }
 
 // ---------- Settings: the per-game moods list ----------
@@ -359,16 +358,14 @@ export async function initGaming(h) {
     const label = e.payload?.label;
     if (label !== 'mini' && label !== 'ticker') return;
     overlays.add(label);
-    if (label === 'mini') { miniOpen = true; document.getElementById('mini-btn')?.setAttribute('aria-pressed', 'true'); }
+    if (label === 'mini') miniOpen = true;
     emitTo(label, 'overlay-state', { snap, art: label === 'mini' ? art : null, temps, gaming: isGaming(), look: look() }).catch(() => {});
   });
   await listen('mini-closed', () => {
     miniOpen = false;
     overlays.delete('mini');
-    document.getElementById('mini-btn')?.setAttribute('aria-pressed', 'false');
     hooks.settings();
   });
-  document.getElementById('mini-btn')?.addEventListener('click', () => toggleMini());
   document.addEventListener('keydown', (e) => {
     if (e.code !== 'KeyM' || e.repeat || e.ctrlKey || e.altKey || e.metaKey) return;
     if (e.target.closest('input, textarea, select, [contenteditable], .menu, .setup, .mp-sheet, .keys-ov')) return;

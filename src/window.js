@@ -54,8 +54,23 @@ const setPinned = (on) => {
 el.pin.onclick = () => setPinned(!pinned);
 setPinned(pinned);
 
+// The time large, AM/PM small beside it, and Windows' short date ("Fri, Dec 18")
+// before it. Follows the system's 12 or 24 hour setting; never shows seconds.
+const ckDate = el.clock.querySelector('.ck-date');
+const ckTime = el.clock.querySelector('.ck-time');
+const timeFmt = new Intl.DateTimeFormat([], { hour: 'numeric', minute: '2-digit' });
 const updateClock = () => {
-  el.clock.textContent = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  const now = new Date();
+  const parts = timeFmt.formatToParts(now);
+  const ap = parts.find((p) => p.type === 'dayPeriod')?.value ?? '';
+  const hm = parts.filter((p) => p.type !== 'dayPeriod').map((p) => p.value).join('').trim();
+  const ampm = document.createElement('span');
+  ampm.className = 'ck-ap';
+  ampm.setAttribute('data-tauri-drag-region', '');
+  ampm.textContent = ap;
+  ckTime.replaceChildren(hm, ...(ap ? [' ', ampm] : []));
+  ckDate.textContent = now.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
+  el.clock.setAttribute('aria-label', `${timeFmt.format(now)}, ${now.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' })}`);
 };
 // Tick on the minute, so the clock never runs up to a few seconds behind.
 (function clockLoop() {
