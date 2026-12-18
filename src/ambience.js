@@ -9,6 +9,8 @@ registerExtra({ key: 'livingBg', label: 'Living background', def: true,
   hint: 'The backdrop follows the sky outside: warm at sunrise and sunset, deep blue at night, rain or snow when it is falling' });
 registerExtra({ key: 'livingWx', label: 'Show rain and snow', def: true, parent: 'livingBg',
   hint: 'Soft falling rain or snow behind the pages and down the sidebar when it is raining or snowing where you are' });
+registerExtra({ key: 'railStars', label: 'Stars on the sidebar', def: true,
+  hint: 'A few faint stars that twinkle and drift slowly down the sidebar' });
 registerExtra({ key: 'seasonal', label: 'Seasonal touches', def: true,
   hint: 'Small touches for the time of year, like snow on the sidebar in December' });
 
@@ -38,15 +40,26 @@ function flakes(w, h, n, max, { min = 0.6, lo = 0.35, soft = false } = {}) {
 }
 app.style.setProperty('--snow-rail', flakes(140, 420, 22, 3.2, { min: 1.3, lo: 0.55, soft: true }));
 app.style.setProperty('--snow-sky', flakes(360, 360, 34, 2.6, { min: 0.9, lo: 0.45, soft: true }));
-// Faint stars behind the Music page: two random tiles, one of them twinkles slowly
+// Faint stars behind the Music page: a steady field (a), and two sparser tiles (b, c)
+// that twinkle out of step with each other. All three drift very slowly (style.css).
 app.style.setProperty('--stars-a', flakes(420, 420, 30, 1.2));
 app.style.setProperty('--stars-b', flakes(340, 340, 16, 1.5));
+app.style.setProperty('--stars-c', flakes(380, 380, 12, 1.6, { min: 0.8, lo: 0.5 }));
 {
   const stars = document.createElement('div');
   stars.className = 'music-stars';
   stars.setAttribute('aria-hidden', 'true');
+  stars.innerHTML = '<i></i>';
   ambient.querySelector('.album-light')?.before(stars);
 }
+// Stars on the sidebar (Extras): the same idea in a narrow strip, behind the icons
+app.style.setProperty('--stars-rail-a', flakes(140, 300, 10, 1.3, { min: 0.7, lo: 0.55 }));
+app.style.setProperty('--stars-rail-b', flakes(140, 260, 6, 1.9, { min: 1.1, lo: 0.75, soft: true }));
+const railStars = document.createElement('div');
+railStars.className = 'rail-stars';
+railStars.setAttribute('aria-hidden', 'true');
+railStars.innerHTML = '<i></i>';
+app.append(railStars);
 // Rain: short slanted streaks, also random within one tile
 function rain(w, h, n, lo, hi) {
   let c = '';
@@ -98,7 +111,9 @@ export function ambienceUpdate() {
   season.dataset.season = s;
   season.dataset.wx = s === 'snow' && railWx === 'snow' ? '' : railWx; // seasonal snow already falls
   season.hidden = !s && !railWx;
-  if (!season.hidden) season.style.setProperty('--rail-w', `${document.getElementById('rail')?.offsetWidth ?? 0}px`);
+  railStars.hidden = !extra('railStars') || quiet;
+  // The sidebar's layers match its width (it widens to a labelled menu in big windows).
+  app.style.setProperty('--rail-w', `${document.getElementById('rail')?.offsetWidth ?? 0}px`);
 }
 
 /** Whether rain and snow need the forecast even when no weather is on screen. */

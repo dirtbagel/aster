@@ -2076,15 +2076,41 @@ button:disabled, button:disabled:hover { cursor: default; transform: none !impor
    Two static tiles of tiny dots under the album wash, fading out toward the
    album light. One tile breathes in and out very slowly. Opacity only, so
    it costs next to nothing; still while gaming, gone in Dull mode. */
-.music-stars { position: absolute; inset: 0; opacity: 0; transition: opacity .8s ease; pointer-events: none;
-  background: var(--stars-a) 0 0 / 420px 420px;
+.music-stars { position: absolute; inset: 0; overflow: hidden; opacity: 0; transition: opacity .8s ease; pointer-events: none;
   -webkit-mask-image: linear-gradient(180deg, #000 0%, rgba(0,0,0,.6) 55%, transparent 85%); mask-image: linear-gradient(180deg, #000 0%, rgba(0,0,0,.6) 55%, transparent 85%); }
-.music-stars::after { content: ''; position: absolute; inset: 0; background: var(--stars-b) 130px 70px / 340px 340px; animation: star-twinkle 7s ease-in-out infinite alternate; }
 .page-music .music-stars { opacity: .42; }
+/* Each layer is one tile larger than the window and drifts exactly one tile per loop,
+   so it repeats seamlessly; only transform and opacity change (nothing repaints).
+   The drift is about a pixel a second: noticed when you look for it, never busy. */
+.music-stars::before, .music-stars::after, .music-stars i { content: ''; position: absolute; will-change: transform, opacity; }
+.music-stars::before { --tw: 420px; --th: 420px; inset: calc(-1 * var(--th)) 0 0 calc(-1 * var(--tw)); background: var(--stars-a) 0 0 / 420px 420px;
+  animation: star-drift 420s linear infinite; }
+.music-stars::after { --tw: 340px; --th: 340px; inset: calc(-1 * var(--th)) 0 0 calc(-1 * var(--tw)); background: var(--stars-b) 130px 70px / 340px 340px;
+  animation: star-drift 300s linear infinite, star-twinkle 7s ease-in-out infinite alternate; }
+.music-stars i { --tw: 380px; --th: 380px; inset: calc(-1 * var(--th)) 0 0 calc(-1 * var(--tw)); background: var(--stars-c) 60px 200px / 380px 380px;
+  animation: star-drift 360s linear infinite, star-twinkle 5.5s ease-in-out -2.7s infinite alternate-reverse; }
+@keyframes star-drift { from { transform: translate(0, 0); } to { transform: translate(var(--tw), var(--th)); } }
 @keyframes star-twinkle { from { opacity: .25; } to { opacity: .9; } }
 .dull .music-stars { display: none; }
-.gaming .music-stars::after, #app.is-hidden .music-stars::after { animation-play-state: paused; }
-@media (prefers-reduced-motion: reduce) { .music-stars::after { animation: none; } }
+.gaming .music-stars::before, .gaming .music-stars::after, .gaming .music-stars i,
+#app.is-hidden .music-stars::before, #app.is-hidden .music-stars::after, #app.is-hidden .music-stars i,
+#app:not(.page-music) .music-stars::before, #app:not(.page-music) .music-stars::after, #app:not(.page-music) .music-stars i { animation-play-state: paused; }
+
+/* Stars on the sidebar (Settings › Extras): behind its icons, fading out towards
+   Settings at the bottom; a steady layer drifting down and a twinkling one. */
+.rail-stars { position: fixed; left: 0; top: 0; bottom: 0; width: var(--rail-w, 72px); overflow: hidden; pointer-events: none; z-index: 2;
+  -webkit-mask-image: linear-gradient(180deg, #000 30%, rgba(0,0,0,.5) 75%, transparent 96%); mask-image: linear-gradient(180deg, #000 30%, rgba(0,0,0,.5) 75%, transparent 96%); }
+.rail-stars[hidden] { display: none; }
+.rail-stars::before, .rail-stars i { content: ''; position: absolute; left: 0; right: 0; will-change: transform, opacity; }
+.rail-stars::before { --tile: 300px; top: -300px; bottom: 0; opacity: .75; background: var(--stars-rail-a) 0 0 / 140px 300px;
+  animation: sky-fall 240s linear infinite; }
+.rail-stars i { --tile: 260px; top: -260px; bottom: 0; background: var(--stars-rail-b) 0 0 / 140px 260px;
+  animation: sky-fall 170s linear infinite, rail-twinkle 6s ease-in-out infinite alternate; }
+@keyframes rail-twinkle { from { opacity: .2; } to { opacity: 1; } }
+#app.is-hidden .rail-stars::before, #app.is-hidden .rail-stars i { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) {
+  .music-stars::before, .music-stars::after, .music-stars i, .rail-stars::before, .rail-stars i { animation: none; }
+}
 
 /* ---- My page: a soft album wash over the page colour ----
    The album's two main colours glow in from the top corners, low enough
