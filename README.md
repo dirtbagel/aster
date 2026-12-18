@@ -78,7 +78,9 @@ Each part of a version number says how big the change is:
   these, but you will feel them. Temporary visuals or functionality, things that depend on
   other features, and things not every user sees usually land here too.
 
-Anything smaller than these is bundled into the next numbered release.
+Anything smaller than these (a README edit, a comment, a build tweak) doesn't get a version
+of its own. Merge it to main and it ships with the next numbered build: tag that release on
+a commit that includes it. A tag only carries what was merged before the commit it's on.
 
 ## Using it
 
