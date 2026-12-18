@@ -1299,11 +1299,10 @@ h1 { font-size: clamp(26px, 4.4cqw, 36px); }
 #app.page-mine:not(.is-playing) .album-light { opacity: 0; transform: scale(.35); }
 
 /* Cards */
-.mp-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.mp-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: minmax(150px, auto); grid-auto-flow: row dense; gap: 12px; }
 .mp-card { position: relative; display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 14px; border-radius: 18px;
   background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.12); backdrop-filter: blur(20px); cursor: pointer; transition: background .2s; }
 .mp-card:hover { background: rgba(255,255,255,0.14); }
-.mp-card.wide { grid-column: 1 / -1; }
 .mp-empty { grid-column: 1 / -1; margin: 0; padding: 24px; text-align: center; color: var(--text-2); }
 .mp-h { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 12px; color: var(--text-2); }
 .mp-t { font-weight: 600; letter-spacing: 0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -2288,3 +2287,90 @@ button:disabled, button:disabled:hover { cursor: default; transform: none !impor
 .ssn-prev { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
 .ssn-prev input { font: inherit; font-size: 13px; color: inherit; background: var(--inset, rgba(255,255,255,.08)); border: 1px solid rgba(255,255,255,.14); border-radius: 10px; padding: 6px 10px; color-scheme: dark; }
 #app.theme-light .ssn-prev input { color-scheme: light; border-color: rgba(0,0,0,.14); }
+.ssn-rail.no-aura .ssn-aura { display: none; }
+
+/* ---- Settings in a big window or full screen (1.2): a centred, roomier page with
+   bigger type and rows, and the groups side by side ---- */
+@container main (min-width: 1180px) {
+  /* The page column is 700px everywhere else; Settings takes up to 1160 */
+  #app.page-settings .layout > .pages { width: min(100%, 1160px); }
+  .settings { width: 100%; max-width: 1160px; margin: 0 auto; grid-template-columns: 300px minmax(0, 1fr); gap: 28px; padding-top: 8px; }
+  .set-title { font-size: 40px; }
+  .set-search { height: 42px; }
+  .set-search input { font-size: 15px; }
+  .settings .set-cat { min-height: 46px; font-size: 15px; }
+  .set-tile { width: 30px; height: 30px; border-radius: 8px; }
+  .set-dt { font-size: 28px; }
+  .set-pane { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 22px 24px; }
+  .set-pane > :is(.set-wide, .set-about-g, :only-child) { grid-column: 1 / -1; }
+  .set-gt { font-size: 13.5px; }
+  .settings .set-card > :is(button, .choice-row, .set-keys) { min-height: 48px; font-size: 15px; }
+  .settings .set-lab > :first-child { font-size: 15px; }
+  .settings .set-card .set-desc { font-size: 13px; line-height: 1.4; }
+  .set-foot, .set-note { font-size: 13px; }
+}
+.settings.searching .set-pane::before { grid-column: 1 / -1; }
+
+/* ---- Settings › General › Dashboard: the panels as chips (1.2) ---- */
+.set-chips { display: flex; flex-direction: column; gap: 8px; margin: 0 8px; padding: 10px 10px 12px; position: relative; }
+.set-chip-g { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.set-chip-h { width: 74px; font-size: 12px; font-weight: 600; color: var(--text-3); }
+.settings .set-chip { min-height: 0; height: 30px; padding: 0 13px; border-radius: 99px; font-size: 12.5px; font-weight: 600; color: var(--text-2); border: 1px solid rgba(255,255,255,0.2); background: none; }
+.settings .set-chip[aria-pressed="true"] { color: var(--text); background: rgba(255,255,255,0.06); }
+.settings .set-chip.fits { background: rgba(31,184,148,0.22); border-color: rgba(31,184,148,0.7); }
+.settings .set-chip small { font-weight: 500; color: var(--text-3); }
+.set-ping { width: 140px; flex: none; }
+.set-ping { font: inherit; font-size: 13px; font-family: var(--f-mono); color: inherit; background: var(--inset, rgba(255,255,255,.08)); border: 1px solid rgba(255,255,255,.14); border-radius: 10px; padding: 6px 10px; outline: 0; }
+.set-ping:focus { border-color: rgba(255,255,255,.3); }
+#app.theme-light .set-ping { border-color: rgba(0,0,0,.14); }
+.settings .set-btn:disabled { opacity: .45; cursor: default; }
+
+/* ---- PC stats: temperatures, clocks and power (1.2) ---- */
+.dial-t { margin-top: 2px; padding: 2px 8px; border-radius: 99px; background: rgba(255,255,255,0.08); font-size: 11.5px; font-weight: 600; white-space: nowrap; }
+.dial-t[hidden] { display: none; }
+.dial-t.miss { font-weight: 500; color: var(--text-3); }
+.t-ok { color: #9ff0db; } .t-warm { color: #f0b04a; } .t-hot { color: #ff6b5a; }
+#app.theme-light .t-ok { color: #0f8a6c; } #app.theme-light .t-warm { color: #b8740c; } #app.theme-light .t-hot { color: #d23a2a; }
+.pc-facts dd.miss { color: var(--text-3); font-weight: 400; }
+.pc-facts dd[class^="t-"] { font-weight: 600; }
+.pc-sense[hidden] { display: none; }
+.pc-hot { font-size: 12px; color: #f0b04a; }
+.pc-invite { display: flex; flex-direction: row; align-items: center; gap: 14px; flex-wrap: wrap; }
+.pc-invite[hidden] { display: none; }
+.pc-inv-t { flex: 1 1 260px; display: flex; flex-direction: column; gap: 3px; }
+.pc-inv-h { font-size: 14px; font-weight: 600; }
+.pc-inv-s { font-size: 12.5px; line-height: 1.4; color: var(--text-2); }
+.pc-inv-b { display: flex; gap: 8px; flex: none; }
+.pc-facts dd.t-ok { color: #9ff0db; } .pc-facts dd.t-warm { color: #f0b04a; } .pc-facts dd.t-hot { color: #ff6b5a; }
+#app.theme-light .pc-facts dd.t-ok { color: #0f8a6c; } #app.theme-light .pc-facts dd.t-warm { color: #b8740c; } #app.theme-light .pc-facts dd.t-hot { color: #d23a2a; }
+.pc-facts.pc-tl, .pc-facts.pc-pl { grid-template-columns: minmax(0, 1fr) auto; }
+.pc-tl dt, .pc-pl dt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pc-tl dd, .pc-pl dd { text-align: right; }
+.pc-pl dd.miss { grid-column: 1 / -1; text-align: left; white-space: normal; }
+
+/* ---- My page: card sizes (1.2). Small 1×1, Wide 2×1, Tall 1×2, Large 2×2 on four
+   columns; two columns in a narrow window. Gaps are filled from later cards, except
+   while dragging, so a card never jumps away from under the pointer. ---- */
+.mp-card.sz-W { grid-column: span 2; }
+.mp-card.sz-T { grid-row: span 2; }
+.mp-card.sz-L { grid-column: span 2; grid-row: span 2; }
+.mp-grid.sorting { grid-auto-flow: row; }
+@container main (max-width: 700px) {
+  .mp-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container main (max-width: 380px) {
+  .mp-grid { grid-template-columns: minmax(0, 1fr); }
+  .mp-card.sz-W, .mp-card.sz-L { grid-column: auto; }
+}
+.mp-card { overflow: hidden; }
+.mp-days { display: flex; flex-direction: column; margin-top: 2px; }
+.mp-drow { display: grid; grid-template-columns: minmax(0, 1fr) auto 34px 28px; align-items: center; gap: 8px; padding: 6px 0; font-size: 13px; border-top: 1px solid var(--hairline, rgba(255,255,255,.08)); }
+.mp-drow > span:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mp-drow b { text-align: right; font-weight: 600; }
+.mp-sizes { display: inline-flex; gap: 2px; padding: 2px; border-radius: 9px; background: rgba(0,0,0,0.4); }
+.mp-sz { width: 24px; height: 24px; display: grid; place-items: center; border-radius: 7px; font-size: 11.5px; font-weight: 700; color: var(--text-2); }
+.mp-sz:hover { background: rgba(255,255,255,0.14); color: #fff; }
+.mp-sz[aria-checked="true"] { background: #fff; color: #15131f; }
+/* While editing, a card's tools sit on a row of their own above it, so they fit a Small card */
+.mp-card .mp-tools { position: static; order: -1; align-self: stretch; justify-content: flex-end; flex-wrap: wrap; margin: -6px -6px 0 0; }
+.mp-card:is(.sz-S, .sz-T) .mp-grip { display: none; }

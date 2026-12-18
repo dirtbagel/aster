@@ -43,6 +43,14 @@ const DEFAULT = ['wx-now', 'pc-rings', 'world-moon', 'world-launch', 'news-top',
 const saved = readJson('myCards');
 let cards = (Array.isArray(saved) ? saved : DEFAULT).filter((id) => CARDS[id]);
 const save = () => localStorage.setItem('myCards', JSON.stringify(cards));
+// Sizes (1.2): Small 1×1, Wide 2×1, Tall 1×2, Large 2×2 on a four-column grid (two
+// in a narrow window). Cards from before keep their look: full-width ones become
+// Wide, the rest Small.
+const SIZES = [['S', 'Small'], ['W', 'Wide'], ['T', 'Tall'], ['L', 'Large']];
+let sizes = readJson('myCardSizes');
+if (!sizes || typeof sizes !== 'object') sizes = {};
+const sizeOf = (id) => (SIZES.some(([k]) => k === sizes[id]) ? sizes[id] : CARDS[id]?.wide ? 'W' : 'S');
+const saveSizes = () => localStorage.setItem('myCardSizes', JSON.stringify(sizes));
 let editing = false;
 let go = () => {};
 let shown = () => false;
@@ -77,7 +85,16 @@ function weatherHtml(id) {
 function weatherBody(id, wx, where) {
   const c = wx.current, d = wx.daily, h = wx.hourly;
   if (id === 'wx-now') {
-    return head('Weather', where) + `<div class="mp-row"><span class="mp-big">${r(c.temperature_2m)}°</span>${wxSvg(iconFor(c.weather_code, c.is_day ?? 1), 40)}</div><span class="mp-s">${esc(wxOf(c.weather_code)[1])} · H ${r(d.temperature_2m_max[0])}° L ${r(d.temperature_2m_min[0])}°</span>`;
+    const now = head('Weather', where) + `<div class="mp-row"><span class="mp-big">${r(c.temperature_2m)}°</span>${wxSvg(iconFor(c.weather_code, c.is_day ?? 1), 40)}</div><span class="mp-s">${esc(wxOf(c.weather_code)[1])} · H ${r(d.temperature_2m_max[0])}° L ${r(d.temperature_2m_min[0])}°</span>`;
+    const sz = sizeOf(id);
+    if (sz === 'S') return now;
+    // Wide: the next hours in a row. Tall: the next days as a list. Large: both.
+    const nowKey = c.time.slice(0, 13);
+    const start = Math.max(0, h.time.findIndex((t) => t.slice(0, 13) === nowKey));
+    const hrs = [];
+    for (let i = start + 1; i < start + 6 && i < h.time.length; i++) hrs.push(`<div class="mp-cell"><span class="mp-s">${esc(new Date(h.time[i]).toLocaleTimeString([], { hour: 'numeric' }))}</span>${wxSvg(iconFor(h.weather_code[i], h.is_day?.[i] ?? 1), 20)}<span class="mp-v">${r(h.temperature_2m[i])}°</span></div>`);
+    const days = [1, 2, 3, 4].filter((i) => i < d.time.length).map((i) => `<div class="mp-drow"><span>${esc(i === 1 ? 'Tomorrow' : new Date(`${d.time[i]}T12:00`).toLocaleDateString([], { weekday: 'long' }))}</span>${wxSvg(iconFor(d.weather_code?.[i], 1), 18)}<b>${r(d.temperature_2m_max[i])}°</b><span class="mp-s">${r(d.temperature_2m_min[i])}°</span></div>`).join('');
+    return now + (sz !== 'T' ? `<div class="mp-cells">${hrs.join('')}</div>` : '') + (sz !== 'W' ? `<div class="mp-days">${days}</div>` : '');
   }
   if (id === 'wx-hours') {
     const nowKey = c.time.slice(0, 13);
@@ -133,9 +150,12 @@ function fillDials(el, id) {
   const s = lastSys;
   const dials = el.querySelector('.mp-dials');
   if (!dials) return;
+  // Temperatures under the rings when this PC reports them (1.2)
+  const x = s?.sensors;
+  const t = (v) => (v == null ? undefined : v);
   dialRow(dials, id === 'pc-rings'
-    ? [{ label: 'CPU', value: pct(s?.cpu), pct: s?.cpu }, { label: 'GPU', value: pct(s?.gpu), pct: s?.gpu }]
-    : [{ label: 'Memory', value: pct(s?.ram), pct: s?.ram }, { label: 'Drive', value: pct(s?.drive), pct: s?.drive }]);
+    ? [{ label: 'CPU', value: pct(s?.cpu), pct: s?.cpu, temp: t(x?.cpuTemp) }, { label: 'GPU', value: pct(s?.gpu), pct: s?.gpu, temp: t(x?.gpuTemp) }]
+    : [{ label: 'Memory', value: pct(s?.ram), pct: s?.ram }, { label: 'Drive', value: pct(s?.drive), pct: s?.drive, temp: t(x?.drives?.find((d) => d.system)?.temp) }]);
 }
 
 function gameHtml() {
@@ -225,7 +245,9 @@ function html(id) {
 }
 
 function fillCard(el, id) {
-  const tools = editing ? `<div class="mp-tools"><span class="mp-grip" aria-hidden="true">⋮⋮</span><button type="button" class="mp-x" aria-label="Remove ${esc(CARDS[id].name)}" title="Remove">×</button></div>` : '';
+  const sz = sizeOf(id);
+  const picker = `<span class="mp-sizes" role="radiogroup" aria-label="Size of ${esc(CARDS[id].name)}">${SIZES.map(([k, n]) => `<button type="button" class="mp-sz" role="radio" aria-checked="${k === sz}" data-size="${k}" title="${n}">${k}</button>`).join('')}</span>`;
+  const tools = editing ? `<div class="mp-tools">${picker}<span class="mp-grip" aria-hidden="true">⋮⋮</span><button type="button" class="mp-x" aria-label="Remove ${esc(CARDS[id].name)}" title="Remove">×</button></div>` : '';
   if (id.startsWith('world-') || CARDS[id].async) {
     if (!el.innerHTML) el.innerHTML = head(CARDS[id].name, '') + wait();
     (CARDS[id].async ?? worldHtml)(id).then((h) => { if (el.isConnected && el.dataset.card === id) { el.innerHTML = tools + h; } })
@@ -257,7 +279,7 @@ function render() {
   sheet.hidden = !editing;
   const els = cards.map((id) => {
     const el = document.createElement('section');
-    el.className = `mp-card${CARDS[id].wide ? ' wide' : ''}`;
+    el.className = `mp-card sz-${sizeOf(id)}`;
     el.dataset.card = id;
     if (id === justAdded) el.classList.add('mp-new');
     if (!editing) el.tabIndex = 0; // Tab reaches each card; Enter opens its page
@@ -310,6 +332,15 @@ grid.addEventListener('click', (e) => {
   const card = e.target.closest('.mp-card');
   if (!card) return;
   const id = card.dataset.card;
+  const szb = e.target.closest('.mp-sz');
+  if (szb) {
+    sizes[id] = szb.dataset.size;
+    saveSizes();
+    card.className = `mp-card sz-${sizes[id]}`;
+    fillCard(card, id);
+    card.querySelector(`.mp-sz[data-size="${sizes[id]}"]`)?.focus({ preventScroll: true });
+    return;
+  }
   if (e.target.closest('.mp-x')) {
     // Shrink away, then go
     card.classList.add('mp-out');
@@ -340,7 +371,7 @@ const sortable = Sortable.create(grid, {
   animation: 200,
   easing: 'cubic-bezier(.2,.7,.2,1)',
   draggable: '.mp-card',
-  filter: '.mp-x',
+  filter: '.mp-x, .mp-sz',
   preventOnFilter: false,
   ghostClass: 'mp-ghost',
   chosenClass: 'mp-chosen',

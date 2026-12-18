@@ -306,6 +306,81 @@ fn place_name(r: &Value) -> Option<String> {
     })
 }
 
+/// A weather warning for your place, while it lasts.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WxAlert {
+    /// "Winter Storm Warning"
+    event: String,
+    /// "Extreme", "Severe", "Moderate", "Minor" or "Unknown".
+    severity: String,
+    /// When it ends (ISO 8601), if the service says.
+    ends: Option<String>,
+}
+
+/// Active alerts from the US National Weather Service (api.weather.gov, free,
+/// asks only for an identifying User-Agent, which net::http sets). Places
+/// outside the United States get none. Kept for 5 minutes.
+#[tauri::command]
+pub async fn weather_alerts(lat: f64, lon: f64) -> Result<Vec<WxAlert>, String> {
+    let url = format!("https://api.weather.gov/alerts/active?point={lat:.4},{lon:.4}");
+    static CACHE: Mutex<Option<(String, Instant, Value)>> = Mutex::new(None);
+    let hit = CACHE
+        .lock()
+        .unwrap()
+        .as_ref()
+        .filter(|(u, at, _)| *u == url && at.elapsed() < Duration::from_secs(300))
+        .map(|(_, _, v)| v.clone());
+    let v = match hit {
+        Some(v) => v,
+        None => {
+            let r = crate::net::http()
+                .get(&url)
+                .header(reqwest::header::ACCEPT, "application/geo+json")
+                .send()
+                .await
+                .map_err(|_| "Couldn't reach the weather service".to_string())?;
+            // Outside the US the service answers 400 or 404: no alerts there.
+            if !r.status().is_success() {
+                return Ok(Vec::new());
+            }
+            let v = r.json::<Value>().await.map_err(|e| e.to_string())?;
+            *CACHE.lock().unwrap() = Some((url, Instant::now(), v.clone()));
+            v
+        }
+    };
+    let rank = |s: &str| match s {
+        "Extreme" => 0,
+        "Severe" => 1,
+        "Moderate" => 2,
+        "Minor" => 3,
+        _ => 4,
+    };
+    let mut out: Vec<WxAlert> = v["features"]
+        .as_array()
+        .map(|a| a.as_slice())
+        .unwrap_or_default()
+        .iter()
+        .filter_map(|f| {
+            let p = &f["properties"];
+            if p["status"].as_str() != Some("Actual") {
+                return None;
+            }
+            Some(WxAlert {
+                event: p["event"].as_str()?.chars().take(80).collect(),
+                severity: p["severity"].as_str().unwrap_or("Unknown").to_string(),
+                ends: p["ends"]
+                    .as_str()
+                    .or(p["expires"].as_str())
+                    .map(String::from),
+            })
+        })
+        .collect();
+    out.sort_by_key(|a| rank(&a.severity));
+    out.truncate(3);
+    Ok(out)
+}
+
 #[tauri::command]
 pub async fn weather_place(query: String) -> Result<Vec<Place>, String> {
     let v = nominatim(

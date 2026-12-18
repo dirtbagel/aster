@@ -9,8 +9,10 @@ import { appName } from './state.js';
 
 registerExtra({ key: 'seasonal', label: 'Seasonal touches', def: true,
   hint: 'A soft colour for the time of year, a few slow particles down the sidebar, and a small figure by the logo on special days. Turn it off to hide all of it, the figures too' });
-registerExtra({ key: 'seasonRail', label: 'On the sidebar', def: true, parent: 'seasonal',
-  hint: 'The month\'s aura and particles down the sidebar, and the day\'s figure by the logo' });
+registerExtra({ key: 'seasonRail', label: 'Sidebar aura and figures', def: true, parent: 'seasonal',
+  hint: 'The month\'s colour at the top of the sidebar, and the day\'s figure by the logo' });
+registerExtra({ key: 'seasonParticles', label: 'Particles', def: true, parent: 'seasonal',
+  hint: 'Snow, petals, leaves and fireflies drifting down the sidebar' });
 registerExtra({ key: 'seasonMain', label: 'In the main window', def: true, parent: 'seasonal',
   hint: 'A faint aura in the top corner, and the same tint in the glow behind the album cover' });
 
@@ -197,7 +199,9 @@ export function seasonsUpdate({ dull, still, railWx }) {
   const now = p ? new Date(p) : new Date();
   const on = extra('seasonal') && !dull && !isNaN(now);
   const s = on ? seasonAt(now, Boolean(p)) : null;
-  const showRail = Boolean(s) && extra('seasonRail');
+  const showAura = Boolean(s) && extra('seasonRail');
+  const showBits = Boolean(s) && extra('seasonParticles');
+  const showRail = showAura || showBits;
   const showMain = Boolean(s) && extra('seasonMain');
   app.classList.toggle('ssn-still', Boolean(still));
   app.classList.toggle('ssn-tint', showMain);
@@ -206,17 +210,18 @@ export function seasonsUpdate({ dull, still, railWx }) {
     app.style.setProperty('--ssn-k', String(s.strength));
   }
   rail.hidden = !showRail;
+  rail.classList.toggle('no-aura', !showAura);
   main.hidden = !showMain;
   // Over the living background (added after this module loads), under the album glow
   const glow = ambient.querySelector('.album-light');
   if (glow && main.nextElementSibling !== glow) ambient.insertBefore(main, glow);
   if (showRail) {
     const c = MONTHS[s.month];
-    const parts = !railWx && (!c.night || (s.night && isClear()));
+    const parts = showBits && !railWx && (!c.night || (s.night && isClear()));
     bits.hidden = !parts;
     if (parts) build(s.month);
   }
-  const f = showRail && s.fig;
+  const f = showAura && s.fig;
   fig.hidden = !f;
   if (f && fig.dataset.fig !== s.fig) {
     fig.dataset.fig = s.fig;

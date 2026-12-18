@@ -160,6 +160,7 @@ export async function weatherCheck(force = false) {
     wx = got;
     wxAt = Date.now();
     wxError = null;
+    window.dispatchEvent(new CustomEvent('aster:weather'));
   } catch (e) {
     wxError = String(e);
     console.error('weather', e);

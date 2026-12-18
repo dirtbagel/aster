@@ -3,7 +3,7 @@
   "identifier": "default",
   "windows": [
     "main",
-    "mini",
+    "dash",
     "ticker"
   ],
   "permissions": [
@@ -18,6 +18,8 @@
     "core:window:allow-set-resizable",
     "global-shortcut:allow-register",
     "global-shortcut:allow-unregister",
-    "global-shortcut:allow-is-registered"
+    "global-shortcut:allow-is-registered",
+    "core:window:allow-hide",
+    "core:window:allow-show"
   ]
 }

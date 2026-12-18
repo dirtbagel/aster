@@ -11,6 +11,7 @@ mod net;
 mod news;
 mod pins;
 mod seen;
+mod sensors;
 mod sky;
 mod spotify;
 mod sys;
@@ -91,8 +92,8 @@ fn main() {
         .plugin(
             tauri_plugin_window_state::Builder::default()
                 .with_state_flags(StateFlags::POSITION | StateFlags::SIZE | StateFlags::MAXIMIZED)
-                // The mini player and ticker place themselves.
-                .with_denylist(&["mini", "ticker"])
+                // The dashboard and ticker place themselves.
+                .with_denylist(&["dash", "ticker"])
                 .build(),
         )
         .plugin(tauri_plugin_dialog::init())
@@ -131,10 +132,15 @@ fn main() {
             }
             Ok(())
         })
-        // Closing the main window quits, even while the mini player or ticker is open.
+        // Closing the main window quits, even while the dashboard or ticker is open.
         .on_window_event(|w, e| {
             if w.label() == "main" && matches!(e, tauri::WindowEvent::Destroyed) {
                 w.app_handle().exit(0);
+            }
+            // However the dashboard closes, its readings stop and the main window hears.
+            if w.label() == "dash" && matches!(e, tauri::WindowEvent::Destroyed) {
+                sys::sys_dash(false);
+                let _ = tauri::Emitter::emit(w.app_handle(), "dash-closed", ());
             }
         })
         .invoke_handler(tauri::generate_handler![
@@ -161,8 +167,16 @@ fn main() {
             sys::sys_enable,
             sys::game_ignore,
             gaming::temps_enable,
-            gaming::mini_open,
-            gaming::mini_close,
+            gaming::dash_open,
+            gaming::dash_close,
+            gaming::dash_size,
+            gaming::app_quit,
+            sys::sys_dash,
+            sys::ping_target,
+            sys::sensors_info,
+            sys::sensors_addon,
+            sys::relaunch_admin,
+            apps::weather_alerts,
             gaming::ticker_open,
             gaming::ticker_close,
             apps::app_icon,

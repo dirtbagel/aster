@@ -59,6 +59,10 @@ windows = { version = "0.61", features = [
   "Win32_System_StationsAndDesktops",
   "Win32_System_SystemServices",
   "Wdk_Graphics_Direct3D",
+  "Win32_System_LibraryLoader",
+  "Win32_System_Ioctl",
+  "Win32_System_IO",
+  "Win32_System_Registry",
 ] }
 winreg = "0.56"
 feed-rs = "3.1.0"

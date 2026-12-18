@@ -18,6 +18,7 @@ import { DEFAULT_PALETTE } from './color.js';
 import './extras.js';
 import { ambienceWantsWeather, gameCalm } from './ambience.js';
 import { initGaming } from './gaming.js';
+import { dashOpen, initDashboard } from './dashboard.js';
 import { esc, toast } from './util.js';
 import { showSys, sysShownWhen, sysUpdate } from './pcstats.js';
 import { weatherCheck, weatherShownWhen } from './weather.js';
@@ -57,7 +58,7 @@ import { page, setPage, railBtns, viewEls } from './pages.js';
 // Readings are only fetched while their page is open (the weather also while the
 // living background shows rain and snow; it is fetched at most every 15 minutes).
 sysShownWhen(() => (page === 'pc' || (page === 'mine' && mineWantsSys())) && seen);
-weatherShownWhen(() => page === 'weather' || (page === 'mine' && mineWantsWeather()) || dailyWantsWeather() || ambienceWantsWeather());
+weatherShownWhen(() => dashOpen() || page === 'weather' || (page === 'mine' && mineWantsWeather()) || dailyWantsWeather() || ambienceWantsWeather());
 // Sky alerts, the Overhead card and the morning card (they check on their own, only while Aster is seen).
 for (const init of [initDaily, initSkyAlerts, initOverhead]) init({ seen: () => seen, go: (p) => setPage(p) });
 initMine({ go: (p) => setPage(p), shown: () => page === 'mine', wants: () => { sysUpdate(); weatherCheck(); } });
@@ -92,6 +93,9 @@ initSearch({
     ['Listening history', 'heat map clear', setting('today', 'Listening')],
     ['Focus timer', 'pomodoro glow chime length', setting('focus')],
     ['Gaming', 'recap moods ticker overlay game', setting('gaming')],
+    ['Dashboard', 'dashboard mini player small window panels layout compact wide two rows', setting('general', 'Dashboard')],
+    ['PC sensors add-on', 'pawnio temperature cpu gpu power fan sensors hot celsius fahrenheit', setting('pc', 'Sensors')],
+    ['Ping address', 'ping network latency jitter', setting('pc', 'Network')],
     ['Spotify account', 'connect disconnect sign in', setting('spotify')],
     ['Keyboard shortcuts', 'keys hotkeys', setting('keyboard')],
     ['About', 'version credits privacy', setting('about')],
@@ -112,6 +116,7 @@ initSearch({
 });
 if (mediaKeys) setMediaKeys(true);
 await initGaming({ repaint: () => applyPalette(basePalette), applyDull, settings: () => { if (page === 'settings') renderSettings(); } });
+await initDashboard({ settings: () => { if (page === 'settings') renderSettings(); } });
 
 applyPalette(DEFAULT_PALETTE);
 choosePalette();

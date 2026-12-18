@@ -9,7 +9,8 @@
 //!   type wins (what Task Manager shows). VRAM: "GPU Adapter Memory" dedicated
 //!   usage against the adapter's dedicated memory from DXGI.
 //! - Network: bytes in and out of the physical adapters that are up.
-//! - Ping and jitter: an ICMP echo to 1.1.1.1 every two seconds.
+//! - Ping and jitter: an ICMP echo to 1.1.1.1 (or the address you set) every two seconds.
+//! - Temperatures, clocks, power and fans: sensors.rs.
 //! - Game: a running program installed under a Steam, Epic, Xbox, Riot, GOG,
 //!   EA or Ubisoft games folder. Its session starts when that process started.
 
@@ -60,6 +61,137 @@ pub fn sys_enable(on: bool) {
     ENABLED.store(on, Ordering::Relaxed);
 }
 
+/// The dashboard shows readings too, while the main window is hidden.
+static DASH: AtomicBool = AtomicBool::new(false);
+#[tauri::command]
+pub fn sys_dash(on: bool) {
+    DASH.store(on, Ordering::Relaxed);
+}
+
+/// Look for the PC sensors add-on again on the next reading.
+static RECHECK: AtomicBool = AtomicBool::new(false);
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SensorsInfo {
+    /// The add-on (PawnIO) is installed.
+    installed: bool,
+    /// Aster runs as administrator, which PawnIO needs.
+    admin: bool,
+    /// The installer for the add-on came with Aster.
+    bundled: bool,
+}
+
+fn bundled_setup(app: &AppHandle) -> Option<std::path::PathBuf> {
+    use tauri::Manager;
+    let p = app
+        .path()
+        .resolve(
+            "pawnio/PawnIO_setup.exe",
+            tauri::path::BaseDirectory::Resource,
+        )
+        .ok()?;
+    p.exists().then_some(p)
+}
+
+#[tauri::command]
+pub fn sensors_info(app: AppHandle) -> SensorsInfo {
+    SensorsInfo {
+        installed: crate::sensors::pawnio_dir().is_some(),
+        admin: crate::sensors::is_admin(),
+        bundled: bundled_setup(&app).is_some(),
+    }
+}
+
+/// Run a program as administrator (Windows asks first) and wait for it.
+fn run_elevated(exe: &std::path::Path, args: &str) -> Result<(), String> {
+    use windows::Win32::System::Threading::{GetExitCodeProcess, WaitForSingleObject, INFINITE};
+    use windows::Win32::UI::Shell::{ShellExecuteExW, SEE_MASK_NOCLOSEPROCESS, SHELLEXECUTEINFOW};
+    use windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
+    let w = |s: &str| {
+        s.encode_utf16()
+            .chain(std::iter::once(0))
+            .collect::<Vec<u16>>()
+    };
+    let (verb, file, params) = (w("runas"), w(&exe.to_string_lossy()), w(args));
+    let mut info = SHELLEXECUTEINFOW {
+        cbSize: std::mem::size_of::<SHELLEXECUTEINFOW>() as u32,
+        fMask: SEE_MASK_NOCLOSEPROCESS,
+        lpVerb: PCWSTR(verb.as_ptr()),
+        lpFile: PCWSTR(file.as_ptr()),
+        lpParameters: PCWSTR(params.as_ptr()),
+        nShow: SW_SHOWNORMAL.0,
+        ..Default::default()
+    };
+    unsafe {
+        ShellExecuteExW(&mut info)
+            .map_err(|_| "Windows didn't start it (or you said no)".to_string())?;
+        if info.hProcess.is_invalid() {
+            return Ok(());
+        }
+        WaitForSingleObject(info.hProcess, INFINITE);
+        let mut code = 0u32;
+        let _ = GetExitCodeProcess(info.hProcess, &mut code);
+        let _ = CloseHandle(info.hProcess);
+        // 3010: done, after a restart
+        if code != 0 && code != 3010 {
+            return Err(format!("The add-on's setup stopped (code {code})"));
+        }
+    }
+    Ok(())
+}
+
+/// Add or remove the PC sensors add-on. Windows asks for permission first.
+#[tauri::command]
+pub async fn sensors_addon(app: AppHandle, add: bool) -> Result<(), String> {
+    let r = tauri::async_runtime::spawn_blocking(move || {
+        if add {
+            let setup =
+                bundled_setup(&app).ok_or("This copy of Aster came without the add-on's setup")?;
+            if crate::sensors::pawnio_dir().is_some() {
+                return Ok(());
+            }
+            run_elevated(&setup, "-install -silent")
+        } else {
+            let dir = crate::sensors::pawnio_dir().ok_or("The add-on isn't installed")?;
+            run_elevated(&dir.join("uninstall.exe"), "-uninstall -silent")
+        }
+    })
+    .await
+    .map_err(|e| e.to_string())?;
+    RECHECK.store(true, Ordering::Relaxed);
+    r
+}
+
+/// Start Aster again as administrator, so the add-on can read the processor.
+#[tauri::command]
+pub fn relaunch_admin(app: AppHandle) -> Result<(), String> {
+    use windows::Win32::UI::Shell::ShellExecuteW;
+    use windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
+    let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+    let w = |s: &str| {
+        s.encode_utf16()
+            .chain(std::iter::once(0))
+            .collect::<Vec<u16>>()
+    };
+    let (verb, file) = (w("runas"), w(&exe.to_string_lossy()));
+    let r = unsafe {
+        ShellExecuteW(
+            None,
+            PCWSTR(verb.as_ptr()),
+            PCWSTR(file.as_ptr()),
+            PCWSTR::null(),
+            PCWSTR::null(),
+            SW_SHOWNORMAL,
+        )
+    };
+    if r.0 as isize <= 32 {
+        return Err("Aster wasn't restarted".into());
+    }
+    app.exit(0);
+    Ok(())
+}
+
 #[derive(Serialize, Clone, Default)]
 #[serde(rename_all = "camelCase")]
 struct Stats {
@@ -94,6 +226,8 @@ struct Stats {
     cpu_name: Option<String>,
     gpu_name: Option<String>,
     cores: Option<u32>,
+    /// Temperatures, clocks, power and fans (sensors.rs), every other second.
+    sensors: Option<crate::sensors::Readings>,
 }
 
 #[derive(Serialize, Clone, PartialEq)]
@@ -127,6 +261,8 @@ pub fn spawn(app: AppHandle) {
         let mut slow: (Option<u64>, Option<(f64, f64)>) = (None, None);
         let mut gpu_last: Option<(f64, f64)> = None;
         let mut tick: u64 = 0;
+        let mut sensors = crate::sensors::Sensors::default();
+        let mut sensed: Option<crate::sensors::Readings> = None;
         loop {
             std::thread::sleep(Duration::from_secs(1));
             tick += 1;
@@ -140,7 +276,7 @@ pub fn spawn(app: AppHandle) {
                     last_game = Some(g);
                 }
             }
-            if !ENABLED.load(Ordering::Relaxed) {
+            if !ENABLED.load(Ordering::Relaxed) && !DASH.load(Ordering::Relaxed) {
                 // Forget the deltas so the first sample after a pause isn't a spike.
                 cpu = CpuSampler::default();
                 net = NetSampler::default();
@@ -209,6 +345,14 @@ pub fn spawn(app: AppHandle) {
                     }
                 }
             }
+            if RECHECK.swap(false, Ordering::Relaxed) {
+                sensors.recheck();
+                sensed = None;
+            }
+            if tick.is_multiple_of(2) || sensed.is_none() {
+                sensed = Some(sensors.read());
+            }
+            s.sensors = sensed.clone();
             let _ = app.emit("sys", s);
         }
     });
@@ -552,10 +696,32 @@ fn net_bytes() -> Option<(u64, u64)> {
     }
 }
 
+/// Where the ping goes (Settings › PC stats › Network): an IPv4 address, 1.1.1.1 by default.
+static PING_TO: std::sync::atomic::AtomicU32 =
+    std::sync::atomic::AtomicU32::new(u32::from_ne_bytes([1, 1, 1, 1]));
+
+#[tauri::command]
+pub fn ping_target(addr: String) -> Result<(), String> {
+    let ip: std::net::Ipv4Addr = addr
+        .trim()
+        .parse()
+        .map_err(|_| "That isn't an address like 1.1.1.1".to_string())?;
+    PING_TO.store(u32::from_ne_bytes(ip.octets()), Ordering::Relaxed);
+    Ok(())
+}
+
 fn ping_loop(pings: Arc<Mutex<VecDeque<f64>>>) {
-    let target: u32 = u32::from_ne_bytes([1, 1, 1, 1]);
+    let mut last_target = 0u32;
     loop {
-        if !ENABLED.load(Ordering::Relaxed) {
+        let target = PING_TO.load(Ordering::Relaxed);
+        if target != last_target {
+            // A new address: its times don't mix with the old one's.
+            last_target = target;
+            if let Ok(mut p) = pings.lock() {
+                p.clear();
+            }
+        }
+        if !ENABLED.load(Ordering::Relaxed) && !DASH.load(Ordering::Relaxed) {
             if let Ok(mut p) = pings.lock() {
                 p.clear();
             }

@@ -52,7 +52,7 @@ const PAGE_NAMES = { music: 'Music', weather: 'Weather', pc: 'PC stats', launche
 const shortcuts = () => [
   ['Playback', [['Space', 'Play or pause'], ['I', 'Turn the cover over for song info']]],
   ['Pages', [...railShown().map((p, i) => [String(i + 1), PAGE_NAMES[p]]), ['9', 'Settings']]],
-  ['Window', [['T', 'Keep on top'], ['F11', 'Full screen'], ['M', 'Mini player']]],
+  ['Window', [['T', 'Keep on top'], ['F11', 'Full screen'], ['M', 'Dashboard']]],
   ['Look', [['Ctrl+K', 'Search anywhere'], ['/', 'Search'], ['D', 'Dull mode on or off'], ['?', 'Show or hide this list'], ['Esc', 'Close, or leave full screen']]],
 ];
 let keysEl = null;

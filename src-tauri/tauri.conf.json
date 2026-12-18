@@ -25,7 +25,9 @@
       }
     ],
     "security": {
-      "dangerousDisableAssetCspModification": ["style-src"],
+      "dangerousDisableAssetCspModification": [
+        "style-src"
+      ],
       "csp": {
         "default-src": "'self'",
         "script-src": "'self'",
@@ -56,8 +58,13 @@
       "nsis": {
         "installerIcon": "icons/icon.ico",
         "headerImage": "icons/nsis-header.bmp",
-        "sidebarImage": "icons/nsis-sidebar.bmp"
+        "sidebarImage": "icons/nsis-sidebar.bmp",
+        "installerHooks": "./windows/hooks.nsh"
       }
+    },
+    "resources": {
+      "pawnio/PawnIO_setup.exe": "pawnio/PawnIO_setup.exe",
+      "pawnio/COPYING.modules": "pawnio/COPYING.modules"
     }
   },
   "plugins": {

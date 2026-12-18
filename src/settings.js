@@ -10,6 +10,7 @@ import { esc, toast } from './util.js';
 import { pickPlace, wxPlace } from './weather.js';
 import { register as registerKey, unregister as unregisterKey } from '@tauri-apps/plugin-global-shortcut';
 import { focusSettingsRows } from './focus.js';
+import { dashSettingsRows, pcSettingsGroups } from './pcsettings.js';
 import { themeSettingsRows } from './themes.js';
 import { play } from './sounds.js';
 import { showDaily } from './daily.js';
@@ -38,6 +39,7 @@ const CATS = [
   { id: 'today', name: 'Today and listening', tile: '#e0a83a', icon: '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2"/>' },
   { id: 'focus', name: 'Focus', tile: '#7b8cff', icon: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9.5 2.5h5"/>' },
   { id: 'gaming', name: 'Gaming', tile: '#d8409c', icon: '<path d="M7 8h10a4 4 0 0 1 4 4.5l-.6 4a2.5 2.5 0 0 1-4.3 1.3L14.5 16h-5l-1.6 1.8a2.5 2.5 0 0 1-4.3-1.3l-.6-4A4 4 0 0 1 7 8z"/><path d="M7.5 11v3M6 12.5h3"/>' },
+  { id: 'pc', name: 'PC stats', tile: '#1fb894', icon: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>' },
   { id: 'spotify', name: 'Spotify', tile: '#1db954', gap: true, icon: '<circle cx="12" cy="12" r="9"/><path d="M7.5 9.5c3-1 6.5-.7 9 .8M8 12.6c2.5-.7 5.3-.4 7.4.8M8.6 15.4c2-.5 4-.3 5.6.6"/>' },
   { id: 'keyboard', name: 'Keyboard', tile: '#6b6b78', icon: '<rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6.5 10h.01M10 10h.01M14 10h.01M17.5 10h.01M7.5 14h9"/>' },
   { id: 'about', name: 'About', tile: '#ff9a6b', gap: true, icon: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>' },
@@ -309,13 +311,14 @@ export function renderSettings() {
 
   // Seasons: the main switch turns every seasonal touch off, the day's figures included.
   // Like the glow, it has nothing to show in Dull mode.
-  const seasonsG = group('Seasons', x('seasonal', 'seasonRail', 'seasonMain'));
+  const seasonsG = group('Seasons', x('seasonal', 'seasonRail', 'seasonParticles', 'seasonMain'));
   seasonsG.hidden = dull;
   dullBtn.addEventListener('click', () => { seasonsG.hidden = dull; });
 
   const panes = {
     general: [
-      group('Window', [pinBtn, fullRow, lockBtn, loginBtn, ...x('miniHideMain')]),
+      group('Window', [pinBtn, fullRow, lockBtn, loginBtn]),
+      group('Dashboard', [...dashSettingsRows({ sw, choice, action }), ...x('miniHideMain')]),
       group('Playback', [mediaBtn, wheelBtn]),
       group('Sounds', x('sounds', 'soundVol')),
       group('Notes', x('clipHistory')),
@@ -342,12 +345,13 @@ export function renderSettings() {
       moods,
       group('Apps that aren’t games', notGameRows),
     ],
+    pc: pcSettingsGroups(group, { sw, choice, action }, (...k) => x(...k)),
     spotify: [group('Account', [acct])],
     keyboard: [
       group('Shortcuts', [
         value('Search', 'Ctrl+K'), value('Play or pause', 'Space'), value('Song info', 'I'),
         value('Switch pages', '1 to 9'), value('Dull mode', 'D'), value('Keep on top', 'T'),
-        value('Full screen', 'F11'), value('All shortcuts', '?'),
+        value('Full screen', 'F11'), value('Dashboard', 'M'), value('All shortcuts', '?'),
       ], 'Number keys follow the sidebar’s order. Settings is always 9.'),
     ],
     about: aboutGroups(group, sw),
@@ -561,6 +565,7 @@ for (const ev of ['aster:pin', 'aster:full']) window.addEventListener(ev, () => 
 const CREDITS = [
   ['Weather', 'MET Norway, CC BY 4.0', 'met'],
   ['Weather licence', 'creativecommons.org/licenses/by/4.0', 'ccby'],
+  ['Weather alerts', 'US National Weather Service', 'nws'],
   ['Place search', '© OpenStreetMap contributors, ODbL', 'osm'],
   ['Song facts', 'MusicBrainz and ReccoBeats', 'musicbrainz'],
   ['Album covers', 'Cover Art Archive', 'caa'],
@@ -574,6 +579,7 @@ const CREDITS = [
   ['Planes and routes', '© adsb.lol, ODbL', 'adsblol'],
   ['Route data', 'Virtual Radar Server standing data, CC0', 'vrs'],
   ['Maps', '© OpenStreetMap contributors', 'osm'],
+  ['In-depth PC stats', 'PawnIO, through the PC sensors add-on', 'pawnio'],
 ];
 let updateMsg = '';
 function aboutGroups(group, sw) {
@@ -660,7 +666,11 @@ function aboutGroups(group, sw) {
   head.classList.add('set-about-g');
   const privacyG = group('Privacy', [privacy, repo]);
   privacyG.classList.add('set-about-g');
-  const creditsG = group('Where the data comes from', [credits]);
+  const pawn = document.createElement('p');
+  pawn.className = 'about-p';
+  pawn.textContent = 'PawnIO is needed for in-depth PC stats: the CPU’s temperature and power on PC stats and in the dashboard. '
+    + 'Add or remove it in Settings › PC stats. Drive temperatures, and NVIDIA cards’ clocks, power and fan, come from Windows and the graphics driver without it.';
+  const creditsG = group('Where the data comes from', [credits, pawn]);
   creditsG.classList.add('set-about-g');
   const out = [head, group('Updates', [auto]), creditsG, privacyG];
   if (seasonPreviewAllowed()) out.splice(2, 0, seasonPreviewGroup(group));

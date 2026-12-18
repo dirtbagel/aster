@@ -28,6 +28,8 @@ pub fn about_open(what: String) -> Result<(), String> {
         "vrs" => "https://github.com/vradarserver/standing-data",
         "osm" => "https://www.openstreetmap.org/copyright",
         "spotify" => "https://developer.spotify.com",
+        "pawnio" => "https://pawnio.eu",
+        "nws" => "https://www.weather.gov",
         _ => return Err("Unknown link".into()),
     };
     let r = unsafe {

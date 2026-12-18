@@ -59,6 +59,9 @@
         <button id="pin" class="win-btn" type="button" aria-label="Keep on top" aria-pressed="false" title="Keep on top">
           <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5M9 3h6l-1 6 4 4H6l4-4z"/></svg>
         </button>
+        <button id="dash-btn" class="win-btn" type="button" aria-label="Dashboard" aria-pressed="false" title="Dashboard (M)">
+          <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="8" height="14" rx="2"/><rect x="13" y="5" width="8" height="6" rx="2"/><rect x="13" y="13" width="8" height="6" rx="2"/></svg>
+        </button>
         <button id="full" class="win-btn" type="button" aria-label="Full screen" aria-pressed="false" title="Full screen (F11)">
           <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
         </button>
@@ -80,6 +83,10 @@
       <div class="pg pg-pc" data-page="pc" aria-label="PC stats">
         <div class="pc-head"><h2 class="pc-title">This PC</h2><span class="pc-up"></span></div>
         <div class="dials pc-rings" data-dials="pc"></div>
+        <div class="pc-invite pc-card" hidden>
+          <div class="pc-inv-t"><b class="pc-inv-h">See CPU temperature and power</b><span class="pc-inv-s">The PC sensors add-on (PawnIO, a small signed driver) lets Aster read them. Windows asks for permission.</span></div>
+          <div class="pc-inv-b"><button type="button" class="pill-btn pc-inv-go">Add PC sensors</button><button type="button" class="ghost-btn pc-inv-no">Not now</button></div>
+        </div>
         <div class="pc-net">
           <div class="pc-net-head"><span class="pc-net-t">Network</span><span class="pc-peak"></span></div>
           <svg class="pc-graph" viewBox="0 0 600 120" preserveAspectRatio="none" aria-hidden="true">
@@ -114,6 +121,16 @@
               <dt>Processor</dt><dd class="f-cpu">–</dd>
               <dt>Graphics</dt><dd class="f-gpu">–</dd>
             </dl>
+          </div>
+        </div>
+        <div class="pc-pair pc-sense">
+          <div class="pc-card pc-temps">
+            <div class="pc-net-head"><span class="pc-net-t">Temperatures</span><span class="pc-hot"></span></div>
+            <dl class="pc-facts pc-tl"></dl>
+          </div>
+          <div class="pc-card pc-power">
+            <div class="pc-net-head"><span class="pc-net-t">Clocks, power and fan</span></div>
+            <dl class="pc-facts pc-pl"></dl>
           </div>
         </div>
       </div>
