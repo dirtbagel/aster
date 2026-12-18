@@ -211,8 +211,12 @@ impl CpuTemp {
 
 /// Open the mini player: an always-on-top strip. `x`/`y` (logical pixels) put it
 /// back where it was last left. With `hide_main`, the main window steps aside.
+///
+/// Async on purpose, like every command here that makes or closes a window: a
+/// synchronous command runs on the main thread, and making a window there
+/// deadlocks the app on Windows (the whole app stops answering).
 #[tauri::command]
-pub fn mini_open(
+pub async fn mini_open(
     app: AppHandle,
     x: Option<f64>,
     y: Option<f64>,
@@ -245,7 +249,7 @@ pub fn mini_open(
 
 /// Close the mini player and bring the main window back.
 #[tauri::command]
-pub fn mini_close(app: AppHandle) {
+pub async fn mini_close(app: AppHandle) {
     if let Some(m) = app.get_webview_window("main") {
         let _ = m.show();
         let _ = m.unminimize();
@@ -264,7 +268,7 @@ pub fn mini_close(app: AppHandle) {
 /// "bottom" or "bottom-right" on the main screen; `w`/`h` are logical pixels.
 /// Called again with new values, it moves and resizes.
 #[tauri::command]
-pub fn ticker_open(app: AppHandle, place: String, w: f64, h: f64) -> Result<(), String> {
+pub async fn ticker_open(app: AppHandle, place: String, w: f64, h: f64) -> Result<(), String> {
     let mon = app
         .primary_monitor()
         .map_err(|e| e.to_string())?
@@ -317,7 +321,7 @@ pub fn ticker_open(app: AppHandle, place: String, w: f64, h: f64) -> Result<(), 
 }
 
 #[tauri::command]
-pub fn ticker_close(app: AppHandle) {
+pub async fn ticker_close(app: AppHandle) {
     if let Some(t) = app.get_webview_window("ticker") {
         let _ = t.close();
     }
