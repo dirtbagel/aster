@@ -177,8 +177,13 @@ async function upgradeArt() {
   if (!key || artUpgraded || !snap?.title || !el.artImg.getAttribute('src')) return;
   let url = null, from = '';
   if (snap.activeName === 'Spotify' && spotify.connected && !spotify.needsReconnect) {
-    if (spCurrent?.title !== snap.title) return; // Spotify hasn't caught up yet; it calls again
+    if (spCurrent?.title !== snap.title) { // Spotify hasn't caught up yet; it calls again
+      el.art.dataset.coverNote = spCurrent ? `Spotify reports "${spCurrent.title}"` : 'no answer from Spotify yet';
+      return;
+    }
+    delete el.art.dataset.coverNote;
     url = spCurrent.image ?? null;
+    if (!url) el.art.dataset.coverNote = 'Spotify sent no picture';
     from = 'Spotify';
   }
   if (!url) {
@@ -203,7 +208,7 @@ async function upgradeArt() {
     viewEls.thumb.src = url;
     el.info.style.setProperty('--cover', `url("${url}")`);
   };
-  img.onerror = () => { artUpgraded = false; artFinal = true; fitArt(); };
+  img.onerror = () => { artUpgraded = false; artFinal = true; el.art.dataset.coverNote = `couldn't load the picture from ${from}`; fitArt(); };
   img.src = url;
 }
 function fitArt() {
