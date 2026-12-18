@@ -1,6 +1,6 @@
 // Living background and seasonal touches (Extras). Both are plain CSS layers moved
 // only with transform/opacity, re-checked once a minute, and switched off while
-// gaming, in Dull mode, or when the window is hidden.
+// gaming (unless 'Keep effects during games' is on), in Dull mode, or when the window is hidden.
 import { registerExtra, extra } from './extras.js';
 import { weatherCheck, weatherNow, wxOf } from './weather.js';
 import { isGaming } from './launcher.js';
@@ -13,6 +13,8 @@ registerExtra({ key: 'railStars', label: 'Stars on the sidebar', def: true,
   hint: 'A few faint stars that twinkle and drift slowly down the sidebar' });
 registerExtra({ key: 'seasonal', label: 'Seasonal touches', def: true,
   hint: 'Small touches for the time of year, like snow on the sidebar in December' });
+registerExtra({ key: 'gameEffects', label: 'Keep effects during games', def: false,
+  hint: 'Aster normally goes quiet while a game or full-screen app runs, to leave your PC its full speed. Turn this on to keep the stars, snow, rain and moving background' });
 
 const app = document.getElementById('app');
 const ambient = app.querySelector('.ambient');
@@ -95,9 +97,13 @@ function seasonNow(now) {
   return m === 11 || (m === 0 && day <= 6) ? 'snow' : '';
 }
 
+/** Whether a running game should calm Aster down (Settings › Extras › Keep effects during games). */
+export const gameCalm = () => isGaming() && !extra('gameEffects');
+
 export function ambienceUpdate() {
   const now = new Date();
-  const quiet = isGaming() || app.classList.contains('dull');
+  app.classList.toggle('gaming', gameCalm());
+  const quiet = gameCalm() || app.classList.contains('dull');
   const on = extra('livingBg') && !quiet;
   sky.hidden = !on;
   if (on) {
@@ -118,7 +124,7 @@ export function ambienceUpdate() {
 
 /** Whether rain and snow need the forecast even when no weather is on screen. */
 export const ambienceWantsWeather = () => Boolean(extra('livingBg') && extra('livingWx'))
-  && !isGaming() && !app.classList.contains('dull');
+  && !gameCalm() && !app.classList.contains('dull');
 
 ambienceUpdate();
 setInterval(() => { if (!document.hidden) ambienceUpdate(); }, MIN);

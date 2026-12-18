@@ -6,7 +6,7 @@ import { notesShown } from './notes.js';
 import { newsShown } from './news.js';
 import { worldShown } from './world.js';
 import { mineShown } from './mypage.js';
-import { isGaming, launcherShown, renderGame } from './launcher.js';
+import { launcherShown, renderGame } from './launcher.js';
 import { searchOpen } from './search.js';
 import { play } from './sounds.js';
 import './window.js'; // runs before this module (load order: see main.js)
@@ -61,7 +61,7 @@ function enterAnim() {
   clearTimeout(enterTimer);
   enterTimer = setTimeout(() => el.app.classList.remove('pg-enter'), 900);
 }
-window.addEventListener('aster:game', () => { el.app.classList.toggle('gaming', isGaming()); applyDull(); });
+window.addEventListener('aster:game', applyDull); // applyDull → ambienceUpdate sets .gaming
 
 export function setPage(p) {
   p = PAGES.includes(p) ? p : 'music';
@@ -82,7 +82,7 @@ export function setPage(p) {
   // The song info card belongs to the Music page.
   if (changed && p !== 'music' && flipped) setFlipped(false);
   if (p === 'settings') renderSettings();
-  if (changed && booted && !isGaming()) enterAnim();
+  if (changed && booted && !el.app.classList.contains('gaming')) enterAnim();
   requestAnimationFrame(placeRailInd);
   if (p === 'launcher') launcherShown();
   if (p === 'notes') notesShown();
