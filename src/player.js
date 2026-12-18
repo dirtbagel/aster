@@ -29,6 +29,7 @@ export function render(s) {
   listenNote(s);
   const has = Boolean(s.active);
   el.source.classList.toggle('idle', !has);
+  el.art.classList.toggle('no-art', !has); // nothing to turn over (no song info hint)
   el.sourceName.textContent = has ? s.activeName : (s.sources ?? []).length ? 'Choose a source' : 'Nothing playing';
 
   const title = has && s.title ? s.title : 'Nothing playing';

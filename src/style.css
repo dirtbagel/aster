@@ -544,7 +544,7 @@ h1 { font-size: clamp(26px, 4.4cqw, 36px); }
   opacity: 0; transform: scale(.85); transition: opacity .25s ease, transform .3s var(--ease);
 }
 .art:hover .art-hint, .art:focus-visible .art-hint { opacity: 1; transform: none; }
-.art.empty .art-hint { display: none; }
+.art.no-art .art-hint { display: none; }
 
 .info {
   position: relative; z-index: 1; overflow: hidden;
