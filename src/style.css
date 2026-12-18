@@ -2105,3 +2105,29 @@ button:disabled, button:disabled:hover { cursor: default; transform: none !impor
 .lg-floor { fill: #fff; opacity: .3; }
 .dull .lg-halo { opacity: .25; }
 @media (min-width: 900px) { .rm-a { width: 30px; height: 32px; } .lg-mark { width: 30px; height: 30px; } }
+
+/* ---- Status (1.2): when a service isn't available ----
+   A 7px dot and a short label, never colour alone. Offline is amber, a service
+   that isn't answering is red, something to set up is grey, and fresh data is green.
+   Old data stays on screen, dimmed to 60%, with the time it is from. */
+:root { --st-offline: #f2a33a; --st-down: #ff6b6b; --st-ok: #3ddc97; --st-setup: rgba(255,255,255,0.3); }
+.st-line { display: flex; align-items: center; gap: 7px; margin-top: 8px; min-height: 26px; font-size: 12px; color: var(--text-2); }
+.st-line > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.st-line i, .wx-pill i { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--st-setup); }
+.st-offline i { background: var(--st-offline); }
+.st-down i { background: var(--st-down); }
+.st-ok i { background: var(--st-ok); }
+.st-btn { flex: none; margin-left: auto; height: 26px; padding: 0 12px; border-radius: 99px; background: rgba(255,255,255,0.14); font-size: 12px; font-weight: 600; transition: background .2s; }
+.st-btn:hover { background: rgba(255,255,255,0.22); }
+.st-stale, .wx-page.st-stale > :not(.wx-head), .wx-page.st-stale .wx-hero { opacity: .6; }
+/* Weather: how fresh it is, in a pill that updates on click */
+.wx-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.wx-pill { flex: none; display: inline-flex; align-items: center; gap: 8px; height: 30px; padding: 0 12px; border-radius: 99px;
+  background: var(--surface); border: 1px solid var(--surface-line); font-size: 12px; color: var(--text-2); transition: background .2s, color .2s; }
+.wx-pill:hover { color: #fff; background: linear-gradient(var(--surface-hover), var(--surface-hover)), var(--surface); }
+.wx-pill svg { opacity: .7; }
+@container main (max-width: 520px) { .wx-pill span { display: none; } }
+/* Empty state: the button and when Aster last tried, side by side */
+.empty-row { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
+.empty-row .empty-b { margin-top: 0; }
+.empty-when { font-size: 12px; color: var(--text-3); }

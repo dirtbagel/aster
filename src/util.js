@@ -26,6 +26,10 @@ const EMPTY_ICONS = {
   game: '<path d="M6 9h12a4 4 0 0 1 4 4v1a3 3 0 0 1-5.3 1.9L15 14H9l-1.7 1.9A3 3 0 0 1 2 14v-1a4 4 0 0 1 4-4z"/><path d="M7 12v2M6 13h2M16.5 12.5h.01M18 14h.01"/>',
   wait: '<circle cx="12" cy="12" r="8" stroke-dasharray="4 4"/>',
 };
+// A card's status line (design spec › Status): a 7px dot and a short label, never colour
+// alone. kind: offline (amber), down (red), setup (grey) or ok (green). action is HTML.
+export const statusLine = (kind, text, action = '') => `<div class="st-line st-${kind}"><i aria-hidden="true"></i><span>${esc(text)}</span>${action}</div>`;
+
 export function emptyState(icon, title, hint = '', action = '') {
   return `<div class="empty"><span class="empty-i"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">${EMPTY_ICONS[icon] ?? ''}</svg></span><span class="empty-t">${esc(title)}</span>${hint ? `<span class="empty-h">${esc(hint)}</span>` : ''}${action}</div>`;
 }

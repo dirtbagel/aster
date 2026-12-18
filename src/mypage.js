@@ -6,8 +6,8 @@
 
 import SunCalc from 'suncalc';
 import Sortable from 'sortablejs';
-import { esc, readJson, setText } from './util.js';
-import { ensurePlace, iconFor, weatherCheck, weatherNow, wxOf, wxSvg } from './weather.js';
+import { esc, readJson, setText, statusLine } from './util.js';
+import { ensurePlace, iconFor, weatherCheck, weatherNow, wxOf, wxStatus, wxSvg } from './weather.js';
 import { dialRow, gb, mbps, ms, onSys, pct, uptime } from './pcstats.js';
 import { coverFor, gameNow, launch, launcherShown } from './launcher.js';
 import { newsEnsure, newsState, open as openStory, picture } from './news.js';
@@ -60,11 +60,21 @@ export const mineWantsWeather = () => cards.some((id) => id.startsWith('wx-') ||
 const head = (title, src) => `<div class="mp-h"><span class="mp-t">${esc(title)}</span><span class="mp-src">${esc(src ?? '')}</span></div>`;
 const wait = (t = 'Loading…') => `<p class="mp-wait">${esc(t)}</p>`;
 const r = (v) => Math.round(Number(v));
+const retry = (act) => `<button type="button" class="st-btn" data-act="${act}">Try again</button>`;
+/** A card whose data is out of date: the last data dimmed, then the status line. */
+const stale = (body, kind, text, act) => `<div class="st-stale">${body}</div>${statusLine(kind, text, act ? retry(act) : '')}`;
 
 function weatherHtml(id) {
   const { wx, place, err } = weatherNow();
   const where = place?.name ?? '';
-  if (!wx) return head('Weather', where) + wait(err ? 'Weather isn\'t available right now' : 'Getting the weather…');
+  const st = wxStatus();
+  if (!wx) return head('Weather', where) + (err ? wait('Weather isn\'t available right now') + statusLine(st.kind, st.text, st.kind === 'setup' ? '' : retry('wx-retry')) : wait('Getting the weather…'));
+  const body = weatherBody(id, wx, where);
+  if (!err) return body;
+  const i = body.indexOf('</div>') + 6; // keep the header bright
+  return body.slice(0, i) + stale(body.slice(i), st.kind, st.text, 'wx-retry');
+}
+function weatherBody(id, wx, where) {
   const c = wx.current, d = wx.daily, h = wx.hourly;
   if (id === 'wx-now') {
     return head('Weather', where) + `<div class="mp-row"><span class="mp-big">${r(c.temperature_2m)}°</span>${wxSvg(iconFor(c.weather_code, c.is_day ?? 1), 40)}</div><span class="mp-s">${esc(wxOf(c.weather_code)[1])} · H ${r(d.temperature_2m_max[0])}° L ${r(d.temperature_2m_min[0])}°</span>`;
@@ -110,6 +120,14 @@ function updatePc(el, id) {
   if (!el.querySelector('.mp-dials')) return fillCard(el, id);
   fillDials(el, id);
   setText(el.querySelector('.mp-src'), pcSrc(id));
+  if (id === 'pc-rings') gpuNote(el);
+}
+// Some PCs don't report graphics card use to Windows: say so rather than show a dash.
+function gpuNote(el) {
+  const missing = Boolean(lastSys) && lastSys.gpu == null;
+  const note = el.querySelector('.st-line');
+  if (missing && !note) el.insertAdjacentHTML('beforeend', statusLine('setup', "This PC doesn't report GPU use"));
+  else if (!missing && note) note.remove();
 }
 function fillDials(el, id) {
   const s = lastSys;
@@ -137,8 +155,12 @@ function noteHtml() {
 }
 
 function newsHtml(id) {
-  const { stories, fetchedAt, failed } = newsState();
-  if (!stories.length) return head(id === 'news-top' ? 'Top story' : 'Headlines', 'News') + wait(fetchedAt ? (failed.length ? 'The news feeds didn\'t load' : 'No stories right now') : 'Getting the news…');
+  const { stories, fetchedAt, failed, offline } = newsState();
+  if (!stories.length) {
+    return head(id === 'news-top' ? 'Top story' : 'Headlines', 'News') + (fetchedAt && failed.length
+      ? wait('The news feeds didn\'t load') + statusLine(offline ? 'offline' : 'down', offline ? 'Offline' : `${failed[0]} isn't answering`, retry('news-retry'))
+      : wait(fetchedAt ? 'No stories right now' : 'Getting the news…'));
+  }
   if (id === 'news-top') {
     const st = stories.slice(0, 6).find((s) => s.image) ?? stories[0];
     return head('Top story', `${st.source}${st.publishedMs ? ` · ${ago(st.publishedMs)}` : ''}`) + `<button type="button" class="mp-story" data-i="${stories.indexOf(st)}"><span class="mp-thumb"></span><span class="mp-hl">${esc(st.title)}</span></button>`;
@@ -207,14 +229,14 @@ function fillCard(el, id) {
   if (id.startsWith('world-') || CARDS[id].async) {
     if (!el.innerHTML) el.innerHTML = head(CARDS[id].name, '') + wait();
     (CARDS[id].async ?? worldHtml)(id).then((h) => { if (el.isConnected && el.dataset.card === id) { el.innerHTML = tools + h; } })
-      .catch(() => { if (el.isConnected && el.dataset.card === id) el.innerHTML = tools + head(CARDS[id].name, '') + wait("Couldn't load this right now"); });
+      .catch(() => { if (el.isConnected && el.dataset.card === id) el.innerHTML = tools + head(CARDS[id].name, '') + wait("Couldn't load this right now") + statusLine('offline', 'Offline · Aster tries again by itself'); });
     if (tools && !el.querySelector('.mp-tools')) el.insertAdjacentHTML('afterbegin', tools);
     return;
   }
   const oldCover = id === 'game-last' ? el.querySelector('.mp-cover img') : null;
   el.innerHTML = tools + html(id);
   if (oldCover) el.querySelector('.mp-cover')?.replaceChildren(oldCover);
-  if (id.startsWith('pc-')) fillDials(el, id);
+  if (id.startsWith('pc-')) { fillDials(el, id); if (id === 'pc-rings') gpuNote(el); }
   if (id === 'news-top') {
     const st = newsState().stories[Number(el.querySelector('.mp-story')?.dataset.i)];
     const slot = el.querySelector('.mp-thumb');
@@ -295,6 +317,7 @@ grid.addEventListener('click', (e) => {
     return;
   }
   if (editing) return;
+  if (e.target.closest('[data-act]')) return; // Try again: handled by its page
   if (e.target.closest('.mp-play')) { const g = gameNow().g; if (g) launch(g); return; }
   const story = e.target.closest('[data-i]');
   if (story) { const st = newsState().stories[Number(story.dataset.i)]; if (st) openStory(st); return; }

@@ -5,6 +5,7 @@
 import { invoke } from '@tauri-apps/api/core';
 import SunCalc from 'suncalc';
 import { emptyState, esc, loadingState, readJson } from './util.js';
+import { isGaming } from './launcher.js';
 // "Try again" on the error card
 document.addEventListener('click', (e) => { if (e.target.closest('[data-act="wx-retry"]')) weatherCheck(true); });
 
@@ -68,7 +69,7 @@ export function fromMet(met, lat, lon) {
     hourly.is_day.push(isDay(e.t, lat, lon));
   }
   // Day by day in your time zone: highs, lows, the midday sky, the most rain chance
-  const daily = { time: [], weather_code: [], temperature_2m_max: [], temperature_2m_min: [], precipitation_probability_max: [], sunrise: [], sunset: [] };
+  const daily = { time: [], weather_code: [], temperature_2m_max: [], temperature_2m_min: [], precipitation_probability_max: [], precipitation_sum: [], sunrise: [], sunset: [] };
   const byDay = new Map();
   for (const e of ts) {
     const k = localDay(e.t);
@@ -79,12 +80,18 @@ export function fromMet(met, lat, lon) {
     const temps = list.flatMap((e) => [e.d.instant.details.air_temperature, e.d.next_6_hours?.details?.air_temperature_max, e.d.next_6_hours?.details?.air_temperature_min]).filter((v) => typeof v === 'number');
     const noon = list.reduce((a, b) => (Math.abs(b.t.getHours() - 12) < Math.abs(a.t.getHours() - 12) ? b : a));
     const rain = list.map((e) => (e.d.next_1_hours ?? e.d.next_6_hours)?.details?.probability_of_precipitation).filter((v) => typeof v === 'number');
+    // MET Norway only forecasts the chance of rain for the Nordic countries. Everywhere
+    // else, add up the rain it expects instead: hourly steps where it has them, else 6-hourly.
+    const hourly1 = list.filter((e) => e.d.next_1_hours);
+    const amounts = (hourly1.length ? hourly1.map((e) => e.d.next_1_hours) : list.map((e) => e.d.next_6_hours))
+      .map((n) => n?.details?.precipitation_amount).filter((v) => typeof v === 'number');
     const sun = SunCalc.getTimes(new Date(`${k}T12:00`), lat, lon);
     daily.time.push(k);
     daily.temperature_2m_max.push(toF(Math.max(...temps)));
     daily.temperature_2m_min.push(toF(Math.min(...temps)));
     daily.weather_code.push(metCode((noon.d.next_6_hours ?? noon.d.next_1_hours)?.summary?.symbol_code));
     daily.precipitation_probability_max.push(rain.length ? Math.max(...rain) : null);
+    daily.precipitation_sum.push(amounts.length ? amounts.reduce((a, b) => a + b, 0) : null);
     daily.sunrise.push(Number.isNaN(sun.sunrise.getTime()) ? null : localIso(sun.sunrise));
     daily.sunset.push(Number.isNaN(sun.sunset.getTime()) ? null : localIso(sun.sunset));
   }
@@ -105,9 +112,28 @@ export const wxSvg = (kind, size) => `<svg class="wx-icon" aria-hidden="true" wi
 
 export let wxPlace = readJson('wxPlace'); // { name, lat, lon, auto }
 let wx = null;                      // last forecast
-export const weatherNow = () => ({ wx, place: wxPlace, err: wxError });
-let wxAt = 0;
+export const weatherNow = () => ({ wx, place: wxPlace, err: wxError, at: wxAt, tried: wxTried, kind: wxKind() });
+let wxAt = 0;      // when the forecast on screen arrived
+let wxTried = 0;   // when Aster last asked for one
 let wxError = null;
+// Every 10 minutes while Aster is on screen; every 30 while a game runs, to leave it the PC.
+const wxEvery = () => (isGaming() ? 30 : 10) * 60_000;
+/** The status mark for the weather (design spec › Status): offline, down, setup or ok. */
+function wxKind() {
+  if (!wxError) return 'ok';
+  if (wxError.includes('where you are')) return 'setup';
+  return /reach|internet|network|connect/i.test(wxError) ? 'offline' : 'down';
+}
+const ago = (t) => {
+  const m = Math.round((Date.now() - t) / 60_000);
+  return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+};
+/** One line saying how fresh the weather is, for the Weather page and My page. */
+export function wxStatus() {
+  if (!wxError) return { kind: 'ok', text: `Updated ${ago(wxAt)}${isGaming() ? ' · every 30 min while you play' : ''}` };
+  const why = wxKind() === 'offline' ? 'Offline' : wxKind() === 'setup' ? 'No place set' : "Can't reach MET Norway";
+  return { kind: wxKind(), text: wx ? `${why} · from ${new Date(wxAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` : why };
+}
 let wxBusy = false;
 
 // main.js says when the weather is on screen.
@@ -116,8 +142,11 @@ export function weatherShownWhen(fn) { shown = fn; }
 
 export async function weatherCheck(force = false) {
   if (!shown() || wxBusy) return;
-  if (!force && wx && Date.now() - wxAt < 15 * 60_000) return renderWeather();
+  if (!force && wx && Date.now() - wxAt < wxEvery()) return renderWeather();
+  // After a failure, wait a couple of minutes before asking again (Try again asks at once).
+  if (!force && wxError && Date.now() - wxTried < 2 * 60_000) return;
   wxBusy = true;
+  wxTried = Date.now();
   if (!wx && (force || !wxError)) { wxError = null; renderWeather(); } // show the loading shapes, not a blank page
   try {
     if (!wxPlace) {
@@ -152,10 +181,14 @@ export const iconFor = (code, day) => { const k = wxOf(code)[2]; return !day && 
 function renderWeather() {
   for (const box of document.querySelectorAll('.wx-page')) {
     if (!wx) {
+      box.classList.remove('st-stale');
       box.innerHTML = wxError?.includes('where you are')
         ? emptyState('cloud', 'Where should the weather be for?', 'Search a city under Settings › Weather, or turn on location in Windows.', '<button type="button" class="empty-b" data-go="settings">Open Settings</button>')
         : wxError
-        ? emptyState('cloud', "Weather isn't available right now", 'Check your internet connection. Aster tries again by itself every few minutes.', '<button type="button" class="empty-b" data-act="wx-retry">Try again</button>')
+        ? emptyState('cloud', "Weather isn't available right now", wxKind() === 'offline'
+          ? 'Aster can\'t reach the internet. It tries again by itself every 2 minutes and fills in as soon as it can.'
+          : 'The weather service isn\'t answering. Aster tries again by itself every 2 minutes.',
+          `<span class="empty-row"><button type="button" class="empty-b" data-act="wx-retry">Try again</button><span class="empty-when">Last tried ${esc(new Date(wxTried).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }))}</span></span>`)
         : loadingState('weather', 'Getting the weather…');
       continue;
     }
@@ -208,15 +241,21 @@ function renderWeather() {
         <div class="wx-24t">${ticks}</div></div>`;
     }
     const rain = d.precipitation_probability_max?.[0];
+    const mm = d.precipitation_sum?.[0];
+    const inches = mm == null ? null : mm / 25.4;
     const tiles = [
-      ['Chance of rain', rain == null ? '–' : `${r(rain)}%`],
+      rain != null ? ['Chance of rain', `${r(rain)}%`]
+        : ['Rain today', inches == null ? '–' : inches < 0.01 ? 'None' : `${inches < 0.1 ? inches.toFixed(2) : inches.toFixed(1)} in`],
       ['Humidity', `${r(c.relative_humidity_2m)}%`],
       ['Sunrise', d.sunrise?.[0] ? clock(d.sunrise[0]) : '–'],
       ['Sunset', d.sunset?.[0] ? clock(d.sunset[0]) : '–'],
     ].map(([k, v]) => `<div class="wx-stat"><span class="wx-lbl">${k}</span><span class="wx-sv">${esc(v)}</span></div>`);
+    const st = wxStatus();
+    const pill = `<button type="button" class="wx-pill st-${st.kind}" data-act="wx-retry" title="Update now"><i aria-hidden="true"></i><span>${esc(st.text)}</span><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></button>`;
+    box.classList.toggle('st-stale', Boolean(wxError));
     box.innerHTML = `
       <div class="wx-head">
-        <div class="wx-where">${place ? `${place} · ` : ''}${text}</div>
+        <div class="wx-top"><div class="wx-where">${place ? `${place} · ` : ''}${text}</div>${pill}</div>
         <div class="wx-hero">
           <span class="wx-big">${r(c.temperature_2m)}°</span>
           <span class="wx-hl"><span>High ${r(d.temperature_2m_max[0])}° · Low ${r(d.temperature_2m_min[0])}°</span><span>Feels like ${r(c.apparent_temperature)}°</span></span>

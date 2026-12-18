@@ -63,7 +63,8 @@ async function refresh() {
       }
     }
     all.sort((a, b) => b.publishedMs - a.publishedMs);
-    stories = all;
+    // Nothing answered: keep the last stories rather than emptying the page.
+    if (all.length || failed.length < sources.length) stories = all;
     fetchedAt = Date.now();
     warm();
   } catch (e) {
@@ -74,7 +75,8 @@ async function refresh() {
   render();
 }
 
-export const newsState = () => ({ stories, fetchedAt, loading, failed });
+// offline: every source failed (most likely no internet), so the stories shown are the last ones that loaded.
+export const newsState = () => ({ stories, fetchedAt, loading, failed, offline: failed.length > 0 && failed.length === sources.length });
 /** Fetch the feeds if they are more than 15 minutes old (My page uses this too). */
 export function newsEnsure() { if (!loading && Date.now() - fetchedAt > REFRESH_MS) refresh(); }
 
@@ -182,7 +184,7 @@ function render() {
   const upd = loading ? 'Updating…' : allFailed ? '' : fetchedAt ? `Updated ${ago(fetchedAt)} ago`.replace('Updated 1 min ago', 'Updated just now') : '';
   setText(box.querySelector('.nw-updated'), upd);
   const shown = stories.filter((s) => topic === 'All' || s.topic === topic);
-  setText(box.querySelector('.nw-note'), failed.length && !allFailed ? `Couldn't reach ${failed.join(', ')}` : '');
+  setText(box.querySelector('.nw-note'), allFailed ? (shown.length ? 'Offline · these are the last stories that loaded' : '') : failed.length ? `Couldn't reach ${failed.join(', ')}` : '');
   if (!shown.length) {
     top.hidden = true;
     list.innerHTML = loading || !fetchedAt ? loadingState('rows', 'Getting the news…')
