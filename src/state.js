@@ -31,6 +31,8 @@ localStorage.removeItem('dark');
 export let dull = localStorage.getItem('dull') === '1';
 // "Dull while gaming": the same quiet look, on its own while a game runs.
 export let dullGaming = localStorage.getItem('dullGaming') === '1';
+// Theme: the rail and the cards always match. Dark (default) or Light.
+export let theme = localStorage.getItem('theme') === 'light' ? 'light' : 'dark';
 
 // What the player shows (the latest 'media' event).
 export let snap = null;
@@ -53,6 +55,7 @@ export function setModeState(v) { mode = v; }
 export function setBootedState(v) { booted = v; }
 export function setDullState(v) { dull = v; }
 export function setDullGamingState(v) { dullGaming = v; }
+export function setThemeState(v) { theme = v; }
 export function setSnapState(v) { snap = v; }
 export function setSpotifyState(v) { spotify = v; }
 export function setSeenState(v) { seen = v; }

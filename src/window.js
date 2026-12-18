@@ -7,7 +7,7 @@ import { lookChanged, moodDull } from './gaming.js';
 import { toast } from './util.js';
 import { isGaming } from './launcher.js';
 import './visualizer.js'; // runs before this module (load order: see main.js)
-import { dull, dullGaming, locked, mini, nightDim, nightFrom, nightTo, setDullState, setLockedState, setNightDimState } from './state.js';
+import { dull, dullGaming, locked, mini, nightDim, nightFrom, nightTo, setDullState, setLockedState, setNightDimState, setThemeState, theme } from './state.js';
 import { el } from './dom.js';
 import { vizUpdate } from './visualizer.js';
 
@@ -20,6 +20,17 @@ export function setDull(on) {
   applyDull();
   vizUpdate();
 }
+// ---------- Theme ----------
+// Dark: the cards take the rail's dark glass. Light: the rail takes the cards'
+// light glass, tinted with the page colour. Either way they match.
+export function setTheme(t) {
+  setThemeState(t === 'light' ? 'light' : 'dark');
+  localStorage.setItem('theme', theme);
+  applyTheme();
+}
+export function applyTheme() { el.app.classList.toggle('theme-light', theme === 'light'); }
+applyTheme();
+
 export function applyDull() {
   // A game's mood (Settings › Game moods) can choose Dull mode on or off while it runs.
   const gameDull = isGaming() ? (moodDull() ?? dullGaming) : false;

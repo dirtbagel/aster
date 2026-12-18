@@ -460,28 +460,6 @@ h1 { font-size: clamp(26px, 4.4cqw, 36px); }
 
 .layout { transition: opacity .8s ease, transform 1s var(--ease); }
 
-/* ---------- Dark glass ---------- */
-/* Same ambient colour underneath, but smoky glass and a deeper backdrop */
-.dark .shade {
-  background:
-    radial-gradient(120% 80% at 50% 35%, rgba(6,6,10,0.4), rgba(6,6,10,0.78)),
-    linear-gradient(180deg, rgba(6,6,10,0.3), rgba(6,6,10,0.5));
-}
-.dark .blob { opacity: 0.6; }
-.dark .b3 { opacity: 0.22; }
-.dark .glass {
-  background: linear-gradient(180deg, rgba(10,10,16,0.5), rgba(10,10,16,0.62));
-  border-color: rgba(255,255,255,0.08);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,0.08), 0 18px 50px -18px rgba(0,0,0,0.6);
-  backdrop-filter: blur(48px) saturate(130%);
-}
-.dark .chip { background: rgba(10,10,16,0.45); border-color: rgba(255,255,255,0.08); }
-.dark .seek::-webkit-slider-runnable-track {
-  background: linear-gradient(90deg, #fff var(--p, 0%), rgba(255,255,255,0.16) var(--p, 0%));
-}
-.dark .menu, .dark .toast { background: rgba(10,10,16,0.82); border-color: rgba(255,255,255,0.1); }
-.dark .playlists { background: rgba(12,12,18,0.94); border-color: rgba(255,255,255,0.1); }
-.dark .setup-card { background: rgb(16,16,24); }
 .glass, .shade { transition: background .5s ease, border-color .5s ease, box-shadow .5s ease; }
 
 /* ---------- Sizes ---------- */
@@ -639,26 +617,6 @@ h1 { font-size: clamp(26px, 4.4cqw, 36px); }
 .seg span { padding: 3px 9px; border-radius: 99px; font-size: 12px; font-weight: 500; color: var(--text-3); transition: background .2s, color .2s; }
 .seg span.on { background: var(--accent); color: var(--on-accent); }
 
-/* ---------- Dark glass, lighter ---------- */
-/* More of the album colour shows through, and the glass is a softer smoke */
-.dark .shade {
-  background:
-    radial-gradient(120% 80% at 50% 35%, rgba(6,6,10,0.22), rgba(6,6,10,0.6)),
-    linear-gradient(180deg, rgba(6,6,10,0.16), rgba(6,6,10,0.36));
-}
-.dark .blob { opacity: 0.72; }
-.dark .b3 { opacity: 0.28; }
-.dark .glass {
-  background: linear-gradient(180deg, rgba(12,12,18,0.34), rgba(12,12,18,0.46));
-  border-color: rgba(255,255,255,0.1);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,0.1), 0 18px 50px -18px rgba(0,0,0,0.55);
-}
-.dark .panel {
-  background:
-    radial-gradient(120% 90% at 0% 0%, rgba(255,255,255,0.06), transparent 60%),
-    linear-gradient(180deg, rgba(12,12,18,0.34), rgba(12,12,18,0.46));
-}
-.dark .chip { background: rgba(12,12,18,0.32); border-color: rgba(255,255,255,0.1); }
 
 /* ---------- Visualizer intensity ---------- */
 .viz-on[data-viz-int="subtle"] .art-wrap { padding-inline: 20px; }
@@ -814,7 +772,6 @@ h1 { font-size: clamp(26px, 4.4cqw, 36px); }
   animation: pop .18s var(--ease);
 }
 .app-picker[hidden] { display: none; }
-.dark .app-picker { background: rgba(12,12,18,0.94); border-color: rgba(255,255,255,0.1); }
 .ap-head { display: flex; align-items: center; justify-content: space-between; padding: 0 2px 0 6px; font-size: 13.5px; font-weight: 600; }
 .ap-head .info-close { width: 28px; height: 28px; }
 .app-picker .pl-list { flex: 1; min-height: 0; }
@@ -832,7 +789,7 @@ h1 { font-size: clamp(26px, 4.4cqw, 36px); }
 /* Side menu: an icon rail under 900 px wide, a labelled menu from 900 px */
 .rail {
   flex: none; width: 76px; display: flex; flex-direction: column; align-items: center; gap: 6px;
-  padding: 14px 6px; background: rgba(0,0,0,0.18); border-right: 1px solid rgba(255,255,255,0.08);
+  padding: 14px 6px; background: var(--surface); border-right: 1px solid var(--surface-line);
   position: relative; z-index: 3;
 }
 .rail-mark { font-family: var(--f-display); font-weight: 800; font-size: 20px; padding: 4px 0 12px; }
@@ -926,11 +883,9 @@ h1 { font-size: clamp(26px, 4.4cqw, 36px); }
 #app.bar-bottom > .panel {
   position: absolute; z-index: 4; left: 0; right: 0; bottom: 0; height: var(--bar-h);
   display: flex; flex-direction: row; align-items: center; gap: 4px; padding: 0 12px 0 16px; width: auto;
-  border-radius: 0; border: 0; border-top: 1px solid rgba(255,255,255,0.16);
-  background:
-    linear-gradient(rgba(0,0,0,calc(var(--dim, 0) * 0.8)), rgba(0,0,0,calc(var(--dim, 0) * 0.8))),
-    linear-gradient(90deg, color-mix(in srgb, var(--c1) 55%, rgba(0,0,0,0.25)), color-mix(in srgb, var(--c3) 45%, rgba(0,0,0,0.25)));
-  box-shadow: none; backdrop-filter: blur(24px);
+  border-radius: 0; border: 0; border-top: 1px solid var(--surface-line);
+  background: linear-gradient(rgba(0,0,0,calc(var(--dim, 0) * 0.8)), rgba(0,0,0,calc(var(--dim, 0) * 0.8))), var(--surface);
+  box-shadow: none; backdrop-filter: none;
 }
 #app.bar-bottom .meta-row { flex: 1; min-width: 0; gap: 12px; align-items: center; }
 #app.bar-bottom .np-thumb { display: block; width: 56px; height: 56px; border-radius: 10px; box-shadow: 0 6px 18px rgba(0,0,0,0.35); }
@@ -958,7 +913,8 @@ h1 { font-size: clamp(26px, 4.4cqw, 36px); }
   display: grid; grid-template-columns: minmax(0, 1fr); row-gap: 6px;
   background:
     linear-gradient(rgba(0,0,0,calc(var(--dim, 0) * 0.8)), rgba(0,0,0,calc(var(--dim, 0) * 0.8))),
-    linear-gradient(135deg, color-mix(in srgb, var(--c1) 50%, rgba(0,0,0,0.3)), color-mix(in srgb, var(--c3) 40%, rgba(0,0,0,0.3)));
+    var(--inset);
+  border: 1px solid var(--surface-line);
 }
 #app.bar-rail .meta-row { grid-column: 1; gap: 10px; }
 #app.bar-rail .np-thumb { width: 44px; height: 44px; }
@@ -1011,11 +967,6 @@ h1 { font-size: clamp(26px, 4.4cqw, 36px); }
 /* The album wash steps back on other pages; its light stays at the bottom */
 .blob, .shade { transition: opacity .6s ease; }
 .compact .blob, .compact .shade { opacity: 0; }
-.compact.dark .blob, .compact.dark .b3 { opacity: 0; }
-/* Cards and rows take the page's tint */
-.page-weather .pg.glass { background: rgba(111,179,255,0.16); }
-.page-launcher .pg .glass { background: rgba(255,255,255,0.09); }
-.page-settings .pg.glass { background: rgba(255,255,255,0.08); }
 .page-pc .ring { background: conic-gradient(from 225deg, #2fe0b0 0 calc(var(--fill) * 0.75%), rgba(255,255,255,0.14) 0 75%, transparent 0); }
 @media (prefers-reduced-motion: reduce) { .page-bg, .album-light, .blob, .shade, .ambient::after { transition: none; } }
 
@@ -1429,60 +1380,69 @@ h1 { font-size: clamp(26px, 4.4cqw, 36px); }
 @container main (max-width: 460px) { .pc-pair { grid-template-columns: 1fr; } }
 
 /* =====================================================================
-   Sunrise polish (overnight pass). Later rules here win over the ones above.
-   Material: one dark "smoked glass" for every card. No backdrop blur on
-   anything that stays on screen (blur is the most costly thing a game's
-   overlay can draw); blur is kept only on menus that open for a moment.
+   Surfaces (1.2). One shared surface for the rail, every card, the docked
+   player bar and Settings groups, so the rail and the cards always match.
+   Dark (default): the cards take the rail's dark glass. Light: the rail takes
+   the cards' light glass, with the page colour mixed in at 12%.
+   No backdrop blur on anything that stays on screen (blur is the most costly
+   thing a game's overlay can draw); only popovers that open for a moment blur.
+   Values come from docs/design-spec.md; a page never picks its own alpha.
    ===================================================================== */
-:root {
-  --card: linear-gradient(180deg, rgba(16,16,24,0.58), rgba(10,10,16,0.7));
-  --card-hover: linear-gradient(180deg, rgba(24,24,34,0.66), rgba(14,14,22,0.76));
-  --card-line: rgba(255,255,255,0.075);
-  --card-shine: inset 0 1px 0 rgba(255,255,255,0.06);
-  --card-drop: 0 14px 36px -18px rgba(0,0,0,0.7);
-  --inset: rgba(255,255,255,0.055);
-  --pt: #ffffff;              /* the page's own tint, set per page below */
+:root { --pt: #ffffff; /* the page's own tint, set per page below */ }
+#app {
+  --surface: rgba(10,10,16,0.42);
+  --surface-line: rgba(255,255,255,0.06);
+  --surface-hover: rgba(255,255,255,0.05);   /* laid over the surface */
+  --inset: rgba(255,255,255,0.04);           /* rows and tiles inside a surface */
+  --hairline: rgba(255,255,255,0.07);        /* dividers between rows */
+  --popover: rgba(14,14,20,0.94);
+  --popover-line: rgba(255,255,255,0.14);
+  --label-mix: 55%;                          /* page colour in card labels */
 }
+#app.theme-light {
+  --surface: color-mix(in srgb, var(--pt) 12%, rgba(255,255,255,0.08));
+  --surface-line: rgba(255,255,255,0.12);
+  --inset: rgba(255,255,255,0.06);
+  --popover: rgba(58,62,80,0.96);
+  --label-mix: 22%;
+}
+#app.dull { --surface: #1a1a20; --surface-line: rgba(255,255,255,0.06); }
+#app.dull.theme-light { --surface: #2c2c33; --surface-line: rgba(255,255,255,0.1); --inset: rgba(255,255,255,0.06); --popover: rgba(52,52,60,0.97); }
+#app.dull:not(.theme-light) { --popover: rgba(18,18,22,0.96); }
 .page-weather { --pt: #4f8fe0; } .page-pc { --pt: #1fb894; } .page-launcher { --pt: #d8409c; }
 .page-notes { --pt: #e0a83a; } .page-news { --pt: #ff6b4a; } .page-world { --pt: #7b8cff; }
 .page-mine { --pt: #4fd1c5; } .page-settings { --pt: #8a93d0; }
 body { font-feature-settings: 'ss01', 'cv11'; text-rendering: optimizeLegibility; }
 
 /* ---- Cards ---- */
-.glass, .dark .glass,
-.mp-card, .pc-card, .pc-net, .pc-rings .dial, .wx-stat, .wx-day, .wx-tile,
-.nw-sources, .nw-top, .nw-row, .wd-tile, .wd-card, .nt-pad, .pg-launcher .launcher, .set-card {
-  background: var(--card);
-  border: 1px solid var(--card-line);
-  box-shadow: var(--card-shine), var(--card-drop);
+.glass,
+.mp-card, .pc-card, .pc-net, .pc-rings .dial, .wx-stat, .wx-24, .wx-hours, .wx-days,
+.nw-sources, .nw-top, .nw-list, .wd-tile, .wd-card, .nt-pad, .pg-launcher .launcher, .set-card {
+  background: var(--surface);
+  border: 1px solid var(--surface-line);
+  box-shadow: none;
   backdrop-filter: none;
 }
-/* A faint wash of the page's colour along each card's top edge */
-.mp-card, .pc-card, .pc-net, .pc-rings .dial, .wx-stat, .wd-tile, .wd-card, .nw-sources, .set-card, .nt-pad {
-  background:
-    radial-gradient(120% 60% at 50% 0%, color-mix(in srgb, var(--pt) 9%, transparent), transparent 70%),
-    var(--card);
-}
-.mp-card:hover, .nw-row:hover, .nw-top:hover { background: var(--card-hover); border-color: rgba(255,255,255,0.12); }
-/* Cards inside a card are inset rather than stacked */
-.pg.glass .wx-tile, .pg.glass .wx-day, .pg.glass .wx-stat { background: var(--inset); border-color: transparent; box-shadow: none; }
-.page-weather .pg.glass, .page-launcher .pg .glass, .page-settings .pg.glass { background: var(--card); }
-.page-settings .pg.glass { background: none; border: 0; box-shadow: none; }
+.mp-card:hover, .nw-top:hover, .wd-card:hover { background: linear-gradient(var(--surface-hover), var(--surface-hover)), var(--surface); }
+/* No card on a card: a page that holds cards is not a surface itself, and
+   things inside a card are rows or insets, never a second card. */
+.pg.glass { background: none; border: 0; box-shadow: none; }
+.wx-tile, .wx-day, .nw-row { background: none; border: 0; box-shadow: none; }
 
 /* Things that stay on screen: no blur */
 .chip { backdrop-filter: none; background: rgba(12,12,18,0.42); border-color: rgba(255,255,255,0.1); }
 .chip:hover { background: rgba(20,20,28,0.6); }
 .tile { backdrop-filter: none; }
 .art-hint { backdrop-filter: none; background: rgba(10,10,16,0.65); }
-.mp-sheet { backdrop-filter: none; background: rgba(12,14,20,0.96); }
-#app.bar-bottom > .panel { backdrop-filter: none; border-top-color: rgba(255,255,255,0.1); }
+.mp-sheet { backdrop-filter: none; background: var(--popover); border-color: var(--popover-line); }
 .toast.show { backdrop-filter: none; }
-.toast { background: rgba(14,14,20,0.92); }
-/* Menus that open for a moment keep a light blur */
-.menu, .playlists { backdrop-filter: blur(24px) saturate(140%); background: rgba(16,16,24,0.86); border-color: rgba(255,255,255,0.1); }
+.toast { background: var(--popover); border-color: var(--popover-line); }
+/* Popovers: menus, the source menu, playlists, the app picker, the toast and the setup card.
+   One value per theme; they open for a moment, so they keep their blur. */
+.menu, .playlists, .app-picker, .setup-card { backdrop-filter: blur(40px) saturate(140%); background: var(--popover); border-color: var(--popover-line); }
 
 /* ---- Side menu ---- */
-.rail { background: linear-gradient(180deg, rgba(6,6,10,0.5), rgba(6,6,10,0.62)); border-right: 1px solid rgba(255,255,255,0.06); }
+.rail { background: var(--surface); border-right: 1px solid var(--surface-line); }
 .rail svg { stroke-width: 1.75; }
 .rail-mark { letter-spacing: -0.03em; display: flex; align-items: center; gap: 8px; }
 .rail-mark::before {
@@ -1530,7 +1490,6 @@ h1, .wx-temp, .pc-big, .mp-t { font-feature-settings: 'ss01'; }
 .ib:active:not(:disabled), .play:active:not(:disabled), .chip:active, .mini-btn:active, .ghost-btn:active, .mp-chip:active, .mp-edit:active, .nt-tab:active { transform: scale(.93); }
 .play:hover:not(:disabled) { transform: scale(1.04); }
 .mp-card, .nw-row, .nw-top, .wd-card, .app-tile { transition: background .25s, border-color .25s, transform .3s var(--ease), box-shadow .3s; }
-.mp-card:hover, .nw-row:hover, .nw-top:hover, .wd-card:hover { transform: translateY(-2px); box-shadow: var(--card-shine), 0 20px 40px -18px rgba(0,0,0,0.8); }
 .editing .mp-card:hover { transform: none; }
 .mp-card:focus-visible { outline: 2px solid #fff; outline-offset: 2px; border-radius: 18px; }
 .win-btns:focus-within .win-btn { opacity: 1 !important; }
@@ -1564,8 +1523,6 @@ h1, .wx-temp, .pc-big, .mp-t { font-feature-settings: 'ss01'; }
    spread wider and softer (the way iOS lights a lock screen behind artwork). */
 .album-light::after { left: 24%; right: 24%; top: 18%; bottom: 18%; opacity: .85;
   background: radial-gradient(closest-side, color-mix(in srgb, var(--c3) 78%, #fff) 0%, color-mix(in srgb, var(--c3) 62%, transparent) 38%, color-mix(in srgb, var(--c3) 22%, transparent) 66%, transparent); }
-/* On Music the Up next card is thinner smoke, so the light shows through */
-.page-music .queue.glass { background: linear-gradient(180deg, rgba(12,12,18,0.34), rgba(8,8,14,0.46)); }
 /* Breathing steps at 20 frames a second instead of the screen's refresh rate */
 /* Eight sine-shaped segments, each stepped about 20 times a second */
 @keyframes breathe-s {
@@ -1607,13 +1564,10 @@ h1, .wx-temp, .pc-big, .mp-t { font-feature-settings: 'ss01'; }
 .dull .rail-mark::before { box-shadow: none; background: #d8d8de; }
 .dull .page-music .art { box-shadow: 0 0 0 1px rgba(255,255,255,0.1), 0 24px 60px -20px rgba(0,0,0,0.7); }
 .dull .page-music .play { box-shadow: none; }
-#app.dull.bar-bottom > .panel { background: #16161b; }
-.dull :is(.mp-card, .pc-card, .pc-net, .pc-rings .dial, .wx-stat, .wd-tile, .wd-card, .nw-sources, .set-card, .nt-pad) { background: rgba(255,255,255,0.035); box-shadow: none; }
-.dull .glass { background: rgba(255,255,255,0.035); box-shadow: none; }
 .dull .ring { background: conic-gradient(from 225deg, #d8d8de 0 calc(var(--fill) * 0.75%), rgba(255,255,255,0.1) 0 75%, transparent 0) !important; }
 
 /* Weather: the next 24 hours as a curve */
-.wx-24 { display: flex; flex-direction: column; gap: 8px; padding: 14px 14px 10px; border-radius: 14px; background: var(--inset); }
+.wx-24 { display: flex; flex-direction: column; gap: 8px; padding: 14px 14px 10px; border-radius: 14px; }
 .wx-24h { display: flex; justify-content: space-between; align-items: center; }
 .wx-24k { display: inline-flex; align-items: center; gap: 6px; }
 .wx-24k i { width: 8px; height: 8px; border-radius: 2px; background: rgba(111,179,255,0.7); }
@@ -1690,7 +1644,7 @@ h1, .wx-temp, .pc-big, .mp-t { font-feature-settings: 'ss01'; }
 @media (prefers-reduced-motion: reduce) { .keys-ov, .keys-card { animation: none; } }
 /* Empty, loading and error states */
 .empty { grid-column: 1 / -1; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; padding: 36px 20px; border-radius: 20px;
-  background: var(--card); border: 1px dashed rgba(255,255,255,0.12); animation: pg-in .4s var(--ease) both; }
+  background: var(--surface); border: 1px dashed var(--surface-line); animation: pg-in .4s var(--ease) both; }
 .empty-i { width: 52px; height: 52px; display: grid; place-items: center; margin-bottom: 6px; border-radius: 16px; color: color-mix(in srgb, var(--pt) 70%, #fff);
   background: color-mix(in srgb, var(--pt) 14%, transparent); }
 .empty-i circle[stroke-dasharray] { transform-origin: 12px 12px; animation: spin 2.4s linear infinite; }
@@ -1742,45 +1696,18 @@ button:disabled, button:disabled:hover { cursor: default; transform: none !impor
 /* Notes: a note with a checklist keeps its text area snug */
 .nt-pad:has(.nt-items:not(:empty)) .nt-text { min-height: 30px; }
 
-/* =====================================================================
-   Card material, take two (Luke: the small cards looked cheap).
-   What made them look that way: every card had a hairline outline, a drop
-   shadow, a glossy top edge and a coloured glow along its top, and cards sat
-   inside other cards. Now: one flat, quiet surface. No outline, no shadow, no
-   gloss, no glow. Lists are one surface with thin dividers instead of a stack of
-   boxes, and nothing is boxed twice.
-   ===================================================================== */
-:root {
-  --tile: rgba(255,255,255,0.05);
-  --tile-hover: rgba(255,255,255,0.08);
-  --tile-line: rgba(255,255,255,0.07);
-}
-.mp-card, .pc-card, .pc-net, .pc-rings .dial, .wx-stat, .wx-24,
-.nw-sources, .nw-top, .nw-row, .wd-tile, .wd-card, .nt-pad, .pg-launcher .launcher, .set-card, .empty,
-.page-music .queue.glass, .glass {
-  background: var(--tile);
-  border: 0;
-  box-shadow: none;
-}
-.mp-card:hover, .nw-row:hover, .nw-top:hover, .wd-card:hover { background: var(--tile-hover); border: 0; box-shadow: none; transform: none; }
-.empty { border: 1px dashed var(--tile-line); }
-/* The weather page was a card holding cards: now the page is the surface */
-.page-weather .pg.glass, .pg-weather.glass { background: none; }
-/* Next hours: one strip, not six boxes */
-.wx-hours { gap: 0; padding: 6px 4px; border-radius: 16px; background: var(--tile); }
-.wx-tile, .pg.glass .wx-tile { background: none; border: 0; box-shadow: none; padding: 8px 0; }
-/* Next days: one list with dividers */
-.wx-days { gap: 0; padding: 2px 0; border-radius: 16px; background: var(--tile); }
-.wx-day, .pg.glass .wx-day { background: none; border: 0; box-shadow: none; border-radius: 0; height: 46px; }
-.wx-day + .wx-day { box-shadow: inset 0 1px 0 var(--tile-line); }
-.wx-stat, .pg.glass .wx-stat { background: var(--tile); }
-/* News: the headline list is one surface with dividers */
-.nw-list { gap: 0 !important; border-radius: 18px; overflow: hidden; background: var(--tile); }
-.nw-list .nw-row { background: none; border-radius: 0; }
-.nw-list .nw-row + .nw-row { box-shadow: inset 0 1px 0 var(--tile-line); }
-.nw-list .nw-row:hover { background: rgba(255,255,255,0.04); }
-/* Dull mode: the same, a shade quieter */
-.dull :is(.mp-card, .pc-card, .pc-net, .pc-rings .dial, .wx-stat, .wd-tile, .wd-card, .nw-sources, .set-card, .nt-pad, .glass, .wx-hours, .wx-days, .nw-list) { background: rgba(255,255,255,0.04); }
+/* Lists inside one surface: rows with hairline dividers */
+.wx-hours { gap: 0; padding: 6px 4px; border-radius: 16px; }
+.wx-tile { padding: 8px 0; }
+.wx-days { gap: 0; padding: 2px 0; border-radius: 16px; }
+.wx-day { border-radius: 0; height: 46px; }
+.wx-day + .wx-day { box-shadow: inset 0 1px 0 var(--hairline); }
+.nw-list { gap: 0 !important; border-radius: 18px; overflow: hidden; }
+.nw-list .nw-row { border-radius: 0; }
+.nw-list .nw-row + .nw-row { box-shadow: inset 0 1px 0 var(--hairline); }
+.nw-list .nw-row:hover { background: var(--surface-hover); }
+.empty { border: 1px dashed var(--surface-line); }
+
 
 /* =====================================================================
    Design pass: values borrowed from iOS, Material 3 and One UI (not their looks)
@@ -1795,12 +1722,6 @@ button:disabled, button:disabled:hover { cursor: default; transform: none !impor
    - Room to breathe at the top (One UI): bigger page titles with space above.
    ===================================================================== */
 :root { --r-lg: 24px; --r-md: 18px; --r-sm: 12px; }
-/* Declared where the page colour is set, so each surface picks up its own tint */
-#app, .mp-card {
-  --tile: color-mix(in srgb, var(--pt) 7%, rgba(255,255,255,0.045));
-  --tile-hover: color-mix(in srgb, var(--pt) 11%, rgba(255,255,255,0.07));
-  --tile-line: color-mix(in srgb, var(--pt) 10%, rgba(255,255,255,0.07));
-}
 .page-music { --pt: var(--c1); }
 
 /* Shape scale */
@@ -1817,7 +1738,7 @@ button:disabled, button:disabled:hover { cursor: default; transform: none !impor
 /* Card labels: small, semibold, in the card's own colour (widget-style) */
 .mp-t, .pc-net-t, .wd-ch > span:first-child, .wx-24h > .wx-lbl:first-child, .queue-head > :first-child {
   font-family: var(--f-text); font-size: 12.5px; font-weight: 600; letter-spacing: 0.01em; text-transform: none;
-  color: color-mix(in srgb, var(--pt) 55%, #fff);
+  color: color-mix(in srgb, var(--pt) var(--label-mix), #fff);
 }
 .mp-src, .pc-peak, .pc-clock, .pc-busy, .pc-procs { font-size: 12px; color: var(--text-3); }
 /* Each My page card wears the colour of the page it comes from */
@@ -1833,7 +1754,7 @@ button:disabled, button:disabled:hover { cursor: default; transform: none !impor
 .settings .set-card > button, .settings .set-card > .choice-row, .settings .set-card > .wx-pick, .settings .set-card > .set-keys {
   margin: 0 8px; border-radius: 10px; padding-left: 10px; padding-right: 10px;
 }
-.settings .set-card > :is(button, .choice-row, .wx-pick, .set-keys) + :is(button, .choice-row, .wx-pick, .set-keys) { box-shadow: 0 -1px 0 var(--tile-line); }
+.settings .set-card > :is(button, .choice-row, .wx-pick, .set-keys) + :is(button, .choice-row, .wx-pick, .set-keys) { box-shadow: 0 -1px 0 var(--hairline); }
 .settings .set-card > :is(button, .choice-row):hover { box-shadow: none; }
 .set-card:nth-child(1) { --sc: #f2a33a; } .set-card:nth-child(2) { --sc: #a066f2; } .set-card:nth-child(3) { --sc: #3b8fe0; }
 .set-card:nth-child(4) { --sc: #6b7280; } .set-card:nth-child(5) { --sc: #1db954; } .set-card:nth-child(6) { --sc: #ef5a6f; }
@@ -1844,7 +1765,7 @@ button:disabled, button:disabled:hover { cursor: default; transform: none !impor
 /* Straight dividers (a shadow on a rounded row curled at the ends) */
 .settings .set-card > :is(button, .choice-row, .wx-pick, .set-keys) + :is(button, .choice-row, .wx-pick, .set-keys) { box-shadow: none; position: relative; }
 .settings .set-card > :is(button, .choice-row, .wx-pick, .set-keys) + :is(button, .choice-row, .wx-pick, .set-keys)::before {
-  content: ''; position: absolute; left: 10px; right: 10px; top: 0; height: 1px; background: var(--tile-line); pointer-events: none;
+  content: ''; position: absolute; left: 10px; right: 10px; top: 0; height: 1px; background: var(--hairline); pointer-events: none;
 }
 /* PC stats: long processor and graphics names wrap instead of being cut off */
 .pc-facts dd { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
@@ -1994,7 +1915,7 @@ button:disabled, button:disabled:hover { cursor: default; transform: none !impor
 .sk-tile { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .sk-tile .sk-block { aspect-ratio: 2 / 3; border-radius: 12px; }
 .sk-rows { display: flex; flex-direction: column; gap: 10px; }
-.sk-row { display: flex; align-items: center; gap: 14px; padding: 12px; border-radius: 16px; background: var(--tile, rgba(255,255,255,0.05)); }
+.sk-row { display: flex; align-items: center; gap: 14px; padding: 12px; border-radius: 16px; background: var(--inset); }
 .sk-thumb { flex: none; width: 72px; height: 72px; border-radius: 12px; }
 .sk-lines { flex: 1; display: flex; flex-direction: column; gap: 9px; min-width: 0; }
 .sk-wx { display: flex; flex-direction: column; gap: 14px; padding: 18px 0 4px; margin-bottom: auto; width: 100%; }

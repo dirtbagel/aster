@@ -12,12 +12,12 @@ import { themeSettingsRows } from './themes.js';
 import { play } from './sounds.js';
 import { skySettingsCards } from './sky-settings.js';
 import './spotify.js'; // runs before this module (load order: see main.js)
-import { APP_VERSION, appName, breathOn, dull, dullGaming, locked, nightDim, nightFrom, nightTo, setBreathOnState, setDullGamingState, setNightFromState, setNightToState, setVizGradientState, setVizStyleState, snap, spotify, vizGradient, vizIntensity, vizOn, vizStyle } from './state.js';
+import { APP_VERSION, appName, breathOn, dull, dullGaming, theme, locked, nightDim, nightFrom, nightTo, setBreathOnState, setDullGamingState, setNightFromState, setNightToState, setVizGradientState, setVizStyleState, snap, spotify, vizGradient, vizIntensity, vizOn, vizStyle } from './state.js';
 import { calm, el } from './dom.js';
 import { send, setWheelVolState, wheelVol } from './player.js';
 import { disconnectSpotify, openSetup } from './spotify.js';
 import { setVizIntensity, setVizOn, vizUpdate } from './visualizer.js';
-import { applyDull, autostart, nightCheck, setAutostart, setDull, setLocked, setNightDim } from './window.js';
+import { applyDull, autostart, nightCheck, setAutostart, setDull, setLocked, setNightDim, setTheme } from './window.js';
 
 // ---------- Settings page ----------
 // Every switch that used to sit under the source menu.
@@ -177,6 +177,8 @@ export function renderSettings() {
   for (const [k, t] of [['Ctrl+K', 'Search'], ['Space', 'Play or pause'], ['I', 'Song info'], ['D', 'Dull mode'], ['1–9', 'Switch pages'], ['?', 'All shortcuts']]) {
     keys.append(Object.assign(document.createElement('kbd'), { textContent: k }), Object.assign(document.createElement('span'), { textContent: t }));
   }
+  const themeRow = choice('Theme', [['dark', 'Dark'], ['light', 'Light']], () => theme, (t) => setTheme(t));
+  themeRow.title = 'Dark: the cards take the side menu\'s dark glass. Light: the side menu takes the cards\' light glass';
   const dullBtn = sw('Dull mode', () => dull, (on) => setDull(on));
   dullBtn.title = 'No background colours and no glow: a quiet, plain look';
   const dullGameBtn = sw('Dull while gaming', () => dullGaming, (on) => { setDullGamingState(on); localStorage.setItem('dullGaming', on ? '1' : '0'); applyDull(); });
@@ -197,7 +199,7 @@ export function renderSettings() {
   mediaBtn.title = 'Only needed if your media keys don’t already work. Play, pause, next and previous go to the player Aster shows, even when another app has focus (browser videos too)';
   const wheelBtn = sw('Scroll on the player for volume', () => wheelVol, (on) => { setWheelVolState(on); localStorage.setItem('wheelVol', on ? '1' : '0'); });
   el.settings.replaceChildren(
-    card('Look', '<circle cx="12" cy="12" r="4"/><path d="M12 3v1.5M12 19.5V21M3 12h1.5M19.5 12H21M5.6 5.6l1 1M17.4 17.4l1 1M5.6 18.4l1-1M17.4 6.6l1-1"/>', dullBtn, dullGameBtn, breathBtn, dimBtn, hoursRow),
+    card('Look', '<circle cx="12" cy="12" r="4"/><path d="M12 3v1.5M12 19.5V21M3 12h1.5M19.5 12H21M5.6 5.6l1 1M17.4 17.4l1 1M5.6 18.4l1-1M17.4 6.6l1-1"/>', themeRow, dullBtn, dullGameBtn, breathBtn, dimBtn, hoursRow),
     card('Playback', '<path d="M5 4l10 8-10 8zM19 5v14"/>', mediaBtn, wheelBtn),
     card('Visualizer', '<path d="M4 14v4M8 10v8M12 6v12M16 10v8M20 13v5"/>', vizBtn, styleBtn, intRow, gradBtn),
     card('Weather', '<path d="M7 18h10a4 4 0 0 0 .5-7.97A6 6 0 0 0 6.1 11 3.5 3.5 0 0 0 7 18z"/>', wxRow),
