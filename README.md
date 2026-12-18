@@ -54,7 +54,8 @@ Aster, shows a small progress bar and opens it again. **Check for updates** and
 - **The main branch publishes previews** ("Aster (build N)", marked pre-release) for trying
   out what's been merged. They never reach anyone on their own.
 - **Updates are signed.** Each copy of Aster knows the public half of the update key and
-  refuses an update that isn't signed with the private half. The keys are set up once in the
+  refuses an update that isn't signed with the private half, or whose signature names a
+  different version than `latest.json` announces (so an old installer can't pose as a new one). The keys are set up once in the
   repository's *Settings › Secrets and variables › Actions*: the variable `UPDATER_PUBKEY`
   (the public key) and the secrets `TAURI_SIGNING_PRIVATE_KEY` and
   `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` (made with `npx tauri signer generate`). Keep a copy of

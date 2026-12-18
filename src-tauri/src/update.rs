@@ -7,7 +7,10 @@
 //! main branch never reach anyone on their own. Installers are signed in the
 //! release build; the public half of that key is built into each copy of
 //! Aster (CI puts it in the config), and an update that isn't signed with it
-//! is refused. A copy built without the key (`npm run tauri dev`, or before
+//! is refused. The signature also names the version it was made for, and an
+//! update whose latest.json claims another version is refused too
+//! (`requireSignedVersion`), so an old, genuinely signed installer can't be
+//! passed off as a new one. A copy built without the key (`npm run tauri dev`, or before
 //! the key was set up) still finds updates but sends you to the download page.
 
 use serde::Serialize;
@@ -53,6 +56,10 @@ fn say(e: &Error) -> String {
         }
         Error::Minisign(_) | Error::SignatureUtf8(_) | Error::Base64(_) => {
             "The update's signature didn't match, so it wasn't installed.".into()
+        }
+        Error::SignedVersionMismatch { .. } | Error::MissingSignedVersion => {
+            "The update wasn't signed for the version it claims to be, so it wasn't installed."
+                .into()
         }
         _ => format!("Couldn't update: {e}"),
     }
