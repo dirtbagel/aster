@@ -1,6 +1,7 @@
 // Themes from art: the window can take its colours from the game you're
-// playing (or played last) or from today's space photo, instead of only the
-// album cover. Settings › Look › "Colours from".
+// playing (or played last), from today's space photo, or from a preset
+// (built in, or an album's colours you saved), instead of only the album
+// cover. Settings › Look › "Colours from".
 //
 // Each picture's palette is worked out once and kept (localStorage), so a
 // theme costs one small image read the first time and nothing after.
@@ -8,9 +9,30 @@
 import { paletteFromImage } from './color.js';
 import { gameNow, coverFor } from './launcher.js';
 import { spacePicture } from './world.js';
-import { readJson } from './util.js';
+import { readJson, toast } from './util.js';
 
-const SOURCES = ['album', 'game', 'space'];
+// The player hands over a way to read the current cover's palette (saves an import loop).
+let albumColours = () => null;
+export function setAlbumColours(fn) { albumColours = fn; }
+
+const SOURCES = ['album', 'game', 'space', 'preset'];
+
+// Built-in presets: dark base, three glow colours and an accent, like an album's palette.
+const BUILT_IN = [
+  { id: 'dusk', name: 'Dusk', bg: '#16101f', c1: '#7a4fd6', c2: '#c9507a', c3: '#e89350', accent: '#f0a35e', onAccent: '#16101f', dim: 0 },
+  { id: 'ocean', name: 'Ocean', bg: '#0b1622', c1: '#2a6fdb', c2: '#1a9a9a', c3: '#4fa8e0', accent: '#6fd3ff', onAccent: '#0b1622', dim: 0 },
+  { id: 'forest', name: 'Forest', bg: '#0e1612', c1: '#2f8f5b', c2: '#5f8f34', c3: '#b8a250', accent: '#9fdc7a', onAccent: '#0e1612', dim: 0 },
+  { id: 'ember', name: 'Ember', bg: '#1a0f0c', c1: '#c8402a', c2: '#d9782b', c3: '#8a2a4a', accent: '#ff9a4d', onAccent: '#1a0f0c', dim: 0 },
+  { id: 'bloom', name: 'Bloom', bg: '#1c1018', c1: '#c2577f', c2: '#9a4fb0', c3: '#d98aa8', accent: '#ffb3cf', onAccent: '#1c1018', dim: 0 },
+  { id: 'midnight', name: 'Midnight', bg: '#101014', c1: '#3a3f58', c2: '#4e5570', c3: '#767c96', accent: '#ffffff', onAccent: '#101014', dim: 0 },
+];
+const MAX_MINE = 8;
+let mine = readJson('themeMine');
+if (!Array.isArray(mine)) mine = [];
+let presetId = localStorage.getItem('themePreset') || 'dusk';
+const presets = () => [...BUILT_IN, ...mine];
+const presetNow = () => presets().find((p) => p.id === presetId) ?? BUILT_IN[0];
+const saveMine = () => localStorage.setItem('themeMine', JSON.stringify(mine));
 let src = SOURCES.includes(localStorage.getItem('themeSrc')) ? localStorage.getItem('themeSrc') : 'album';
 let when = localStorage.getItem('themeWhen') === 'always' ? 'always' : 'idle';
 let picName = ''; // the picture the colours come from, for the Settings hint
@@ -42,11 +64,12 @@ function setName(n) {
   picName = n;
   for (const h of hints) h.textContent = hintText();
 }
-const hintText = () => (src === 'album' ? 'The album cover that’s playing' : picName ? `Now: ${picName}` : src === 'game' ? 'No game played yet' : 'Loading today’s photo…');
+const hintText = () => (src === 'preset' ? `Now: ${presetNow().name}` : src === 'album' ? 'The album cover that’s playing' : picName ? `Now: ${picName}` : src === 'game' ? 'No game played yet' : 'Loading today’s photo…');
 
 /** The theme's palette, or null to use the album's (or the default) colours. */
 export async function themePalette() {
   try {
+    if (src === 'preset') return presetNow();
     if (src === 'game') {
       const { name, g } = gameNow();
       if (!g) { setName(name ?? ''); return null; }
@@ -106,13 +129,16 @@ export function themeSettingsRows({ choice }) {
   });
   whenRow.title = 'When idle: the album’s colours still show while music plays';
   whenRow.hidden = src === 'album';
+  const presetRow = presetPicker();
+  presetRow.hidden = src !== 'preset';
   const hint = document.createElement('div');
   hint.className = 'hint theme-hint';
   hints.add(hint);
-  const srcRow = choice('Colours from', [['album', 'Album'], ['game', 'Game'], ['space', 'Space']], () => src, (v) => {
+  const srcRow = choice('Colours from', [['album', 'Album'], ['game', 'Game'], ['space', 'Space'], ['preset', 'Preset']], () => src, (v) => {
     src = v;
     localStorage.setItem('themeSrc', v);
     whenRow.hidden = v === 'album';
+    presetRow.hidden = v !== 'preset';
     picName = '';
     lastGame = gameNow().g?.path ?? null;
     hint.textContent = hintText();
@@ -121,5 +147,69 @@ export function themeSettingsRows({ choice }) {
   hint.textContent = hintText();
   // Only the rows on screen get updates.
   for (const h of hints) if (!h.isConnected && h !== hint) hints.delete(h);
-  return [srcRow, whenRow, hint];
+  return [srcRow, presetRow, whenRow, hint];
+}
+
+// A row of colour swatches: the built-in presets, then saved ones (right-click
+// one to remove it), then + to save the current album's colours.
+function presetPicker() {
+  const row = document.createElement('div');
+  row.className = 'choice-row th-row';
+  row.append(Object.assign(document.createElement('span'), { textContent: 'Preset' }));
+  const wrap = document.createElement('span');
+  wrap.className = 'th-swatches';
+  wrap.setAttribute('role', 'radiogroup');
+  wrap.setAttribute('aria-label', 'Preset');
+  row.append(wrap);
+  const pick = (id) => {
+    presetId = id;
+    localStorage.setItem('themePreset', id);
+    for (const h of hints) h.textContent = hintText();
+    draw();
+    changed();
+  };
+  function draw() {
+    const btns = presets().map((p) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'th-sw';
+      b.setAttribute('role', 'radio');
+      b.setAttribute('aria-checked', String(p.id === presetNow().id));
+      b.setAttribute('aria-label', p.name);
+      const custom = !BUILT_IN.includes(p);
+      b.title = custom ? `${p.name} (right-click to remove)` : p.name;
+      b.style.setProperty('--sw', `linear-gradient(135deg, ${p.c1}, ${p.c2} 55%, ${p.c3})`);
+      b.onclick = () => pick(p.id);
+      if (custom) {
+        b.oncontextmenu = (e) => {
+          e.preventDefault();
+          mine = mine.filter((m) => m !== p);
+          saveMine();
+          toast(`Removed ${p.name}`);
+          if (presetId === p.id) pick(BUILT_IN[0].id); else draw();
+        };
+      }
+      return b;
+    });
+    const add = document.createElement('button');
+    add.type = 'button';
+    add.className = 'th-sw th-add';
+    add.title = 'Save the album’s colours as a preset';
+    add.setAttribute('aria-label', 'Save the album’s colours as a preset');
+    add.innerHTML = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
+    add.hidden = mine.length >= MAX_MINE;
+    add.onclick = () => {
+      const a = albumColours();
+      if (!a) { toast('Play a song first, then save its colours'); return; }
+      const n = mine.length + 1;
+      const p = { id: `mine${Date.now().toString(36)}`, name: `My colours ${n}`, bg: a.bg, c1: a.c1, c2: a.c2, c3: a.c3, accent: a.accent, onAccent: a.onAccent, dim: a.dim ?? 0 };
+      mine.push(p);
+      saveMine();
+      toast(`Saved as ${p.name}`);
+      pick(p.id);
+    };
+    wrap.replaceChildren(...btns, add);
+  }
+  draw();
+  return row;
 }
