@@ -64,6 +64,22 @@ Aster, shows a small progress bar and opens it again. **Check for updates** and
 - Test builds (Aster Sunrise) and copies built on your own PC don't have the key: they say
   when a new version is out and link to the download page.
 
+### Version numbers
+
+Each part of a version number says how big the change is:
+
+- **vX** (v1 → v2): major visual and functionality changes. You will notice these and
+  hopefully use them, and they may take some time and some settings changes before they
+  feel second nature.
+- **vX.X** (v1.1 → v1.2): major or minor visual *or* functionality changes. You may or may
+  not notice them, but they are visible and apparent, just not in your face and not
+  overhauls.
+- **vX.X.X** (v1.1.6 → v1.1.7): bug fixes and general clean-up. You probably won't notice
+  these, but you will feel them. Temporary visuals or functionality, things that depend on
+  other features, and things not every user sees usually land here too.
+
+Anything smaller than these is bundled into the next numbered release.
+
 ## Using it
 
 - Drag the window by its top bar. Hover to show pin (keep on top), minimise and close.
