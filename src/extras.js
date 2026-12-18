@@ -13,6 +13,11 @@ const STORE = 'extras';
 const list = [];
 let saved = {};
 try { saved = JSON.parse(localStorage.getItem(STORE) || '{}') || {}; } catch { saved = {}; }
+// Clipboard history was removed in 1.1.8: forget its switch.
+if ('clipHistory' in saved) {
+  delete saved.clipHistory;
+  try { localStorage.setItem(STORE, JSON.stringify(saved)); } catch { /* keep in memory */ }
+}
 
 export function registerExtra(def) {
   if (!def?.key || list.some((d) => d.key === def.key)) return;

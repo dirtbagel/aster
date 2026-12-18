@@ -2,7 +2,6 @@
 
 mod about;
 mod apps;
-mod clip;
 mod games;
 mod gaming;
 mod info;
@@ -109,7 +108,6 @@ fn main() {
             viz::spawn(app.handle().clone());
             sys::spawn(app.handle().clone());
             gaming::spawn(app.handle().clone());
-            clip::spawn(app.handle().clone());
             if let Some(w) = app.get_webview_window("main") {
                 if let Ok(h) = w.hwnd() {
                     seen::spawn(app.handle().clone(), h.0 as isize);
@@ -139,7 +137,6 @@ fn main() {
         })
         .invoke_handler(tauri::generate_handler![
             media_command,
-            clip::clip_watch,
             memory_low,
             autostart_get,
             autostart_set,
