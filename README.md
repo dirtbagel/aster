@@ -14,6 +14,34 @@ It reads and controls playback through Windows' media controls (the same feed as
 volume flyout), so it works with Spotify, browsers (YouTube Music, SoundCloud…),
 Apple Music, Media Player and most other apps, with no accounts or sign-in.
 
+## Screenshots
+
+<table>
+  <tr>
+    <td><a href="docs/screenshots/aster-01-now-playing.jpg"><img src="docs/screenshots/aster-01-now-playing.jpg" alt="Now playing"></a></td>
+    <td><a href="docs/screenshots/aster-02-themes-blue.jpg"><img src="docs/screenshots/aster-02-themes-blue.jpg" alt="A blue theme picked from the cover art"></a></td>
+  </tr>
+  <tr>
+    <td><a href="docs/screenshots/aster-03-themes-orange.jpg"><img src="docs/screenshots/aster-03-themes-orange.jpg" alt="An orange theme picked from the cover art"></a></td>
+    <td><a href="docs/screenshots/aster-04-weather.jpg"><img src="docs/screenshots/aster-04-weather.jpg" alt="Weather"></a></td>
+  </tr>
+  <tr>
+    <td><a href="docs/screenshots/aster-05-pc-stats.jpg"><img src="docs/screenshots/aster-05-pc-stats.jpg" alt="PC stats"></a></td>
+    <td><a href="docs/screenshots/aster-06-launcher.jpg"><img src="docs/screenshots/aster-06-launcher.jpg" alt="Game launcher"></a></td>
+  </tr>
+  <tr>
+    <td><a href="docs/screenshots/aster-07-news.jpg"><img src="docs/screenshots/aster-07-news.jpg" alt="News"></a></td>
+    <td><a href="docs/screenshots/aster-08-world-planes.jpg"><img src="docs/screenshots/aster-08-world-planes.jpg" alt="Planes overhead on the World page"></a></td>
+  </tr>
+  <tr>
+    <td><a href="docs/screenshots/aster-09-my-page.jpg"><img src="docs/screenshots/aster-09-my-page.jpg" alt="My page"></a></td>
+    <td><a href="docs/screenshots/aster-10-music.jpg"><img src="docs/screenshots/aster-10-music.jpg" alt="Back to the music"></a></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center"><a href="docs/screenshots/aster-11-title.jpg"><img width="50%" src="docs/screenshots/aster-11-title.jpg" alt="Aster"></a></td>
+  </tr>
+</table>
+
 ## What's new in 1.2
 
 - **A new look.** The rail, cards, player bar and menus share one surface, with a Dark and
