@@ -3,6 +3,7 @@
 //   pick instead of jumping (a short-lived copy of it glides from the old spot).
 // - leave(): something being removed shrinks and fades before it goes.
 // - flip(): after a list changes, the items that stay glide to their new places.
+// - The play button's ring on a press.
 // All of it is skipped with Windows' "reduce motion" and while a game runs, and
 // only moves and fades things, so it costs next to nothing.
 
@@ -73,6 +74,16 @@ function glide(box, to, from, end) {
   a.onfinish = done;
   a.oncancel = done;
 }
+
+// ---------- Play: a ring spreads out on each press ----------
+document.addEventListener('click', (e) => {
+  const b = e.target.closest?.('.play');
+  if (!b || b.disabled || calm()) return;
+  b.classList.remove('m-burst');
+  void b.offsetWidth; // restart the ring on quick presses
+  b.classList.add('m-burst');
+});
+document.addEventListener('animationend', (e) => { if (e.animationName === 'm-burst') e.target.classList.remove('m-burst'); });
 
 // ---------- Leaving ----------
 // Shrink and fade `el`, then run `then` (which removes it). Runs `then` at once when calm.

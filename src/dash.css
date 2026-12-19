@@ -47,7 +47,9 @@
 .db-btn:active:not(:disabled) { transform: scale(.94); }
 .db-play { width: 40px; height: 40px; background: var(--accent); color: var(--on-accent); }
 .db-play:hover:not(:disabled) { background: var(--accent); filter: brightness(1.08); }
-.db-play .i-pause, .playing .db-play .i-play { display: none; }
+/* The icons turn into each other */
+.db-play svg { grid-area: 1 / 1; transition: transform .38s cubic-bezier(.3,1.45,.5,1), opacity .18s ease; }
+.db-play .i-pause, .playing .db-play .i-play { opacity: 0; transform: scale(.4) rotate(-90deg); }
 .playing .db-play .i-pause { display: block; }
 
 /* A panel: a small heading, then its reading */

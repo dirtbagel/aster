@@ -320,9 +320,6 @@ h1 {
 }
 .play:active:not(:disabled) { transform: scale(0.95); }
 .play svg { fill: var(--on-accent); }
-.play .icon-pause { display: none; }
-.play.playing .icon-pause { display: block; }
-.play.playing .icon-play { display: none; }
 
 /* ---------- Windows volume ---------- */
 .volume { display: flex; align-items: center; gap: 10px; margin: -4px auto 0; width: min(100%, 300px); }
@@ -2428,8 +2425,11 @@ button:disabled, button:disabled:hover { cursor: default; transform: none !impor
 
 /* Switches: the knob stretches while held, then slides across with a small bounce */
 .switch::after { transition: transform .32s cubic-bezier(.3, 1.5, .5, 1), width .15s ease, background-color .2s; }
-:active > .switch::after, :active > * > .switch::after { width: 18px; }
-[aria-checked="true"]:active .switch::after { transform: translateX(8px); }
+/* Only the row being pressed: its card is :active too, so match the row itself */
+:is([aria-checked], [role="switch"]):active > .switch::after,
+:is([aria-checked], [role="switch"]):active > :not(.switch) > .switch::after { width: 18px; }
+[aria-checked="true"]:active > .switch::after,
+[aria-checked="true"]:active > :not(.switch) > .switch::after { transform: translateX(8px); }
 
 /* Sliding highlight: a copy of the picked item's background glides from the old one */
 .m-gliding { position: relative; isolation: isolate; }
@@ -2468,13 +2468,42 @@ button:disabled, button:disabled:hover { cursor: default; transform: none !impor
 /* Notes: Delete? widens smoothly (motion.js eases the width); its word fades in */
 .nt-del span:not(:empty) { animation: fade-in .2s ease both; }
 
+/* Play: the icons turn into each other, and a ring of the accent colour spreads out on a press */
+.play svg { grid-area: 1 / 1; transition: transform .38s cubic-bezier(.3, 1.45, .5, 1), opacity .18s ease; }
+.play .icon-pause, .play.playing .icon-play { display: block; opacity: 0; transform: scale(.4) rotate(-90deg); }
+.play .icon-play, .play.playing .icon-pause { opacity: 1; transform: none; }
+.play::after { content: ''; position: absolute; inset: 0; border-radius: 50%; pointer-events: none; opacity: 0; }
+.play { position: relative; }
+.play.m-burst::after { animation: m-burst .55s ease-out; }
+@keyframes m-burst {
+  from { opacity: .7; box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 70%, transparent); }
+  to { opacity: 0; box-shadow: 0 0 0 18px color-mix(in srgb, var(--accent) 0%, transparent); }
+}
+/* Next and previous: the arrow nudges the way it goes */
+#next svg, #prev svg { transition: transform .3s cubic-bezier(.3, 1.45, .5, 1); }
+#next:active:not(:disabled) svg { transform: translateX(3px); transition-duration: .09s; }
+#prev:active:not(:disabled) svg { transform: translateX(-3px); transition-duration: .09s; }
+/* Shuffle and repeat: a small pop when they turn on (and when repeat goes to one song) */
+#shuffle.on svg, #repeat.on svg { animation: m-pop .38s cubic-bezier(.3, 1.45, .5, 1); }
+#repeat.on.track svg { animation-name: m-pop2; }
+@keyframes m-pop { 40% { transform: scale(1.22); } }
+@keyframes m-pop2 { 40% { transform: scale(1.22); } }
+/* Notes checklist: the box pops when ticked and the line is struck through with a fade */
+.nt-item input[type="checkbox"]:checked:focus { animation: m-pop .32s cubic-bezier(.3, 1.45, .5, 1); }
+.nt-item .nt-line { text-decoration: line-through; text-decoration-color: transparent; transition: color .25s ease, text-decoration-color .25s ease; }
+.nt-item.done .nt-line { text-decoration-color: currentColor; }
+/* Toasts arrive with a little spring */
+.toast { transition: opacity .25s ease, transform .4s cubic-bezier(.3, 1.45, .5, 1); }
+
 @keyframes m-rise { from { opacity: 0; transform: translateY(8px); } }
 
 @media (prefers-reduced-motion: reduce) {
   .mp-sheet, .nw-sources, .switch::after { transition: none; }
-  .mp-sheet .mp-group, .wx-results > *, .flipped .info-head, .flipped .info-body > *, .nt-del span { animation: none !important; }
+  .mp-sheet .mp-group, .wx-results > *, .flipped .info-head, .flipped .info-body > *, .nt-del span, .play::after, #shuffle svg, #repeat svg, .nt-item input { animation: none !important; }
+  .play svg, #next svg, #prev svg { transition: none; }
   #app :is(button, .app-tile, .lg-tile, .pl-item, .nw-row, .nw-top, .rail-item, .queue-list li.playable) { transition-timing-function: ease; }
 }
 #app.gaming :is(.mp-sheet, .nw-sources), #app.gaming .switch::after { transition: none; }
-#app.gaming :is(.mp-sheet .mp-group, .wx-results > *, .flipped .info-head, .flipped .info-body > *, .nt-del span) { animation: none !important; }
+#app.gaming :is(.mp-sheet .mp-group, .wx-results > *, .flipped .info-head, .flipped .info-body > *, .nt-del span, .play::after, #shuffle svg, #repeat svg, .nt-item input) { animation: none !important; }
+#app.gaming :is(.play svg, #next svg, #prev svg) { transition: none; }
 #app.gaming :is(button, .app-tile, .lg-tile, .pl-item, .nw-row, .nw-top, .rail-item, .queue-list li.playable) { transition-timing-function: ease; }
