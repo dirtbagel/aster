@@ -7,16 +7,30 @@ import { emptyState, loadingState, readJson, setText, toast } from './util.js';
 import { flip, leave } from './motion.js';
 
 // Starting sources: ones whose terms allow showing their headlines in an app
-// that is sold or shared (NASA: US public domain; Global Voices: CC BY).
-// Add any feed you like under Sources.
+// that is sold or shared (NASA: US public domain; The Conversation: CC BY-ND,
+// shown as headline, summary and a link to the publisher). Add any feed you like
+// under Sources.
 const DEFAULT_SOURCES = [
   { url: 'https://www.nasa.gov/news-release/feed/', topic: 'Space', name: 'NASA' },
-  { url: 'https://globalvoices.org/feed/', topic: 'World', name: 'Global Voices' },
+  { url: 'https://theconversation.com/global/home-page.atom', topic: 'World', name: 'The Conversation' },
 ];
 const REFRESH_MS = 15 * 60_000;
+// 1.1 started people on Global Voices, which often took too long to answer. A saved
+// list that still has it as it came gets the new starting source in its place.
+const OLD_WORLD = 'https://globalvoices.org/feed/';
 
 let sources = readJson('newsSources') ?? DEFAULT_SOURCES;
 const saveSources = () => localStorage.setItem('newsSources', JSON.stringify(sources));
+if (sources.some((s) => s.url === OLD_WORLD && s.name === 'Global Voices')) {
+  sources = sources.map((s) => (s.url === OLD_WORLD && s.name === 'Global Voices' ? { ...DEFAULT_SOURCES[1], topic: s.topic } : s));
+  if (sources.filter((s) => s.url === DEFAULT_SOURCES[1].url).length > 1) sources = sources.filter((s, i, a) => a.findIndex((x) => x.url === s.url) === i);
+  saveSources();
+}
+// A starting source that only took too long gets one more quiet try before it counts as failed.
+const fetchFeed = (s) => invoke('news_fetch', { url: s.url }).catch((e) => {
+  if (DEFAULT_SOURCES.some((d) => d.url === s.url) && /too long/.test(String(e))) return invoke('news_fetch', { url: s.url });
+  throw e;
+});
 let topic = localStorage.getItem('newsTopic') ?? 'All';
 let stories = []; // [{ title, link, summary, publishedMs, image, source, topic }]
 let fetchedAt = 0;
@@ -47,7 +61,7 @@ async function refresh() {
   loading = true;
   try {
     setText(box.querySelector('.nw-updated'), 'Updating…');
-    const results = await Promise.all(sources.map((s) => invoke('news_fetch', { url: s.url })
+    const results = await Promise.all(sources.map((s) => fetchFeed(s)
       .then((f) => ({ s, f }))
       .catch((e) => ({ s, err: String(e) }))));
     const seen = new Set();

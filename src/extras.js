@@ -19,6 +19,10 @@ if ('clipHistory' in saved) {
   try { localStorage.setItem(STORE, JSON.stringify(saved)); } catch { /* keep in memory */ }
 }
 
+// Hints written as functions are filled in again whenever a setting changes.
+const liveHints = new Map(); // key → the newest row's refresher
+window.addEventListener('storage', () => liveHints.forEach((put) => put()));
+
 export function registerExtra(def) {
   if (!def?.key || list.some((d) => d.key === def.key)) return;
   list.push(def);
@@ -64,7 +68,12 @@ export function extrasRows(sw) {
     } else {
       row = sw(d.label, () => !!extra(d.key), (on) => setExtra(d.key, on));
     }
-    if (d.hint) row.title = d.hint;
+    if (d.hint) {
+      // A hint can be a function, for text that follows a setting (such as °F or °C).
+      const put = () => { row.title = typeof d.hint === 'function' ? d.hint() : d.hint; };
+      put();
+      if (typeof d.hint === 'function') liveHints.set(d.key, put);
+    }
     row.dataset.extra = d.key;
     if (d.parent) {
       row.classList.add('x-sub');

@@ -20,7 +20,7 @@ import { ambienceWantsWeather, gameCalm } from './ambience.js';
 import { initGaming } from './gaming.js';
 import { dashOpen, initDashboard } from './dashboard.js';
 import { esc, toast } from './util.js';
-import { showSys, sysShownWhen, sysUpdate } from './pcstats.js';
+import { showSys, sysHistoryWhen, sysPoint, sysShownWhen, sysUpdate } from './pcstats.js';
 import { weatherCheck, weatherShownWhen } from './weather.js';
 import './notes.js';
 import { newsShownWhen } from './news.js';
@@ -58,6 +58,7 @@ import { page, setPage, railBtns, viewEls } from './pages.js';
 // Readings are only fetched while their page is open (the weather also while the
 // living background shows rain and snow; it is fetched at most every 15 minutes).
 sysShownWhen(() => (page === 'pc' || (page === 'mine' && mineWantsSys())) && seen);
+sysHistoryWhen(() => seen);
 weatherShownWhen(() => dashOpen() || page === 'weather' || (page === 'mine' && mineWantsWeather()) || dailyWantsWeather() || ambienceWantsWeather());
 // Sky alerts, the Overhead card and the morning card (they check on their own, only while Aster is seen).
 for (const init of [initDaily, initSkyAlerts, initOverhead]) init({ seen: () => seen, go: (p) => setPage(p) });
@@ -132,7 +133,8 @@ invoke('volume_set', {}).catch(console.error);
 await safeListen('viz', (e) => vizFrame(e.payload));
 await safeListen('seen', (e) => { setSeenState(e.payload); vizUpdate(); sysUpdate(); });
 await safeListen('sys', (e) => showSys(e.payload));
-await safeListen('game', (e) => { setGame(e.payload); vizUpdate(); });
+await safeListen('sys_point', (e) => sysPoint(e.payload));
+await safeListen('game', (e) => { setGame(e.payload); vizUpdate(); sysUpdate(); });
 setAutostartState(await invoke('autostart_get').catch(() => false));
 applyDrag();
 if (locked) setLocked(true);

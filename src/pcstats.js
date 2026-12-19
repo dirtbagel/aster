@@ -3,6 +3,7 @@
 import { invoke } from '@tauri-apps/api/core';
 import { esc, setAttr, setText, toast } from './util.js';
 import { fmtTemp, heatOf } from './dashcfg.js';
+import { isGaming } from './launcher.js';
 
 // ---------- Rings ----------
 // A 270° ring filled in teal, the value in the middle, a name and a detail line below.
@@ -49,13 +50,17 @@ export function uptime(sec) {
 }
 
 // ---------- Network graph ----------
-// The last 60 readings (one a second) of download and upload speed.
+// The last 60 readings (one a second) of download and upload speed, and of CPU
+// and GPU load. While Aster is on screen with another page open, a light history
+// (those four numbers only) keeps coming, so the graphs are already full when you
+// look. It stops while Aster is hidden or covered and while a game runs.
 const SPAN = 60;
 let hist = [];
+const addPoint = (p) => { hist = [...hist.slice(1 - SPAN), { down: p.down, up: p.up, cpu: p.cpu, gpu: p.gpu }]; };
+// A new graph fills from the left; once full, it scrolls.
 function line(vals, top, w, h) {
   const step = w / (SPAN - 1);
-  const x0 = w - (vals.length - 1) * step;
-  return vals.map((v, i) => `${i ? 'L' : 'M'}${(x0 + i * step).toFixed(1)} ${(h - (Math.min(v ?? 0, top) / top) * h).toFixed(1)}`).join('');
+  return vals.map((v, i) => `${i ? 'L' : 'M'}${(i * step).toFixed(1)} ${(h - (Math.min(v ?? 0, top) / top) * h).toFixed(1)}`).join('');
 }
 function renderGraph() {
   const svg = document.querySelector('.pc-graph');
@@ -66,7 +71,7 @@ function renderGraph() {
   const top = Math.max(1, ...down.map((v) => v ?? 0), ...up.map((v) => v ?? 0)) * 1.1;
   const d = hist.length > 1 ? line(down, top, w, h) : '';
   setAttr(svg.querySelector('.g-down'), 'd', d);
-  setAttr(svg.querySelector('.g-fill'), 'd', d ? `${d}L${w} ${h}L${(w - (hist.length - 1) * (w / (SPAN - 1))).toFixed(1)} ${h}Z` : '');
+  setAttr(svg.querySelector('.g-fill'), 'd', d ? `${d}L${((hist.length - 1) * (w / (SPAN - 1))).toFixed(1)} ${h}L0 ${h}Z` : '');
   setAttr(svg.querySelector('.g-up'), 'd', hist.length > 1 ? line(up, top, w, h) : '');
   setText(document.querySelector('.pc-peak'), hist.length ? `Peak ${mbps(top / 1.1)} Mbps` : '');
 }
@@ -90,8 +95,7 @@ function renderSys(s) {
   setText(document.querySelector('.pc-up'), uptime(s?.uptimeS));
   const nums = { down: mbps(s?.down), up: mbps(s?.up), ping: ms(s?.ping), jitter: ms(s?.jitter) };
   for (const [k, v] of Object.entries(nums)) setText(document.querySelector(`.pc-n[data-n="${k}"] .pc-nv`), v);
-  if (!s) hist = [];
-  else hist = [...hist.slice(1 - SPAN), { down: s.down, up: s.up, cpu: s.cpu, gpu: s.gpu }];
+  if (s) addPoint(s);
   renderGraph();
   // Load graph: CPU and GPU on a 0–100 scale
   const svg = document.querySelector('.pc-graph2');
@@ -164,15 +168,28 @@ renderSys(null);
 let shown = () => false;
 export function sysShownWhen(fn) { shown = fn; }
 
-let sysOn = false;
+// main.js says when Aster is on screen (shown, not covered) for the light history.
+let onScreen = () => false;
+export function sysHistoryWhen(fn) { onScreen = fn; }
+
+let sysOn = false, histOn = false;
 export function sysUpdate() {
   const want = shown() && !document.hidden;
+  const keep = !want && onScreen() && !document.hidden && !isGaming();
+  if (keep !== histOn) {
+    histOn = keep;
+    invoke('sys_history', { on: keep }).catch(console.error);
+  }
+  // Nothing sampling: the next readings start a new graph rather than join an old one across a gap.
+  if (!want && !keep) hist = [];
   if (want === sysOn) return;
   sysOn = want;
   invoke('sys_enable', { on: want }).catch(console.error);
   if (!want) { renderSys(null); for (const f of sysFns) f(null); }
 }
 document.addEventListener('visibilitychange', sysUpdate);
+/** A light reading (CPU, GPU, network) from sys.rs, while only the history is kept. */
+export function sysPoint(p) { if (histOn && !sysOn && p) addPoint(p); }
 
 // Readings reported by Aster's background worker (sys.rs).
 // Others that show readings too (My page).

@@ -61,6 +61,22 @@ pub fn sys_enable(on: bool) {
     ENABLED.store(on, Ordering::Relaxed);
 }
 
+/// While Aster is on screen but no page shows readings, keep a light history (CPU,
+/// GPU and network only) so the PC stats graphs aren't empty when you open them.
+static HISTORY: AtomicBool = AtomicBool::new(false);
+#[tauri::command]
+pub fn sys_history(on: bool) {
+    HISTORY.store(on, Ordering::Relaxed);
+}
+
+#[derive(Serialize, Clone, Copy)]
+struct Point {
+    cpu: f64,
+    gpu: Option<f64>,
+    down: f64,
+    up: f64,
+}
+
 /// The dashboard shows readings too, while the main window is hidden.
 static DASH: AtomicBool = AtomicBool::new(false);
 #[tauri::command]
@@ -248,6 +264,29 @@ pub fn spawn(app: AppHandle) {
                     let _ = app.emit("game", g.clone());
                     last_game = Some(g);
                 }
+            }
+            if !ENABLED.load(Ordering::Relaxed)
+                && !DASH.load(Ordering::Relaxed)
+                && HISTORY.load(Ordering::Relaxed)
+            {
+                // The light history: three counters, the GPU's every other second.
+                if tick.is_multiple_of(2) || gpu_last.is_none() {
+                    gpu_last = gpu.as_mut().and_then(|g| g.sample());
+                }
+                // The first second after a pause only sets the counters' starting point.
+                if let (Some(load), Some((down, up))) = (cpu.sample(), net.sample()) {
+                    let gpu = gpu_last.map(|(busy, _)| busy);
+                    let _ = app.emit(
+                        "sys_point",
+                        Point {
+                            cpu: load,
+                            gpu,
+                            down,
+                            up,
+                        },
+                    );
+                }
+                continue;
             }
             if !ENABLED.load(Ordering::Relaxed) && !DASH.load(Ordering::Relaxed) {
                 // Forget the deltas so the first sample after a pause isn't a spike.

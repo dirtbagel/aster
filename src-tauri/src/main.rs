@@ -162,6 +162,7 @@ fn main() {
             spotify::open_spotify_uri,
             viz::viz_enable,
             sys::sys_enable,
+            sys::sys_history,
             sys::game_ignore,
             gaming::temps_enable,
             gaming::dash_open,

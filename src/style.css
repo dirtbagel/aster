@@ -2495,3 +2495,16 @@ button:disabled, button:disabled:hover { cursor: default; transform: none !impor
 #app.gaming :is(.mp-sheet .mp-group, .wx-results > *, .flipped .info-head, .flipped .info-body > *, .nt-del span, .play::after, #shuffle svg, #repeat svg, .nt-item input) { animation: none !important; }
 #app.gaming :is(.play svg, #next svg, #prev svg) { transition: none; }
 #app.gaming :is(button, .app-tile, .lg-tile, .pl-item, .nw-row, .nw-top, .rail-item, .queue-list li.playable) { transition-timing-function: ease; }
+
+/* Launcher: a game with only its program's icon gets a cover made from it (1.2) */
+.lg-cover.is-icon { position: relative; }
+.is-icon { overflow: hidden; display: grid; place-items: center; }
+.lg-cover.is-icon { background: linear-gradient(160deg, hsl(var(--h) 45% 24%), hsl(calc(var(--h) + 40) 40% 11%)); }
+.is-icon img.ic-bk { position: absolute; inset: -30%; width: 160%; height: 160%; object-fit: cover; filter: blur(22px) saturate(1.6) brightness(.7); opacity: .85; }
+.is-icon img.ic-fg { position: relative; width: 46%; height: auto; aspect-ratio: 1; object-fit: contain; filter: drop-shadow(0 6px 14px rgba(0,0,0,.5)); }
+.lg-cover.is-icon::after { content: ''; position: absolute; inset: 0; background: radial-gradient(90% 60% at 50% 40%, transparent, rgba(0,0,0,.35)); pointer-events: none; }
+/* The Last played card: the blurred icon fills the card, the icon itself sits top right, clear of Play */
+.lp-art.is-icon { inset: 0; width: auto; height: auto; place-items: start end; padding: 20px 28px; background: hsl(var(--h) 40% 16%); }
+.lp-art.is-icon img.ic-fg { width: 72px; }
+.dull .is-icon img.ic-bk { filter: blur(22px) grayscale(1) brightness(.4); }
+.dull .lg-cover.is-icon, .dull .lp-art.is-icon { background: rgba(255,255,255,0.05); }

@@ -189,15 +189,25 @@ function coverFor(g) {
   covers.set(k, p);
   return p;
 }
+// No cover, only the program's icon: show it large over a blurred, tinted copy of
+// itself, so the tile still reads as a cover instead of a small icon on a blank card.
+function iconCover(el, url) {
+  const bk = document.createElement('img');
+  bk.className = 'ic-bk'; bk.alt = ''; bk.src = url; bk.decoding = 'async';
+  const fg = document.createElement('img');
+  fg.className = 'ic-fg'; fg.alt = ''; fg.src = url; fg.decoding = 'async';
+  el.classList.add('is-icon');
+  el.replaceChildren(bk, fg);
+}
+const hueOf = (name) => { let h = 0; for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) % 360; return h; };
 function paint(slot, g) {
   slot.textContent = g.name.slice(0, 1).toUpperCase();
   // Until (or unless) there's a cover: a colour of its own, picked from the name
-  let h = 0;
-  for (const ch of g.name) h = (h * 31 + ch.charCodeAt(0)) % 360;
-  slot.style.setProperty('--h', h);
+  slot.style.setProperty('--h', hueOf(g.name));
   slot.classList.add('no-cover');
   coverFor(g).then((c) => {
     if (!c) return;
+    if (!c.cover) { iconCover(slot, c.url); return; }
     const img = document.createElement('img');
     img.decoding = 'async'; img.loading = 'lazy'; // big libraries: decode covers as they scroll into view
     img.src = c.url; img.alt = '';
@@ -342,8 +352,12 @@ export function renderGame() {
     artFor = key;
     const art = hero.querySelector('.lp-art');
     art.replaceChildren();
+    art.classList.remove('is-icon');
+    if (g) art.style.setProperty('--h', hueOf(g.name));
     if (g) coverFor(g).then((c) => {
       if (artFor !== key || !c) return;
+      art.classList.remove('is-cover');
+      if (!c.cover) { iconCover(art, c.url); return; }
       const img = document.createElement('img');
       img.src = c.url; img.alt = '';
       art.classList.toggle('is-cover', c.cover);

@@ -77,7 +77,13 @@ export function fromMet(met, lat, lon) {
     byDay.get(k).push(e);
   }
   for (const [k, list] of [...byDay].slice(0, 6)) {
-    const temps = list.flatMap((e) => [e.d.instant.details.air_temperature, e.d.next_6_hours?.details?.air_temperature_max, e.d.next_6_hours?.details?.air_temperature_min]).filter((v) => typeof v === 'number');
+    // Highs and lows from the readings inside this day. A 6-hour max or min only counts
+    // when its whole window falls inside the day too: one that runs past midnight would
+    // lend tomorrow's numbers to today, and the day would disagree with its own hours.
+    const inside = (e) => localDay(new Date(e.t.getTime() + 6 * 3600_000 - 1)) === k;
+    const temps = list.flatMap((e) => [e.d.instant.details.air_temperature,
+      ...(inside(e) ? [e.d.next_6_hours?.details?.air_temperature_max, e.d.next_6_hours?.details?.air_temperature_min] : [])])
+      .filter((v) => typeof v === 'number');
     const noon = list.reduce((a, b) => (Math.abs(b.t.getHours() - 12) < Math.abs(a.t.getHours() - 12) ? b : a));
     const rain = list.map((e) => (e.d.next_1_hours ?? e.d.next_6_hours)?.details?.probability_of_precipitation).filter((v) => typeof v === 'number');
     // MET Norway only forecasts the chance of rain for the Nordic countries. Everywhere

@@ -15,7 +15,7 @@ import { esc, toast } from './util.js';
 import { play } from './sounds.js';
 
 registerExtra({ key: 'hotWarn', label: 'Warn when it runs hot', def: true,
-  hint: 'A notice when the CPU or GPU stays above 194°F (90°C) for a minute, while PC stats or the dashboard is open' });
+  hint: () => `A notice when the CPU or GPU stays above ${fmtTemp(90)} for a minute, while PC stats or the dashboard is open` });
 
 // ---------- General › Dashboard ----------
 export function dashSettingsRows({ sw, choice, action }) {
