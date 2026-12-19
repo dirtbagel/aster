@@ -14,6 +14,34 @@ It reads and controls playback through Windows' media controls (the same feed as
 volume flyout), so it works with Spotify, browsers (YouTube Music, SoundCloud…),
 Apple Music, Media Player and most other apps, with no accounts or sign-in.
 
+## What's new in 1.2
+
+- **A new look.** The rail, cards, player bar and menus share one surface, with a Dark and
+  a Light theme. The top bar has a new clock with the date, and buttons, tabs, menus and
+  switches have short animations (Reduce motion and games turn them off).
+- **Dashboard mode** replaces the mini player: the player and the panels you pick, in
+  Compact, Wide or Two rows, with weather pictographs and alerts and full PC stats. It can
+  stay on top.
+- **Settings, rebuilt.** Categories with search, grouped rows, a sidebar you can reorder and
+  trim, and full screen (button, F11, Esc).
+- **Seasons.** A soft aura in the month's colour, a few slow particles down the sidebar and a
+  small figure by the logo on special days. Seasonal touches turns it all off.
+- **Sharper album art** from Spotify's largest cover or the Cover Art Archive, and Song info
+  says where the cover came from.
+- **PC sensors add-on.** CPU temperature and power through PawnIO, read by a small Aster
+  service, so Aster itself never runs as administrator. Drive temperatures, NVIDIA clocks,
+  power and fan, a hot warning, and °F or °C. The graphs keep a light history while Aster is
+  on screen.
+- **Launcher** games without a cover get one made from their icon.
+- **News** starts with NASA and The Conversation, and NASA stories show their pictures.
+- **Weather** checks every 10 minutes (30 while gaming), and a day's high and low match its
+  hours.
+- **Dragging** works anywhere on the top bar and the rail.
+- **Privacy.** A privacy policy and licence notices come with the installer and are linked in
+  Settings › About. Every request to an outside service names Aster and stays within that
+  service's limits.
+- Clipboard history is gone.
+
 ## Run
 
 ```powershell
@@ -185,9 +213,9 @@ the Music item shows a dot.
 
 - **Weather** comes from MET Norway, in °F. Until you pick a city (Settings › Weather), it uses Windows' location service; if that is off, it asks you to pick a city.
 - **Game tracker** spots a running program installed in a Steam, Epic, Xbox, Riot, GOG, EA or Ubisoft games folder, and times it from when it started. Right-click the game card if it found something that isn't a game.
-- **Games**: the games installed on this PC from Steam, Epic, Riot, Battle.net, Rockstar, EA, Ubisoft Connect and GOG (Xbox app games aren't found yet). Steam games show their cover from Steam's own picture cache (nothing is downloaded); others show their icon. Click one to start it. Aster only starts games it found itself.
+- **Games**: the games installed on this PC from Steam, Epic, Riot, Battle.net, Rockstar, EA, Ubisoft Connect and GOG (Xbox app games aren't found yet). Steam games show their cover from Steam's own picture cache (nothing is downloaded); others get a cover made from their icon. Click one to start it. Aster only starts games it found itself.
 - **Quick launch**: + opens a searchable list of your Steam games and Start menu programs (Windows tools, SDK shortcuts, readmes and uninstallers are left out), or browse for any file; each tile shows its own icon. Aster keeps the pinned list itself and opens only what's on it. Right-click a tile (or press Delete on it) to remove it.
-- **Ping and jitter** are measured to 1.1.1.1 every two seconds, only while PC stats is open. Stats are only sampled then too.
+- **Ping and jitter** are measured to 1.1.1.1 every two seconds, only while PC stats is open. Full stats are only sampled then too; while Aster is on screen with another page open, only CPU, GPU and network load are kept for the graphs, and nothing while it's hidden or a game runs.
 
 ## Staying light
 
