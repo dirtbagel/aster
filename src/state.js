@@ -5,7 +5,6 @@ import { getName, getVersion } from '@tauri-apps/api/app';
 
 // Window and view state used across sections (declared early: some setters run at load).
 export let flipped = false;                                     // album art turned over to song info
-export const mini = false;                                      // the mini strip is gone; kept for the visualizer's code paths
 export let locked = localStorage.getItem('locked') === '1';     // window can't be moved or resized
 export let vizOn = localStorage.getItem('viz') !== '0';         // visualizer around the art
 export let breathOn = localStorage.getItem('breath') !== '0';   // the player's glow breathes while music plays
@@ -31,6 +30,8 @@ localStorage.removeItem('dark');
 export let dull = localStorage.getItem('dull') === '1';
 // "Dull while gaming": the same quiet look, on its own while a game runs.
 export let dullGaming = localStorage.getItem('dullGaming') === '1';
+// Theme: the rail and the cards always match. Dark (default) or Light.
+export let theme = localStorage.getItem('theme') === 'light' ? 'light' : 'dark';
 
 // What the player shows (the latest 'media' event).
 export let snap = null;
@@ -53,6 +54,7 @@ export function setModeState(v) { mode = v; }
 export function setBootedState(v) { booted = v; }
 export function setDullState(v) { dull = v; }
 export function setDullGamingState(v) { dullGaming = v; }
+export function setThemeState(v) { theme = v; }
 export function setSnapState(v) { snap = v; }
 export function setSpotifyState(v) { spotify = v; }
 export function setSeenState(v) { seen = v; }

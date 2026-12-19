@@ -1,5 +1,5 @@
 // Gaming extras, run from the main window:
-// - Mini player: an always-on-top strip (mini.html) with the cover, controls and the glow.
+// - The dashboard's player (dash.html; dashboard.js opens it) gets the song, cover and look from here.
 // - Game recap: a card after a game closes, with time played, peak CPU and GPU
 //   temperatures and the songs heard.
 // - Overlay ticker: a thin see-through bar (ticker.html) over borderless games,
@@ -16,9 +16,9 @@ import { extra, registerExtra } from './extras.js';
 import { esc, readJson, toast } from './util.js';
 import './gaming.css';
 
-// ---------- Settings: switches live in Settings › Extras (extras.js) ----------
-registerExtra({ key: 'miniHideMain', label: 'Mini player hides the main window', def: true,
-  hint: 'While the mini player is open (M, or the button by the clock), the main window steps aside' });
+// ---------- Settings: switches live in Settings › Gaming (extras.js) ----------
+registerExtra({ key: 'miniHideMain', label: 'Dashboard hides the main window', def: true,
+  hint: 'While the dashboard is open (press M), the main window steps aside' });
 registerExtra({ key: 'gameRecap', label: 'Recap after a game', def: true,
   hint: 'When a game closes: time played, peak temperatures and the songs you heard' });
 registerExtra({ key: 'recapMin', label: 'Recap only after', parent: 'gameRecap', def: 10,
@@ -34,7 +34,7 @@ registerExtra({ key: 'tickerSong', label: 'Song', parent: 'ticker', def: true })
 registerExtra({ key: 'tickerTemps', label: 'CPU and GPU heat', parent: 'ticker', def: true });
 registerExtra({ key: 'tickerClock', label: 'Time', parent: 'ticker', def: true });
 registerExtra({ key: 'autoMoods', label: 'Game moods', def: true,
-  hint: 'Each game can bring its own colour and Dull mode choice while it runs (pick them under Game moods)' });
+  hint: 'Each game can bring its own colour and Dull mode choice while it runs (pick them under Per game, below)' });
 registerExtra({ key: 'moodGlow', label: 'Mood colours the glow too', parent: 'autoMoods', def: true,
   hint: "The game's colour also tints the album light, not just the buttons" });
 
@@ -121,7 +121,7 @@ async function loadCoverColor(name) {
   } catch { /* no colour from this cover */ }
 }
 
-// ---------- Look, shared with the mini player and ticker ----------
+// ---------- Look, shared with the dashboard and ticker ----------
 function look() {
   const c = moodColor();
   return { dull: dullNow, mood: c ? moodPalette({ accent: c, c1: c, c2: c, c3: c }) : null };
@@ -257,24 +257,8 @@ function tickerCheck(moved = false) {
   wantTemps();
 }
 
-// ---------- Mini player ----------
-let miniOpen = false;
-export async function toggleMini(on = !miniOpen) {
-  if (on) {
-    const x = Number(localStorage.getItem('miniX')), y = Number(localStorage.getItem('miniY'));
-    const placed = localStorage.getItem('miniX') != null && Number.isFinite(x) && Number.isFinite(y);
-    try {
-      await invoke('mini_open', { x: placed ? x : null, y: placed ? y : null, hideMain: Boolean(extra('miniHideMain')) });
-      miniOpen = true;
-    } catch (e) { toast(`Mini player: ${e}`); }
-  } else {
-    await invoke('mini_close').catch(console.error);
-  }
-  document.getElementById('mini-btn')?.setAttribute('aria-pressed', String(miniOpen));
-}
-
 // ---------- Settings: the per-game moods list ----------
-// The switches are in Settings › Extras; this card holds the one thing a switch
+// The switches are in Settings › Gaming; this card holds the one thing a switch
 // can't: a colour and a Dull mode choice for each game Aster has seen.
 function select(label, options, get, set) {
   const sel = document.createElement('select');
@@ -354,26 +338,14 @@ export async function initGaming(h) {
   });
   await listen('game', (e) => onGame(e.payload));
   window.addEventListener('aster:game', afterGame);
-  // The mini player and ticker ask for the current state when they open.
+  // The dashboard and ticker ask for the current state when they open.
   await listen('overlay-ready', (e) => {
     const label = e.payload?.label;
-    if (label !== 'mini' && label !== 'ticker') return;
+    if (label !== 'dash' && label !== 'ticker') return;
     overlays.add(label);
-    if (label === 'mini') { miniOpen = true; document.getElementById('mini-btn')?.setAttribute('aria-pressed', 'true'); }
-    emitTo(label, 'overlay-state', { snap, art: label === 'mini' ? art : null, temps, gaming: isGaming(), look: look() }).catch(() => {});
+    emitTo(label, 'overlay-state', { snap, art: label === 'dash' ? art : null, temps, gaming: isGaming(), look: look() }).catch(() => {});
   });
-  await listen('mini-closed', () => {
-    miniOpen = false;
-    overlays.delete('mini');
-    document.getElementById('mini-btn')?.setAttribute('aria-pressed', 'false');
-    hooks.settings();
-  });
-  document.getElementById('mini-btn')?.addEventListener('click', () => toggleMini());
-  document.addEventListener('keydown', (e) => {
-    if (e.code !== 'KeyM' || e.repeat || e.ctrlKey || e.altKey || e.metaKey) return;
-    if (e.target.closest('input, textarea, select, [contenteditable], .menu, .setup, .mp-sheet, .keys-ov')) return;
-    toggleMini();
-  });
+  await listen('dash-closed', () => overlays.delete('dash'));
   window.addEventListener('aster:extras', (e) => {
     const k = e.detail?.key ?? '';
     if (k === 'ticker' || k === 'tickerWhen') tickerCheck();

@@ -4,6 +4,7 @@
 
 import { invoke } from '@tauri-apps/api/core';
 import { $, emptyState, loadingState, readJson, setAttr, setText, toast } from './util.js';
+import { flip, leave } from './motion.js';
 
 // ---------- Quick launch ----------
 // Your games and programs, each with its own icon. + adds one (a program,
@@ -34,6 +35,7 @@ function renderLauncher() {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'app-tile';
+    b.dataset.key = a.path;
     b.title = `Open ${a.name} · right-click to remove`;
     b.innerHTML = '<span class="tile"></span><span class="tile-name"></span>';
     const t = b.querySelector('.tile');
@@ -53,7 +55,11 @@ function renderLauncher() {
     b.querySelector('.tile-name').textContent = a.name;
     b.onclick = () => invoke('app_launch', { path: a.path }).then(() => toast(`Opening ${a.name}`)).catch((e) => toast(String(e)));
     const remove = () => {
-      apps.splice(i, 1); saveApps(); renderLauncher(); toast(`Removed ${a.name}`);
+      leave(b, () => {
+        const at = apps.indexOf(a);
+        if (at < 0) return;
+        apps.splice(at, 1); saveApps(); flip(box, (el) => el.dataset.key, renderLauncher); toast(`Removed ${a.name}`);
+      });
       invoke('app_unpin', { path: a.path }).catch(() => {});
     };
     b.oncontextmenu = (e) => { e.preventDefault(); remove(); };
@@ -63,6 +69,7 @@ function renderLauncher() {
   const add = document.createElement('button');
   add.type = 'button';
   add.className = 'app-tile add';
+  add.dataset.key = '+';
   add.title = 'Add a game or program';
   add.innerHTML = '<span class="tile"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span><span class="tile-name">Add</span>';
   add.onclick = () => (picker.box.hidden ? openPicker() : closePicker());
@@ -182,15 +189,25 @@ function coverFor(g) {
   covers.set(k, p);
   return p;
 }
+// No cover, only the program's icon: show it large over a blurred, tinted copy of
+// itself, so the tile still reads as a cover instead of a small icon on a blank card.
+function iconCover(el, url) {
+  const bk = document.createElement('img');
+  bk.className = 'ic-bk'; bk.alt = ''; bk.src = url; bk.decoding = 'async';
+  const fg = document.createElement('img');
+  fg.className = 'ic-fg'; fg.alt = ''; fg.src = url; fg.decoding = 'async';
+  el.classList.add('is-icon');
+  el.replaceChildren(bk, fg);
+}
+const hueOf = (name) => { let h = 0; for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) % 360; return h; };
 function paint(slot, g) {
   slot.textContent = g.name.slice(0, 1).toUpperCase();
   // Until (or unless) there's a cover: a colour of its own, picked from the name
-  let h = 0;
-  for (const ch of g.name) h = (h * 31 + ch.charCodeAt(0)) % 360;
-  slot.style.setProperty('--h', h);
+  slot.style.setProperty('--h', hueOf(g.name));
   slot.classList.add('no-cover');
   coverFor(g).then((c) => {
     if (!c) return;
+    if (!c.cover) { iconCover(slot, c.url); return; }
     const img = document.createElement('img');
     img.decoding = 'async'; img.loading = 'lazy'; // big libraries: decode covers as they scroll into view
     img.src = c.url; img.alt = '';
@@ -250,6 +267,13 @@ if (/snipping tool|screen ?clipping/i.test(last?.name ?? '')) { last = null; loc
 let notGames = readJson('notGames');
 if (!Array.isArray(notGames)) notGames = [];
 invoke('game_ignore', { names: notGames }).catch(console.error);
+/** Apps you said aren't games (Settings › Gaming lists them). */
+export const notGamesList = () => [...notGames];
+export function forgetNotGame(name) {
+  notGames = notGames.filter((n) => n !== name);
+  localStorage.setItem('notGames', JSON.stringify(notGames));
+  invoke('game_ignore', { names: notGames }).catch(console.error);
+}
 const hero = document.querySelector('.lp-hero');
 hero.addEventListener('contextmenu', (e) => {
   e.preventDefault();
@@ -328,8 +352,12 @@ export function renderGame() {
     artFor = key;
     const art = hero.querySelector('.lp-art');
     art.replaceChildren();
+    art.classList.remove('is-icon');
+    if (g) art.style.setProperty('--h', hueOf(g.name));
     if (g) coverFor(g).then((c) => {
       if (artFor !== key || !c) return;
+      art.classList.remove('is-cover');
+      if (!c.cover) { iconCover(art, c.url); return; }
       const img = document.createElement('img');
       img.src = c.url; img.alt = '';
       art.classList.toggle('is-cover', c.cover);

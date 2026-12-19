@@ -9,6 +9,7 @@
 //!   place Windows' location service reports, both with OpenStreetMap's
 //!   Nominatim (credit shown; one search at a time, never as you type).
 
+use crate::net::Polite;
 use base64::Engine;
 use serde::Serialize;
 use serde_json::Value;
@@ -204,7 +205,7 @@ pub async fn weather(lat: f64, lon: f64) -> Result<Value, String> {
         req = req.header(reqwest::header::IF_MODIFIED_SINCE, lm);
     }
     let r = req
-        .send()
+        .polite()
         .await
         .map_err(|_| "Couldn't reach the weather service".to_string())?;
     let header = |k: reqwest::header::HeaderName| {
@@ -274,7 +275,7 @@ async fn nominatim(path: &str, query: &[(&str, &str)]) -> Result<Value, String> 
     let r = crate::net::http()
         .get(url)
         .header(reqwest::header::ACCEPT_LANGUAGE, "en")
-        .send()
+        .polite()
         .await
         .map_err(|_| "Couldn't reach the place search".to_string())?;
     if !r.status().is_success() {
@@ -304,6 +305,88 @@ fn place_name(r: &Value) -> Option<String> {
     } else {
         format!("{town}, {region}")
     })
+}
+
+/// A weather warning for your place, while it lasts.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WxAlert {
+    /// "Winter Storm Warning"
+    event: String,
+    /// "Extreme", "Severe", "Moderate", "Minor" or "Unknown".
+    severity: String,
+    /// When it ends (ISO 8601), if the service says.
+    ends: Option<String>,
+}
+
+/// Active alerts from the US National Weather Service (api.weather.gov, free,
+/// asks only for an identifying User-Agent, which net::http sets). Places
+/// outside the United States get none. Kept for 5 minutes.
+#[tauri::command]
+pub async fn weather_alerts(lat: f64, lon: f64) -> Result<Vec<WxAlert>, String> {
+    let url = format!("https://api.weather.gov/alerts/active?point={lat:.4},{lon:.4}");
+    static CACHE: Mutex<Option<(String, Instant, Value)>> = Mutex::new(None);
+    let hit = CACHE
+        .lock()
+        .unwrap()
+        .as_ref()
+        // A place abroad (no answer to keep) is asked about again after 6 hours.
+        .filter(|(u, at, v)| {
+            *u == url && at.elapsed() < Duration::from_secs(if v.is_null() { 21_600 } else { 300 })
+        })
+        .map(|(_, _, v)| v.clone());
+    let v = match hit {
+        Some(v) => v,
+        None => {
+            let r = crate::net::http()
+                .get(&url)
+                .header(reqwest::header::ACCEPT, "application/geo+json")
+                .polite()
+                .await
+                .map_err(|_| "Couldn't reach the weather service".to_string())?;
+            // Outside the US the service answers 400 or 404: no alerts there.
+            // Remember that too, so a place abroad isn't asked about again and again.
+            let v = if r.status().is_success() {
+                r.json::<Value>().await.map_err(|e| e.to_string())?
+            } else if matches!(r.status().as_u16(), 400 | 404) {
+                Value::Null
+            } else {
+                return Err(format!("The weather service answered {}", r.status()));
+            };
+            *CACHE.lock().unwrap() = Some((url, Instant::now(), v.clone()));
+            v
+        }
+    };
+    let rank = |s: &str| match s {
+        "Extreme" => 0,
+        "Severe" => 1,
+        "Moderate" => 2,
+        "Minor" => 3,
+        _ => 4,
+    };
+    let mut out: Vec<WxAlert> = v["features"]
+        .as_array()
+        .map(|a| a.as_slice())
+        .unwrap_or_default()
+        .iter()
+        .filter_map(|f| {
+            let p = &f["properties"];
+            if p["status"].as_str() != Some("Actual") {
+                return None;
+            }
+            Some(WxAlert {
+                event: p["event"].as_str()?.chars().take(80).collect(),
+                severity: p["severity"].as_str().unwrap_or("Unknown").to_string(),
+                ends: p["ends"]
+                    .as_str()
+                    .or(p["expires"].as_str())
+                    .map(String::from),
+            })
+        })
+        .collect();
+    out.sort_by_key(|a| rank(&a.severity));
+    out.truncate(3);
+    Ok(out)
 }
 
 #[tauri::command]

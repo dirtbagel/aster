@@ -1,0 +1,31 @@
+# Aster's sensor helper: a small Windows service that reads the CPU's
+# temperature and power through PawnIO for Aster. See src/main.rs.
+[package]
+name = "aster-sensors"
+version = "1.0.0"
+edition = "2021"
+license = "MIT"
+publish = false
+
+# Built on its own (build.yml), not as part of Aster's crate.
+[workspace]
+
+[dependencies]
+winreg = "0.56"
+windows = { version = "0.61", features = [
+  "Win32_Foundation",
+  "Win32_Security",
+  "Win32_Security_Authorization",
+  "Win32_Storage_FileSystem",
+  "Win32_System_LibraryLoader",
+  "Win32_System_Pipes",
+  "Win32_System_Services",
+  "Win32_System_Threading",
+  "Win32_System_IO",
+] }
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true

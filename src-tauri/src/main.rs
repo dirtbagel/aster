@@ -2,7 +2,6 @@
 
 mod about;
 mod apps;
-mod clip;
 mod games;
 mod gaming;
 mod info;
@@ -11,6 +10,7 @@ mod net;
 mod news;
 mod pins;
 mod seen;
+mod sensors;
 mod sky;
 mod spotify;
 mod sys;
@@ -91,8 +91,8 @@ fn main() {
         .plugin(
             tauri_plugin_window_state::Builder::default()
                 .with_state_flags(StateFlags::POSITION | StateFlags::SIZE | StateFlags::MAXIMIZED)
-                // The mini player and ticker place themselves.
-                .with_denylist(&["mini", "ticker"])
+                // The dashboard and ticker place themselves.
+                .with_denylist(&["dash", "ticker"])
                 .build(),
         )
         .plugin(tauri_plugin_dialog::init())
@@ -109,7 +109,6 @@ fn main() {
             viz::spawn(app.handle().clone());
             sys::spawn(app.handle().clone());
             gaming::spawn(app.handle().clone());
-            clip::spawn(app.handle().clone());
             if let Some(w) = app.get_webview_window("main") {
                 if let Ok(h) = w.hwnd() {
                     seen::spawn(app.handle().clone(), h.0 as isize);
@@ -131,19 +130,24 @@ fn main() {
             }
             Ok(())
         })
-        // Closing the main window quits, even while the mini player or ticker is open.
+        // Closing the main window quits, even while the dashboard or ticker is open.
         .on_window_event(|w, e| {
             if w.label() == "main" && matches!(e, tauri::WindowEvent::Destroyed) {
                 w.app_handle().exit(0);
             }
+            // However the dashboard closes, its readings stop and the main window hears.
+            if w.label() == "dash" && matches!(e, tauri::WindowEvent::Destroyed) {
+                sys::sys_dash(false);
+                let _ = tauri::Emitter::emit(w.app_handle(), "dash-closed", ());
+            }
         })
         .invoke_handler(tauri::generate_handler![
             media_command,
-            clip::clip_watch,
             memory_low,
             autostart_get,
             autostart_set,
             info::track_info,
+            info::cover_art,
             spotify::spotify_status,
             spotify::spotify_connect,
             spotify::spotify_cancel,
@@ -158,10 +162,18 @@ fn main() {
             spotify::open_spotify_uri,
             viz::viz_enable,
             sys::sys_enable,
+            sys::sys_history,
             sys::game_ignore,
             gaming::temps_enable,
-            gaming::mini_open,
-            gaming::mini_close,
+            gaming::dash_open,
+            gaming::dash_close,
+            gaming::dash_size,
+            gaming::app_quit,
+            sys::sys_dash,
+            sys::ping_target,
+            sys::sensors_info,
+            sys::sensors_addon,
+            apps::weather_alerts,
             gaming::ticker_open,
             gaming::ticker_close,
             apps::app_icon,

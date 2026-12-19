@@ -65,6 +65,7 @@ export async function loadQueue() {
     }
     if (cr.status === 'fulfilled') {
       current = cr.value;
+      window.dispatchEvent(new CustomEvent('aster:spotify-current', { detail: current })); // the player's sharper art
       if (current && snap?.title && current.title !== snap.title) soon = true;
     }
     renderQueue();

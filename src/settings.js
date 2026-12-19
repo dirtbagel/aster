@@ -1,4 +1,6 @@
-// The Settings page, its About card and the media-keys switch.
+// The Settings page: a list of categories with search, and the chosen one's
+// settings in grouped rows beside it (in a narrow window: the list, then the
+// category with a back arrow). Also the About pane and the media-keys switch.
 import appIcon from '../src-tauri/icons/128x128.png';
 import { invoke } from '@tauri-apps/api/core';
 import { autoUpdate, checkForUpdate, found, installUpdate, installing, onUpdateChange, setAutoUpdate, updateProgress } from './updates.js';
@@ -8,25 +10,59 @@ import { esc, toast } from './util.js';
 import { pickPlace, wxPlace } from './weather.js';
 import { register as registerKey, unregister as unregisterKey } from '@tauri-apps/plugin-global-shortcut';
 import { focusSettingsRows } from './focus.js';
+import { dashSettingsRows, pcSettingsGroups } from './pcsettings.js';
 import { themeSettingsRows } from './themes.js';
 import { play } from './sounds.js';
-import { skySettingsCards } from './sky-settings.js';
+import { showDaily } from './daily.js';
+import { listenClear } from './listening.js';
+import { notice } from './notice.js';
+import { forgetNotGame, notGamesList } from './launcher.js';
+import { seasonPreview, seasonPreviewAllowed, setSeasonPreview } from './seasons.js';
+import { moveRailPage, railHidden, railOrder, railShown, resetRail, setRailHidden } from './sidebar.js';
 import './spotify.js'; // runs before this module (load order: see main.js)
-import { APP_VERSION, appName, breathOn, dull, dullGaming, locked, nightDim, nightFrom, nightTo, setBreathOnState, setDullGamingState, setNightFromState, setNightToState, setVizGradientState, setVizStyleState, snap, spotify, vizGradient, vizIntensity, vizOn, vizStyle } from './state.js';
+import { APP_VERSION, appName, breathOn, dull, dullGaming, theme, locked, nightDim, nightFrom, nightTo, setBreathOnState, setDullGamingState, setNightFromState, setNightToState, setVizGradientState, setVizStyleState, snap, spotify, vizGradient, vizIntensity, vizOn, vizStyle } from './state.js';
 import { calm, el } from './dom.js';
 import { send, setWheelVolState, wheelVol } from './player.js';
 import { disconnectSpotify, openSetup } from './spotify.js';
 import { setVizIntensity, setVizOn, vizUpdate } from './visualizer.js';
-import { applyDull, autostart, nightCheck, setAutostart, setDull, setLocked, setNightDim } from './window.js';
+import { applyDull, autostart, fullscreen, nightCheck, pinned, setAutostart, setDull, setFullscreen, setLocked, setNightDim, setPinned, setTheme } from './window.js';
+
+// ---------- Categories ----------
+// Three blocks in the list: how Aster looks and behaves, its features, then
+// accounts and info. `tile` is the colour of the small icon square.
+const CATS = [
+  { id: 'general', name: 'General', tile: '#8a8a96', icon: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>' },
+  { id: 'appearance', name: 'Appearance', tile: '#5b8def', icon: '<path d="M12 3a9 9 0 1 0 0 18 4.5 4.5 0 0 0 0-9 4.5 4.5 0 0 1 0-9z"/>' },
+  { id: 'sidebar', name: 'Sidebar', tile: '#2fb8ac', icon: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 4v16"/>' },
+  { id: 'visualizer', name: 'Visualizer', tile: '#e0609a', icon: '<path d="M4 14v4M8 10v8M12 6v12M16 10v8M20 13v5"/>' },
+  { id: 'weather', name: 'Weather', tile: '#4f8fe0', gap: true, icon: '<path d="M7 18h10a4 4 0 0 0 .5-7.97A6 6 0 0 0 6.1 11 3.5 3.5 0 0 0 7 18z"/>' },
+  { id: 'today', name: 'Today and listening', tile: '#e0a83a', icon: '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2"/>' },
+  { id: 'focus', name: 'Focus', tile: '#7b8cff', icon: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9.5 2.5h5"/>' },
+  { id: 'gaming', name: 'Gaming', tile: '#d8409c', icon: '<path d="M7 8h10a4 4 0 0 1 4 4.5l-.6 4a2.5 2.5 0 0 1-4.3 1.3L14.5 16h-5l-1.6 1.8a2.5 2.5 0 0 1-4.3-1.3l-.6-4A4 4 0 0 1 7 8z"/><path d="M7.5 11v3M6 12.5h3"/>' },
+  { id: 'pc', name: 'PC stats', tile: '#1fb894', icon: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>' },
+  { id: 'spotify', name: 'Spotify', tile: '#1db954', gap: true, icon: '<circle cx="12" cy="12" r="9"/><path d="M7.5 9.5c3-1 6.5-.7 9 .8M8 12.6c2.5-.7 5.3-.4 7.4.8M8.6 15.4c2-.5 4-.3 5.6.6"/>' },
+  { id: 'keyboard', name: 'Keyboard', tile: '#6b6b78', icon: '<rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6.5 10h.01M10 10h.01M14 10h.01M17.5 10h.01M7.5 14h9"/>' },
+  { id: 'about', name: 'About', tile: '#ff9a6b', gap: true, icon: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>' },
+];
+const PAGE_NAMES = { music: 'Music', weather: 'Weather', pc: 'PC stats', launcher: 'Launcher', notes: 'Notes', news: 'News', world: 'World', mine: 'My page' };
+const svg = (inner, size = 16) => `<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${inner}</svg>`;
+
+let cat = CATS.some((c) => c.id === localStorage.getItem('setCat')) ? localStorage.getItem('setCat') : 'general';
+let narrowView = 'list'; // in a narrow window: 'list' or 'detail'
+let query = '';
+
+/** Opens Settings at a category (and optionally scrolls to one of its groups). */
+export function openSettingsAt(id, group) {
+  if (CATS.some((c) => c.id === id)) { cat = id; localStorage.setItem('setCat', id); }
+  narrowView = 'detail';
+  query = '';
+  window.dispatchEvent(new CustomEvent('aster:go', { detail: 'settings' }));
+  renderSettings();
+  if (group) showSetting(id, group);
+}
 
 // ---------- Settings page ----------
-// Every switch that used to sit under the source menu.
 export function renderSettings() {
-  const acct = document.createElement('button');
-  acct.type = 'button';
-  acct.textContent = spotify.connected ? 'Disconnect Spotify account' : 'Connect Spotify';
-  if (spotify.connected) acct.className = "menu-quiet"; // an account action, set apart from the settings
-  acct.onclick = () => { spotify.connected ? disconnectSpotify() : openSetup(); };
   const sw = (label, get, set) => {
     const b = document.createElement('button');
     b.type = 'button';
@@ -64,9 +100,31 @@ export function renderSettings() {
     row.append(seg);
     return row;
   };
+  // A label (and a line under it) with one button on the right.
+  const action = (label, text, fn, desc = '') => {
+    const row = document.createElement('div');
+    row.className = 'choice-row set-action';
+    row.append(Object.assign(document.createElement('span'), { textContent: label }));
+    if (desc) row.dataset.desc = desc;
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'set-btn';
+    b.textContent = text;
+    b.onclick = fn;
+    row.append(b);
+    return row;
+  };
+  // A label and a value, nothing to change.
+  const value = (label, text) => {
+    const row = document.createElement('div');
+    row.className = 'choice-row set-value';
+    row.append(Object.assign(document.createElement('span'), { textContent: label }), Object.assign(document.createElement('span'), { className: 'set-val', textContent: text }));
+    return row;
+  };
+  const desc = (row, text) => { row.dataset.desc = text; row.removeAttribute('title'); return row; };
   const vizBtn = sw('Visualizer', () => vizOn, (on) => setVizOn(on));
   const breathBtn = sw('Breathing light', () => breathOn, (on) => { setBreathOnState(on); localStorage.setItem('breath', on ? '1' : '0'); vizUpdate(); });
-  breathBtn.title = 'The glow behind the player slowly breathes while music plays';
+  desc(breathBtn, 'The glow behind the player slowly breathes while music plays.');
   const gradBtn = sw('Gradient colours', () => vizGradient, (on) => { setVizGradientState(on); localStorage.setItem('vizGrad', on ? '1' : '0'); });
   // Bars or wave: a two-way choice
   const styleBtn = document.createElement('button');
@@ -126,8 +184,6 @@ export function renderSettings() {
     Object.assign(document.createElement('span'), { textContent: 'to' }), to);
   const dimBtn = sw('Dim at night', () => nightDim, (on) => { setNightDim(on); hoursRow.hidden = !on; });
 
-  const lockBtn = sw('Lock position and size', () => locked, (on) => setLocked(on));
-  const loginBtn = sw('Open at login', () => autostart, (on) => setAutostart(on));
   // Weather place: search a city, or go back to "near me"
   const wxRow = document.createElement('div');
   wxRow.className = 'wx-pick';
@@ -172,45 +228,343 @@ export function renderSettings() {
     try { await pickPlace({ ...(await invoke('weather_locate')), auto: true }); renderSettings(); } catch (err) { toast(String(err)); }
   };
   wxRow.append(wxLabel, wxInput, wxResults, near);
-  const keys = document.createElement('div');
-  keys.className = 'set-keys';
-  for (const [k, t] of [['Ctrl+K', 'Search'], ['Space', 'Play or pause'], ['I', 'Song info'], ['D', 'Dull mode'], ['1–9', 'Switch pages'], ['?', 'All shortcuts']]) {
-    keys.append(Object.assign(document.createElement('kbd'), { textContent: k }), Object.assign(document.createElement('span'), { textContent: t }));
-  }
+  const themeRow = choice('Theme', [['dark', 'Dark'], ['light', 'Light']], () => theme, (t) => setTheme(t));
+  desc(themeRow, 'Either way the sidebar and the cards match.');
   const dullBtn = sw('Dull mode', () => dull, (on) => setDull(on));
-  dullBtn.title = 'No background colours and no glow: a quiet, plain look';
+  desc(dullBtn, 'No page colours, no album wash and no glow. Press D.');
   const dullGameBtn = sw('Dull while gaming', () => dullGaming, (on) => { setDullGamingState(on); localStorage.setItem('dullGaming', on ? '1' : '0'); applyDull(); });
-  dullGameBtn.title = 'Switch to Dull mode by itself while a game is running';
+  desc(dullGameBtn, 'Switches to Dull mode while a game runs.');
   dullGameBtn.hidden = dull;
   dullBtn.addEventListener('click', () => { dullGameBtn.hidden = dull; });
   breathBtn.hidden = dull;
   dullBtn.addEventListener('click', () => { breathBtn.hidden = dull; });
-  const card = (title, icon, ...kids) => {
-    const c = document.createElement('section');
-    c.className = 'set-card';
-    c.innerHTML = `<h3 class="set-h"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">${icon}</svg>${title}</h3>`;
-    c.append(...kids);
-    return c;
-  };
   // Playback: media keys and scrolling for volume
   const mediaBtn = sw('Media keys control Aster', () => mediaKeys, (on) => setMediaKeys(on));
-  mediaBtn.title = 'Only needed if your media keys don’t already work. Play, pause, next and previous go to the player Aster shows, even when another app has focus (browser videos too)';
+  desc(mediaBtn, 'Only needed if your media keys don’t already work. They then go to the player Aster shows, even from other apps.');
   const wheelBtn = sw('Scroll on the player for volume', () => wheelVol, (on) => { setWheelVolState(on); localStorage.setItem('wheelVol', on ? '1' : '0'); });
-  el.settings.replaceChildren(
-    card('Look', '<circle cx="12" cy="12" r="4"/><path d="M12 3v1.5M12 19.5V21M3 12h1.5M19.5 12H21M5.6 5.6l1 1M17.4 17.4l1 1M5.6 18.4l1-1M17.4 6.6l1-1"/>', dullBtn, dullGameBtn, breathBtn, dimBtn, hoursRow),
-    card('Playback', '<path d="M5 4l10 8-10 8zM19 5v14"/>', mediaBtn, wheelBtn),
-    card('Visualizer', '<path d="M4 14v4M8 10v8M12 6v12M16 10v8M20 13v5"/>', vizBtn, styleBtn, intRow, gradBtn),
-    card('Weather', '<path d="M7 18h10a4 4 0 0 0 .5-7.97A6 6 0 0 0 6.1 11 3.5 3.5 0 0 0 7 18z"/>', wxRow),
-    card('Window', '<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18"/>', lockBtn, loginBtn),
-    card('Spotify', '<circle cx="12" cy="12" r="9"/><path d="M7.5 9.5c3-1 6.5-.7 9 .8M8 12.6c2.5-.7 5.3-.4 7.4.8M8.6 15.4c2-.5 4-.3 5.6.6"/>', acct),
-    card('Focus', '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9.5 2.5h5"/>', ...focusSettingsRows({ sw, choice })),
-    card('Extras', '<path d="M12 3l2.2 5.3L20 9l-4.4 3.8L17 19l-5-3-5 3 1.4-6.2L4 9l5.8-.7z"/>', ...extrasRows(sw), ...themeSettingsRows({ choice })),
-    ...skySettingsCards(card),
-    moodsCard(card),
-    card('Keyboard', '<rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6.5 10h.01M10 10h.01M14 10h.01M17.5 10h.01M7.5 14h9"/>', keys),
-    aboutCard(card, sw),
-  );
+
+  // Window
+  const pinBtn = desc(sw('Keep on top', () => pinned, (on) => setPinned(on)), 'Aster stays above other windows. Same as the pin in the top bar, or press T.');
+  const fullRow = action('Full screen', fullscreen ? 'Leave full screen' : 'Enter full screen', () => setFullscreen(!fullscreen), 'Fills the screen Aster is on. Press F11, or Esc to leave.');
+  const lockBtn = desc(sw('Lock position and size', () => locked, (on) => setLocked(on)), 'The window can’t be dragged or resized.');
+  const loginBtn = sw('Open at login', () => autostart, (on) => setAutostart(on));
+
+  // Every optional touch from the shared Extras store, by key. Any not placed
+  // below lands in General › More, so a new one is never lost.
+  const xs = new Map(extrasRows(sw).map((r) => [r.dataset.extra, r]));
+  const x = (...keys) => keys.map((k) => { const r = xs.get(k); xs.delete(k); return r; }).filter(Boolean);
+  const [srcRow, presetRow, whenRow, themeHint] = themeSettingsRows({ choice });
+
+  // Today and listening: the two buttons
+  const dailyNow = action('Show the morning card', 'Show it now', () => showDaily());
+  const clearListen = action('Listening history', 'Clear', () => {
+    listenClear();
+    notice({ id: 'cleared', kind: 'sun', label: 'Listening', title: 'Listening history cleared', ms: 4000 });
+  });
+
+  // Spotify
+  const acct = spotify.connected
+    ? action('Spotify account', 'Disconnect', () => disconnectSpotify(), 'Up next, likes and sharper album covers come from your account.')
+    : action('Spotify account', 'Connect', () => openSetup(), 'Connect for up next, likes and sharper album covers.');
+
+  // Gaming: apps you said aren't games
+  const notGames = notGamesList();
+  const notGameRows = notGames.length ? notGames.map((n) => {
+    const row = value(n, '');
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'gm-x';
+    b.title = 'Count it as a game again';
+    b.setAttribute('aria-label', `Count ${n} as a game again`);
+    b.innerHTML = svg('<path d="M6 6l12 12M18 6L6 18"/>', 14);
+    b.onclick = () => { forgetNotGame(n); renderSettings(); };
+    row.querySelector('.set-val').replaceWith(b);
+    return row;
+  }) : [Object.assign(document.createElement('p'), { className: 'set-note', textContent: 'None yet. Right-click the last-played card on the Launcher page when it shows an app that isn’t a game.' })];
+
+  // A titled group of rows on one rounded surface, with an optional note under it.
+  const group = (title, rows, foot = '') => {
+    const g = document.createElement('section');
+    g.className = 'set-group';
+    if (title) g.append(Object.assign(document.createElement('h4'), { className: 'set-gt', textContent: title }));
+    const c = document.createElement('div');
+    c.className = 'set-card';
+    for (const r of rows.filter(Boolean)) {
+      // A row's longer explanation shows as a small line under its label.
+      const text = r.dataset?.desc || (r.matches?.('.toggle-item, .choice-row') ? r.title : '');
+      if (text && !r.querySelector('.set-desc')) {
+        const lab = r.querySelector(':scope > .set-lab') || r.querySelector(':scope > span');
+        if (lab) {
+          lab.classList.add('set-lab');
+          lab.append(Object.assign(document.createElement('small'), { className: 'set-desc', textContent: text }));
+          r.removeAttribute('title');
+        }
+      }
+      c.append(r);
+    }
+    g.append(c);
+    if (foot) g.append(Object.assign(document.createElement('p'), { className: 'set-foot', textContent: foot }));
+    return g;
+  };
+  // gaming.js builds the per-game list as a card; here it becomes a group.
+  const moods = moodsCard((t, icon, ...kids) => group('Per game', kids));
+
+  // Seasons: the main switch turns every seasonal touch off, the day's figures included.
+  // Like the glow, it has nothing to show in Dull mode.
+  const seasonsG = group('Seasons', x('seasonal', 'seasonRail', 'seasonParticles', 'seasonMain'));
+  seasonsG.hidden = dull;
+  dullBtn.addEventListener('click', () => { seasonsG.hidden = dull; });
+
+  const panes = {
+    general: [
+      group('Window', [pinBtn, fullRow, lockBtn, loginBtn]),
+      group('Dashboard', [...dashSettingsRows({ sw, choice, action }), ...x('miniHideMain')]),
+      group('Playback', [mediaBtn, wheelBtn]),
+      group('Sounds', x('sounds', 'soundVol')),
+    ],
+    appearance: [
+      group('Look', [themeRow, dullBtn]),
+      group('Background colour', [srcRow, presetRow, whenRow, themeHint, ...x('smoothChange')]),
+      group('Glow', [breathBtn, ...x('beatAura')]),
+      group('Night', [dimBtn, hoursRow]),
+      group('Effects', x('livingBg', 'livingWx', 'railStars')),
+      seasonsG,
+    ],
+    sidebar: sidebarGroups(group, sw),
+    visualizer: [group('Visualizer', [vizBtn, styleBtn, intRow, gradBtn])],
+    weather: [group('Place', [wxRow])],
+    today: [
+      group('Today', [...x('dailyOn', 'dailyHour'), dailyNow, ...x('ovOn', 'ovRadius', 'skyOn', 'skyStation', 'skyMeteors', 'skyAurora', 'alertsGaming')]),
+      group('Listening', [...x('listenOn', 'heatWeeks'), clearListen]),
+    ],
+    focus: [group('Focus timer', focusSettingsRows({ sw, choice }))],
+    gaming: [
+      group('While you play', [dullGameBtn, ...x('gameEffects', 'gameRecap', 'recapMin', 'autoMoods', 'moodGlow')]),
+      group('Overlay ticker', x('ticker', 'tickerWhen', 'tickerEdge', 'tickerSide', 'tickerSize', 'tickerBg', 'tickerSong', 'tickerTemps', 'tickerClock')),
+      moods,
+      group('Apps that aren’t games', notGameRows),
+    ],
+    pc: pcSettingsGroups(group, { sw, choice, action }, (...k) => x(...k)),
+    spotify: [group('Account', [acct])],
+    keyboard: [
+      group('Shortcuts', [
+        value('Search', 'Ctrl+K'), value('Play or pause', 'Space'), value('Song info', 'I'),
+        value('Switch pages', '1 to 9'), value('Dull mode', 'D'), value('Keep on top', 'T'),
+        value('Full screen', 'F11'), value('Dashboard', 'M'), value('All shortcuts', '?'),
+      ], 'Number keys follow the sidebar’s order. Settings is always 9.'),
+    ],
+    about: aboutGroups(group, sw),
+  };
+  if (xs.size) panes.general.push(group('More', [...xs.values()]));
+
+  // ----- Layout -----
+  const side = document.createElement('div');
+  side.className = 'set-side';
+  side.append(Object.assign(document.createElement('h2'), { className: 'set-title', textContent: 'Settings' }));
+  const search = document.createElement('label');
+  search.className = 'set-search';
+  search.innerHTML = svg('<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>', 15);
+  const input = document.createElement('input');
+  input.type = 'search';
+  input.placeholder = 'Search settings';
+  input.setAttribute('aria-label', 'Search settings');
+  input.spellcheck = false;
+  input.value = query;
+  search.append(input);
+  const list = document.createElement('nav');
+  list.className = 'set-cats';
+  list.setAttribute('aria-label', 'Settings categories');
+  for (const c of CATS) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'set-cat';
+    if (c.gap) b.classList.add('gap');
+    b.style.setProperty('--tile', c.tile);
+    b.innerHTML = `<span class="set-tile">${svg(c.icon, 14)}</span><span class="set-cat-n">${esc(c.name)}</span>${svg('<path d="M9 6l6 6-6 6"/>', 14).replace('<svg', '<svg class="set-chev"')}`;
+    if (c.id === cat) b.setAttribute('aria-current', 'true');
+    b.onclick = () => { cat = c.id; localStorage.setItem('setCat', cat); narrowView = 'detail'; query = ''; renderSettings(); play('tap'); el.settings.querySelector('.set-detail')?.scrollTo(0, 0); };
+    list.append(b);
+  }
+  side.append(search, list);
+
+  const detail = document.createElement('div');
+  detail.className = 'set-detail';
+  const head = document.createElement('div');
+  head.className = 'set-dhead';
+  const back = document.createElement('button');
+  back.type = 'button';
+  back.className = 'set-back';
+  back.setAttribute('aria-label', 'All settings');
+  back.innerHTML = svg('<path d="M15 6l-6 6 6 6"/>', 18);
+  back.onclick = () => { narrowView = 'list'; renderSettings(); };
+  const cur = CATS.find((c) => c.id === cat);
+  const h = document.createElement('h3');
+  h.className = 'set-dt';
+  h.style.setProperty('--tile', cur.tile);
+  h.innerHTML = `<span class="set-tile">${svg(cur.icon, 16)}</span>${esc(cur.name)}`;
+  head.append(back, h);
+  detail.append(head);
+  for (const c of CATS) {
+    const pane = document.createElement('div');
+    pane.className = 'set-pane';
+    pane.dataset.cat = c.id;
+    pane.dataset.name = c.name;
+    pane.hidden = c.id !== cat;
+    pane.append(...panes[c.id]);
+    detail.append(pane);
+  }
+  const none = Object.assign(document.createElement('p'), { className: 'set-none', textContent: 'No settings match.' });
+  none.hidden = true;
+  detail.append(none);
+
+  // Search: every category's rows whose words match, under their category's name.
+  const filter = () => {
+    const q = query.trim().toLowerCase();
+    el.settings.classList.toggle('searching', Boolean(q));
+    let any = false;
+    for (const pane of detail.querySelectorAll('.set-pane')) {
+      let paneHit = false;
+      for (const g of pane.querySelectorAll('.set-group')) {
+        const gt = g.querySelector('.set-gt')?.textContent.toLowerCase() ?? '';
+        let groupHit = false;
+        for (const r of g.querySelector('.set-card').children) {
+          const hit = !q || gt.includes(q) || r.textContent.toLowerCase().includes(q) || pane.dataset.name.toLowerCase().includes(q);
+          r.classList.toggle('set-miss', !hit);
+          groupHit ||= hit && !r.hidden;
+        }
+        g.classList.toggle('set-miss', !groupHit);
+        // The first row that shows has no divider above it.
+        const rowsShown = [...g.querySelector('.set-card').children].filter((r) => !r.hidden && !r.classList.contains('set-miss'));
+        g.querySelectorAll('.set-first').forEach((r) => r.classList.remove('set-first'));
+        if (q && rowsShown[0]) rowsShown[0].classList.add('set-first');
+        paneHit ||= groupHit;
+      }
+      pane.hidden = q ? !paneHit : pane.dataset.cat !== cat;
+      any ||= paneHit;
+    }
+    none.hidden = !q || any;
+    for (const b of list.children) b.classList.toggle('dim', Boolean(q));
+  };
+  input.oninput = () => { query = input.value; if (query) narrowView = 'detail'; filter(); el.settings.dataset.view = query ? 'detail' : narrowView; };
+  input.onkeydown = (e) => { e.stopPropagation(); if (e.key === 'Escape') { input.value = ''; input.oninput(); } };
+
+  el.settings.replaceChildren(side, detail);
+  el.settings.dataset.view = narrowView;
+  if (query) { filter(); requestAnimationFrame(() => input.focus()); }
+  // A new category (or the list/category step in a narrow window) slides its groups in.
+  // A redraw of the same view stays still. Rows that appear later (a switch's sub-rows,
+  // search matches) fade in once the page has settled (style.css › Settings motion).
+  const view = `${cat}|${narrowView}`;
+  el.settings.classList.toggle('set-switch', shownView !== null && view !== shownView);
+  shownView = view;
+  el.settings.classList.remove('settled');
+  requestAnimationFrame(() => requestAnimationFrame(() => el.settings.classList.add('settled')));
 }
+let shownView = null;
+
+// ---------- Settings › Sidebar ----------
+// Each page with arrows (or drag the handle) to move it, and a switch to hide it.
+function sidebarGroups(group, sw) {
+  const ICONS = {};
+  for (const b of el.rail.querySelectorAll('.rail-item[data-page]')) ICONS[b.dataset.page] = b.querySelector('svg')?.innerHTML ?? '';
+  const shown = railShown();
+  const rows = railOrder().map((p, i, all) => {
+    const row = sw(PAGE_NAMES[p], () => !railHidden(p), (on) => { setRailHidden(p, !on); queueMicrotask(renderSettings); });
+    row.classList.add('set-page');
+    row.dataset.page = p;
+    const n = shown.indexOf(p);
+    const lab = row.querySelector(':scope > span');
+    lab.classList.add('set-lab');
+    lab.innerHTML = `<span class="set-pi">${svg(ICONS[p], 18)}</span><span>${esc(PAGE_NAMES[p])}</span>`;
+    if (n < 0) row.dataset.desc = 'Hidden. Still in search (Ctrl+K).';
+    const key = Object.assign(document.createElement('kbd'), { className: 'set-key', textContent: n >= 0 ? String(n + 1) : '' });
+    const arrows = document.createElement('span');
+    arrows.className = 'set-arrows';
+    for (const [d, label, path] of [[-1, 'up', 'M6 15l6-6 6 6'], [1, 'down', 'M6 9l6 6 6-6']]) {
+      const a = document.createElement('span');
+      a.setAttribute('role', 'button');
+      a.tabIndex = 0;
+      a.className = 'set-arrow';
+      a.setAttribute('aria-label', `Move ${PAGE_NAMES[p]} ${label}`);
+      a.innerHTML = svg(`<path d="${path}"/>`, 14);
+      const go = (e) => { e.stopPropagation(); e.preventDefault(); moveRailPage(p, i + d); play('tap'); renderSettings(); el.settings.querySelector(`.set-page[data-page="${p}"] .set-arrow:nth-child(${d < 0 ? 1 : 2})`)?.focus(); };
+      a.onclick = go;
+      a.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') go(e); };
+      if ((d < 0 && i === 0) || (d > 0 && i === all.length - 1)) a.setAttribute('aria-disabled', 'true');
+      arrows.append(a);
+    }
+    const grip = Object.assign(document.createElement('span'), { className: 'set-grip', title: 'Drag to move' });
+    grip.innerHTML = svg('<circle cx="9" cy="6" r=".8"/><circle cx="15" cy="6" r=".8"/><circle cx="9" cy="12" r=".8"/><circle cx="15" cy="12" r=".8"/><circle cx="9" cy="18" r=".8"/><circle cx="15" cy="18" r=".8"/>', 16);
+    grip.addEventListener('pointerdown', (e) => dragRow(e, row, p));
+    grip.addEventListener('click', (e) => e.stopPropagation());
+    row.prepend(grip);
+    row.insertBefore(key, row.querySelector('.switch'));
+    row.insertBefore(arrows, key);
+    return row;
+  });
+  const settingsRow = document.createElement('div');
+  settingsRow.className = 'choice-row set-value set-page';
+  settingsRow.innerHTML = `<span class="set-grip off"></span><span class="set-lab"><span class="set-pi">${svg(el.rail.querySelector('[data-page="settings"] svg')?.innerHTML ?? '', 18)}</span><span>Settings</span></span><span class="set-val">Always shown</span><kbd class="set-key">9</kbd>`;
+  const reset = document.createElement('button');
+  reset.type = 'button';
+  reset.className = 'set-link';
+  reset.textContent = 'Back to the usual order';
+  reset.onclick = () => { resetRail(); renderSettings(); };
+  const g = group('Pages', [...rows, settingsRow], 'Drag the handle, or use the arrows, to change the order. Number keys 1 to 8 follow it. Right-click the sidebar to come back here.');
+  g.append(reset);
+  return [g];
+}
+
+// Drag a page's row by its handle; the order changes when you let go.
+function dragRow(e, row, p) {
+  e.preventDefault();
+  e.stopPropagation();
+  const card = row.parentElement;
+  const rows = [...card.querySelectorAll('.set-page[data-page]')];
+  const from = rows.indexOf(row);
+  const tops = rows.map((r) => r.getBoundingClientRect());
+  const startY = e.clientY;
+  let to = from;
+  row.classList.add('dragging');
+  row.setPointerCapture?.(e.pointerId);
+  const move = (ev) => {
+    const dy = ev.clientY - startY;
+    row.style.transform = `translateY(${dy}px)`;
+    const mid = tops[from].top + tops[from].height / 2 + dy;
+    to = tops.findIndex((r) => mid < r.bottom);
+    if (to < 0) to = rows.length - 1;
+    rows.forEach((r, i) => {
+      if (r === row) return;
+      const shift = from < to && i > from && i <= to ? -tops[from].height : from > to && i >= to && i < from ? tops[from].height : 0;
+      r.style.transform = shift ? `translateY(${shift}px)` : '';
+    });
+  };
+  const up = () => {
+    document.removeEventListener('pointermove', move);
+    document.removeEventListener('pointerup', up);
+    rows.forEach((r) => { r.style.transform = ''; });
+    row.classList.remove('dragging');
+    if (to !== from) { moveRailPage(p, to); play('tap'); }
+    renderSettings();
+  };
+  document.addEventListener('pointermove', move);
+  document.addEventListener('pointerup', up);
+}
+
+// Right-click the sidebar (not the player docked in it) to arrange it.
+el.rail.addEventListener('contextmenu', (e) => {
+  if (el.panel.contains(e.target)) return;
+  e.preventDefault();
+  openSettingsAt('sidebar');
+});
+// The logo opens About.
+const mark = el.rail.querySelector('.rail-mark');
+if (mark) {
+  mark.addEventListener('click', () => openSettingsAt('about'));
+  mark.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openSettingsAt('about'); } });
+}
+// Keep the switch and button in step when the pin or F11 change them.
+for (const ev of ['aster:pin', 'aster:full']) window.addEventListener(ev, () => { if (el.app.classList.contains('page-settings') && cat === 'general' && !query) renderSettings(); });
 
 // ---------- Settings › About ----------
 // The version, updates, where Aster's data comes from and what it keeps.
@@ -219,8 +573,10 @@ export function renderSettings() {
 const CREDITS = [
   ['Weather', 'MET Norway, CC BY 4.0', 'met'],
   ['Weather licence', 'creativecommons.org/licenses/by/4.0', 'ccby'],
+  ['Weather alerts', 'US National Weather Service', 'nws'],
   ['Place search', '© OpenStreetMap contributors, ODbL', 'osm'],
   ['Song facts', 'MusicBrainz and ReccoBeats', 'musicbrainz'],
+  ['Album covers', 'Cover Art Archive', 'caa'],
   ['Account, queue and likes', 'Spotify Web API', 'spotify'],
   ['Space photo', 'NASA', 'nasa'],
   ['Earthquakes', 'USGS', 'usgs'],
@@ -231,9 +587,10 @@ const CREDITS = [
   ['Planes and routes', '© adsb.lol, ODbL', 'adsblol'],
   ['Route data', 'Virtual Radar Server standing data, CC0', 'vrs'],
   ['Maps', '© OpenStreetMap contributors', 'osm'],
+  ['In-depth PC stats', 'PawnIO, through the PC sensors add-on', 'pawnio'],
 ];
 let updateMsg = '';
-function aboutCard(card, sw) {
+function aboutGroups(group, sw) {
   const top = document.createElement('div');
   top.className = 'about-top';
   top.style.setProperty('--about-icon', `url("${appIcon}")`);
@@ -305,19 +662,59 @@ function aboutCard(card, sw) {
   privacy.textContent = 'Your settings, notes and pinned apps stay on this PC. Aster has no account and sends no tracking or usage data. '
     + 'It asks the services above only for what a page shows (your weather place, the song playing for song info), and only while that page is open. '
     + 'A connected Spotify account talks to Spotify directly, and its sign-in is stored on this PC. '
-    + 'To look for updates, Aster downloads a small file from its GitHub releases when it starts and twice a day; it sends nothing about you.';
-  const repo = document.createElement('button');
-  repo.type = 'button';
-  repo.className = 'about-link';
-  repo.textContent = 'Aster on GitHub';
-  repo.onclick = () => invoke('about_open', { what: 'repo' }).catch((e) => toast(String(e)));
+    + 'To look for updates, Aster downloads a small file from its GitHub releases when it starts and twice a day; it sends nothing about you. '
+    + 'The privacy policy below lists every service and what each one gets.';
+  const link = (text, what) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'about-link';
+    b.textContent = text;
+    b.onclick = () => invoke('about_open', { what }).catch((e) => toast(String(e)));
+    return b;
+  };
+  const repo = document.createElement('p');
+  repo.className = 'about-links';
+  repo.append(link('Privacy policy', 'privacy'), link('Licence (MIT)', 'licence'), link('Open-source licences', 'notices'), link('Report a problem', 'issues'), link('Aster on GitHub', 'repo'));
   const auto = sw('Update automatically', () => autoUpdate, (on) => setAutoUpdate(on));
-  auto.title = 'When Aster starts and a new version is out, install it right away. Updates found later wait for you to click them.';
-  const c = card('About', '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>', top, status, auto,
-    Object.assign(document.createElement('h4'), { className: 'about-h', textContent: 'Data from' }), credits,
-    Object.assign(document.createElement('h4'), { className: 'about-h', textContent: 'Privacy' }), privacy, repo);
-  c.classList.add('set-card-about');
-  return c;
+  auto.dataset.desc = 'When Aster starts and a new version is out, it installs right away. Updates found later wait for you.';
+  const head = group('', [top, status]);
+  head.classList.add('set-about-g');
+  const privacyG = group('Privacy', [privacy, repo]);
+  privacyG.classList.add('set-about-g');
+  const pawn = document.createElement('p');
+  pawn.className = 'about-p';
+  pawn.textContent = 'PawnIO is needed for in-depth PC stats: the CPU’s temperature and power on PC stats and in the dashboard. '
+    + 'Aster’s small sensor service reads it, so Aster itself never runs as administrator. Add or remove both in Settings › PC stats. Drive temperatures, and NVIDIA cards’ clocks, power and fan, come from Windows and the graphics driver without it.';
+  const creditsG = group('Where the data comes from', [credits, pawn]);
+  creditsG.classList.add('set-about-g');
+  const out = [head, group('Updates', [auto]), creditsG, privacyG];
+  if (seasonPreviewAllowed()) out.splice(2, 0, seasonPreviewGroup(group));
+  return out;
+}
+
+// Sunrise builds only: pretend it's another date and time, to check every season's touches.
+// Kept until Aster closes (sessionStorage), and never shown in everyday Aster.
+function seasonPreviewGroup(group) {
+  const row = document.createElement('div');
+  row.className = 'choice-row set-action';
+  row.dataset.desc = 'Shows the seasonal touches for any date and time. Only in Sunrise; forgotten when Aster closes.';
+  row.append(Object.assign(document.createElement('span'), { textContent: 'Preview a date' }));
+  const wrap = document.createElement('span');
+  wrap.className = 'ssn-prev';
+  const input = document.createElement('input');
+  input.type = 'datetime-local';
+  input.className = 'set-input';
+  input.setAttribute('aria-label', 'Date and time to preview');
+  input.value = seasonPreview();
+  input.onchange = () => setSeasonPreview(input.value);
+  const clear = document.createElement('button');
+  clear.type = 'button';
+  clear.className = 'set-btn';
+  clear.textContent = 'Today';
+  clear.onclick = () => { input.value = ''; setSeasonPreview(''); };
+  wrap.append(input, clear);
+  row.append(wrap);
+  return group('Seasons preview', [row]);
 }
 
 // ---------- Media keys ----------
@@ -346,16 +743,16 @@ export async function setMediaKeys(on) {
   }
 }
 
-// Search entries for Settings: open the page and bring that card into view.
-export function showSetting(title) {
+// Search (Ctrl+K) entries open a category and bring one of its groups into view.
+export function showSetting(id, groupTitle) {
+  if (id !== cat || query) { cat = id; query = ''; narrowView = 'detail'; localStorage.setItem('setCat', id); renderSettings(); }
+  if (!groupTitle) return;
   requestAnimationFrame(() => {
-    const h = [...el.settings.querySelectorAll('.set-h')].find((x) => x.textContent.trim() === title);
-    const c = h?.closest('.set-card');
-    if (!c) return;
-    c.scrollIntoView({ block: 'start', behavior: calm.matches ? 'auto' : 'smooth' });
-    c.classList.remove('set-flash');
-    void c.offsetWidth;
-    c.classList.add('set-flash');
+    const g = [...el.settings.querySelectorAll(`.set-pane[data-cat="${id}"] .set-group`)].find((x) => x.querySelector('.set-gt')?.textContent.trim() === groupTitle);
+    if (!g) return;
+    g.scrollIntoView({ block: 'start', behavior: calm.matches ? 'auto' : 'smooth' });
+    g.classList.remove('set-flash');
+    void g.offsetWidth;
+    g.classList.add('set-flash');
   });
 }
-

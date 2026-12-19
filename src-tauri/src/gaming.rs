@@ -1,4 +1,4 @@
-//! Gaming extras: the mini player and overlay ticker windows, and CPU and GPU
+//! Gaming extras: the PC dashboard and overlay ticker windows, and CPU and GPU
 //! temperatures for the ticker and the game recap.
 //!
 //! - Temperatures are read every 3 seconds, and only while the page asks for them
@@ -10,7 +10,7 @@
 //!   - CPU: the hottest ACPI thermal zone ("Thermal Zone Information" performance
 //!     counter). Windows has no other way to read it without a kernel driver, and
 //!     some motherboards don't report it; then the CPU shows as unknown.
-//! - The mini player and the ticker are small windows of their own, made when
+//! - The dashboard and the ticker are windows of their own, made when
 //!   needed and closed (not hidden) when not, so they cost nothing while off.
 //!   The ticker can't be focused or clicked, so it never takes input from a game.
 
@@ -75,13 +75,13 @@ fn plausible(c: f64) -> Option<f64> {
     (c > 5.0 && c < 125.0).then_some((c * 10.0).round() / 10.0)
 }
 
-struct GpuTemp {
+pub(crate) struct GpuTemp {
     adapter: u32,
 }
 
 impl GpuTemp {
     /// The hardware adapter with the most dedicated memory (the one games use).
-    fn open() -> Option<GpuTemp> {
+    pub(crate) fn open() -> Option<GpuTemp> {
         unsafe {
             let f = CreateDXGIFactory1::<IDXGIFactory1>().ok()?;
             let mut best: Option<(u64, LUID)> = None;
@@ -110,7 +110,7 @@ impl GpuTemp {
         }
     }
 
-    fn read(&self) -> Option<f64> {
+    pub(crate) fn read(&self) -> Option<f64> {
         let mut perf = D3DKMT_ADAPTER_PERFDATA::default();
         let mut q = D3DKMT_QUERYADAPTERINFO {
             hAdapter: self.adapter,
@@ -126,6 +126,9 @@ impl GpuTemp {
     }
 }
 
+// Only used from one thread at a time.
+unsafe impl Send for GpuTemp {}
+
 impl Drop for GpuTemp {
     fn drop(&mut self) {
         let c = D3DKMT_CLOSEADAPTER {
@@ -137,7 +140,7 @@ impl Drop for GpuTemp {
     }
 }
 
-struct CpuTemp {
+pub(crate) struct CpuTemp {
     query: PDH_HQUERY,
     zones: PDH_HCOUNTER,
 }
@@ -145,7 +148,7 @@ struct CpuTemp {
 unsafe impl Send for CpuTemp {}
 
 impl CpuTemp {
-    fn open() -> Option<CpuTemp> {
+    pub(crate) fn open() -> Option<CpuTemp> {
         unsafe {
             let mut query = PDH_HQUERY::default();
             if PdhOpenQueryW(PCWSTR::null(), 0, &mut query) != 0 {
@@ -164,7 +167,7 @@ impl CpuTemp {
     }
 
     /// The hottest zone, in Celsius (the counter is in kelvin).
-    fn read(&self) -> Option<f64> {
+    pub(crate) fn read(&self) -> Option<f64> {
         unsafe {
             if PdhCollectQueryData(self.query) != 0 {
                 return None;
@@ -207,32 +210,43 @@ impl CpuTemp {
     }
 }
 
-// ---------- Mini player ----------
+// ---------- Dashboard ----------
 
-/// Open the mini player: an always-on-top strip. `x`/`y` (logical pixels) put it
-/// back where it was last left. With `hide_main`, the main window steps aside.
+/// Open the dashboard (dash.html): a small window with the player and the panels
+/// you pick. It replaced the mini player in 1.2. `w`/`h` are the layout's size and
+/// `x`/`y` (logical pixels) put it back where it was last left. With `hide_main`,
+/// the main window steps aside. Async: on Windows a window made from a plain
+/// command waits on itself and never appears (that was the mini player's fault).
 #[tauri::command]
-pub fn mini_open(
+pub async fn dash_open(
     app: AppHandle,
+    w: f64,
+    h: f64,
     x: Option<f64>,
     y: Option<f64>,
+    on_top: bool,
     hide_main: bool,
 ) -> Result<(), String> {
-    if app.get_webview_window("mini").is_none() {
-        let mut b = WebviewWindowBuilder::new(&app, "mini", WebviewUrl::App("mini.html".into()))
-            .title("Aster mini player")
-            .inner_size(360.0, 96.0)
+    if let Some(d) = app.get_webview_window("dash") {
+        let _ = d.set_size(tauri::LogicalSize::new(w, h));
+        let _ = d.show();
+        let _ = d.set_focus();
+    } else {
+        let mut b = WebviewWindowBuilder::new(&app, "dash", WebviewUrl::App("dash.html".into()))
+            .title("Aster dashboard")
+            .inner_size(w, h)
             .resizable(false)
             .maximizable(false)
             .minimizable(false)
             .decorations(false)
             .transparent(true)
             .shadow(false)
-            .always_on_top(true)
-            .skip_taskbar(true);
-        if let (Some(x), Some(y)) = (x, y) {
-            b = b.position(x, y);
-        }
+            .always_on_top(on_top)
+            .skip_taskbar(false);
+        b = match (x, y) {
+            (Some(x), Some(y)) => b.position(x, y),
+            _ => b.center(),
+        };
         b.build().map_err(|e| e.to_string())?;
     }
     if hide_main {
@@ -243,18 +257,34 @@ pub fn mini_open(
     Ok(())
 }
 
-/// Close the mini player and bring the main window back.
+/// Close the dashboard. With `show_main`, the main window comes back.
 #[tauri::command]
-pub fn mini_close(app: AppHandle) {
-    if let Some(m) = app.get_webview_window("main") {
-        let _ = m.show();
-        let _ = m.unminimize();
-        let _ = m.set_focus();
+pub async fn dash_close(app: AppHandle, show_main: bool) {
+    if show_main {
+        if let Some(m) = app.get_webview_window("main") {
+            let _ = m.show();
+            let _ = m.unminimize();
+            let _ = m.set_focus();
+        }
     }
-    if let Some(w) = app.get_webview_window("mini") {
+    // Closing it stops its readings and tells the main window (main.rs).
+    if let Some(w) = app.get_webview_window("dash") {
         let _ = w.close();
     }
-    let _ = app.emit("mini-closed", ());
+}
+
+/// A new layout: the window takes its size.
+#[tauri::command]
+pub async fn dash_size(app: AppHandle, w: f64, h: f64) {
+    if let Some(d) = app.get_webview_window("dash") {
+        let _ = d.set_size(tauri::LogicalSize::new(w, h));
+    }
+}
+
+/// Close Aster from the dashboard (the main window may be hidden).
+#[tauri::command]
+pub fn app_quit(app: AppHandle) {
+    app.exit(0);
 }
 
 // ---------- Overlay ticker ----------
@@ -264,7 +294,7 @@ pub fn mini_close(app: AppHandle) {
 /// "bottom" or "bottom-right" on the main screen; `w`/`h` are logical pixels.
 /// Called again with new values, it moves and resizes.
 #[tauri::command]
-pub fn ticker_open(app: AppHandle, place: String, w: f64, h: f64) -> Result<(), String> {
+pub async fn ticker_open(app: AppHandle, place: String, w: f64, h: f64) -> Result<(), String> {
     let mon = app
         .primary_monitor()
         .map_err(|e| e.to_string())?

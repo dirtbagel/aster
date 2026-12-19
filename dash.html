@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Aster dashboard</title>
+  <script type="module" src="/src/dash.js"></script>
+</head>
+<body class="ov-body">
+<div id="dash" class="db" data-layout="two">
+  <div class="db-glow" aria-hidden="true"></div>
+  <div class="db-bar" data-tauri-drag-region>
+    <span id="db-name" class="db-name" data-tauri-drag-region>Aster</span>
+    <button id="db-pin" type="button" class="db-wbtn" aria-label="Keep on top" aria-pressed="true" title="Keep on top"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5M9 3h6l-1 6 4 4H6l4-4z"/></svg></button>
+    <button id="db-edit" type="button" class="db-wbtn" aria-label="Choose what's in the dashboard" title="Choose what's in it (or right-click)"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
+    <button id="db-back" type="button" class="db-wbtn" aria-label="Back to full Aster" title="Back to full Aster (Esc)"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg></button>
+    <button id="db-close" type="button" class="db-wbtn" aria-label="Close Aster" title="Close Aster"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <div id="db-grid" class="db-grid" data-tauri-drag-region>
+    <section class="db-player" data-tauri-drag-region>
+      <div class="db-cover" aria-hidden="true"><img id="db-img" alt=""></div>
+      <div class="db-song" data-tauri-drag-region>
+        <span id="db-title" class="db-title">Nothing playing</span>
+        <span id="db-artist" class="db-artist"></span>
+        <div class="db-prog" aria-hidden="true"><i id="db-fill"></i></div>
+        <div class="db-ctrls">
+          <button id="db-prev" type="button" class="db-btn" aria-label="Previous"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M7 5a1 1 0 0 1 1 1v4.6l9.4-5.4A1 1 0 0 1 19 6v12a1 1 0 0 1-1.6.8L8 13.4V18a1 1 0 1 1-2 0V6a1 1 0 0 1 1-1z"/></svg></button>
+          <button id="db-play" type="button" class="db-btn db-play" aria-label="Play">
+            <svg class="i-play" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.1v13.8a1 1 0 0 0 1.5.9l11-6.9a1 1 0 0 0 0-1.7l-11-6.9A1 1 0 0 0 8 5.1z"/></svg>
+            <svg class="i-pause" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1.2"/><rect x="14" y="5" width="4" height="14" rx="1.2"/></svg>
+          </button>
+          <button id="db-next" type="button" class="db-btn" aria-label="Next"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M17 5a1 1 0 0 0-1 1v4.6L6.6 5.2A1 1 0 0 0 5 6v12a1 1 0 0 0 1.6.8l9.4-5.4V18a1 1 0 1 0 2 0V6a1 1 0 0 0-1-1z"/></svg></button>
+        </div>
+      </div>
+    </section>
+  </div>
+  <div id="db-sheet" class="db-sheet" role="dialog" aria-label="What's in the dashboard" hidden></div>
+</div>
+</body>
+</html>

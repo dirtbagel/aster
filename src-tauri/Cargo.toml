@@ -1,7 +1,8 @@
 [package]
 name = "aster"
-version = "1.1.7"
+version = "1.2.0"
 edition = "2021"
+license = "MIT"
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
@@ -31,7 +32,6 @@ windows = { version = "0.61", features = [
   "Storage_Streams",
   "Win32_System_WinRT",
   "Win32_System_Com",
-  "Win32_System_DataExchange",
   "Win32_System_Memory",
   "Win32_System_Com_StructuredStorage",
   "Win32_System_Variant",
@@ -51,6 +51,7 @@ windows = { version = "0.61", features = [
   "Win32_NetworkManagement_Ndis",
   "Win32_Networking_WinSock",
   "Win32_Storage_FileSystem",
+  "Win32_System_Pipes",
   "Win32_UI_Shell",
   "Win32_UI_Controls",
   "Win32_UI_WindowsAndMessaging",
@@ -59,6 +60,10 @@ windows = { version = "0.61", features = [
   "Win32_System_StationsAndDesktops",
   "Win32_System_SystemServices",
   "Wdk_Graphics_Direct3D",
+  "Win32_System_LibraryLoader",
+  "Win32_System_Ioctl",
+  "Win32_System_IO",
+  "Win32_System_Registry",
 ] }
 winreg = "0.56"
 feed-rs = "3.1.0"

@@ -2,15 +2,12 @@
 // Saved in Aster's own storage as you type (localStorage, like its settings).
 
 import { setText, toast } from './util.js';
-import { clipShow } from './clipboard.js';
-import { extra } from './extras.js';
-
-const CLIP = 'clip'; // the Clipboard tab's id
+import { flip, leave, widen } from './motion.js';
 
 const KEY = 'notes';
 let notes = load();
 let current = localStorage.getItem('noteOpen') ?? notes[0].id;
-if (current !== CLIP && !notes.some((n) => n.id === current)) current = notes[0].id;
+if (!notes.some((n) => n.id === current)) current = notes[0].id; // also the old Clipboard tab, now gone
 
 function load() {
   try {
@@ -45,8 +42,6 @@ const title = box.querySelector('.nt-title');
 const text = box.querySelector('.nt-text');
 const list = box.querySelector('.nt-items');
 const del = box.querySelector('.nt-del');
-const pad = box.querySelector('.nt-pad:not(.nt-clip)');
-const clipBox = box.querySelector('.nt-clip');
 
 // ---------- Tabs ----------
 function renderTabs() {
@@ -54,6 +49,7 @@ function renderTabs() {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'nt-tab';
+    b.dataset.key = n.id;
     b.textContent = n.title || 'Untitled';
     if (n.id === current) { b.classList.add('on'); b.setAttribute('aria-current', 'true'); }
     b.onclick = () => open(n.id);
@@ -62,6 +58,7 @@ function renderTabs() {
   const add = document.createElement('button');
   add.type = 'button';
   add.className = 'nt-tab nt-add';
+  add.dataset.key = '+';
   add.setAttribute('aria-label', 'New note');
   add.title = 'New note';
   add.innerHTML = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
@@ -73,37 +70,16 @@ function renderTabs() {
     title.focus();
     title.select();
   };
-  // Clipboard history sits after the notes, only while it's switched on.
-  const extras = [add];
-  if (extra('clipHistory')) {
-    const cb = document.createElement('button');
-    cb.type = 'button';
-    cb.className = 'nt-tab nt-cliptab';
-    cb.textContent = 'Clipboard';
-    if (current === CLIP) { cb.classList.add('on'); cb.setAttribute('aria-current', 'true'); }
-    cb.onclick = () => open(CLIP);
-    extras.push(cb);
-  }
-  tabs.replaceChildren(...btns, ...extras);
+  tabs.replaceChildren(...btns, add);
 }
 
 function open(id) {
-  if (id === CLIP && !extra('clipHistory')) id = notes[0].id;
   current = id;
   localStorage.setItem('noteOpen', id);
   armed = false;
   renderTabs();
-  const clip = id === CLIP;
-  pad.hidden = clip;
-  clipBox.hidden = !clip;
-  clipShow(clipBox);
-  if (!clip) renderNote();
+  renderNote();
 }
-// Turning clipboard history off in Settings takes its tab away.
-window.addEventListener('aster:extras', (e) => {
-  if (e.detail?.key !== 'clipHistory') return;
-  if (current === CLIP && !e.detail.value) open(notes[0].id); else renderTabs();
-});
 
 // ---------- The note ----------
 function grow() { text.rows = note()?.items?.length ? 1 : 3; text.style.height = 'auto'; text.style.height = `${text.scrollHeight}px`; }
@@ -172,8 +148,10 @@ box.querySelector('.nt-check').onclick = () => {
 // Delete: the button asks once ("Delete?"), a second click deletes.
 let armed = false, armTimer = 0;
 function setDel() {
-  del.classList.toggle('armed', armed);
-  setText(del.querySelector('span'), armed ? 'Delete?' : '');
+  widen(del, () => {
+    del.classList.toggle('armed', armed);
+    setText(del.querySelector('span'), armed ? 'Delete?' : '');
+  });
   del.setAttribute('aria-label', armed ? 'Click again to delete this note' : 'Delete this note');
 }
 del.onclick = () => {
@@ -185,11 +163,15 @@ del.onclick = () => {
     return;
   }
   const gone = note();
-  notes = notes.filter((n) => n !== gone);
-  if (!notes.length) notes = [blank('Scratch pad')];
-  save(true);
-  toast(`Deleted ${gone.title || 'the note'}`);
-  open(notes[0].id);
+  clearTimeout(armTimer);
+  leave(tabs.querySelector(`.nt-tab.on[data-key="${CSS.escape(gone.id)}"]`), () => {
+    if (!notes.includes(gone)) return;
+    notes = notes.filter((n) => n !== gone);
+    if (!notes.length) notes = [blank('Scratch pad')];
+    save(true);
+    toast(`Deleted ${gone.title || 'the note'}`);
+    flip(tabs, (el) => el.dataset.key, () => open(notes[0].id));
+  });
 };
 
 // ---------- Footer ----------
@@ -210,7 +192,7 @@ export function renderFoot() {
 }
 
 /** The Notes page opened: the text box grows to fit now that it can be measured. */
-export function notesShown() { if (current === CLIP) clipShow(clipBox); else { grow(); renderFoot(); } }
+export function notesShown() { grow(); renderFoot(); }
 
 open(current);
 

@@ -20,6 +20,13 @@ const VIEWS = ['sky', 'earth', 'window', 'launches', 'overhead'];
 const TTL = { quakes: 10, storms: 30, iotd: 360, launches: 60, iss: 720, planes: 1.5 }; // minutes
 let view = VIEWS.includes(localStorage.getItem('worldView')) ? localStorage.getItem('worldView') : 'sky';
 const cache = {}; // kind -> { at, data, err }
+// The station's orbit and the launch list are also kept between runs, so
+// restarting Aster never asks again early: CelesTrak asks for one download per
+// update (every few hours), and Launch Library 2 allows 15 requests an hour.
+const KEEP = ['iss', 'launches'];
+for (const k of KEEP) {
+  try { const v = JSON.parse(localStorage.getItem(`worldKeep:${k}`)); if (v?.at && v.data) cache[k] = v; } catch { /* none kept */ }
+}
 let place = null;
 
 const box = document.querySelector('.pg-world');
@@ -39,6 +46,9 @@ async function fetchKind(kind, key, c) {
       ? iotdItem(await invoke('news_fetch', { url: 'https://www.nasa.gov/feeds/iotd-feed/' }))
       : await invoke('world_get', { what: kind, lat: place?.lat ?? 0, lon: place?.lon ?? 0 }); // space pictures need no place
     cache[key] = { at: Date.now(), data };
+    if (KEEP.includes(key)) {
+      try { localStorage.setItem(`worldKeep:${key}`, JSON.stringify(cache[key])); } catch { /* full: kept for this run only */ }
+    }
   } catch (e) {
     // Keep showing older data if there is some; try again in a minute.
     cache[key] = { at: Date.now() - TTL[kind] * 60_000 + 60_000, data: c?.data, err: String(e) };

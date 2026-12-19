@@ -15,7 +15,7 @@ const $ = (id) => document.getElementById(id);
 const root = $('ticker');
 const setText = (n, t) => { if (n.textContent !== t) n.textContent = t; };
 
-// Settings › Extras, read straight from the shared store (the main window writes it).
+// Settings › Gaming › Overlay ticker, read straight from the shared store (the main window writes it).
 const DEFAULTS = { tickerSong: true, tickerTemps: true, tickerClock: true, tickerSide: 'right', tickerSize: 'normal', tickerBg: 'light' };
 function opts() {
   let saved = {};

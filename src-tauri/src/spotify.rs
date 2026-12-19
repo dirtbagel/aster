@@ -78,6 +78,8 @@ pub struct Current {
     total_tracks: Option<i64>,
     explicit: bool,
     popularity: Option<i64>,
+    /// The album cover at its largest (usually 640px), sharper than Windows' thumbnail.
+    image: Option<String>,
 }
 
 #[derive(Serialize)]
@@ -143,10 +145,8 @@ pub fn load(app: &AppHandle) -> Spotify {
         tokens: Mutex::new(tokens),
         refreshing: tokio::sync::Mutex::new(()),
         // A hung request would freeze the queue and leave Like / Add waiting forever.
-        http: reqwest::Client::builder()
-            .timeout(std::time::Duration::from_secs(10))
-            .build()
-            .unwrap_or_default(),
+        // It names Aster like every other request (net.rs).
+        http: crate::net::client(std::time::Duration::from_secs(10)),
     }
 }
 
@@ -598,6 +598,13 @@ pub async fn spotify_current(
         total_tracks: item["album"]["total_tracks"].as_i64(),
         explicit: item["explicit"].as_bool().unwrap_or(false),
         popularity: item["popularity"].as_i64(),
+        image: item["album"]["images"].as_array().and_then(|list| {
+            list.iter()
+                .max_by_key(|i| i["width"].as_i64().unwrap_or(0))
+                .and_then(|i| i["url"].as_str())
+                .filter(|u| u.starts_with("https://"))
+                .map(String::from)
+        }),
     }))
 }
 

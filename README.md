@@ -14,6 +14,34 @@ It reads and controls playback through Windows' media controls (the same feed as
 volume flyout), so it works with Spotify, browsers (YouTube Music, SoundCloud…),
 Apple Music, Media Player and most other apps, with no accounts or sign-in.
 
+## What's new in 1.2
+
+- **A new look.** The rail, cards, player bar and menus share one surface, with a Dark and
+  a Light theme. The top bar has a new clock with the date, and buttons, tabs, menus and
+  switches have short animations (Reduce motion and games turn them off).
+- **Dashboard mode** replaces the mini player: the player and the panels you pick, in
+  Compact, Wide or Two rows, with weather pictographs and alerts and full PC stats. It can
+  stay on top.
+- **Settings, rebuilt.** Categories with search, grouped rows, a sidebar you can reorder and
+  trim, and full screen (button, F11, Esc).
+- **Seasons.** A soft aura in the month's colour, a few slow particles down the sidebar and a
+  small figure by the logo on special days. Seasonal touches turns it all off.
+- **Sharper album art** from Spotify's largest cover or the Cover Art Archive, and Song info
+  says where the cover came from.
+- **PC sensors add-on.** CPU temperature and power through PawnIO, read by a small Aster
+  service, so Aster itself never runs as administrator. Drive temperatures, NVIDIA clocks,
+  power and fan, a hot warning, and °F or °C. The graphs keep a light history while Aster is
+  on screen.
+- **Launcher** games without a cover get one made from their icon.
+- **News** starts with NASA and The Conversation, and NASA stories show their pictures.
+- **Weather** checks every 10 minutes (30 while gaming), and a day's high and low match its
+  hours.
+- **Dragging** works anywhere on the top bar and the rail.
+- **Privacy.** A privacy policy and licence notices come with the installer and are linked in
+  Settings › About. Every request to an outside service names Aster and stays within that
+  service's limits.
+- Clipboard history is gone.
+
 ## Run
 
 ```powershell
@@ -46,11 +74,15 @@ notice to click when it suits you, so Aster never restarts mid-song. Installing 
 Aster, shows a small progress bar and opens it again. **Check for updates** and
 **Update now** are under Settings › About.
 
-- **A version tag publishes an update.** Set the version in `package.json`,
-  `src-tauri/Cargo.toml` and `src-tauri/tauri.conf.json`, merge, then tag that commit
+- **A version tag publishes an update.** Set the version in all five of `package.json`,
+  `package-lock.json` (both top-level entries), `src-tauri/Cargo.toml`, `src-tauri/Cargo.lock`
+  (the `aster` entry) and `src-tauri/tauri.conf.json`, merge, then tag that commit
   (`git tag v1.2.0`, `git push origin v1.2.0`). The build checks the tag matches the
   version, signs the installer, and publishes it as the latest release with `latest.json`,
   the file installed copies read. The download link above always gets this release.
+- **Refresh the licence list before a release** if any dependency changed:
+  `cargo install cargo-about --locked --features cli` once, then `node scripts/notices.mjs`.
+  It rewrites `src-tauri/THIRD-PARTY-NOTICES.txt`, which installs beside Aster.
 - **The main branch publishes previews** ("Aster (build N)", marked pre-release) for trying
   out what's been merged. They never reach anyone on their own.
 - **Updates are signed.** Each copy of Aster knows the public half of the update key and
@@ -84,17 +116,22 @@ a commit that includes it. A tag only carries what was merged before the commit 
 
 ## Using it
 
-- Drag the window by its top bar. Hover to show pin (keep on top), minimise and close.
+- Drag the window by its top bar. Hover to show pin (keep on top), dashboard, full screen, minimise and close. The top bar's clock shows the time and the date (the date steps aside in a narrow window).
+- **Theme** (Settings › Look): Dark or Light. The side menu and the cards always match: in Dark the cards take the side menu's dark glass, in Light the side menu takes the cards' light glass, tinted with the page's colour.
 - The source chip picks which app to control, or "Follow what's playing".
 - Space toggles play/pause while the window has focus.
 - "Dull mode" in Settings › Look (or the D key) turns off the page colours, the album wash and the glow for a plain, low-key look (remembered). "Dull while gaming" does the same on its own while a game runs (off by default).
 - **Breathing light** (Settings, on by default): the glow behind the player slowly swells and drifts while music plays. It stops when music pauses, when Aster is hidden or covered, while a game is running, and when Windows' animation effects are off. Only the graphics card moves it, so nothing is redrawn. New songs cross-fade their colours over 1.5 seconds.
 - The play button takes its colour from the cover.
+- **Album art** shows the sharpest cover it can find: Spotify's largest when Spotify is connected, otherwise the Cover Art Archive's (looked up by album and artist), otherwise Windows' own. A cover too small to fill the frame sharply is shown at up to 1.5 times its size on a soft, blurred fill of itself instead of being stretched.
+- When something Aster relies on isn't available (the internet, a news feed, the weather service), the card says so with a small coloured dot and a word (Offline, not answering, not set up), keeps the last data dimmed, and offers Try again. Weather updates every 10 minutes, or every 30 while a game runs.
 - Shuffle and repeat are greyed out when the app doesn't let Windows change them.
 
 ## Up next (Spotify)
 
-Windows doesn't expose any app's queue. For Spotify, connect your account once:
+Windows doesn't expose any app's queue. For Spotify, connect your account once, with a
+Spotify developer app of your own (Aster doesn't share one). Spotify asks for a Premium
+account to make one, allows one such app per account, and lets up to five people sign in to it:
 
 1. Create an app at https://developer.spotify.com/dashboard (tick Web API).
 2. Add the redirect URI `http://127.0.0.1:43821/callback`.
@@ -134,6 +171,8 @@ Each of these can be turned off under Settings › Extras.
 
 ## Layout
 
+- `docs/design-spec.md`: the design spec. How Aster looks and behaves, with every surface and status value; changes are designed against it.
+
 - `src-tauri/src/media.rs`: bridge to Windows media sessions (polls every 400 ms,
   emits `media` and `art` events, takes commands via `media_command`).
 - `src-tauri/src/spotify.rs`: optional Spotify sign-in and queue fetch.
@@ -159,7 +198,7 @@ wider, it shows the page names too.
 
 1. **Music**: the big album art, the player, and Up next.
 2. **Weather**: the temperature, the next 6 hours, the next 5 days, and chance of rain, humidity, sunrise and sunset.
-3. **PC stats**: how long the PC has been on, rings for CPU, GPU (with video memory), memory and drive space, and a network card with a 60-second download and upload graph, ping and jitter. Temperatures, fans, power and frame rate need extra helper programs, so they are not shown yet.
+3. **PC stats**: how long the PC has been on, rings for CPU, GPU (with video memory), memory and drive space, and a network card with a 60-second download and upload graph, ping and jitter. CPU and GPU temperature, power and clocks, the GPU fan and drive temperatures show too. CPU readings need the free PC sensors add-on, which the installer offers (Settings › PC stats adds or removes it later): PawnIO, a signed driver from pawnio.eu, and Aster's sensor helper, a small service that only reads the sensors and passes them to Aster over a local pipe. PawnIO only works for administrators, so the helper does that one job and Aster itself never runs as one. Without the add-on the CPU shows as unknown.
 4. **Launcher**: a big card for the game you're playing or played last (with a Play button), your installed games as a grid of covers, and Apps (quick launch).
 5. **Notes**: quick notes, each with free text and a checklist. They save as you type and stay on this PC. Click a note's name to rename it; the bin asks once before deleting.
 6. **News**: headlines from RSS or Atom feeds, newest first, with topic chips (All, Tech, Games, World to start). **Sources** lists the feeds: remove one with ×, or paste a feed address and a topic to add one. Click a story to open it in your browser. Feeds are only fetched while News is open (on opening if older than 15 minutes, and every 15 minutes while it stays open); Aster downloads the feeds and pictures itself.
@@ -167,14 +206,16 @@ wider, it shows the page names too.
 8. **My page**: the player at the top, with the album light shining from behind the cover, then cards you pick from the other pages: weather (now, next hours, 5 days), PC stats (CPU and GPU, network, memory and drive), last played game with Play, your latest note, the top story or headlines, and World cards (moon, space station, next launch, earthquakes, planes overhead). Choose **Edit** to drag cards into a new order, remove one with ×, or add more from the panel. Click a card to open its page.
 9. **Settings**: every switch: look, visualizer, weather place, window, Spotify account, and the keyboard shortcuts.
 
+**Dashboard** (the top bar's dashboard button, or M): a second window for another screen, with the clock, the song, weather and PC readings in one of several layouts (Settings › Dashboard). It is closed, not hidden, when off.
+
 On every page but Music, the player stays docked at the bottom. While music plays elsewhere,
 the Music item shows a dot.
 
 - **Weather** comes from MET Norway, in °F. Until you pick a city (Settings › Weather), it uses Windows' location service; if that is off, it asks you to pick a city.
 - **Game tracker** spots a running program installed in a Steam, Epic, Xbox, Riot, GOG, EA or Ubisoft games folder, and times it from when it started. Right-click the game card if it found something that isn't a game.
-- **Games**: the games installed on this PC from Steam, Epic, Riot, Battle.net, Rockstar, EA, Ubisoft Connect and GOG (Xbox app games aren't found yet). Steam games show their cover from Steam's own picture cache (nothing is downloaded); others show their icon. Click one to start it. Aster only starts games it found itself.
+- **Games**: the games installed on this PC from Steam, Epic, Riot, Battle.net, Rockstar, EA, Ubisoft Connect and GOG (Xbox app games aren't found yet). Steam games show their cover from Steam's own picture cache (nothing is downloaded); others get a cover made from their icon. Click one to start it. Aster only starts games it found itself.
 - **Quick launch**: + opens a searchable list of your Steam games and Start menu programs (Windows tools, SDK shortcuts, readmes and uninstallers are left out), or browse for any file; each tile shows its own icon. Aster keeps the pinned list itself and opens only what's on it. Right-click a tile (or press Delete on it) to remove it.
-- **Ping and jitter** are measured to 1.1.1.1 every two seconds, only while PC stats is open. Stats are only sampled then too.
+- **Ping and jitter** are measured to 1.1.1.1 every two seconds, only while PC stats is open. Full stats are only sampled then too; while Aster is on screen with another page open, only CPU, GPU and network load are kept for the graphs, and nothing while it's hidden or a game runs.
 
 ## Staying light
 
@@ -190,7 +231,7 @@ The player is meant to sit on a second screen all day, so it avoids redrawing wh
 - In bars style, each bar's glow is blurred once per length and reused (with the bar's sub-pixel offset, so it lands on the same pixels) instead of blurring ~300 bars every frame.
 - Silence is sent from the audio thread once, not 30 times a second, and the visualizer stops drawing once it has faded out.
 - Dials jump to new values instead of easing; the playing dot pulses a few times, not forever; the progress bar, clocks and dials only write to the page when what they show changed.
-- When nothing would look different, it doesn't draw: if every point of the wave (or every bar) is within half a pixel of the last frame, and the look and gradient angle are unchanged, the frame is skipped. Held notes and quiet passages cost almost nothing. The mini player's wave does the same.
+- When nothing would look different, it doesn't draw: if every point of the wave (or every bar) is within half a pixel of the last frame, and the look and gradient angle are unchanged, the frame is skipped. Held notes and quiet passages cost almost nothing.
 - When no one can see it, it stops: if the displays are off, the session is locked, the screensaver is running, or another window fully covers the player, the visualizer and the system dials pause and the blobs stop drifting. A light background thread checks this once a second and picks up where it left off as soon as the player is visible again.
 - The card's turn-over 3D setup (perspective, the hidden back face) is only applied while it is turning, so the front face is a plain layer the rest of the time.
 - After the pointer has been away from the window for 10 seconds, it asks WebView2 to keep its memory low (`memory_low`), and goes back to normal as soon as the pointer returns.
@@ -203,7 +244,6 @@ Measured on a 60 Hz screen with a beat-heavy test signal, RTX 5060 (whole app, a
 | Standard (bars) | ~1.7% | ~1.1% | 90–190 MB |
 | Info (wave) | ~0.8% | ~1.3% | 90–190 MB |
 | Info (bars) | ~1.5% | ~1.5% | 90–190 MB |
-| Mini player | ~0.4% | ~0.3% | ~130 MB |
 | Dense | ~0.2% | ~0.1% | ~100 MB |
 | Rest | ~0.1% | <0.1% | ~120 MB |
 | Paused, any view | ~0.1% | <0.1% | 30–120 MB |
@@ -217,9 +257,18 @@ Before: 4–7% CPU, 7–14% GPU, 260–280 MB.
 
 - Built with [Tauri](https://tauri.app) and plain HTML, CSS and JavaScript.
 - Fonts: [Bricolage Grotesque](https://fonts.google.com/specimen/Bricolage+Grotesque), [Instrument Sans](https://fonts.google.com/specimen/Instrument+Sans) and [Geist Mono](https://github.com/vercel/geist-font), all under the SIL Open Font License 1.1, bundled through [Fontsource](https://fontsource.org).
-- Online services, none of which need an account: [MusicBrainz](https://musicbrainz.org) for credits, [ReccoBeats](https://reccobeats.com) for tempo and key, [MET Norway](https://api.met.no) for weather, and [OpenStreetMap Nominatim](https://nominatim.org) for city search. Every outside source, its licence and the credit Aster shows are listed in [SOURCES.md](SOURCES.md). The optional Spotify features use the [Spotify Web API](https://developer.spotify.com) with your own app's Client ID.
+- Online services, none of which need an account: [MusicBrainz](https://musicbrainz.org) for credits, the [Cover Art Archive](https://coverartarchive.org) for album covers, [ReccoBeats](https://reccobeats.com) for tempo and key, [MET Norway](https://api.met.no) for weather, and [OpenStreetMap Nominatim](https://nominatim.org) for city search. Every outside source, its licence and the credit Aster shows are listed in [SOURCES.md](SOURCES.md). The optional Spotify features use the [Spotify Web API](https://developer.spotify.com) with your own app's Client ID.
 - Not affiliated with Spotify or any other player it controls.
+
+## Privacy
+
+Aster has no account, no server of its own and no tracking: your settings and notes stay on
+your PC. [PRIVACY.md](PRIVACY.md) lists every service it talks to and what each one gets.
+The installer shows it before installing, and Settings › About opens it.
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE). The licences of everything Aster includes (Rust crates, npm
+packages, fonts and the PawnIO add-on) are in
+[THIRD-PARTY-NOTICES.txt](src-tauri/THIRD-PARTY-NOTICES.txt), installed beside Aster and
+opened from Settings › About.

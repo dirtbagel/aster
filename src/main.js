@@ -14,12 +14,13 @@ import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 const safeListen = (name, fn) => listen(name, fn).catch(console.error); // one failed hook must not stop the app starting
 import { DEFAULT_PALETTE } from './color.js';
-// These load first and in this order: some add their Settings › Extras rows as they load.
+// These load first and in this order: some register their Settings rows (extras.js) as they load.
 import './extras.js';
 import { ambienceWantsWeather, gameCalm } from './ambience.js';
 import { initGaming } from './gaming.js';
+import { dashOpen, initDashboard } from './dashboard.js';
 import { esc, toast } from './util.js';
-import { showSys, sysShownWhen, sysUpdate } from './pcstats.js';
+import { showSys, sysHistoryWhen, sysPoint, sysShownWhen, sysUpdate } from './pcstats.js';
 import { weatherCheck, weatherShownWhen } from './weather.js';
 import './notes.js';
 import { newsShownWhen } from './news.js';
@@ -57,7 +58,8 @@ import { page, setPage, railBtns, viewEls } from './pages.js';
 // Readings are only fetched while their page is open (the weather also while the
 // living background shows rain and snow; it is fetched at most every 15 minutes).
 sysShownWhen(() => (page === 'pc' || (page === 'mine' && mineWantsSys())) && seen);
-weatherShownWhen(() => page === 'weather' || (page === 'mine' && mineWantsWeather()) || dailyWantsWeather() || ambienceWantsWeather());
+sysHistoryWhen(() => seen);
+weatherShownWhen(() => dashOpen() || page === 'weather' || (page === 'mine' && mineWantsWeather()) || dailyWantsWeather() || ambienceWantsWeather());
 // Sky alerts, the Overhead card and the morning card (they check on their own, only while Aster is seen).
 for (const init of [initDaily, initSkyAlerts, initOverhead]) init({ seen: () => seen, go: (p) => setPage(p) });
 initMine({ go: (p) => setPage(p), shown: () => page === 'mine', wants: () => { sysUpdate(); weatherCheck(); } });
@@ -66,27 +68,39 @@ worldShownWhen(() => page === 'world');
 initLauncher(viewEls.launcher);
 initFocus({ mount: el.topRight });
 // Ctrl+K or / : search pages, games, notes, settings and actions
-const setting = (title) => () => showSetting(title);
+const setting = (cat, group) => () => { setPage('settings'); showSetting(cat, group); };
 initSearch({
   go: (p) => setPage(p),
   pages: railBtns.map((b) => [b.dataset.page, b.querySelector('span').textContent]),
   settings: [
-    ['Dull mode', 'quiet plain grey look colours', setting('Look')],
-    ['Breathing light', 'glow animation', setting('Look')],
-    ['Dim at night', 'night dark hours brightness', setting('Look')],
-    ['Media keys', 'keyboard play pause next previous', setting('Playback')],
-    ['Scroll for volume', 'wheel mouse volume', setting('Playback')],
-    ['Visualizer', 'bars wave intensity gradient', setting('Visualizer')],
-    ['Weather place', 'city location', setting('Weather')],
-    ['Lock position and size', 'window move resize', setting('Window')],
-    ['Open at login', 'startup autostart boot', setting('Window')],
-    ['Spotify account', 'connect disconnect sign in', setting('Spotify')],
-    ['Focus timer', 'pomodoro glow chime length', setting('Focus')],
-    ['Extras', 'sounds seasonal background theme colours game cover space photo', setting('Extras')],
-    ['Soft sounds', 'ui sound clicks chime volume', setting('Extras')],
-    ['Colours from a game or space photo', 'theme art cover nasa', setting('Extras')],
-    ['About', 'version update credits privacy', setting('About')],
-    ['Check for updates', 'update new version release', setting('About')],
+    ['Keep on top', 'pin window always above', setting('general', 'Window')],
+    ['Full screen', 'fullscreen f11 maximise', setting('general', 'Window')],
+    ['Lock position and size', 'window move resize', setting('general', 'Window')],
+    ['Open at login', 'startup autostart boot', setting('general', 'Window')],
+    ['Media keys', 'keyboard play pause next previous', setting('general', 'Playback')],
+    ['Scroll for volume', 'wheel mouse volume', setting('general', 'Playback')],
+    ['Soft sounds', 'ui sound clicks chime volume', setting('general', 'Sounds')],
+    ['Theme', 'dark light look', setting('appearance', 'Look')],
+    ['Dull mode', 'quiet plain grey look colours', setting('appearance', 'Look')],
+    ['Background colours', 'theme album game cover space photo nasa preset', setting('appearance', 'Background colour')],
+    ['Breathing light', 'glow animation pulse', setting('appearance', 'Glow')],
+    ['Dim at night', 'night dark hours brightness', setting('appearance', 'Night')],
+    ['Effects', 'living background rain snow stars', setting('appearance', 'Effects')],
+    ['Seasons', 'seasonal touches season holiday christmas easter snow leaves aura', setting('appearance', 'Seasons')],
+    ['Sidebar', 'pages order hide reorder menu', setting('sidebar')],
+    ['Visualizer', 'bars wave intensity gradient', setting('visualizer')],
+    ['Weather place', 'city location', setting('weather')],
+    ['Morning card and sky alerts', 'daily planes overhead space station meteor aurora', setting('today', 'Today')],
+    ['Listening history', 'heat map clear', setting('today', 'Listening')],
+    ['Focus timer', 'pomodoro glow chime length', setting('focus')],
+    ['Gaming', 'recap moods ticker overlay game', setting('gaming')],
+    ['Dashboard', 'dashboard mini player small window panels layout compact wide two rows', setting('general', 'Dashboard')],
+    ['PC sensors add-on', 'pawnio temperature cpu gpu power fan sensors hot celsius fahrenheit', setting('pc', 'Sensors')],
+    ['Ping address', 'ping network latency jitter', setting('pc', 'Network')],
+    ['Spotify account', 'connect disconnect sign in', setting('spotify')],
+    ['Keyboard shortcuts', 'keys hotkeys', setting('keyboard')],
+    ['About', 'version credits privacy', setting('about')],
+    ['Check for updates', 'update new version release', setting('about', 'Updates')],
   ],
   actions: [
     ['Play or pause', 'music toggle', () => el.play.click()],
@@ -97,11 +111,13 @@ initSearch({
     ['Start focus timer', 'focus timer pomodoro', () => focusStart()],
     ['Pause or resume focus timer', 'focus pause resume', () => focusToggle()],
     ['Keep on top', 'pin window always', () => el.pin.click()],
+    ['Full screen on or off', 'fullscreen f11', () => el.full.click()],
     ['Show keyboard shortcuts', 'keys help', () => toggleKeys(true)],
   ],
 });
 if (mediaKeys) setMediaKeys(true);
 await initGaming({ repaint: () => applyPalette(basePalette), applyDull, settings: () => { if (page === 'settings') renderSettings(); } });
+await initDashboard({ settings: () => { if (page === 'settings') renderSettings(); } });
 
 applyPalette(DEFAULT_PALETTE);
 choosePalette();
@@ -117,7 +133,8 @@ invoke('volume_set', {}).catch(console.error);
 await safeListen('viz', (e) => vizFrame(e.payload));
 await safeListen('seen', (e) => { setSeenState(e.payload); vizUpdate(); sysUpdate(); });
 await safeListen('sys', (e) => showSys(e.payload));
-await safeListen('game', (e) => { setGame(e.payload); vizUpdate(); });
+await safeListen('sys_point', (e) => sysPoint(e.payload));
+await safeListen('game', (e) => { setGame(e.payload); vizUpdate(); sysUpdate(); });
 setAutostartState(await invoke('autostart_get').catch(() => false));
 applyDrag();
 if (locked) setLocked(true);

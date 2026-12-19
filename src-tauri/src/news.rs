@@ -6,6 +6,7 @@
 //! - `news_open` opens a story in your web browser, but only a link that a
 //!   feed fetched here actually listed.
 
+use crate::net::Polite;
 use base64::Engine;
 use serde::Serialize;
 use std::collections::HashSet;
@@ -79,28 +80,67 @@ pub(crate) fn plain(s: &str, max: usize) -> String {
 /// The address of the first `<img src="…">` in some HTML.
 fn first_img(html: &str) -> Option<String> {
     let at = html.find("<img")?;
-    let rest = &html[at..];
-    let src = rest.find("src=")? + 4;
-    let rest = &rest[src..];
-    let quote = rest.chars().next().filter(|c| *c == '"' || *c == '\'')?;
-    let url = rest[1..].split(quote).next()?.replace("&amp;", "&");
-    Some(url)
+    let tag = &html[at..];
+    let tag = &tag[..tag.find('>').unwrap_or(tag.len())];
+    let attr = |name: &str| {
+        let mut from = 0;
+        while let Some(i) = tag[from..].find(name) {
+            let i = from + i;
+            from = i + name.len();
+            // A whole attribute name: "src=" must not match inside "data-src=" or "srcset=".
+            if !tag[..i].ends_with(char::is_whitespace) {
+                continue;
+            }
+            let rest = &tag[from..];
+            let quote = rest.chars().next().filter(|c| *c == '"' || *c == '\'')?;
+            return rest[1..]
+                .split(quote)
+                .next()
+                .map(|v| v.replace("&amp;", "&"));
+        }
+        None
+    };
+    // Feeds like NASA's point src at the full-size photo, often several megabytes. When
+    // the tag offers smaller copies, take the one nearest 600 pixels wide (a little bigger beats a little smaller).
+    let smaller = attr("srcset=").and_then(|set| {
+        set.split(',')
+            .filter_map(|c| {
+                let mut parts = c.split_whitespace();
+                let url = parts.next()?;
+                let w: u32 = parts.next()?.strip_suffix('w')?.parse().ok()?;
+                Some((url.to_string(), w))
+            })
+            .min_by_key(|(_, w)| if *w >= 600 { *w - 600 } else { (600 - *w) * 4 })
+            .map(|(u, _)| u)
+    });
+    smaller.or_else(|| attr("src="))
 }
+
+/// news.js tries a starting source once more when it hears this.
+const SLOW: &str = "That news source took too long to answer";
 
 #[tauri::command]
 pub async fn news_fetch(url: String) -> Result<Feed, String> {
     if !web(&url) {
         return Err("A feed address starts with https://".into());
     }
-    let r = crate::net::http()
-        .get(&url)
-        .send()
-        .await
-        .map_err(|_| "Couldn't reach that news source".to_string())?;
+    let r = crate::net::http().get(&url).polite().await.map_err(|e| {
+        if e == crate::net::TOO_LONG {
+            SLOW.to_string()
+        } else {
+            "Couldn't reach that news source".to_string()
+        }
+    })?;
     if !r.status().is_success() {
         return Err(format!("The news source answered {}", r.status()));
     }
-    let bytes = r.bytes().await.map_err(|e| e.to_string())?;
+    let bytes = r.bytes().await.map_err(|e| {
+        if e.is_timeout() {
+            SLOW.to_string()
+        } else {
+            e.to_string()
+        }
+    })?;
     let feed = feed_rs::parser::parse(&bytes[..])
         .map_err(|_| "That address isn't a news feed (RSS or Atom)".to_string())?;
     let mut stories = Vec::new();
@@ -112,12 +152,12 @@ pub async fn news_fetch(url: String) -> Result<Feed, String> {
         if title.is_empty() {
             continue;
         }
-        let html = e
-            .summary
-            .map(|t| t.content)
-            .or_else(|| e.content.and_then(|c| c.body))
-            .unwrap_or_default();
-        let summary = plain(&html, 240);
+        let short = e.summary.map(|t| t.content);
+        let body = e.content.and_then(|c| c.body);
+        let summary = plain(
+            short.as_deref().or(body.as_deref()).unwrap_or_default(),
+            240,
+        );
         let image = e.media.iter().find_map(|m| {
             m.thumbnails
                 .first()
@@ -133,8 +173,11 @@ pub async fn news_fetch(url: String) -> Result<Feed, String> {
                         .find_map(|c| c.url.as_ref().map(|u| u.to_string()))
                 })
         });
-        // Many feeds only put the picture inside the story's HTML.
-        let image = image.or_else(|| first_img(&html));
+        // Many feeds only put the picture inside the story's HTML: the short summary
+        // first, then the full story (where NASA keeps it).
+        let image = image
+            .or_else(|| short.as_deref().and_then(first_img))
+            .or_else(|| body.as_deref().and_then(first_img));
         let published_ms = e
             .published
             .or(e.updated)
@@ -164,7 +207,7 @@ pub async fn news_image(url: String) -> Option<String> {
     if !web(&url) {
         return None;
     }
-    let r = crate::net::http().get(&url).send().await.ok()?;
+    let r = crate::net::http().get(&url).polite().await.ok()?;
     let kind = r
         .headers()
         .get(reqwest::header::CONTENT_TYPE)?

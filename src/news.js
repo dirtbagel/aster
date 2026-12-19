@@ -4,18 +4,33 @@
 
 import { invoke } from '@tauri-apps/api/core';
 import { emptyState, loadingState, readJson, setText, toast } from './util.js';
+import { flip, leave } from './motion.js';
 
 // Starting sources: ones whose terms allow showing their headlines in an app
-// that is sold or shared (NASA: US public domain; Global Voices: CC BY).
-// Add any feed you like under Sources.
+// that is sold or shared (NASA: US public domain; The Conversation: CC BY-ND,
+// shown as headline, summary and a link to the publisher). Add any feed you like
+// under Sources.
 const DEFAULT_SOURCES = [
   { url: 'https://www.nasa.gov/news-release/feed/', topic: 'Space', name: 'NASA' },
-  { url: 'https://globalvoices.org/feed/', topic: 'World', name: 'Global Voices' },
+  { url: 'https://theconversation.com/global/home-page.atom', topic: 'World', name: 'The Conversation' },
 ];
 const REFRESH_MS = 15 * 60_000;
+// 1.1 started people on Global Voices, which often took too long to answer. A saved
+// list that still has it as it came gets the new starting source in its place.
+const OLD_WORLD = 'https://globalvoices.org/feed/';
 
 let sources = readJson('newsSources') ?? DEFAULT_SOURCES;
 const saveSources = () => localStorage.setItem('newsSources', JSON.stringify(sources));
+if (sources.some((s) => s.url === OLD_WORLD && s.name === 'Global Voices')) {
+  sources = sources.map((s) => (s.url === OLD_WORLD && s.name === 'Global Voices' ? { ...DEFAULT_SOURCES[1], topic: s.topic } : s));
+  if (sources.filter((s) => s.url === DEFAULT_SOURCES[1].url).length > 1) sources = sources.filter((s, i, a) => a.findIndex((x) => x.url === s.url) === i);
+  saveSources();
+}
+// A starting source that only took too long gets one more quiet try before it counts as failed.
+const fetchFeed = (s) => invoke('news_fetch', { url: s.url }).catch((e) => {
+  if (DEFAULT_SOURCES.some((d) => d.url === s.url) && /too long/.test(String(e))) return invoke('news_fetch', { url: s.url });
+  throw e;
+});
 let topic = localStorage.getItem('newsTopic') ?? 'All';
 let stories = []; // [{ title, link, summary, publishedMs, image, source, topic }]
 let fetchedAt = 0;
@@ -46,7 +61,7 @@ async function refresh() {
   loading = true;
   try {
     setText(box.querySelector('.nw-updated'), 'Updating…');
-    const results = await Promise.all(sources.map((s) => invoke('news_fetch', { url: s.url })
+    const results = await Promise.all(sources.map((s) => fetchFeed(s)
       .then((f) => ({ s, f }))
       .catch((e) => ({ s, err: String(e) }))));
     const seen = new Set();
@@ -63,7 +78,8 @@ async function refresh() {
       }
     }
     all.sort((a, b) => b.publishedMs - a.publishedMs);
-    stories = all;
+    // Nothing answered: keep the last stories rather than emptying the page.
+    if (all.length || failed.length < sources.length) stories = all;
     fetchedAt = Date.now();
     warm();
   } catch (e) {
@@ -74,7 +90,8 @@ async function refresh() {
   render();
 }
 
-export const newsState = () => ({ stories, fetchedAt, loading, failed });
+// offline: every source failed (most likely no internet), so the stories shown are the last ones that loaded.
+export const newsState = () => ({ stories, fetchedAt, loading, failed, offline: failed.length > 0 && failed.length === sources.length });
 /** Fetch the feeds if they are more than 15 minutes old (My page uses this too). */
 export function newsEnsure() { if (!loading && Date.now() - fetchedAt > REFRESH_MS) refresh(); }
 
@@ -182,7 +199,7 @@ function render() {
   const upd = loading ? 'Updating…' : allFailed ? '' : fetchedAt ? `Updated ${ago(fetchedAt)} ago`.replace('Updated 1 min ago', 'Updated just now') : '';
   setText(box.querySelector('.nw-updated'), upd);
   const shown = stories.filter((s) => topic === 'All' || s.topic === topic);
-  setText(box.querySelector('.nw-note'), failed.length && !allFailed ? `Couldn't reach ${failed.join(', ')}` : '');
+  setText(box.querySelector('.nw-note'), allFailed ? (shown.length ? 'Offline · these are the last stories that loaded' : '') : failed.length ? `Couldn't reach ${failed.join(', ')}` : '');
   if (!shown.length) {
     top.hidden = true;
     list.innerHTML = loading || !fetchedAt ? loadingState('rows', 'Getting the news…')
@@ -221,20 +238,23 @@ function render() {
 function renderSources() {
   if (panel.hidden) return;
   const rows = panel.querySelector('.nw-src-list');
-  rows.replaceChildren(...sources.map((s, i) => {
+  rows.replaceChildren(...sources.map((s) => {
     const r = document.createElement('div');
     r.className = 'nw-src';
+    r.dataset.key = s.url;
     r.innerHTML = '<span class="nw-src-name"></span><span class="nw-src-topic"></span><button type="button" class="nt-x nw-src-x" aria-label="Remove source"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>';
     setText(r.querySelector('.nw-src-name'), s.name || s.url);
     r.querySelector('.nw-src-name').title = s.url;
     setText(r.querySelector('.nw-src-topic'), s.topic);
-    r.querySelector('button').onclick = () => {
-      sources.splice(i, 1);
+    r.querySelector('button').onclick = () => leave(r, () => {
+      const at = sources.indexOf(s);
+      if (at < 0) return;
+      sources.splice(at, 1);
       saveSources();
       stories = stories.filter((st) => sources.some((x) => (x.name || '') === st.source));
-      renderSources();
+      flip(rows, (el) => el.dataset.key, renderSources);
       render();
-    };
+    });
     return r;
   }));
   const dl = panel.querySelector('#nw-topics');

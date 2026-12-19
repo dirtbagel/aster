@@ -1,7 +1,7 @@
 // Song info: the album art turns over to show BPM, key, credits and more.
 import { invoke } from '@tauri-apps/api/core';
 import './keys.js'; // runs before this module (load order: see main.js)
-import { flipped, mini, setFlippedState, snap, spotify } from './state.js';
+import { flipped, setFlippedState, snap, spotify } from './state.js';
 import { el } from './dom.js';
 import { fmt } from './player.js';
 import { currentTrack, isSpotify, loadQueue } from './spotify.js';
@@ -25,7 +25,7 @@ function keyName(k, mode) {
 
 let turnTimer = 0;
 export function setFlipped(on) {
-  if (on && (mini || !snap?.active)) return;
+  if (on && !snap?.active) return;
   setFlippedState(on);
   // The 3D turn is set up only while the art is turned or turning; flat, the page needs no 3D layers.
   clearTimeout(turnTimer);
@@ -207,6 +207,9 @@ function renderInfo() {
   if (src.length) foot.append(h('p', 'info-src', src.join(' · ').replace(/^./, (c) => c.toUpperCase())));
   if (!t && isSpotify() && !spotify.connected) foot.append(h('p', 'info-src', 'Connect Spotify for BPM, key and the label.'));
   if (!isSpotify()) foot.append(h('p', 'info-src', 'BPM and key need Spotify. Credits work for any app.'));
+  // Where the picture came from, and how big it is (Windows' own is often small)
+  const art = document.getElementById('art');
+  if (art?.dataset.coverFrom) foot.append(h('p', 'info-src', `Cover from ${art.dataset.coverFrom}${art.dataset.coverNote ? ` (${art.dataset.coverNote})` : ''}`));
   if (foot.childElementCount) parts.push(foot);
 
   body.replaceChildren(...parts);

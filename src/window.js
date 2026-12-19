@@ -7,7 +7,7 @@ import { lookChanged, moodDull } from './gaming.js';
 import { toast } from './util.js';
 import { isGaming } from './launcher.js';
 import './visualizer.js'; // runs before this module (load order: see main.js)
-import { dull, dullGaming, locked, mini, nightDim, nightFrom, nightTo, setDullState, setLockedState, setNightDimState } from './state.js';
+import { dull, dullGaming, locked, nightDim, nightFrom, nightTo, setDullState, setLockedState, setNightDimState, setThemeState, theme } from './state.js';
 import { el } from './dom.js';
 import { vizUpdate } from './visualizer.js';
 
@@ -20,8 +20,19 @@ export function setDull(on) {
   applyDull();
   vizUpdate();
 }
+// ---------- Theme ----------
+// Dark: the cards take the rail's dark glass. Light: the rail takes the cards'
+// light glass, tinted with the page colour. Either way they match.
+export function setTheme(t) {
+  setThemeState(t === 'light' ? 'light' : 'dark');
+  localStorage.setItem('theme', theme);
+  applyTheme();
+}
+export function applyTheme() { el.app.classList.toggle('theme-light', theme === 'light'); }
+applyTheme();
+
 export function applyDull() {
-  // A game's mood (Settings › Game moods) can choose Dull mode on or off while it runs.
+  // A game's mood (Settings › Gaming › Per game) can choose Dull mode on or off while it runs.
   const gameDull = isGaming() ? (moodDull() ?? dullGaming) : false;
   el.app.classList.toggle('dull', dull || gameDull);
   ambienceUpdate();
@@ -33,18 +44,70 @@ export function applyDull() {
 const win = getCurrentWindow();
 el.close.onclick = () => { window.dispatchEvent(new Event('pagehide')); win.close(); }; // save open notes first
 el.minimize.onclick = () => win.minimize();
-let pinned = localStorage.getItem('pinned') === '1';
-const setPinned = (on) => {
+export let pinned = localStorage.getItem('pinned') === '1';
+export const setPinned = (on) => {
   pinned = on;
   localStorage.setItem('pinned', on ? '1' : '0');
   el.pin.setAttribute('aria-pressed', String(on));
   win.setAlwaysOnTop(on).catch(console.error);
+  window.dispatchEvent(new Event('aster:pin'));
 };
 el.pin.onclick = () => setPinned(!pinned);
 setPinned(pinned);
 
+// ---------- Full screen ----------
+// The button beside the pin, F11, or Settings › General. Esc or F11 leaves.
+// A small pill says how; it shows on the way in and when the pointer nears the top.
+export let fullscreen = false;
+const fullPill = document.createElement('button');
+fullPill.type = 'button';
+fullPill.className = 'full-exit';
+fullPill.hidden = true;
+fullPill.innerHTML = '<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg><span>Exit full screen</span><kbd>Esc</kbd><span class="fe-or">or</span><kbd>F11</kbd>';
+fullPill.onclick = () => setFullscreen(false);
+el.app.append(fullPill);
+let pillTimer = 0;
+function showPill() {
+  fullPill.hidden = false;
+  fullPill.classList.add('on');
+  clearTimeout(pillTimer);
+  pillTimer = setTimeout(() => fullPill.classList.remove('on'), 3000);
+}
+document.addEventListener('pointermove', (e) => { if (fullscreen && e.clientY < 36) showPill(); }, { passive: true });
+export async function setFullscreen(on) {
+  try {
+    await win.setFullscreen(on);
+  } catch (e) {
+    console.error('Full screen', e);
+    toast('Full screen isn’t available');
+    return;
+  }
+  fullscreen = on;
+  el.app.classList.toggle('fullscreen', on);
+  el.full.setAttribute('aria-pressed', String(on));
+  el.full.setAttribute('aria-label', on ? 'Exit full screen' : 'Full screen');
+  el.full.title = on ? 'Exit full screen (F11)' : 'Full screen (F11)';
+  if (on) showPill(); else { fullPill.classList.remove('on'); fullPill.hidden = true; }
+  window.dispatchEvent(new Event('aster:full'));
+}
+el.full.onclick = () => setFullscreen(!fullscreen);
+
+// The time large, AM/PM small beside it, and Windows' short date ("Fri, Dec 18")
+// before it. Follows the system's 12 or 24 hour setting; never shows seconds.
+const ckDate = el.clock.querySelector('.ck-date');
+const ckTime = el.clock.querySelector('.ck-time');
+const timeFmt = new Intl.DateTimeFormat([], { hour: 'numeric', minute: '2-digit' });
 const updateClock = () => {
-  el.clock.textContent = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  const now = new Date();
+  const parts = timeFmt.formatToParts(now);
+  const ap = parts.find((p) => p.type === 'dayPeriod')?.value ?? '';
+  const hm = parts.filter((p) => p.type !== 'dayPeriod').map((p) => p.value).join('').trim();
+  const ampm = document.createElement('span');
+  ampm.className = 'ck-ap';
+  ampm.textContent = ap;
+  ckTime.replaceChildren(hm, ...(ap ? [' ', ampm] : []));
+  ckDate.textContent = now.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
+  el.clock.setAttribute('aria-label', `${timeFmt.format(now)}, ${now.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' })}`);
 };
 // Tick on the minute, so the clock never runs up to a few seconds behind.
 (function clockLoop() {
@@ -54,11 +117,14 @@ const updateClock = () => {
 
 // ---------- Lock position ----------
 // Locked, the window can't be dragged or resized, so it stays put on the second screen.
+// "deep": a press anywhere in the top bar or the rail drags, even on the clock or
+// the empty space around things (a bare attribute only counts a press on the
+// element itself, so dragging seemed to fail at random). Buttons still click.
 export function applyDrag() {
-  const always = [el.top, el.topRight, el.clock, el.rail, ...el.rail.querySelectorAll('.rail-mark, .rail-gap')];
-  const inMini = [el.layout, el.panel, el.metaRow, el.meta];
-  for (const n of always) n.toggleAttribute('data-tauri-drag-region', !locked);
-  for (const n of inMini) n.toggleAttribute('data-tauri-drag-region', !locked && mini);
+  for (const n of [el.top, el.rail]) {
+    if (locked) n.removeAttribute('data-tauri-drag-region');
+    else n.setAttribute('data-tauri-drag-region', 'deep');
+  }
 }
 export async function setLocked(on) {
   setLockedState(on);

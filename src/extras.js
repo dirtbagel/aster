@@ -1,7 +1,7 @@
 // Extras: one shared store for every optional touch (glow pulse, seasonal, sounds...).
 // A feature calls registerExtra() once when its module loads, reads its value with
 // extra(key), and listens for 'aster:extras' to react to changes. Settings shows
-// every registered extra in the "Extras" card, in the order they were registered.
+// every registered extra in the category its settings.js mapping names (any it doesn't name go under General › More).
 //
 //   registerExtra({ key: 'seasonal', label: 'Seasonal touches', hint: '...', def: true })
 //   registerExtra({ key: 'soundVol', label: 'Sound volume', def: 'low',
@@ -13,6 +13,15 @@ const STORE = 'extras';
 const list = [];
 let saved = {};
 try { saved = JSON.parse(localStorage.getItem(STORE) || '{}') || {}; } catch { saved = {}; }
+// Clipboard history was removed in 1.1.8: forget its switch.
+if ('clipHistory' in saved) {
+  delete saved.clipHistory;
+  try { localStorage.setItem(STORE, JSON.stringify(saved)); } catch { /* keep in memory */ }
+}
+
+// Hints written as functions are filled in again whenever a setting changes.
+const liveHints = new Map(); // key → the newest row's refresher
+window.addEventListener('storage', () => liveHints.forEach((put) => put()));
 
 export function registerExtra(def) {
   if (!def?.key || list.some((d) => d.key === def.key)) return;
@@ -59,7 +68,12 @@ export function extrasRows(sw) {
     } else {
       row = sw(d.label, () => !!extra(d.key), (on) => setExtra(d.key, on));
     }
-    if (d.hint) row.title = d.hint;
+    if (d.hint) {
+      // A hint can be a function, for text that follows a setting (such as °F or °C).
+      const put = () => { row.title = typeof d.hint === 'function' ? d.hint() : d.hint; };
+      put();
+      if (typeof d.hint === 'function') liveHints.set(d.key, put);
+    }
     row.dataset.extra = d.key;
     if (d.parent) {
       row.classList.add('x-sub');

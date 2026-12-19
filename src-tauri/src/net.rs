@@ -1,8 +1,19 @@
 //! The one web client Aster's online features share. Every request names
-//! Aster and its home page, as MET Norway, OpenStreetMap and MusicBrainz ask.
+//! Aster and its home page, as MET Norway, OpenStreetMap, MusicBrainz and the
+//! US National Weather Service ask.
+//!
+//! `send` adds the manners every free service asks for, across a whole public
+//! user base:
+//! - When a service says it's busy (429, or 503 from MusicBrainz and the like),
+//!   Aster leaves it alone for as long as it says (Retry-After), or 10 minutes.
+//! - Services with a published allowance get no more than a share of it from
+//!   each copy: adsb.lol 400 of its 500 requests a day, Launch Library 2 12 of
+//!   its 15 an hour. Callers cache on top of this (see each one).
 
-use std::sync::OnceLock;
+use std::collections::HashMap;
+use std::sync::{Mutex, OnceLock};
 use std::time::Duration;
+use std::time::Instant;
 
 /// Aster's home page.
 pub(crate) const REPO: &str = "https://github.com/dirtbagel/aster";
@@ -40,4 +51,88 @@ pub(crate) fn clean_title(t: &str) -> String {
         }
     }
     s.trim().to_string()
+}
+
+/// How many requests a host may get in a window, from each copy of Aster.
+fn allowance(host: &str) -> Option<(u32, Duration)> {
+    match host {
+        "api.adsb.lol" => Some((400, Duration::from_secs(86_400))),
+        "ll.thespacedevs.com" => Some((12, Duration::from_secs(3_600))),
+        _ => None,
+    }
+}
+
+#[derive(Default)]
+struct Manners {
+    /// host -> don't ask again before
+    quiet: HashMap<String, Instant>,
+    /// host -> (window started, requests in it)
+    used: HashMap<String, (Instant, u32)>,
+}
+
+fn manners() -> &'static Mutex<Manners> {
+    static M: OnceLock<Mutex<Manners>> = OnceLock::new();
+    M.get_or_init(|| Mutex::new(Manners::default()))
+}
+
+pub(crate) const TOO_LONG: &str = "The service took too long to answer";
+
+/// `request.polite()` in place of `request.send()`: see `send`.
+pub(crate) trait Polite {
+    async fn polite(self) -> Result<reqwest::Response, String>;
+}
+impl Polite for reqwest::RequestBuilder {
+    async fn polite(self) -> Result<reqwest::Response, String> {
+        send(self).await
+    }
+}
+
+/// Send a request politely: refused without asking while the service has said
+/// it's busy or this copy has used its share; a busy answer quiets the host.
+pub(crate) async fn send(req: reqwest::RequestBuilder) -> Result<reqwest::Response, String> {
+    let (client, req) = req.build_split();
+    let req = req.map_err(|e| e.to_string())?;
+    let host = req.url().host_str().unwrap_or_default().to_string();
+    {
+        let mut m = manners().lock().map_err(|e| e.to_string())?;
+        let now = Instant::now();
+        if m.quiet.get(&host).is_some_and(|t| now < *t) {
+            return Err("The service is busy. Aster will try again in a while.".into());
+        }
+        if let Some((cap, window)) = allowance(&host) {
+            let e = m.used.entry(host.clone()).or_insert((now, 0));
+            if now.duration_since(e.0) >= window {
+                *e = (now, 0);
+            }
+            if e.1 >= cap {
+                return Err(
+                    "Aster has used its share of this service for now. It will try again later."
+                        .into(),
+                );
+            }
+            e.1 += 1;
+        }
+    }
+    let r = client.execute(req).await.map_err(|e| {
+        if e.is_timeout() {
+            TOO_LONG.to_string()
+        } else {
+            "Couldn't reach the service".to_string()
+        }
+    })?;
+    let code = r.status().as_u16();
+    if code == 429 || code == 503 {
+        let secs = r
+            .headers()
+            .get(reqwest::header::RETRY_AFTER)
+            .and_then(|v| v.to_str().ok())
+            .and_then(|v| v.trim().parse::<u64>().ok())
+            .unwrap_or(600)
+            .clamp(30, 3_600);
+        if let Ok(mut m) = manners().lock() {
+            m.quiet
+                .insert(host, Instant::now() + Duration::from_secs(secs));
+        }
+    }
+    Ok(r)
 }
