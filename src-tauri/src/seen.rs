@@ -2,9 +2,13 @@
 //! runs, the displays are asleep, or another window covers the player completely. The page
 //! stops the visualizer and the PC stats while unseen, so nothing is drawn for nobody.
 //! Anything uncertain counts as seen.
+//!
+//! It also keeps pinned windows on top (the pin, Settings › Keep on top, and the
+//! dashboard's Keep on top): see `window_pin`.
 
 use std::ffi::c_void;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Mutex;
 use std::time::Duration;
 use tauri::{AppHandle, Emitter};
 use windows::core::GUID;
@@ -20,10 +24,11 @@ use windows::Win32::System::StationsAndDesktops::{
 };
 use windows::Win32::System::SystemServices::GUID_CONSOLE_DISPLAY_STATE;
 use windows::Win32::UI::WindowsAndMessaging::{
-    GetWindow, GetWindowLongW, GetWindowThreadProcessId, IsIconic, IsWindowVisible,
-    SystemParametersInfoW, DEVICE_NOTIFY_CALLBACK, GWL_EXSTYLE, GW_HWNDPREV,
-    SPI_GETSCREENSAVERRUNNING, SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS, WS_EX_LAYERED,
-    WS_EX_NOREDIRECTIONBITMAP, WS_EX_TOOLWINDOW, WS_EX_TRANSPARENT,
+    GetWindow, GetWindowLongW, GetWindowThreadProcessId, IsIconic, IsWindow, IsWindowVisible,
+    SetWindowPos, SystemParametersInfoW, DEVICE_NOTIFY_CALLBACK, GWL_EXSTYLE, GW_HWNDPREV,
+    HWND_NOTOPMOST, HWND_TOPMOST, SPI_GETSCREENSAVERRUNNING, SWP_NOACTIVATE, SWP_NOMOVE,
+    SWP_NOSIZE, SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS, WS_EX_LAYERED, WS_EX_NOREDIRECTIONBITMAP,
+    WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_EX_TRANSPARENT,
 };
 
 static DISPLAY_ON: AtomicBool = AtomicBool::new(true);
@@ -47,6 +52,79 @@ unsafe extern "system" fn display_changed(
     0
 }
 
+// ---------- Keep on top ----------
+
+/// Windows that should stay on top, by handle.
+static PINNED: Mutex<Vec<isize>> = Mutex::new(Vec::new());
+
+/// Keep the calling window above other windows, or stop. Returns whether Windows took it.
+///
+/// Tauri's own switch only talks to Windows when Tauri thinks the setting changed, and
+/// asks without waiting. If "on top" was lost some other way (another program, or a
+/// full-screen app, can take it away), Tauri still believed it was on, so the pin lit up
+/// and nothing happened. This tells Windows directly, checks that it stuck, and the
+/// loop below puts it back whenever it slips while the window is pinned.
+#[tauri::command]
+pub fn window_pin(window: tauri::WebviewWindow, on: bool) -> Result<bool, String> {
+    let _ = window.set_always_on_top(on); // keeps Tauri's own record in step
+    let id = window.hwnd().map_err(|e| e.to_string())?.0 as isize;
+    if let Ok(mut p) = PINNED.lock() {
+        p.retain(|w| *w != id);
+        if on {
+            p.push(id);
+        }
+    }
+    Ok(set_top(HWND(id as *mut c_void), on))
+}
+
+fn is_top(w: HWND) -> bool {
+    (unsafe { GetWindowLongW(w, GWL_EXSTYLE) } as u32) & WS_EX_TOPMOST.0 != 0
+}
+
+fn set_top(w: HWND, on: bool) -> bool {
+    unsafe {
+        let _ = SetWindowPos(
+            w,
+            Some(if on { HWND_TOPMOST } else { HWND_NOTOPMOST }),
+            0,
+            0,
+            0,
+            0,
+            SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE,
+        );
+    }
+    is_top(w) == on
+}
+
+/// Put pinned windows back on top if they slipped. Not while a full-screen game or
+/// app runs, so Aster never jumps in front of one; it catches up once it's closed.
+fn keep_pinned() {
+    use windows::Win32::UI::Shell::{
+        SHQueryUserNotificationState, QUNS_BUSY, QUNS_RUNNING_D3D_FULL_SCREEN,
+    };
+    let Ok(mut p) = PINNED.lock() else { return };
+    p.retain(|&id| unsafe { IsWindow(Some(HWND(id as *mut c_void))) }.as_bool());
+    let slipped: Vec<HWND> = p
+        .iter()
+        .map(|&id| HWND(id as *mut c_void))
+        .filter(|&w| unsafe { IsWindowVisible(w) }.as_bool() && !is_top(w))
+        .collect();
+    drop(p);
+    if slipped.is_empty() {
+        return;
+    }
+    if let Ok(state) = unsafe { SHQueryUserNotificationState() } {
+        if state == QUNS_RUNNING_D3D_FULL_SCREEN || state == QUNS_BUSY {
+            return;
+        }
+    }
+    for w in slipped {
+        set_top(w, true);
+    }
+}
+
+// ---------- Seen ----------
+
 pub fn spawn(app: AppHandle, hwnd: isize) {
     std::thread::spawn(move || {
         unsafe {
@@ -69,6 +147,7 @@ pub fn spawn(app: AppHandle, hwnd: isize) {
         let mut last = true;
         loop {
             std::thread::sleep(Duration::from_secs(1));
+            keep_pinned();
             // Minimised counts as not seen, for the page as well as for the Rust pollers.
             let seen = DISPLAY_ON.load(Ordering::Relaxed)
                 && !locked()

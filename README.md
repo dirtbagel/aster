@@ -143,6 +143,7 @@ a commit that includes it. A tag only carries what was merged before the commit 
 - Space toggles play/pause while the window has focus.
 - "Dull mode" in Settings › Look (or the D key) turns off the page colours, the album wash and the glow for a plain, low-key look (remembered). "Dull while gaming" does the same on its own while a game runs (off by default).
 - **Breathing light** (Settings, on by default): the glow behind the player slowly swells and drifts while music plays. It stops when music pauses, when Aster is hidden or covered, while a game is running, and when Windows' animation effects are off. Only the graphics card moves it, so nothing is redrawn. New songs cross-fade their colours over 1.5 seconds.
+- **Soft sounds** (Settings › General › Sounds, off by default): small clicks when you switch pages, tabs and switches, made to sound like a real switch (a quick snap and a soft release, a little different each time), and short chimes for menus and timers. **Welcome sound** (on once Soft sounds is on) plays a soft shimmer of light, about three seconds, when Aster starts. Every sound is made on the spot by Aster itself, with no sound files, and stays quiet while a game runs, in Dull mode and while Aster is hidden.
 - The play button takes its colour from the cover.
 - **Album art** shows the sharpest cover it can find: Spotify's largest when Spotify is connected, otherwise the Cover Art Archive's (looked up by album and artist), otherwise Windows' own. A cover too small to fill the frame sharply is shown at up to 1.5 times its size on a soft, blurred fill of itself instead of being stretched.
 - When something Aster relies on isn't available (the internet, a news feed, the weather service), the card says so with a small coloured dot and a word (Offline, not answering, not set up), keeps the last data dimmed, and offers Try again. Weather updates every 10 minutes, or every 30 while a game runs.
@@ -203,7 +204,7 @@ Each of these can be turned off under Settings › Extras.
 
 - **Song info:** click the album art (or press I) and it turns over to show the song's BPM, key (with its Camelot code), release date, length and track number, how energetic, danceable, bright and acoustic it is, the writing, production and engineering credits, and the label line. Click the card or the ↺ button to turn it back. BPM, key and feel come from ReccoBeats and need Spotify connected; credits come from MusicBrainz and work for any app, though not every song has them listed. These are looked up only while the card is turned over.
 - **Visualizer:** bars of light around the art move with the music, in the album's colour. It hears only the app the player is showing (Spotify, a browser…), not other sounds, calls or games. It listens only while music is playing and the window is visible, and nothing is recorded. In Settings you can switch it off, pick **Bars** or **Wave** (a smooth line around the art), and turn **Gradient colours** on or off: on, it uses several colours from the album art and slowly rotates them around the art; off, just the accent colour.
-- **Keep on top:** the pin button keeps the player above other windows.
+- **Keep on top:** the pin button keeps the player above other windows. If Windows takes "on top" away (some programs and full-screen apps do), Aster puts it back within a second, but never in front of a full-screen game or app.
 - **Lock position and size** (Settings): the window can't be dragged or resized, so it stays put on your second screen.
 - **Open at login** (Settings): the installed app turns this on the first time it runs. The player reopens on the same screen, at the same place and size, as when you closed it.
 
@@ -256,6 +257,12 @@ The player is meant to sit on a second screen all day, so it avoids redrawing wh
 - When no one can see it, it stops: if the displays are off, the session is locked, the screensaver is running, or another window fully covers the player, the visualizer and the system dials pause and the blobs stop drifting. A light background thread checks this once a second and picks up where it left off as soon as the player is visible again.
 - The card's turn-over 3D setup (perspective, the hidden back face) is only applied while it is turning, so the front face is a plain layer the rest of the time.
 - After the pointer has been away from the window for 10 seconds, it asks WebView2 to keep its memory low (`memory_low`), and goes back to normal as soon as the pointer returns.
+- The stars, snow, rain and seasonal touches pause along with everything else when no one can see the player (covered, locked or displays off), not only when it's minimised.
+- The slow, window-sized effects move in small steps rather than at every screen refresh: the Music page's stars drift in half-pixel steps and twinkle about 16 times a second, and snow on the backdrop falls in half-pixel steps. Each step is too small to see, but the window is redrawn far less often (especially on 120 and 144 Hz screens). Rain and the sidebar's particles stay fully smooth.
+- The Music page's stars leave the page once they have faded out, so they hold no memory and cost nothing on the other pages.
+- The weather is only redrawn when a new forecast arrives; the checks in between (once a minute) only update the "Updated … ago" line.
+- The game check (every 5 seconds) remembers where each running program lives, so it only looks up programs that started since the last check.
+- The PC stats history that fills in while you're on other pages reads the graphics card every 4 seconds instead of every 2 (that reading lists every program's use of the card, the costliest one Aster makes). The PC stats page itself still reads it every other second.
 
 Measured on a 60 Hz screen with a beat-heavy test signal, RTX 5060 (whole app, all WebView2 processes; RAM is private working set):
 

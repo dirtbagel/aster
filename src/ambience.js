@@ -125,5 +125,11 @@ setInterval(() => { if (!document.hidden) ambienceUpdate(); }, MIN);
 window.addEventListener('aster:extras', () => { ambienceUpdate(); weatherCheck(); });
 window.addEventListener('aster:weather', ambienceUpdate); // the forecast arrived or changed
 window.addEventListener('aster:game', ambienceUpdate);
-window.addEventListener('resize', ambienceUpdate);
+// Resizing fires many times a frame: re-check once per frame at most.
+let resizeQueued = false;
+window.addEventListener('resize', () => {
+  if (resizeQueued) return;
+  resizeQueued = true;
+  requestAnimationFrame(() => { resizeQueued = false; ambienceUpdate(); });
+});
 document.addEventListener('visibilitychange', () => { app.classList.toggle('is-hidden', document.hidden); if (!document.hidden) ambienceUpdate(); });

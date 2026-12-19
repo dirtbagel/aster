@@ -126,7 +126,7 @@ function arrange() {
   }
   const on = dashOnTop();
   $('db-pin').setAttribute('aria-pressed', String(on));
-  win.setAlwaysOnTop(on).catch(() => {});
+  invoke('window_pin', { on }).catch(() => {}); // seen.rs: keeps it on top while pinned
   const want = dashPanels().slice(0, LAYOUTS[L].cap);
   const have = [...grid.querySelectorAll('.db-panel')].map((p) => p.dataset.panel);
   if (want.join() !== have.join()) {

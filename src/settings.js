@@ -320,7 +320,7 @@ export function renderSettings() {
       group('Window', [pinBtn, fullRow, lockBtn, loginBtn]),
       group('Dashboard', [...dashSettingsRows({ sw, choice, action }), ...x('miniHideMain')]),
       group('Playback', [mediaBtn, wheelBtn]),
-      group('Sounds', x('sounds', 'soundVol')),
+      group('Sounds', x('sounds', 'soundVol', 'welcomeSound')),
     ],
     appearance: [
       group('Look', [themeRow, dullBtn]),

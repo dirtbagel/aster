@@ -45,15 +45,19 @@ const win = getCurrentWindow();
 el.close.onclick = () => { window.dispatchEvent(new Event('pagehide')); win.close(); }; // save open notes first
 el.minimize.onclick = () => win.minimize();
 export let pinned = localStorage.getItem('pinned') === '1';
-export const setPinned = (on) => {
+// Keep on top goes through Aster's own command (seen.rs), which tells Windows directly,
+// checks it took, and puts it back if Windows drops it while pinned.
+export const setPinned = (on, quiet = false) => {
   pinned = on;
   localStorage.setItem('pinned', on ? '1' : '0');
   el.pin.setAttribute('aria-pressed', String(on));
-  win.setAlwaysOnTop(on).catch(console.error);
+  invoke('window_pin', { on })
+    .then((ok) => { if (!ok && !quiet) toast(on ? 'Windows wouldn’t keep Aster on top just now. It will keep trying.' : 'Windows wouldn’t let Aster go behind other windows just now'); })
+    .catch(console.error);
   window.dispatchEvent(new Event('aster:pin'));
 };
 el.pin.onclick = () => setPinned(!pinned);
-setPinned(pinned);
+setPinned(pinned, true);
 
 // ---------- Full screen ----------
 // The button beside the pin, F11, or Settings › General. Esc or F11 leaves.

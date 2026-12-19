@@ -30,7 +30,7 @@ import { initLauncher, setGame } from './launcher.js';
 import { initSearch } from './search.js';
 import { initFocus, focusStart, focusToggle } from './focus.js';
 import './themes.js';
-import './sounds.js';
+import { playWelcome } from './sounds.js';
 import './listening.js';
 import { initDaily, dailyWantsWeather } from './daily.js';
 import { initSkyAlerts } from './sky-alerts.js';
@@ -131,7 +131,9 @@ await safeListen('volume', (e) => {
 });
 invoke('volume_set', {}).catch(console.error);
 await safeListen('viz', (e) => vizFrame(e.payload));
-await safeListen('seen', (e) => { setSeenState(e.payload); vizUpdate(); sysUpdate(); });
+// Out of sight (covered, locked, displays off): the visualizer and readings stop, and the
+// 'unseen' class pauses the CSS effects (stars, snow, rain, seasonal touches) until it's back.
+await safeListen('seen', (e) => { setSeenState(e.payload); el.app.classList.toggle('unseen', !e.payload); vizUpdate(); sysUpdate(); });
 await safeListen('sys', (e) => showSys(e.payload));
 await safeListen('sys_point', (e) => sysPoint(e.payload));
 await safeListen('game', (e) => { setGame(e.payload); vizUpdate(); sysUpdate(); });
@@ -140,6 +142,8 @@ applyDrag();
 if (locked) setLocked(true);
 setBootedState(true);
 initUpdates();
+// The welcome sound, a moment after start-up so a game already running has been noticed.
+setTimeout(playWelcome, 600);
 
 // ---------- First run: a short welcome, once ----------
 if (!localStorage.getItem('welcomed')) {
