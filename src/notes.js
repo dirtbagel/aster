@@ -2,6 +2,7 @@
 // Saved in Aster's own storage as you type (localStorage, like its settings).
 
 import { setText, toast } from './util.js';
+import { flip, leave, widen } from './motion.js';
 import { clipShow } from './clipboard.js';
 import { extra } from './extras.js';
 
@@ -54,6 +55,7 @@ function renderTabs() {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'nt-tab';
+    b.dataset.key = n.id;
     b.textContent = n.title || 'Untitled';
     if (n.id === current) { b.classList.add('on'); b.setAttribute('aria-current', 'true'); }
     b.onclick = () => open(n.id);
@@ -62,6 +64,7 @@ function renderTabs() {
   const add = document.createElement('button');
   add.type = 'button';
   add.className = 'nt-tab nt-add';
+  add.dataset.key = '+';
   add.setAttribute('aria-label', 'New note');
   add.title = 'New note';
   add.innerHTML = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
@@ -79,6 +82,7 @@ function renderTabs() {
     const cb = document.createElement('button');
     cb.type = 'button';
     cb.className = 'nt-tab nt-cliptab';
+    cb.dataset.key = 'clip';
     cb.textContent = 'Clipboard';
     if (current === CLIP) { cb.classList.add('on'); cb.setAttribute('aria-current', 'true'); }
     cb.onclick = () => open(CLIP);
@@ -172,8 +176,10 @@ box.querySelector('.nt-check').onclick = () => {
 // Delete: the button asks once ("Delete?"), a second click deletes.
 let armed = false, armTimer = 0;
 function setDel() {
-  del.classList.toggle('armed', armed);
-  setText(del.querySelector('span'), armed ? 'Delete?' : '');
+  widen(del, () => {
+    del.classList.toggle('armed', armed);
+    setText(del.querySelector('span'), armed ? 'Delete?' : '');
+  });
   del.setAttribute('aria-label', armed ? 'Click again to delete this note' : 'Delete this note');
 }
 del.onclick = () => {
@@ -185,11 +191,15 @@ del.onclick = () => {
     return;
   }
   const gone = note();
-  notes = notes.filter((n) => n !== gone);
-  if (!notes.length) notes = [blank('Scratch pad')];
-  save(true);
-  toast(`Deleted ${gone.title || 'the note'}`);
-  open(notes[0].id);
+  clearTimeout(armTimer);
+  leave(tabs.querySelector(`.nt-tab.on[data-key="${CSS.escape(gone.id)}"]`), () => {
+    if (!notes.includes(gone)) return;
+    notes = notes.filter((n) => n !== gone);
+    if (!notes.length) notes = [blank('Scratch pad')];
+    save(true);
+    toast(`Deleted ${gone.title || 'the note'}`);
+    flip(tabs, (el) => el.dataset.key, () => open(notes[0].id));
+  });
 };
 
 // ---------- Footer ----------

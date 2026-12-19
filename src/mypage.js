@@ -7,6 +7,7 @@
 import SunCalc from 'suncalc';
 import Sortable from 'sortablejs';
 import { esc, readJson, setText, statusLine } from './util.js';
+import { flip } from './motion.js';
 import { ensurePlace, iconFor, weatherCheck, weatherNow, wxOf, wxStatus, wxSvg } from './weather.js';
 import { dialRow, gb, mbps, ms, onSys, pct, uptime } from './pcstats.js';
 import { coverFor, gameNow, launch, launcherShown } from './launcher.js';
@@ -314,7 +315,7 @@ function renderSheet() {
 function setCards(next) {
   cards = next;
   save();
-  render();
+  flip(grid, (el) => el.dataset.card, render);
   wants();
 }
 editBtn.onclick = () => { editing = !editing; render(); };

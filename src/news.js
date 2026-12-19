@@ -4,6 +4,7 @@
 
 import { invoke } from '@tauri-apps/api/core';
 import { emptyState, loadingState, readJson, setText, toast } from './util.js';
+import { flip, leave } from './motion.js';
 
 // Starting sources: ones whose terms allow showing their headlines in an app
 // that is sold or shared (NASA: US public domain; Global Voices: CC BY).
@@ -223,20 +224,23 @@ function render() {
 function renderSources() {
   if (panel.hidden) return;
   const rows = panel.querySelector('.nw-src-list');
-  rows.replaceChildren(...sources.map((s, i) => {
+  rows.replaceChildren(...sources.map((s) => {
     const r = document.createElement('div');
     r.className = 'nw-src';
+    r.dataset.key = s.url;
     r.innerHTML = '<span class="nw-src-name"></span><span class="nw-src-topic"></span><button type="button" class="nt-x nw-src-x" aria-label="Remove source"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>';
     setText(r.querySelector('.nw-src-name'), s.name || s.url);
     r.querySelector('.nw-src-name').title = s.url;
     setText(r.querySelector('.nw-src-topic'), s.topic);
-    r.querySelector('button').onclick = () => {
-      sources.splice(i, 1);
+    r.querySelector('button').onclick = () => leave(r, () => {
+      const at = sources.indexOf(s);
+      if (at < 0) return;
+      sources.splice(at, 1);
       saveSources();
       stories = stories.filter((st) => sources.some((x) => (x.name || '') === st.source));
-      renderSources();
+      flip(rows, (el) => el.dataset.key, renderSources);
       render();
-    };
+    });
     return r;
   }));
   const dl = panel.querySelector('#nw-topics');

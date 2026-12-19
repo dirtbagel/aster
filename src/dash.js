@@ -116,7 +116,13 @@ function arrange() {
     const first = !layout;
     layout = L;
     root.dataset.layout = L;
-    if (!first) invoke('dash_size', { w: LAYOUTS[L].w, h: LAYOUTS[L].h }).catch(console.error);
+    if (!first) {
+      invoke('dash_size', { w: LAYOUTS[L].w, h: LAYOUTS[L].h }).catch(console.error);
+      // Cross-fade into the new layout (dash.css; skipped with reduced motion or a game)
+      grid.classList.remove('db-swap');
+      void grid.offsetWidth;
+      grid.classList.add('db-swap');
+    }
   }
   const on = dashOnTop();
   $('db-pin').setAttribute('aria-pressed', String(on));

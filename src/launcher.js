@@ -4,6 +4,7 @@
 
 import { invoke } from '@tauri-apps/api/core';
 import { $, emptyState, loadingState, readJson, setAttr, setText, toast } from './util.js';
+import { flip, leave } from './motion.js';
 
 // ---------- Quick launch ----------
 // Your games and programs, each with its own icon. + adds one (a program,
@@ -34,6 +35,7 @@ function renderLauncher() {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'app-tile';
+    b.dataset.key = a.path;
     b.title = `Open ${a.name} · right-click to remove`;
     b.innerHTML = '<span class="tile"></span><span class="tile-name"></span>';
     const t = b.querySelector('.tile');
@@ -53,7 +55,11 @@ function renderLauncher() {
     b.querySelector('.tile-name').textContent = a.name;
     b.onclick = () => invoke('app_launch', { path: a.path }).then(() => toast(`Opening ${a.name}`)).catch((e) => toast(String(e)));
     const remove = () => {
-      apps.splice(i, 1); saveApps(); renderLauncher(); toast(`Removed ${a.name}`);
+      leave(b, () => {
+        const at = apps.indexOf(a);
+        if (at < 0) return;
+        apps.splice(at, 1); saveApps(); flip(box, (el) => el.dataset.key, renderLauncher); toast(`Removed ${a.name}`);
+      });
       invoke('app_unpin', { path: a.path }).catch(() => {});
     };
     b.oncontextmenu = (e) => { e.preventDefault(); remove(); };
@@ -63,6 +69,7 @@ function renderLauncher() {
   const add = document.createElement('button');
   add.type = 'button';
   add.className = 'app-tile add';
+  add.dataset.key = '+';
   add.title = 'Add a game or program';
   add.innerHTML = '<span class="tile"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span><span class="tile-name">Add</span>';
   add.onclick = () => (picker.box.hidden ? openPicker() : closePicker());

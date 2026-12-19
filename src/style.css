@@ -2409,3 +2409,72 @@ button:disabled, button:disabled:hover { cursor: default; transform: none !impor
   .ssn-prev { margin-left: auto; }
 }
 .mp-card:is(.sz-S, .sz-T) .mp-name { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+
+/* ---------- Motion (1.2): presses, sliding highlights, panels, lists ----------
+   Short (0.15–0.35 s), only movement and fading. All of it stops with reduced
+   motion and while a game runs (the block at the end). motion.js does the parts
+   that need measuring: the sliding highlight, leaving, closing gaps. */
+
+/* Presses go in fast and spring back with a slight overshoot */
+#app :is(button, .app-tile, .lg-tile, .pl-item, .nw-row, .nw-top, .rail-item, .queue-list li.playable) { transition-timing-function: cubic-bezier(.3, 1.45, .5, 1); }
+#app :is(button, .app-tile, .lg-tile, .pl-item, .nw-row, .nw-top, .rail-item, .queue-list li.playable):active:not(:disabled) { transition-duration: .09s; transition-timing-function: ease-out; }
+/* Buttons that had no press of their own */
+.mp-sz, .settings .wx-results button { transition: background-color .2s, color .2s, transform .25s cubic-bezier(.3, 1.45, .5, 1); }
+.mp-sz:active { transform: scale(.9); }
+.settings .wx-results button:active:not(:disabled) { transform: scale(.98); }
+.settings .set-card > :is(button, .choice-row):not(.set-page) { transition-property: background-color, color, opacity, translate, display, transform; }
+/* Anything else pressable, at the lowest priority so a button's own transform wins */
+:where(#app button:not(:disabled):active) { transform: scale(.96); }
+
+/* Switches: the knob stretches while held, then slides across with a small bounce */
+.switch::after { transition: transform .32s cubic-bezier(.3, 1.5, .5, 1), width .15s ease, background-color .2s; }
+:active > .switch::after, :active > * > .switch::after { width: 18px; }
+[aria-checked="true"]:active .switch::after { transform: translateX(8px); }
+
+/* Sliding highlight: a copy of the picked item's background glides from the old one */
+.m-gliding { position: relative; isolation: isolate; }
+.m-glider { position: absolute; z-index: -1; pointer-events: none; }
+.m-gliding > :is(.on, [aria-checked="true"]) { background-color: transparent !important; }
+
+/* My page: the Add a card sheet slides up and fades in; its groups follow one by one */
+.mp-sheet { transition: opacity .25s ease, translate .3s var(--ease), display .3s allow-discrete; }
+.mp-sheet[hidden] { opacity: 0; translate: 0 14px; }
+@starting-style { .mp-sheet:not([hidden]) { opacity: 0; translate: 0 14px; } }
+.mp-sheet:not([hidden]) .mp-group { animation: m-rise .32s var(--ease) both; }
+.mp-sheet .mp-group:nth-child(2) { animation-delay: .04s; }
+.mp-sheet .mp-group:nth-child(3) { animation-delay: .08s; }
+.mp-sheet .mp-group:nth-child(4) { animation-delay: .12s; }
+.mp-sheet .mp-group:nth-child(n+5) { animation-delay: .16s; }
+
+/* News: Sources opens and closes smoothly */
+.nw-sources { interpolate-size: allow-keywords; overflow: clip; transition: height .3s var(--ease), opacity .22s ease, padding .3s var(--ease), display .3s allow-discrete; }
+.nw-sources[hidden] { height: 0; opacity: 0; padding-block: 0; }
+@starting-style { .nw-sources:not([hidden]) { height: 0; opacity: 0; padding-block: 0; } }
+
+/* Weather place results rise in one after another */
+.wx-results > * { animation: m-rise .26s var(--ease) both; }
+.wx-results > :nth-child(2) { animation-delay: .03s; }
+.wx-results > :nth-child(3) { animation-delay: .06s; }
+.wx-results > :nth-child(4) { animation-delay: .09s; }
+.wx-results > :nth-child(n+5) { animation-delay: .12s; }
+
+/* Song info: the rows fade up in turn as the card turns over */
+.flipped .info-head, .flipped .info-body > * { animation: m-rise .4s var(--ease) .28s both; }
+.flipped .info-body > :nth-child(1) { animation-delay: .34s; }
+.flipped .info-body > :nth-child(2) { animation-delay: .39s; }
+.flipped .info-body > :nth-child(3) { animation-delay: .44s; }
+.flipped .info-body > :nth-child(n+4) { animation-delay: .49s; }
+
+/* Notes: Delete? widens smoothly (motion.js eases the width); its word fades in */
+.nt-del span:not(:empty) { animation: fade-in .2s ease both; }
+
+@keyframes m-rise { from { opacity: 0; transform: translateY(8px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .mp-sheet, .nw-sources, .switch::after { transition: none; }
+  .mp-sheet .mp-group, .wx-results > *, .flipped .info-head, .flipped .info-body > *, .nt-del span { animation: none !important; }
+  #app :is(button, .app-tile, .lg-tile, .pl-item, .nw-row, .nw-top, .rail-item, .queue-list li.playable) { transition-timing-function: ease; }
+}
+#app.gaming :is(.mp-sheet, .nw-sources), #app.gaming .switch::after { transition: none; }
+#app.gaming :is(.mp-sheet .mp-group, .wx-results > *, .flipped .info-head, .flipped .info-body > *, .nt-del span) { animation: none !important; }
+#app.gaming :is(button, .app-tile, .lg-tile, .pl-item, .nw-row, .nw-top, .rail-item, .queue-list li.playable) { transition-timing-function: ease; }
