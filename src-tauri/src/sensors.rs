@@ -2,27 +2,23 @@
 //! clocks, power and fans. Read by the stats thread in sys.rs every other
 //! second while something shows them; nothing runs otherwise.
 //!
-//! - CPU temperature and power: PawnIO (the "PC sensors add-on", pawnio.eu), a
-//!   signed driver that runs small checked modules. Aster carries two of them
-//!   (pawnio/IntelMSR.bin and pawnio/AMDFamily17.bin, from PawnIO.Modules,
-//!   LGPL 2.1) and only ever reads with them:
-//!   - Intel: package temperature from IA32_PACKAGE_THERM_STATUS against TjMax,
-//!     package power from the RAPL energy counter.
-//!   - AMD Ryzen (family 17h to 1Ah): Tctl from the SMN thermal register, package
-//!     power from the RAPL energy counter.
-//! - PawnIO only opens for administrators, so Aster offers to restart as one.
-//!   Without it the CPU falls back to the ACPI thermal zone (gaming.rs).
+//! - CPU temperature and power: the PC sensors add-on, which is PawnIO (a signed
+//!   driver, pawnio.eu) and Aster's sensor helper (helper/, a small service).
+//!   PawnIO only opens for administrators, so the helper reads it and Aster asks
+//!   the helper over a local pipe; Aster itself never runs as administrator.
+//!   Without the add-on the CPU falls back to the ACPI thermal zone (gaming.rs).
 //! - GPU temperature: the graphics kernel, any vendor (gaming.rs).
 //! - GPU clocks, power and fan: NVIDIA's own library (nvml.dll), when there is one.
 //! - Drive temperatures: Windows asks each drive (no add-on, no admin).
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::ffi::c_void;
 use std::time::Instant;
 use windows::core::{PCSTR, PCWSTR};
-use windows::Win32::Foundation::{CloseHandle, HANDLE, HMODULE};
+use windows::Win32::Foundation::{CloseHandle, GetLastError, ERROR_PIPE_BUSY, HANDLE};
 use windows::Win32::Storage::FileSystem::{
-    CreateFileW, FILE_FLAGS_AND_ATTRIBUTES, FILE_SHARE_READ, FILE_SHARE_WRITE, OPEN_EXISTING,
+    CreateFileW, ReadFile, FILE_FLAGS_AND_ATTRIBUTES, FILE_GENERIC_READ, FILE_SHARE_NONE,
+    FILE_SHARE_READ, FILE_SHARE_WRITE, OPEN_EXISTING,
 };
 use windows::Win32::System::Ioctl::{
     PropertyStandardQuery, StorageDeviceProperty, StorageDeviceTemperatureProperty,
@@ -30,13 +26,10 @@ use windows::Win32::System::Ioctl::{
     STORAGE_TEMPERATURE_DATA_DESCRIPTOR,
 };
 use windows::Win32::System::LibraryLoader::{GetProcAddress, LoadLibraryW};
-use windows::Win32::System::Threading::{CreateMutexW, ReleaseMutex, WaitForSingleObject};
+use windows::Win32::System::Pipes::{PeekNamedPipe, WaitNamedPipeW};
 use windows::Win32::System::IO::DeviceIoControl;
 
 use crate::gaming::{CpuTemp, GpuTemp};
-
-const INTEL_MSR: &[u8] = include_bytes!("../pawnio/IntelMSR.bin");
-const AMD_17: &[u8] = include_bytes!("../pawnio/AMDFamily17.bin");
 
 #[derive(Serialize, Clone, Default, Debug)]
 #[serde(rename_all = "camelCase")]
@@ -60,8 +53,10 @@ pub struct Readings {
     /// Percent of the fan's top speed.
     pub gpu_fan: Option<f64>,
     pub drives: Vec<Drive>,
-    /// The add-on: "none" (not installed), "admin" (installed, but Aster isn't
-    /// running as administrator), "unsupported" (no module for this processor) or "ok".
+    /// The add-on: "none" (not installed), "setup" (PawnIO is there but the helper
+    /// isn't: finish setting it up), "off" (the helper isn't answering), "update"
+    /// (it answers, but is older than the one Aster came with), "unsupported" (no
+    /// module for this processor) or "ok".
     pub addon: &'static str,
 }
 
@@ -81,211 +76,108 @@ pub fn pawnio_dir() -> Option<std::path::PathBuf> {
     dir.join("PawnIOLib.dll").exists().then_some(dir)
 }
 
-pub fn is_admin() -> bool {
-    unsafe { windows::Win32::UI::Shell::IsUserAnAdmin().as_bool() }
-}
-
 fn wide(s: &str) -> Vec<u16> {
     s.encode_utf16().chain(std::iter::once(0)).collect()
 }
 
-// ---------- PawnIO ----------
+// ---------- The sensor helper ----------
+// PawnIO only opens for administrators, so Aster doesn't open it itself: its
+// sensor helper (helper/, a small service the add-on's setup installs) does, and
+// answers on a local pipe with one line of JSON. Aster only reads from it.
 
-type FnOpen = unsafe extern "system" fn(*mut HANDLE) -> i32;
-type FnLoad = unsafe extern "system" fn(HANDLE, *const u8, usize) -> i32;
-type FnExec =
-    unsafe extern "system" fn(HANDLE, PCSTR, *const u64, usize, *mut u64, usize, *mut usize) -> i32;
-type FnClose = unsafe extern "system" fn(HANDLE) -> i32;
+/// The helper Aster came with. An installed one that's older is offered an update.
+pub const HELPER_VERSION: &str = "1.0.0";
+const PIPE: &str = r"\\.\pipe\AsterSensors";
 
-struct Pawn {
-    h: HANDLE,
-    exec: FnExec,
-    close: FnClose,
-    amd: bool,
-    /// RAPL energy unit (joules per count), and the last count and when.
-    unit: Option<f64>,
-    tjmax: f64,
-    energy: Option<(u32, Instant)>,
-    /// AMD's PCI lock, shared with other monitoring tools.
-    pci: Option<HANDLE>,
-}
-// Only used from the stats thread.
-unsafe impl Send for Pawn {}
-
-enum PawnState {
-    Open(Box<Pawn>),
-    Missing,
-    NeedsAdmin,
-    Unsupported,
+/// Is the helper service registered? (Its key is readable by everyone.)
+pub fn helper_installed() -> bool {
+    use winreg::enums::HKEY_LOCAL_MACHINE;
+    use winreg::RegKey;
+    RegKey::predef(HKEY_LOCAL_MACHINE)
+        .open_subkey(r"SYSTEM\CurrentControlSet\Services\AsterSensors")
+        .is_ok()
 }
 
-fn cpu_vendor() -> (bool, bool, u32) {
-    #[cfg(target_arch = "x86_64")]
-    {
-        use std::arch::x86_64::__cpuid;
-        let v = __cpuid(0);
-        let mut id = [0u8; 12];
-        id[0..4].copy_from_slice(&v.ebx.to_le_bytes());
-        id[4..8].copy_from_slice(&v.edx.to_le_bytes());
-        id[8..12].copy_from_slice(&v.ecx.to_le_bytes());
-        let f = __cpuid(1).eax;
-        let family = ((f >> 8) & 0xF)
-            + if (f >> 8) & 0xF == 0xF {
-                (f >> 20) & 0xFF
-            } else {
-                0
-            };
-        (&id == b"GenuineIntel", &id == b"AuthenticAMD", family)
-    }
-    #[cfg(not(target_arch = "x86_64"))]
-    (false, false, 0)
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct HelperReply {
+    pub version: String,
+    pub addon: String,
+    pub cpu_temp: Option<f64>,
+    pub cpu_power: Option<f64>,
 }
 
-impl Pawn {
-    fn open() -> PawnState {
-        let Some(dir) = pawnio_dir() else {
-            return PawnState::Missing;
-        };
-        if !is_admin() {
-            return PawnState::NeedsAdmin;
+/// Ask the helper once. Never waits more than about half a second.
+pub fn ask_helper() -> Option<HelperReply> {
+    let name = wide(PIPE);
+    let open = || unsafe {
+        CreateFileW(
+            PCWSTR(name.as_ptr()),
+            FILE_GENERIC_READ.0,
+            FILE_SHARE_NONE,
+            None,
+            OPEN_EXISTING,
+            FILE_FLAGS_AND_ATTRIBUTES(0),
+            None,
+        )
+    };
+    let h = match open() {
+        Ok(h) => h,
+        Err(_) if unsafe { GetLastError() } == ERROR_PIPE_BUSY => {
+            unsafe {
+                let _ = WaitNamedPipeW(PCWSTR(name.as_ptr()), 200);
+            }
+            open().ok()?
         }
-        let (intel, amd, family) = cpu_vendor();
-        let blob = if intel {
-            INTEL_MSR
-        } else if amd && (0x17..=0x1A).contains(&family) {
-            AMD_17
+        Err(_) => return None,
+    };
+    // Read what's there without ever blocking: peek, read, until the helper
+    // closes its end (one short line) or time runs out.
+    let mut got = Vec::with_capacity(256);
+    let start = Instant::now();
+    loop {
+        let mut avail = 0u32;
+        if unsafe { PeekNamedPipe(h, None, 0, None, Some(&mut avail), None) }.is_err() {
+            break; // closed: everything has been read
+        }
+        if avail > 0 {
+            let mut buf = [0u8; 512];
+            let want = (avail as usize).min(buf.len());
+            let mut n = 0u32;
+            if unsafe { ReadFile(h, Some(&mut buf[..want]), Some(&mut n), None) }.is_err() {
+                break;
+            }
+            got.extend_from_slice(&buf[..n as usize]);
+            if got.len() > 2048 || got.ends_with(b"\n") {
+                break;
+            }
+        } else if start.elapsed().as_millis() > 500 {
+            break;
         } else {
-            return PawnState::Unsupported;
-        };
-        unsafe {
-            let path = wide(&dir.join("PawnIOLib.dll").to_string_lossy());
-            let Ok(lib) = LoadLibraryW(PCWSTR(path.as_ptr())) else {
-                return PawnState::Missing;
-            };
-            let f = |n: &[u8]| GetProcAddress(lib, PCSTR(n.as_ptr()));
-            let (Some(open), Some(load), Some(exec), Some(close)) = (
-                f(b"pawnio_open\0"),
-                f(b"pawnio_load\0"),
-                f(b"pawnio_execute\0"),
-                f(b"pawnio_close\0"),
-            ) else {
-                return PawnState::Missing;
-            };
-            let open: FnOpen = std::mem::transmute(open);
-            let load: FnLoad = std::mem::transmute(load);
-            let exec: FnExec = std::mem::transmute(exec);
-            let close: FnClose = std::mem::transmute(close);
-            let mut h = HANDLE::default();
-            if open(&mut h) < 0 {
-                return PawnState::NeedsAdmin;
-            }
-            if load(h, blob.as_ptr(), blob.len()) < 0 {
-                close(h);
-                return PawnState::Unsupported;
-            }
-            let _: HMODULE = lib; // kept loaded for the life of the app
-            let pci = if amd {
-                let n = wide("Global\\Access_PCI");
-                CreateMutexW(None, false, PCWSTR(n.as_ptr())).ok()
-            } else {
-                None
-            };
-            let mut p = Pawn {
-                h,
-                exec,
-                close,
-                amd,
-                unit: None,
-                tjmax: 100.0,
-                energy: None,
-                pci,
-            };
-            // RAPL units: bits 12:8 are the energy unit, 1/2^n joules.
-            let units = if amd { 0xC001_0299 } else { 0x606 };
-            p.unit = p
-                .msr(units)
-                .map(|v| 1.0 / (1u64 << ((v >> 8) & 0x1F)) as f64);
-            if !amd {
-                if let Some(v) = p.msr(0x1A2) {
-                    let t = ((v >> 16) & 0xFF) as f64;
-                    if t > 50.0 {
-                        p.tjmax = t;
-                    }
-                }
-            }
-            PawnState::Open(Box::new(p))
+            std::thread::sleep(std::time::Duration::from_millis(5));
         }
     }
-
-    fn call(&self, name: &[u8], arg: u64) -> Option<u64> {
-        let mut out = 0u64;
-        let mut got = 0usize;
-        let r =
-            unsafe { (self.exec)(self.h, PCSTR(name.as_ptr()), &arg, 1, &mut out, 1, &mut got) };
-        (r >= 0 && got >= 1).then_some(out)
+    unsafe {
+        let _ = CloseHandle(h);
     }
-    fn msr(&self, msr: u32) -> Option<u64> {
-        self.call(b"ioctl_read_msr\0", msr as u64)
-    }
-
-    fn temp(&self) -> Option<f64> {
-        if self.amd {
-            let lock = self
-                .pci
-                .filter(|m| unsafe { WaitForSingleObject(*m, 20).0 } == 0);
-            if self.pci.is_some() && lock.is_none() {
-                return None;
-            }
-            let v = self.call(b"ioctl_read_smn\0", 0x0005_9800);
-            if let Some(m) = lock {
-                unsafe {
-                    let _ = ReleaseMutex(m);
-                }
-            }
-            let v = v? as u32;
-            let mut t = ((v >> 21) & 0x7FF) as f64 * 0.125;
-            if v & (1 << 19) != 0 {
-                t -= 49.0;
-            }
-            plausible(t)
-        } else {
-            let v = self.msr(0x1B1)?;
-            plausible(self.tjmax - ((v >> 16) & 0x7F) as f64)
-        }
-    }
-
-    /// Package power from the change in the energy counter since the last read.
-    fn power(&mut self) -> Option<f64> {
-        let unit = self.unit?;
-        let msr = if self.amd { 0xC001_029B } else { 0x611 };
-        let now = (self.msr(msr)? & 0xFFFF_FFFF) as u32;
-        let at = Instant::now();
-        let last = self.energy.replace((now, at));
-        let (was, then) = last?;
-        let secs = at.duration_since(then).as_secs_f64();
-        if secs < 0.2 {
-            return None;
-        }
-        let w = now.wrapping_sub(was) as f64 * unit / secs;
-        (0.0..1000.0)
-            .contains(&w)
-            .then_some((w * 10.0).round() / 10.0)
-    }
+    let r: HelperReply = serde_json::from_slice(got.trim_ascii()).ok()?;
+    // Only believe numbers a processor could give
+    let ok = |v: Option<f64>, hi: f64| v.filter(|v| v.is_finite() && *v > 0.0 && *v < hi);
+    Some(HelperReply {
+        cpu_temp: ok(r.cpu_temp, 125.0),
+        cpu_power: ok(r.cpu_power, 1000.0),
+        ..r
+    })
 }
 
-impl Drop for Pawn {
-    fn drop(&mut self) {
-        unsafe {
-            (self.close)(self.h);
-            if let Some(m) = self.pci {
-                let _ = CloseHandle(m);
-            }
-        }
-    }
-}
-
-fn plausible(c: f64) -> Option<f64> {
-    (c > 5.0 && c < 125.0).then_some((c * 10.0).round() / 10.0)
+/// "1.0.0" is older than "1.0.1"
+pub fn older(have: &str, want: &str) -> bool {
+    let v = |s: &str| {
+        s.split('.')
+            .map(|p| p.parse::<u32>().unwrap_or(0))
+            .collect::<Vec<_>>()
+    };
+    v(have) < v(want)
 }
 
 // ---------- NVIDIA ----------
@@ -493,7 +385,8 @@ fn system_disk() -> Option<u32> {
 /// Opened on first use and kept; the drives are asked every 30 seconds.
 #[derive(Default)]
 pub struct Sensors {
-    pawn: Option<PawnState>,
+    /// Is the helper registered? Looked up again every 30 seconds.
+    helper: Option<(bool, Instant)>,
     nv: Option<Option<Nvml>>,
     gpu: Option<Option<GpuTemp>>,
     acpi: Option<Option<CpuTemp>>,
@@ -502,24 +395,38 @@ pub struct Sensors {
 }
 
 impl Sensors {
-    /// Forget PawnIO's state, so the next read looks again (after the add-on
-    /// is added or removed).
+    /// Look for the add-on again on the next read (after it's added or removed).
     pub fn recheck(&mut self) {
-        self.pawn = None;
+        self.helper = None;
     }
 
     pub fn read(&mut self) -> Readings {
         let mut r = Readings::default();
-        let pawn = self.pawn.get_or_insert_with(Pawn::open);
-        r.addon = match pawn {
-            PawnState::Open(p) => {
-                r.cpu_temp = p.temp();
-                r.cpu_power = p.power();
-                "ok"
+        if self.helper.is_none_or(|(_, t)| t.elapsed().as_secs() >= 30) {
+            self.helper = Some((helper_installed(), Instant::now()));
+        }
+        let installed = self.helper.is_some_and(|(on, _)| on);
+        r.addon = if !installed {
+            if pawnio_dir().is_some() {
+                "setup"
+            } else {
+                "none"
             }
-            PawnState::Missing => "none",
-            PawnState::NeedsAdmin => "admin",
-            PawnState::Unsupported => "unsupported",
+        } else {
+            match ask_helper() {
+                None => "off",
+                Some(h) => {
+                    r.cpu_temp = h.cpu_temp;
+                    r.cpu_power = h.cpu_power;
+                    match h.addon.as_str() {
+                        "none" => "setup",
+                        "unsupported" => "unsupported",
+                        _ if older(&h.version, HELPER_VERSION) => "update",
+                        "ok" => "ok",
+                        _ => "off",
+                    }
+                }
+            }
         };
         if r.cpu_temp.is_none() {
             r.cpu_temp = self

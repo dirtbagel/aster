@@ -47,28 +47,47 @@ export function dashSettingsRows({ sw, choice, action }) {
 // ---------- PC stats ----------
 export function pcSettingsGroups(group, { sw, choice, action }, extraRows) {
   // The add-on: its state comes from Windows, so the row fills in a moment later.
-  const addon = action('PC sensors add-on', '…', () => {}, 'PawnIO, a small signed driver (pawnio.eu). It lets Aster read the CPU’s temperature and power.');
+  const addon = action('PC sensors add-on', '…', () => {}, 'Shows the CPU’s temperature and power. It’s PawnIO, a small signed driver (pawnio.eu), and a small Aster service that only reads the sensors, so Aster never needs to run as administrator.');
   const btn = addon.querySelector('.set-btn');
   btn.disabled = true;
-  const admin = action('Restart as administrator', 'Restart', () => invoke('relaunch_admin').catch((e) => toast(String(e))),
-    'PawnIO only reads for administrators, so Aster needs to run as one to show the CPU’s temperature and power. Windows asks first.');
-  admin.hidden = true;
+  // Adding, finishing (PawnIO there, the service not), starting or updating are all one step: Windows asks once.
+  const fix = action('Start the sensor service', 'Start', () => run(true),
+    'Aster’s sensor service isn’t answering. Setting it up again starts it. Windows asks for permission once.');
+  fix.hidden = true;
+  const fixBtn = fix.querySelector('.set-btn');
+  const run = async (add) => {
+    btn.disabled = true;
+    fixBtn.disabled = true;
+    btn.textContent = add ? 'Setting up…' : 'Removing…';
+    if (add) fixBtn.textContent = 'Setting up…';
+    try {
+      await invoke('sensors_addon', { add });
+      toast(add ? 'PC sensors add-on ready' : 'PC sensors add-on removed');
+    } catch (e) { toast(String(e)); }
+    fixBtn.disabled = false;
+    state();
+  };
+  let addonState = '';
+  window.addEventListener('aster:sensors', (e) => { if (e.detail !== addonState) { addonState = e.detail; state(); } });
   const state = async () => {
     let s;
     try { s = await invoke('sensors_info'); } catch { return; }
     btn.disabled = false;
-    btn.textContent = s.installed ? 'Remove' : 'Add';
-    btn.onclick = async () => {
-      btn.disabled = true;
-      btn.textContent = s.installed ? 'Removing…' : 'Adding…';
-      try {
-        await invoke('sensors_addon', { add: !s.installed });
-        toast(s.installed ? 'PC sensors add-on removed' : 'PC sensors add-on added');
-      } catch (e) { toast(String(e)); }
-      state();
-    };
+    btn.textContent = s.installed ? 'Remove' : s.pawnio ? 'Set up' : 'Add';
+    btn.onclick = () => run(!s.installed);
     if (!s.installed && !s.bundled) { btn.disabled = true; btn.title = 'This copy of Aster came without it. Get PawnIO from pawnio.eu.'; }
-    admin.hidden = !s.installed || s.admin;
+    // PawnIO there but no service: the Set up button above does it. Installed but
+    // not answering, or older than this copy's: this row starts or updates it.
+    const needs = s.installed && ['off', 'update'].includes(addonState) ? addonState : '';
+    fix.hidden = !needs || !s.bundled;
+    const lab = fix.querySelector(':scope > span');
+    if (lab?.firstChild) lab.firstChild.nodeValue = needs === 'update' ? 'Update the sensor service' : 'Start the sensor service';
+    const sub = fix.querySelector('.set-desc');
+    if (sub) {
+      sub.textContent = needs === 'update' ? 'This copy of Aster comes with a newer sensor service. Windows asks for permission once.'
+        : 'Aster’s sensor service isn’t answering. Setting it up again starts it. Windows asks for permission once.';
+    }
+    fixBtn.textContent = needs === 'update' ? 'Update' : 'Start';
   };
   state();
   const unit = choice('Temperatures in', [['f', '°F'], ['c', '°C']], () => tempUnit(), (k) => {
@@ -96,7 +115,7 @@ export function pcSettingsGroups(group, { sw, choice, action }, extraRows) {
   };
   ping.append(input);
   return [
-    group('Sensors', [addon, admin, ...extraRows('hotWarn'), unit], 'Without the add-on, PC stats still shows load, memory, drives and network, the GPU’s temperature, NVIDIA cards’ clocks, power and fan, and drive temperatures.'),
+    group('Sensors', [addon, fix, ...extraRows('hotWarn'), unit], 'Without the add-on, PC stats still shows load, memory, drives and network, the GPU’s temperature, NVIDIA cards’ clocks, power and fan, and drive temperatures.'),
     group('Network', [ping]),
   ];
 }

@@ -684,7 +684,7 @@ function aboutGroups(group, sw) {
   const pawn = document.createElement('p');
   pawn.className = 'about-p';
   pawn.textContent = 'PawnIO is needed for in-depth PC stats: the CPU’s temperature and power on PC stats and in the dashboard. '
-    + 'Add or remove it in Settings › PC stats. Drive temperatures, and NVIDIA cards’ clocks, power and fan, come from Windows and the graphics driver without it.';
+    + 'Aster’s small sensor service reads it, so Aster itself never runs as administrator. Add or remove both in Settings › PC stats. Drive temperatures, and NVIDIA cards’ clocks, power and fan, come from Windows and the graphics driver without it.';
   const creditsG = group('Where the data comes from', [credits, pawn]);
   creditsG.classList.add('set-about-g');
   const out = [head, group('Updates', [auto]), creditsG, privacyG];

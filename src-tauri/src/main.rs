@@ -172,7 +172,6 @@ fn main() {
             sys::ping_target,
             sys::sensors_info,
             sys::sensors_addon,
-            sys::relaunch_admin,
             apps::weather_alerts,
             gaming::ticker_open,
             gaming::ticker_close,

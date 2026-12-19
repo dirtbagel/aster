@@ -16,8 +16,10 @@ server of its own and no tracking. What you put in it stays on your PC.
   Settings deletes it.
 - The game tracker, play times, listening history and PC stats are worked out
   and kept on your PC. Aster never reads your clipboard.
-- The PC sensors add-on (PawnIO) reads temperatures and power from your
-  hardware. It runs on your PC and sends nothing anywhere.
+- The PC sensors add-on (PawnIO, and Aster's small sensor service) reads the
+  CPU's temperature and power. It runs on your PC, passes the numbers to Aster
+  over a local connection that other computers can't reach, and sends nothing
+  anywhere.
 
 Aster's developer receives none of this. Aster has no analytics, crash
 reporting, advertising or usage tracking of any kind.
@@ -60,8 +62,9 @@ service handles requests under its own privacy policy.
 - You can disconnect Spotify at any time in Settings.
 - Uninstalling Aster from Windows Settings removes the app; tick "Delete the
   application data" in the uninstaller to remove your settings and notes too.
-- The PC sensors add-on can be removed in Settings > PC stats, or from Windows
-  Settings > Apps (PawnIO).
+- The PC sensors add-on can be removed in Settings > PC stats. Uninstalling
+  Aster removes its sensor service; PawnIO stays (other apps may use it) and can
+  be removed from Windows Settings > Apps.
 
 ## Children
 

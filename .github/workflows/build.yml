@@ -48,7 +48,9 @@ jobs:
 
       - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: src-tauri
+          workspaces: |
+            src-tauri
+            src-tauri/helper
 
       - run: npm ci
 
@@ -60,6 +62,15 @@ jobs:
         run: |
           curl -fsSL -o src-tauri/pawnio/PawnIO_setup.exe https://github.com/namazso/PawnIO.Setup/releases/download/2.2.0/PawnIO_setup.exe
           echo "1f519a22e47187f70a1379a48ca604981c4fcf694f4e65b734aaa74a9fba3032  src-tauri/pawnio/PawnIO_setup.exe" | sha256sum -c -
+
+      # The PC sensors add-on's helper (src-tauri/helper): a small service that
+      # reads the CPU through PawnIO, so Aster itself never runs as administrator.
+      # The installer and Settings › PC stats run it to set the add-on up.
+      - name: Build the sensor helper
+        shell: bash
+        run: |
+          cargo build --release --locked --manifest-path src-tauri/helper/Cargo.toml
+          cp src-tauri/helper/target/release/aster-sensors.exe src-tauri/helper/aster-sensors.exe
 
       # A tag must match the version inside the app. Otherwise copies on the
       # old version would see "v1.2.0 is out", install a build that still

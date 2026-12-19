@@ -71,12 +71,15 @@ function renderGraph() {
   setText(document.querySelector('.pc-peak'), hist.length ? `Peak ${mbps(top / 1.1)} Mbps` : '');
 }
 
+let lastAddon = '';
 function renderSys(s) {
   const drivePct = s?.drive;
   const x = s?.sensors;
   const sysDrive = x?.drives?.find((d) => d.system);
   // The CPU's temperature needs the add-on (or a board that reports it to Windows)
-  const cpuMiss = !x ? '' : x.addon === 'none' ? 'Temp needs add-on' : x.addon === 'admin' ? 'Temp needs admin' : '';
+  const cpuMiss = !x || x.cpuTemp != null ? '' : x.addon === 'none' ? 'Temp needs add-on' : x.addon === 'setup' ? 'Finish add-on setup' : x.addon === 'off' ? 'Sensor service off' : '';
+  // Settings › PC stats offers to finish, start or update the add-on from this
+  if (x && x.addon !== lastAddon) { lastAddon = x.addon; window.dispatchEvent(new CustomEvent('aster:sensors', { detail: x.addon })); }
   dialRowAll('pc', [
     { label: 'CPU', value: pct(s?.cpu), pct: s?.cpu, sub: 'Processor', temp: x ? x.cpuTemp ?? null : undefined, tempMiss: cpuMiss },
     { label: 'GPU', value: pct(s?.gpu), pct: s?.gpu, sub: s?.vramTotalGb ? `${of(s.vramUsedGb, s.vramTotalGb)} video` : 'Graphics', title: 'Graphics card, and its video memory in use', temp: x ? x.gpuTemp ?? null : undefined },
@@ -117,7 +120,7 @@ function renderSensors(x) {
   if (!tl || !pl) return;
   const temps = [];
   if (x) {
-    temps.push(['Processor', x.cpuTemp != null ? fmtTemp(x.cpuTemp) : x.addon === 'none' ? 'Needs the add-on' : x.addon === 'admin' ? 'Needs admin' : 'Not reported', x.cpuTemp != null ? `t-${heatOf(x.cpuTemp)}` : 'miss']);
+    temps.push(['Processor', x.cpuTemp != null ? fmtTemp(x.cpuTemp) : x.addon === 'none' ? 'Needs the add-on' : x.addon === 'setup' ? 'Finish setting up the add-on' : x.addon === 'off' ? 'Sensor service is off' : 'Not reported', x.cpuTemp != null ? `t-${heatOf(x.cpuTemp)}` : 'miss']);
     temps.push(['Graphics', x.gpuTemp != null ? fmtTemp(x.gpuTemp) : 'Not reported', x.gpuTemp != null ? `t-${heatOf(x.gpuTemp)}` : 'miss']);
     for (const d of x.drives ?? []) temps.push([d.system ? `${d.name} (Windows)` : d.name, fmtTemp(d.temp), `t-${heatOf(d.temp)}`]);
   }
@@ -131,7 +134,7 @@ function renderSensors(x) {
   if (x?.gpuMemClock != null) rows.push(['GPU memory clock', `${(x.gpuMemClock / 1000).toFixed(2)} GHz`]);
   if (x?.gpuPower != null) rows.push(['GPU power', `${Math.round(x.gpuPower)} W`]);
   if (x?.gpuFan != null) rows.push(['GPU fan', `${Math.round(x.gpuFan)}%`]);
-  if (x && !rows.length) rows.push(['', x.addon === 'ok' ? 'Nothing more reported by this PC' : 'CPU power needs the PC sensors add-on. Clocks, power and fan show for NVIDIA cards.']);
+  if (x && !rows.length) rows.push(['', ['ok', 'update'].includes(x.addon) ? 'Nothing more reported by this PC' : 'CPU power needs the PC sensors add-on. Clocks, power and fan show for NVIDIA cards.']);
   const ph = rows.map(([k, v]) => fact(k, v, k ? '' : 'miss')).join('');
   if (pl.innerHTML !== ph) pl.innerHTML = ph;
   document.querySelector('.pc-sense')?.toggleAttribute('hidden', !x);
