@@ -104,7 +104,6 @@ const updateClock = () => {
   const hm = parts.filter((p) => p.type !== 'dayPeriod').map((p) => p.value).join('').trim();
   const ampm = document.createElement('span');
   ampm.className = 'ck-ap';
-  ampm.setAttribute('data-tauri-drag-region', '');
   ampm.textContent = ap;
   ckTime.replaceChildren(hm, ...(ap ? [' ', ampm] : []));
   ckDate.textContent = now.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
@@ -118,9 +117,14 @@ const updateClock = () => {
 
 // ---------- Lock position ----------
 // Locked, the window can't be dragged or resized, so it stays put on the second screen.
+// "deep": a press anywhere in the top bar or the rail drags, even on the clock or
+// the empty space around things (a bare attribute only counts a press on the
+// element itself, so dragging seemed to fail at random). Buttons still click.
 export function applyDrag() {
-  const always = [el.top, el.topRight, el.clock, el.rail, ...el.rail.querySelectorAll('.rail-mark, .rail-gap')];
-  for (const n of always) n.toggleAttribute('data-tauri-drag-region', !locked);
+  for (const n of [el.top, el.rail]) {
+    if (locked) n.removeAttribute('data-tauri-drag-region');
+    else n.setAttribute('data-tauri-drag-region', 'deep');
+  }
 }
 export async function setLocked(on) {
   setLockedState(on);
