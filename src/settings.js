@@ -22,10 +22,11 @@ import { moveRailPage, railHidden, railOrder, railShown, resetRail, setRailHidde
 import './spotify.js'; // runs before this module (load order: see main.js)
 import { APP_VERSION, appName, breathOn, dull, dullGaming, theme, locked, nightDim, nightFrom, nightTo, setBreathOnState, setDullGamingState, setNightFromState, setNightToState, setVizGradientState, setVizStyleState, snap, spotify, vizGradient, vizIntensity, vizOn, vizStyle } from './state.js';
 import { calm, el } from './dom.js';
-import { send, setWheelVolState, wheelVol } from './player.js';
+import { setWheelVolState, wheelVol } from './player.js';
 import { disconnectSpotify, openSetup } from './spotify.js';
 import { setVizIntensity, setVizOn, vizUpdate } from './visualizer.js';
 import { applyDull, autostart, fullscreen, nightCheck, pinned, setAutostart, setDull, setFullscreen, setLocked, setNightDim, setPinned, setTheme } from './window.js';
+import { runCommand } from './commands.js';
 
 // ---------- Categories ----------
 // Three blocks in the list: how Aster looks and behaves, its features, then
@@ -721,7 +722,7 @@ function seasonPreviewGroup(group) {
 // While the switch is on, Aster takes the keyboard's play/pause, next and previous keys
 // (even when another app has focus) and sends them to the player it shows, so they always
 // match what you see. Off, Windows handles them as usual.
-const MEDIA_KEYS = { MediaPlayPause: () => el.play.click(), MediaTrackNext: () => send({ type: 'next' }), MediaTrackPrevious: () => send({ type: 'previous' }) };
+const MEDIA_KEYS = { MediaPlayPause: () => runCommand('play-pause'), MediaTrackNext: () => runCommand('next'), MediaTrackPrevious: () => runCommand('previous') };
 // Off by default: Windows already sends these keys to the app that's playing.
 export let mediaKeys = localStorage.getItem('mediaKeys') === '1';
 export async function setMediaKeys(on) {

@@ -26,6 +26,7 @@ let lastTrackKey = '';
 let lastPlaying = null;
 export function render(s) {
   setSnapState(s);
+  window.dispatchEvent(new Event('aster:media')); // the command layer (commands.js) listens
   listenNote(s);
   const has = Boolean(s.active);
   el.source.classList.toggle('idle', !has);
@@ -93,7 +94,7 @@ export function render(s) {
 }
 
 // Windows only reports position when something changes, so extrapolate.
-function currentPosition() {
+export function currentPosition() {
   if (!snap || snap.durationMs <= 0) return 0;
   let pos = snap.positionMs;
   if (snap.playing && snap.updatedAtMs > 0) pos += Date.now() - snap.updatedAtMs;
@@ -272,6 +273,7 @@ export let volSendAt = 0;
 let volPending = null;
 
 export function renderVol() {
+  window.dispatchEvent(new Event('aster:volume'));
   el.volume.hidden = !vol.available;
   const pct = Math.round(vol.level * 100);
   if (!volDragging) el.vol.value = pct;
@@ -291,7 +293,7 @@ export function renderVol() {
 }
 // Send at most every 40ms while dragging, and always the final value.
 let adjustTimer = null;
-function setVolume(pct) {
+export function setVolume(pct) {
   el.volume.classList.add('adjusting');
   clearTimeout(adjustTimer);
   adjustTimer = setTimeout(() => el.volume.classList.remove('adjusting'), 900);
@@ -306,11 +308,12 @@ function setVolume(pct) {
 }
 el.vol.addEventListener('input', () => { volDragging = true; setVolume(Number(el.vol.value)); });
 el.vol.addEventListener('change', () => { volDragging = false; setVolume(Number(el.vol.value)); });
-el.mute.onclick = () => {
-  vol.muted = !vol.muted;
+export function setMuted(on) {
+  vol.muted = on;
   renderVol();
   invoke('volume_set', { muted: vol.muted }).catch(console.error);
-};
+}
+el.mute.onclick = () => setMuted(!vol.muted);
 el.volume.addEventListener('wheel', (e) => {
   e.preventDefault();
   e.stopPropagation();
@@ -393,7 +396,7 @@ el.menu.addEventListener('keydown', (e) => {
 
 // ---------- Controls ----------
 
-el.play.onclick = () => {
+export function playPause() {
   // Optimistic flip, so the button and the glow answer at once; the next update
   // confirms it, and a failed command puts it back.
   const flip = (playing) => {
@@ -414,7 +417,8 @@ el.play.onclick = () => {
     if (snap) flip(was);
     toast("Couldn't reach the player");
   });
-};
+}
+el.play.onclick = playPause;
 el.next.onclick = () => send({ type: 'next' });
 el.prev.onclick = () => send({ type: 'previous' });
 el.shuffle.onclick = () => send({ type: 'shuffle' });

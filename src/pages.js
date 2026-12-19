@@ -69,7 +69,7 @@ export function setPage(p) {
   const changed = p !== page;
   page = p;
   localStorage.setItem('page', p);
-  if (changed) { hidePicker(); closeMenu(); closePlaylists(); if (booted) play('tap'); }
+  if (changed) { hidePicker(); closeMenu(); closePlaylists(); if (booted) play('tap'); window.dispatchEvent(new Event('aster:page')); }
   setModeState(p === 'music' ? 1 : 3);
   for (const k of PAGES) el.app.classList.toggle(`page-${k}`, k === p);
   for (const k of [1, 3]) el.app.classList.toggle(`mode-${k}`, k === mode);

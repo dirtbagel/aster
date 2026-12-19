@@ -51,7 +51,8 @@ import { renderSettings, showSetting, mediaKeys, setMediaKeys } from './settings
 import { toggleKeys } from './keys.js';
 import { setFlipped } from './songinfo.js';
 import { vizUpdate, vizFrame } from './visualizer.js';
-import { setDull, applyDull, applyDrag, setLocked, setAutostartState } from './window.js';
+import { applyDull, applyDrag, setLocked, setAutostartState } from './window.js';
+import { runAndTell } from './commands.js';
 import { page, setPage, railBtns, viewEls } from './pages.js';
 // ---------- Start ----------
 
@@ -103,14 +104,14 @@ initSearch({
     ['Check for updates', 'update new version release', setting('about', 'Updates')],
   ],
   actions: [
-    ['Play or pause', 'music toggle', () => el.play.click()],
-    ['Next song', 'skip track', () => send({ type: 'next' })],
-    ['Previous song', 'back track', () => send({ type: 'previous' })],
+    ['Play or pause', 'music toggle', () => runAndTell('play-pause')],
+    ['Next song', 'skip track', () => runAndTell('next')],
+    ['Previous song', 'back track', () => runAndTell('previous')],
     ['Song info', 'bpm key credits flip', () => { setPage('music'); setFlipped(true); }],
-    ['Dull mode on or off', 'quiet grey', () => { setDull(!dull); toast(dull ? 'Dull mode on' : 'Dull mode off'); }],
+    ['Dull mode on or off', 'quiet grey', () => runAndTell('dull').then(() => toast(dull ? 'Dull mode on' : 'Dull mode off'))],
     ['Start focus timer', 'focus timer pomodoro', () => focusStart()],
     ['Pause or resume focus timer', 'focus pause resume', () => focusToggle()],
-    ['Keep on top', 'pin window always', () => el.pin.click()],
+    ['Keep on top', 'pin window always', () => runAndTell('keep-on-top')],
     ['Full screen on or off', 'fullscreen f11', () => el.full.click()],
     ['Show keyboard shortcuts', 'keys help', () => toggleKeys(true)],
   ],
