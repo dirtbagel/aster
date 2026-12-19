@@ -269,8 +269,11 @@ pub fn spawn(app: AppHandle) {
                 && !DASH.load(Ordering::Relaxed)
                 && HISTORY.load(Ordering::Relaxed)
             {
-                // The light history: three counters, the GPU's every other second.
-                if tick.is_multiple_of(2) || gpu_last.is_none() {
+                // The light history: three counters, the GPU's every fourth second. The GPU
+                // counters list every process's engines (the costliest reading here), and
+                // this runs whenever Aster is on screen, so it reads them half as often as
+                // the PC stats page does; that page goes back to every other second.
+                if tick.is_multiple_of(4) || gpu_last.is_none() {
                     gpu_last = gpu.as_mut().and_then(|g| g.sample());
                 }
                 // The first second after a pause only sets the counters' starting point.
@@ -884,7 +887,7 @@ fn fullscreen_game() -> Option<Game> {
     if pid == 0 || pid == std::process::id() {
         return None;
     }
-    let path = processes().into_iter().find(|(_, p)| *p == pid)?.0;
+    let path = image_path(pid)?;
     let exe = path.rsplit('\\').next()?.to_lowercase();
     // Anything inside the Windows folder is part of Windows, not a game
     if path.to_ascii_lowercase().contains("\\windows\\system32\\")
@@ -969,8 +972,20 @@ fn find_game() -> Option<Game> {
     best
 }
 
+/// Process id and program name, to the program's full path (None: Windows wouldn't say).
+type KnownPaths = HashMap<(u32, String), Option<String>>;
+
+/// Every running program's full path, with its process id. Runs every five seconds
+/// for the game check, so paths are remembered by process id and program name: only
+/// programs started since the last check are opened to ask where they live (most PCs
+/// run a few hundred processes, and opening each one every time added up).
 fn processes() -> Vec<(String, u32)> {
+    static PATHS: OnceLock<Mutex<KnownPaths>> = OnceLock::new();
     let mut out = Vec::new();
+    let Ok(mut known) = PATHS.get_or_init(Default::default).lock() else {
+        return out;
+    };
+    let mut still = HashMap::with_capacity(known.len());
     unsafe {
         let Ok(snap) = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) else {
             return out;
@@ -983,27 +998,43 @@ fn processes() -> Vec<(String, u32)> {
         while ok {
             let pid = e.th32ProcessID;
             if pid > 4 {
-                if let Ok(h) = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid) {
-                    let mut buf = [0u16; 1024];
-                    let mut len = buf.len() as u32;
-                    if QueryFullProcessImageNameW(
-                        h,
-                        PROCESS_NAME_WIN32,
-                        PWSTR(buf.as_mut_ptr()),
-                        &mut len,
-                    )
-                    .is_ok()
-                    {
-                        out.push((String::from_utf16_lossy(&buf[..len as usize]), pid));
-                    }
-                    let _ = CloseHandle(h);
+                let len = e
+                    .szExeFile
+                    .iter()
+                    .position(|&c| c == 0)
+                    .unwrap_or(e.szExeFile.len());
+                let key = (pid, String::from_utf16_lossy(&e.szExeFile[..len]));
+                // Programs Windows won't let Aster look at are remembered as unknown too.
+                let path = match known.remove(&key) {
+                    Some(p) => p,
+                    None => image_path(pid),
+                };
+                if let Some(p) = &path {
+                    out.push((p.clone(), pid));
                 }
+                still.insert(key, path);
             }
             ok = Process32NextW(snap, &mut e).is_ok();
         }
         let _ = CloseHandle(snap);
     }
+    // Programs that have closed are forgotten.
+    *known = still;
     out
+}
+
+/// Where a running program's file is, or None if Windows won't say.
+fn image_path(pid: u32) -> Option<String> {
+    unsafe {
+        let h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid).ok()?;
+        let mut buf = [0u16; 1024];
+        let mut len = buf.len() as u32;
+        let r =
+            QueryFullProcessImageNameW(h, PROCESS_NAME_WIN32, PWSTR(buf.as_mut_ptr()), &mut len);
+        let _ = CloseHandle(h);
+        r.ok()?;
+        Some(String::from_utf16_lossy(&buf[..len as usize]))
+    }
 }
 
 fn process_start(pid: u32) -> Option<i64> {

@@ -1845,13 +1845,14 @@ button:disabled, button:disabled:hover { cursor: default; transform: none !impor
    one tile and repeats (only a transform changes, nothing is repainted) */
 .sky-fall { position: absolute; left: 0; right: 0; top: calc(-1 * var(--tile)); height: calc(100% + var(--tile)); display: none; will-change: transform; }
 .sky-tint[data-wx="rain"] .sky-fall { --tile: 300px; display: block; opacity: .8; background: var(--rain-sky) 0 0 / 300px 300px; animation: sky-fall .9s linear infinite; }
-.sky-tint[data-wx="snow"] .sky-fall { --tile: 360px; display: block; opacity: .6; background: var(--snow-sky) 0 0 / 360px 360px; animation: sky-fall 22s linear infinite; }
+.sky-tint[data-wx="snow"] .sky-fall { --tile: 360px; display: block; opacity: .6; background: var(--snow-sky) 0 0 / 360px 360px; animation: sky-fall 22s steps(720) infinite; }
 @keyframes sky-fall { from { transform: translateY(0); } to { transform: translateY(var(--tile)); } }
-#app.is-hidden .sky-fall, #app.is-hidden .season-fx::before, #app.is-hidden .season-fx::after { animation-play-state: paused; }
+/* Hidden, or out of sight (covered, locked, displays off: the "unseen" class from main.js): paused. */
+#app:is(.is-hidden, .unseen) .sky-fall, #app:is(.is-hidden, .unseen) .season-fx::before, #app:is(.is-hidden, .unseen) .season-fx::after { animation-play-state: paused; }
 /* With Windows animation effects off, snow and rain still fall (they are opt-in extras), just slower and without sway. */
 @media (prefers-reduced-motion: reduce) {
   .sky-tint[data-wx="rain"] .sky-fall, .season-fx[data-wx="rain"]::after { animation: none; }
-  .sky-tint[data-wx="snow"] .sky-fall { animation-duration: 44s; }
+  .sky-tint[data-wx="snow"] .sky-fall { animation-duration: 44s; animation-timing-function: steps(720); }
   .season-fx[data-wx="snow"]::after { animation: sky-fall 30s linear infinite; }
 }
 
@@ -1986,24 +1987,41 @@ button:disabled, button:disabled:hover { cursor: default; transform: none !impor
    Two static tiles of tiny dots under the album wash, fading out toward the
    album light. One tile breathes in and out very slowly. Opacity only, so
    it costs next to nothing; still while gaming, gone in Dull mode. */
-.music-stars { position: absolute; inset: 0; overflow: hidden; opacity: 0; transition: opacity .8s ease; pointer-events: none;
-  -webkit-mask-image: linear-gradient(180deg, #000 0%, rgba(0,0,0,.6) 55%, transparent 85%); mask-image: linear-gradient(180deg, #000 0%, rgba(0,0,0,.6) 55%, transparent 85%); }
-.page-music .music-stars { opacity: .85; }
+.music-stars { position: absolute; inset: 0; overflow: hidden; opacity: 0; pointer-events: none;
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, rgba(0,0,0,.6) 55%, transparent 85%); mask-image: linear-gradient(180deg, #000 0%, rgba(0,0,0,.6) 55%, transparent 85%);
+  /* Off the Music page the stars leave the page altogether once they have faded out, so their
+     three window-sized layers are freed instead of being kept (and blended) at no opacity. */
+  display: none; transition: opacity .8s ease, display .8s allow-discrete; }
+.page-music .music-stars { display: block; opacity: .85; }
+@starting-style { .page-music .music-stars { opacity: 0; } }
 /* Each layer is one tile larger than the window and drifts exactly one tile per loop,
    so it repeats seamlessly; only transform and opacity change (nothing repaints).
-   The drift is about a pixel a second: noticed when you look for it, never busy. */
+   The drift is a few pixels a second: noticed when you look for it, never busy.
+   It moves in half-pixel steps and the twinkle in small steps about 16 times a second,
+   so these window-sized layers are redrawn that often rather than at every screen refresh. */
 .music-stars::before, .music-stars::after, .music-stars i { content: ''; position: absolute; will-change: transform, opacity; }
 .music-stars::before { --tw: 420px; --th: 420px; inset: calc(-1 * var(--th)) 0 0 calc(-1 * var(--tw)); background: var(--stars-a) 0 0 / 420px 420px;
-  animation: star-drift 70s linear infinite; }
+  animation: star-drift 70s steps(840) infinite; }
 .music-stars::after { --tw: 340px; --th: 340px; inset: calc(-1 * var(--th)) 0 0 calc(-1 * var(--tw)); background: var(--stars-b) 130px 70px / 340px 340px;
-  animation: star-drift 48s linear infinite, star-twinkle 4s ease-in-out infinite alternate; }
+  animation: star-drift 48s steps(680) infinite, star-twinkle 4s infinite alternate; }
 .music-stars i { --tw: 380px; --th: 380px; inset: calc(-1 * var(--th)) 0 0 calc(-1 * var(--tw)); background: var(--stars-c) 60px 200px / 380px 380px;
-  animation: star-drift 55s linear infinite, star-twinkle 3.2s ease-in-out -1.6s infinite alternate-reverse; }
+  animation: star-drift 55s steps(760) infinite, star-twinkle 3.2s -1.6s infinite alternate-reverse; }
 @keyframes star-drift { from { transform: translate(0, 0); } to { transform: translate(var(--tw), var(--th)); } }
-@keyframes star-twinkle { from { opacity: .3; } to { opacity: 1; } }
+/* .3 to 1 on an eased (sine) curve: eight segments of eight small steps each */
+@keyframes star-twinkle {
+  0% { opacity: .3; animation-timing-function: steps(8); }
+  12.5% { opacity: .327; animation-timing-function: steps(8); }
+  25% { opacity: .403; animation-timing-function: steps(8); }
+  37.5% { opacity: .516; animation-timing-function: steps(8); }
+  50% { opacity: .65; animation-timing-function: steps(8); }
+  62.5% { opacity: .784; animation-timing-function: steps(8); }
+  75% { opacity: .897; animation-timing-function: steps(8); }
+  87.5% { opacity: .973; animation-timing-function: steps(8); }
+  100% { opacity: 1; }
+}
 .dull .music-stars { display: none; }
 .gaming .music-stars::before, .gaming .music-stars::after, .gaming .music-stars i,
-#app.is-hidden .music-stars::before, #app.is-hidden .music-stars::after, #app.is-hidden .music-stars i,
+#app:is(.is-hidden, .unseen) .music-stars::before, #app:is(.is-hidden, .unseen) .music-stars::after, #app:is(.is-hidden, .unseen) .music-stars i,
 #app:not(.page-music) .music-stars::before, #app:not(.page-music) .music-stars::after, #app:not(.page-music) .music-stars i { animation-play-state: paused; }
 
 /* Stars on the sidebar (Settings › Extras): behind its icons, fading out towards
@@ -2017,12 +2035,12 @@ button:disabled, button:disabled:hover { cursor: default; transform: none !impor
 .rail-stars i { --tile: 260px; top: -260px; bottom: 0; background: var(--stars-rail-b) 0 0 / 72px 260px;
   animation: sky-fall 28s linear infinite, rail-twinkle 3.5s ease-in-out infinite alternate; }
 @keyframes rail-twinkle { from { opacity: .35; } to { opacity: 1; } }
-#app.is-hidden .rail-stars::before, #app.is-hidden .rail-stars i { animation-play-state: paused; }
+#app:is(.is-hidden, .unseen) .rail-stars::before, #app:is(.is-hidden, .unseen) .rail-stars i { animation-play-state: paused; }
 /* Animation effects off: the stars keep a slow drift but stop twinkling. */
 @media (prefers-reduced-motion: reduce) {
   .music-stars::before { animation-duration: 140s; }
-  .music-stars::after { animation: star-drift 96s linear infinite; opacity: .7; }
-  .music-stars i { animation: star-drift 110s linear infinite; opacity: .7; }
+  .music-stars::after { animation: star-drift 96s steps(680) infinite; opacity: .7; }
+  .music-stars i { animation: star-drift 110s steps(760) infinite; opacity: .7; }
   .rail-stars::before { animation-duration: 80s; }
   .rail-stars i { animation: sky-fall 56s linear infinite; opacity: .7; }
 }
@@ -2051,7 +2069,7 @@ button:disabled, button:disabled:hover { cursor: default; transform: none !impor
   -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent); }
 .mq-on > .mq-in { display: inline-block; padding-right: 8px; animation: mq-slide var(--mq-time, 12s) ease-in-out infinite; will-change: transform; }
 @keyframes mq-slide { 0%, 18% { transform: translateX(0); } 50%, 68% { transform: translateX(var(--mq-dist)); } 100% { transform: translateX(0); } }
-.gaming .mq-on > .mq-in, #app.is-hidden .mq-on > .mq-in { animation-play-state: paused; }
+.gaming .mq-on > .mq-in, #app:is(.is-hidden, .unseen) .mq-on > .mq-in { animation-play-state: paused; }
 
 /* ---- My page: less glow around the player, more album colour across the page ---- */
 #app.page-mine .album-light { opacity: .45; }
@@ -2255,8 +2273,8 @@ button:disabled, button:disabled:hover { cursor: default; transform: none !impor
 @keyframes ssn-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
 .ssn-flicker { animation: ssn-flicker 2.6s ease-in-out infinite; }
 @keyframes ssn-flicker { 0%, 100% { opacity: 1; } 40% { opacity: .75; } 60% { opacity: .9; } }
-/* A game running: everything holds still. Hidden window: paused. */
-#app.ssn-still :is(.ssn-bits i, .ssn-fig, .ssn-flicker), #app.is-hidden :is(.ssn-bits i, .ssn-fig, .ssn-flicker) { animation-play-state: paused; }
+/* A game running: everything holds still. Hidden or out of sight: paused. */
+#app.ssn-still :is(.ssn-bits i, .ssn-fig, .ssn-flicker), #app:is(.is-hidden, .unseen) :is(.ssn-bits i, .ssn-fig, .ssn-flicker) { animation-play-state: paused; }
 /* Windows' animation effects off: nothing falls or rises, the figure stays put */
 @media (prefers-reduced-motion: reduce) {
   .ssn-bits i, .ssn-fig, .ssn-flicker { animation-play-state: paused; }

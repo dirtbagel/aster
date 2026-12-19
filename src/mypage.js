@@ -445,4 +445,5 @@ setInterval(() => {
   refresh('sky-');
   refresh('game-');
   refresh('note');
+  refresh('day-'); // the date and the sun times (the forecast itself refreshes it when it changes)
 }, 60_000);

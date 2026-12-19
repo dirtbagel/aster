@@ -148,7 +148,9 @@ export function weatherShownWhen(fn) { shown = fn; }
 
 export async function weatherCheck(force = false) {
   if (!shown() || wxBusy) return;
-  if (!force && wx && Date.now() - wxAt < wxEvery()) return renderWeather();
+  // Still fresh: only the "Updated … ago" line can have changed (the page and everything that
+  // follows the forecast are redrawn only when a new one arrives or a fetch fails).
+  if (!force && wx && Date.now() - wxAt < wxEvery()) return renderStatus();
   // After a failure, wait a couple of minutes before asking again (Try again asks at once).
   if (!force && wxError && Date.now() - wxTried < 2 * 60_000) return;
   wxBusy = true;
@@ -166,7 +168,6 @@ export async function weatherCheck(force = false) {
     wx = got;
     wxAt = Date.now();
     wxError = null;
-    window.dispatchEvent(new CustomEvent('aster:weather'));
   } catch (e) {
     wxError = String(e);
     console.error('weather', e);
@@ -174,6 +175,7 @@ export async function weatherCheck(force = false) {
     wxBusy = false;
   }
   renderWeather();
+  window.dispatchEvent(new Event('aster:weather'));
 }
 setInterval(() => { if (!document.hidden) weatherCheck(); }, 60_000);
 
@@ -274,7 +276,15 @@ function renderWeather() {
       <div class="wx-stats">${tiles.join('')}</div>
       <span class="wx-credit">Weather data from MET Norway (CC BY 4.0)</span>`;
   }
-  window.dispatchEvent(new Event('aster:weather'));
+}
+/** Just the status pill's words ("Updated 5 min ago"), for the checks that find nothing new. */
+function renderStatus() {
+  if (!wx) return renderWeather();
+  const st = wxStatus();
+  for (const pill of document.querySelectorAll('.wx-page .wx-pill')) {
+    const t = pill.querySelector('span');
+    if (t && t.textContent !== st.text) t.textContent = st.text;
+  }
 }
 
 /** Where you are, as the Weather page knows it (from Windows' location service until you pick a place). */

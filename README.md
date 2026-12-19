@@ -256,6 +256,12 @@ The player is meant to sit on a second screen all day, so it avoids redrawing wh
 - When no one can see it, it stops: if the displays are off, the session is locked, the screensaver is running, or another window fully covers the player, the visualizer and the system dials pause and the blobs stop drifting. A light background thread checks this once a second and picks up where it left off as soon as the player is visible again.
 - The card's turn-over 3D setup (perspective, the hidden back face) is only applied while it is turning, so the front face is a plain layer the rest of the time.
 - After the pointer has been away from the window for 10 seconds, it asks WebView2 to keep its memory low (`memory_low`), and goes back to normal as soon as the pointer returns.
+- The stars, snow, rain and seasonal touches pause along with everything else when no one can see the player (covered, locked or displays off), not only when it's minimised.
+- The slow, window-sized effects move in small steps rather than at every screen refresh: the Music page's stars drift in half-pixel steps and twinkle about 16 times a second, and snow on the backdrop falls in half-pixel steps. Each step is too small to see, but the window is redrawn far less often (especially on 120 and 144 Hz screens). Rain and the sidebar's particles stay fully smooth.
+- The Music page's stars leave the page once they have faded out, so they hold no memory and cost nothing on the other pages.
+- The weather is only redrawn when a new forecast arrives; the checks in between (once a minute) only update the "Updated … ago" line.
+- The game check (every 5 seconds) remembers where each running program lives, so it only looks up programs that started since the last check.
+- The PC stats history that fills in while you're on other pages reads the graphics card every 4 seconds instead of every 2 (that reading lists every program's use of the card, the costliest one Aster makes). The PC stats page itself still reads it every other second.
 
 Measured on a 60 Hz screen with a beat-heavy test signal, RTX 5060 (whole app, all WebView2 processes; RAM is private working set):
 

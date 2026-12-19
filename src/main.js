@@ -131,7 +131,9 @@ await safeListen('volume', (e) => {
 });
 invoke('volume_set', {}).catch(console.error);
 await safeListen('viz', (e) => vizFrame(e.payload));
-await safeListen('seen', (e) => { setSeenState(e.payload); vizUpdate(); sysUpdate(); });
+// Out of sight (covered, locked, displays off): the visualizer and readings stop, and the
+// 'unseen' class pauses the CSS effects (stars, snow, rain, seasonal touches) until it's back.
+await safeListen('seen', (e) => { setSeenState(e.payload); el.app.classList.toggle('unseen', !e.payload); vizUpdate(); sysUpdate(); });
 await safeListen('sys', (e) => showSys(e.payload));
 await safeListen('sys_point', (e) => sysPoint(e.payload));
 await safeListen('game', (e) => { setGame(e.payload); vizUpdate(); sysUpdate(); });
