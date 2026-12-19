@@ -145,10 +145,8 @@ pub fn load(app: &AppHandle) -> Spotify {
         tokens: Mutex::new(tokens),
         refreshing: tokio::sync::Mutex::new(()),
         // A hung request would freeze the queue and leave Like / Add waiting forever.
-        http: reqwest::Client::builder()
-            .timeout(std::time::Duration::from_secs(10))
-            .build()
-            .unwrap_or_default(),
+        // It names Aster like every other request (net.rs).
+        http: crate::net::client(std::time::Duration::from_secs(10)),
     }
 }
 

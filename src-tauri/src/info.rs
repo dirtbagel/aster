@@ -8,6 +8,7 @@
 //! - A sharper album cover for players other than Spotify, from the Cover Art
 //!   Archive (only the album and artist names are sent).
 
+use crate::net::Polite;
 use crate::net::{clean_title, http};
 use base64::Engine;
 use serde::Serialize;
@@ -97,7 +98,7 @@ async fn features(spotify_id: &str) -> Result<(Option<Features>, Option<String>)
     let v: Value = http()
         .get("https://api.reccobeats.com/v1/audio-features")
         .query(&[("ids", spotify_id)])
-        .send()
+        .polite()
         .await
         .map_err(|e| e.to_string())?
         .json()
@@ -144,7 +145,7 @@ async fn mb_get(path: &str) -> Result<Value, String> {
     let r = http()
         .get(format!("https://musicbrainz.org/ws/2/{path}"))
         .header("Accept", "application/json")
-        .send()
+        .polite()
         .await
         .map_err(|_| "Couldn't reach MusicBrainz".to_string())?;
     if !r.status().is_success() {
@@ -430,7 +431,7 @@ pub async fn cover_art(
                 .get(format!(
                     "https://coverartarchive.org/release-group/{id}/front-{s}"
                 ))
-                .send()
+                .polite()
                 .await
                 .map_err(|_| "Couldn't reach the Cover Art Archive".to_string())?;
             if r.status() == reqwest::StatusCode::NOT_FOUND {

@@ -2,7 +2,7 @@
 
 Every outside service Aster contacts, whether its terms allow Aster to be sold
 or shared, and the credit Aster shows. All need no account, key or login.
-Checked 16 December 2026. Terms change: check again before each release.
+Checked 19 December 2026 (identity and limits audited per service). Terms change: check again before each release.
 
 Rule for new features: only add a source whose terms allow commercial use and
 redistribution, and add it here and to the credits list in Settings › About (`CREDITS` in main.js).

@@ -9,6 +9,7 @@
 //!   place Windows' location service reports, both with OpenStreetMap's
 //!   Nominatim (credit shown; one search at a time, never as you type).
 
+use crate::net::Polite;
 use base64::Engine;
 use serde::Serialize;
 use serde_json::Value;
@@ -204,7 +205,7 @@ pub async fn weather(lat: f64, lon: f64) -> Result<Value, String> {
         req = req.header(reqwest::header::IF_MODIFIED_SINCE, lm);
     }
     let r = req
-        .send()
+        .polite()
         .await
         .map_err(|_| "Couldn't reach the weather service".to_string())?;
     let header = |k: reqwest::header::HeaderName| {
@@ -274,7 +275,7 @@ async fn nominatim(path: &str, query: &[(&str, &str)]) -> Result<Value, String> 
     let r = crate::net::http()
         .get(url)
         .header(reqwest::header::ACCEPT_LANGUAGE, "en")
-        .send()
+        .polite()
         .await
         .map_err(|_| "Couldn't reach the place search".to_string())?;
     if !r.status().is_success() {
@@ -329,7 +330,10 @@ pub async fn weather_alerts(lat: f64, lon: f64) -> Result<Vec<WxAlert>, String> 
         .lock()
         .unwrap()
         .as_ref()
-        .filter(|(u, at, _)| *u == url && at.elapsed() < Duration::from_secs(300))
+        // A place abroad (no answer to keep) is asked about again after 6 hours.
+        .filter(|(u, at, v)| {
+            *u == url && at.elapsed() < Duration::from_secs(if v.is_null() { 21_600 } else { 300 })
+        })
         .map(|(_, _, v)| v.clone());
     let v = match hit {
         Some(v) => v,
@@ -337,14 +341,18 @@ pub async fn weather_alerts(lat: f64, lon: f64) -> Result<Vec<WxAlert>, String> 
             let r = crate::net::http()
                 .get(&url)
                 .header(reqwest::header::ACCEPT, "application/geo+json")
-                .send()
+                .polite()
                 .await
                 .map_err(|_| "Couldn't reach the weather service".to_string())?;
             // Outside the US the service answers 400 or 404: no alerts there.
-            if !r.status().is_success() {
-                return Ok(Vec::new());
-            }
-            let v = r.json::<Value>().await.map_err(|e| e.to_string())?;
+            // Remember that too, so a place abroad isn't asked about again and again.
+            let v = if r.status().is_success() {
+                r.json::<Value>().await.map_err(|e| e.to_string())?
+            } else if matches!(r.status().as_u16(), 400 | 404) {
+                Value::Null
+            } else {
+                return Err(format!("The weather service answered {}", r.status()));
+            };
             *CACHE.lock().unwrap() = Some((url, Instant::now(), v.clone()));
             v
         }

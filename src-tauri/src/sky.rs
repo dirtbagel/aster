@@ -7,6 +7,7 @@
 //!   standing data, CC0): where a flight comes from and goes to. One call
 //!   carries every callsign the page asks about.
 
+use crate::net::Polite;
 use serde::Deserialize;
 use serde_json::{json, Value};
 
@@ -46,7 +47,7 @@ pub async fn sky_routes(flights: Vec<Flight>) -> Result<Value, String> {
 
 async fn get_json(req: reqwest::RequestBuilder) -> Result<Value, String> {
     let r = req
-        .send()
+        .polite()
         .await
         .map_err(|_| "Couldn't reach the service".to_string())?;
     let status = r.status();

@@ -6,6 +6,7 @@
 //! - `news_open` opens a story in your web browser, but only a link that a
 //!   feed fetched here actually listed.
 
+use crate::net::Polite;
 use base64::Engine;
 use serde::Serialize;
 use std::collections::HashSet;
@@ -94,7 +95,7 @@ pub async fn news_fetch(url: String) -> Result<Feed, String> {
     }
     let r = crate::net::http()
         .get(&url)
-        .send()
+        .polite()
         .await
         .map_err(|_| "Couldn't reach that news source".to_string())?;
     if !r.status().is_success() {
@@ -164,7 +165,7 @@ pub async fn news_image(url: String) -> Option<String> {
     if !web(&url) {
         return None;
     }
-    let r = crate::net::http().get(&url).send().await.ok()?;
+    let r = crate::net::http().get(&url).polite().await.ok()?;
     let kind = r
         .headers()
         .get(reqwest::header::CONTENT_TYPE)?

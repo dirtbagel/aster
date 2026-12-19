@@ -13,6 +13,7 @@
 //! (NASA's Astronomy Picture of the Day was dropped: many of its pictures
 //! belong to their photographers, and its API key is only for trying out.)
 
+use crate::net::Polite;
 use base64::Engine;
 use serde_json::Value;
 use std::sync::OnceLock;
@@ -38,7 +39,7 @@ pub async fn world_get(what: String, lat: f64, lon: f64) -> Result<Value, String
 async fn fetch(url: &str) -> Result<Value, String> {
     let r = crate::net::http()
         .get(url)
-        .send()
+        .polite()
         .await
         .map_err(|_| "Couldn't reach the service".to_string())?;
     let status = r.status();
@@ -61,8 +62,8 @@ pub async fn world_image(url: String) -> Result<String, String> {
     }
     static C: OnceLock<reqwest::Client> = OnceLock::new();
     let client = C.get_or_init(|| crate::net::client(Duration::from_secs(45)));
-    let r = client.get(&url).send().await.map_err(|e| {
-        if e.is_timeout() {
+    let r = client.get(&url).polite().await.map_err(|e| {
+        if e == crate::net::TOO_LONG {
             "NASA took too long to send the picture".to_string()
         } else {
             "Couldn't reach NASA's picture server".to_string()
