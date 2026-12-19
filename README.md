@@ -6,6 +6,8 @@
 
 <p align="center">A now-playing window for your second screen, wrapped in light from the album art.</p>
 
+<p align="center"><a href="docs/media/aster-demo.mp4"><img src="docs/media/aster-demo.jpg" width="720" alt="Aster demo video"></a><br><a href="docs/media/aster-demo.mp4">▶ Watch the one-minute demo</a></p>
+
 Aster is a compact, always-available player window. The background takes its colours
 from the current album art, under frosted-glass controls, and a visualizer glows around
 the art in time with the music.
