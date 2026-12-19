@@ -663,12 +663,19 @@ function aboutGroups(group, sw) {
   privacy.textContent = 'Your settings, notes and pinned apps stay on this PC. Aster has no account and sends no tracking or usage data. '
     + 'It asks the services above only for what a page shows (your weather place, the song playing for song info), and only while that page is open. '
     + 'A connected Spotify account talks to Spotify directly, and its sign-in is stored on this PC. '
-    + 'To look for updates, Aster downloads a small file from its GitHub releases when it starts and twice a day; it sends nothing about you.';
-  const repo = document.createElement('button');
-  repo.type = 'button';
-  repo.className = 'about-link';
-  repo.textContent = 'Aster on GitHub';
-  repo.onclick = () => invoke('about_open', { what: 'repo' }).catch((e) => toast(String(e)));
+    + 'To look for updates, Aster downloads a small file from its GitHub releases when it starts and twice a day; it sends nothing about you. '
+    + 'The privacy policy below lists every service and what each one gets.';
+  const link = (text, what) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'about-link';
+    b.textContent = text;
+    b.onclick = () => invoke('about_open', { what }).catch((e) => toast(String(e)));
+    return b;
+  };
+  const repo = document.createElement('p');
+  repo.className = 'about-links';
+  repo.append(link('Privacy policy', 'privacy'), link('Licence (MIT)', 'licence'), link('Open-source licences', 'notices'), link('Report a problem', 'issues'), link('Aster on GitHub', 'repo'));
   const auto = sw('Update automatically', () => autoUpdate, (on) => setAutoUpdate(on));
   auto.dataset.desc = 'When Aster starts and a new version is out, it installs right away. Updates found later wait for you.';
   const head = group('', [top, status]);

@@ -62,9 +62,13 @@
         "installerHooks": "./windows/hooks.nsh"
       }
     },
+    "licenseFile": "../PRIVACY.md",
     "resources": {
       "pawnio/PawnIO_setup.exe": "pawnio/PawnIO_setup.exe",
-      "pawnio/COPYING.modules": "pawnio/COPYING.modules"
+      "pawnio/COPYING.modules": "pawnio/COPYING.modules",
+      "../PRIVACY.md": "PRIVACY.txt",
+      "../LICENSE": "LICENSE.txt",
+      "THIRD-PARTY-NOTICES.txt": "THIRD-PARTY-NOTICES.txt"
     }
   },
   "plugins": {

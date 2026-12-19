@@ -51,6 +51,9 @@ Aster, shows a small progress bar and opens it again. **Check for updates** and
   (`git tag v1.2.0`, `git push origin v1.2.0`). The build checks the tag matches the
   version, signs the installer, and publishes it as the latest release with `latest.json`,
   the file installed copies read. The download link above always gets this release.
+- **Refresh the licence list before a release** if any dependency changed:
+  `cargo install cargo-about --locked --features cli` once, then `node scripts/notices.mjs`.
+  It rewrites `src-tauri/THIRD-PARTY-NOTICES.txt`, which installs beside Aster.
 - **The main branch publishes previews** ("Aster (build N)", marked pre-release) for trying
   out what's been merged. They never reach anyone on their own.
 - **Updates are signed.** Each copy of Aster knows the public half of the update key and
@@ -97,7 +100,9 @@ a commit that includes it. A tag only carries what was merged before the commit 
 
 ## Up next (Spotify)
 
-Windows doesn't expose any app's queue. For Spotify, connect your account once:
+Windows doesn't expose any app's queue. For Spotify, connect your account once, with a
+Spotify developer app of your own (Aster doesn't share one). Spotify asks for a Premium
+account to make one, allows one such app per account, and lets up to five people sign in to it:
 
 1. Create an app at https://developer.spotify.com/dashboard (tick Web API).
 2. Add the redirect URI `http://127.0.0.1:43821/callback`.
@@ -226,6 +231,15 @@ Before: 4–7% CPU, 7–14% GPU, 260–280 MB.
 - Online services, none of which need an account: [MusicBrainz](https://musicbrainz.org) for credits, the [Cover Art Archive](https://coverartarchive.org) for album covers, [ReccoBeats](https://reccobeats.com) for tempo and key, [MET Norway](https://api.met.no) for weather, and [OpenStreetMap Nominatim](https://nominatim.org) for city search. Every outside source, its licence and the credit Aster shows are listed in [SOURCES.md](SOURCES.md). The optional Spotify features use the [Spotify Web API](https://developer.spotify.com) with your own app's Client ID.
 - Not affiliated with Spotify or any other player it controls.
 
+## Privacy
+
+Aster has no account, no server of its own and no tracking: your settings and notes stay on
+your PC. [PRIVACY.md](PRIVACY.md) lists every service it talks to and what each one gets.
+The installer shows it before installing, and Settings › About opens it.
+
 ## License
 
-MIT. See [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE). The licences of everything Aster includes (Rust crates, npm
+packages, fonts and the PawnIO add-on) are in
+[THIRD-PARTY-NOTICES.txt](src-tauri/THIRD-PARTY-NOTICES.txt), installed beside Aster and
+opened from Settings › About.
