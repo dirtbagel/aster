@@ -171,6 +171,7 @@ fn main() {
             gaming::app_quit,
             sys::sys_dash,
             sys::ping_target,
+            seen::window_pin,
             sys::sensors_info,
             sys::sensors_addon,
             apps::weather_alerts,

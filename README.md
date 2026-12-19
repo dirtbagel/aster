@@ -203,7 +203,7 @@ Each of these can be turned off under Settings › Extras.
 
 - **Song info:** click the album art (or press I) and it turns over to show the song's BPM, key (with its Camelot code), release date, length and track number, how energetic, danceable, bright and acoustic it is, the writing, production and engineering credits, and the label line. Click the card or the ↺ button to turn it back. BPM, key and feel come from ReccoBeats and need Spotify connected; credits come from MusicBrainz and work for any app, though not every song has them listed. These are looked up only while the card is turned over.
 - **Visualizer:** bars of light around the art move with the music, in the album's colour. It hears only the app the player is showing (Spotify, a browser…), not other sounds, calls or games. It listens only while music is playing and the window is visible, and nothing is recorded. In Settings you can switch it off, pick **Bars** or **Wave** (a smooth line around the art), and turn **Gradient colours** on or off: on, it uses several colours from the album art and slowly rotates them around the art; off, just the accent colour.
-- **Keep on top:** the pin button keeps the player above other windows.
+- **Keep on top:** the pin button keeps the player above other windows. If Windows takes "on top" away (some programs and full-screen apps do), Aster puts it back within a second, but never in front of a full-screen game or app.
 - **Lock position and size** (Settings): the window can't be dragged or resized, so it stays put on your second screen.
 - **Open at login** (Settings): the installed app turns this on the first time it runs. The player reopens on the same screen, at the same place and size, as when you closed it.
 
