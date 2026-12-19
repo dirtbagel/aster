@@ -5,7 +5,6 @@ import { getName, getVersion } from '@tauri-apps/api/app';
 
 // Window and view state used across sections (declared early: some setters run at load).
 export let flipped = false;                                     // album art turned over to song info
-export const mini = false;                                      // the mini strip is gone; kept for the visualizer's code paths
 export let locked = localStorage.getItem('locked') === '1';     // window can't be moved or resized
 export let vizOn = localStorage.getItem('viz') !== '0';         // visualizer around the art
 export let breathOn = localStorage.getItem('breath') !== '0';   // the player's glow breathes while music plays

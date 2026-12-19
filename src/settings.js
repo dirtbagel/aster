@@ -452,7 +452,16 @@ export function renderSettings() {
   el.settings.replaceChildren(side, detail);
   el.settings.dataset.view = narrowView;
   if (query) { filter(); requestAnimationFrame(() => input.focus()); }
+  // A new category (or the list/category step in a narrow window) slides its groups in.
+  // A redraw of the same view stays still. Rows that appear later (a switch's sub-rows,
+  // search matches) fade in once the page has settled (style.css › Settings motion).
+  const view = `${cat}|${narrowView}`;
+  el.settings.classList.toggle('set-switch', shownView !== null && view !== shownView);
+  shownView = view;
+  el.settings.classList.remove('settled');
+  requestAnimationFrame(() => requestAnimationFrame(() => el.settings.classList.add('settled')));
 }
+let shownView = null;
 
 // ---------- Settings › Sidebar ----------
 // Each page with arrows (or drag the handle) to move it, and a switch to hide it.

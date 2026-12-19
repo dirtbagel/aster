@@ -1,9 +1,9 @@
-// The visualizer around the album art, the mini wave and the glow that pulses with the music.
+// The visualizer around the album art and the glow that pulses with the music.
 import { invoke } from '@tauri-apps/api/core';
 import { extra, registerExtra } from './extras.js';
 import { isGaming } from './launcher.js';
 import './songinfo.js'; // runs before this module (load order: see main.js)
-import { VIZ_LEVELS, breathOn, dull, mini, mode, seen, setVizIntensityState, setVizOnState, snap, vizGradient, vizIntensity, vizOn, vizStyle } from './state.js';
+import { VIZ_LEVELS, breathOn, dull, mode, seen, setVizIntensityState, setVizOnState, snap, vizGradient, vizIntensity, vizOn, vizStyle } from './state.js';
 import { el } from './dom.js';
 
 // ---------- Visualizer ----------
@@ -13,7 +13,6 @@ import { el } from './dom.js';
 // redraws what changed, so a ring of strips costs far less than the whole area.
 const vizParts = [...el.viz.querySelectorAll('canvas')].map((c) => ({ c, ctx: c.getContext('2d'), x: -1, y: -1, drawn: false }));
 const vizCtx = vizParts[0].ctx;
-const vizMiniCtx = el.vizMini.getContext('2d');
 let vizTarget = new Float32Array(40);
 const vizShown = new Float32Array(40);
 const waveShown = new Float32Array(40); // slower copy for the calm wave
@@ -34,7 +33,6 @@ function vizNext() {
   vizRaf = setTimeout(vizDraw, wait);
 }
 let vizRunning = false;
-let vizMiniDrawn = false;
 let vizDrawn = null; // what the strips show now
 // Motion trail: the last two frames drawn, newest first, shown faintly under the current one
 // (without glow), so a fast move reads as a sweep rather than a jump at 30 frames a second.
@@ -58,7 +56,7 @@ export function setVizOn(on) {
   vizUpdate();
 }
 export function vizUpdate() {
-  const want = vizOn && Boolean(snap?.playing) && !document.hidden && seen && (mini || mode === 1);
+  const want = vizOn && Boolean(snap?.playing) && !document.hidden && seen && mode === 1;
   if (want !== vizRunning) {
     vizRunning = want;
     invoke('viz_enable', { on: want }).catch(console.error);
@@ -118,73 +116,6 @@ function waveLevel(pos) {
     wsum += w;
   }
   return sum / wsum;
-}
-
-// Mini player: a soft glowing wave rising from the bottom, behind the strip.
-let miniDrawn = null; // what the mini wave shows now
-const miniTrail = []; // its last two lines, newest first
-function drawMiniWave(alive) {
-  const c = el.vizMini, dpr = window.devicePixelRatio || 1;
-  const W = Math.round(c.clientWidth * dpr), H = Math.round(c.clientHeight * dpr);
-  const ctx = vizMiniCtx;
-  if (!alive || !vizOn || !W) {
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.clearRect(0, 0, c.width, c.height);
-    miniDrawn = null;
-    miniTrail.length = 0;
-    return;
-  }
-  const f = VIZ_LEVELS[vizIntensity];
-  const amp = H * 0.5 * f, base = H * 0.06;
-  const pts = [];
-  const count = Math.max(8, Math.round(W / (18 * dpr)));
-  for (let k = 0; k <= count; k++) {
-    const pos = k / count;
-    pts.push([pos * W, H - base - waveLevel(pos) * amp]);
-  }
-  // Same rule as the big visualizer: no frame for a change nobody could see.
-  const angle = vizAngle();
-  const look = `${W},${H},${vizIntensity},${vizGradient},${vizPalette().join()}`;
-  const ys = pts.map((p) => p[1]);
-  if (!miniDrawn || miniDrawn.look !== look) miniTrail.length = 0;
-  if (miniDrawn && miniDrawn.look === look && (!vizGradient || Math.abs(angle - miniDrawn.angle) < 0.035)
-      && shapeDiff(miniDrawn.ys, ys) < 0.4 * dpr
-      && miniTrail.every((t) => shapeDiff(t, ys) < 1.5 * dpr)) return;
-  miniDrawn = { look, angle, ys };
-  const ghosts = miniTrail.slice();
-  miniTrail.unshift(ys);
-  miniTrail.length = Math.min(miniTrail.length, TRAIL_ALPHA.length);
-  if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.clearRect(0, 0, W, H);
-  // The shape under the line, for a given set of heights (the line's own, or a trail's).
-  const curve = (y, closed) => {
-    const p = new Path2D();
-    if (closed) { p.moveTo(0, H); p.lineTo(pts[0][0], y[0]); } else p.moveTo(pts[0][0], y[0]);
-    for (let i = 1; i < pts.length - 1; i++) {
-      p.quadraticCurveTo(pts[i][0], y[i], (pts[i][0] + pts[i + 1][0]) / 2, (y[i] + y[i + 1]) / 2);
-    }
-    p.lineTo(pts[pts.length - 1][0], y[y.length - 1]);
-    if (closed) { p.lineTo(W, H); p.closePath(); }
-    return p;
-  };
-  const shape = curve(ys, true);
-  const paint = vizPaint(W / 2, H * 1.4, angle);
-  ctx.fillStyle = paint;
-  ctx.strokeStyle = paint;
-  ctx.lineWidth = 2 * dpr;
-  const line = 0.75 * Math.min(1, 0.4 + f * 0.6);
-  ctx.shadowColor = vizPalette()[0];
-  ctx.shadowBlur = 20 * dpr;
-  ctx.globalAlpha = 0.3 * Math.min(1, f + 0.15);
-  ctx.fill(shape);
-  // The same faint motion trail as the big visualizer: where the line just was, without glow.
-  ctx.shadowBlur = 0;
-  ghosts.forEach((g, k) => { ctx.globalAlpha = line * TRAIL_ALPHA[k]; ctx.stroke(curve(g, false)); });
-  ctx.shadowBlur = 20 * dpr;
-  ctx.globalAlpha = line;
-  ctx.stroke(shape);
-  ctx.globalAlpha = 1;
 }
 
 // A bar's glow is the same soft shape for a given length, so it is blurred once and reused:
@@ -258,13 +189,6 @@ function vizDraw() {
     if (vizShown[i] > 0.004) alive = true;
   }
   beatStep(n, dt);
-  if (mini) {
-    // Draw while there is something to show; once it has faded, clear once and stop.
-    if (alive || vizMiniDrawn) drawMiniWave(alive);
-    vizMiniDrawn = alive && vizOn;
-    if (alive) vizNext();
-    return;
-  }
   const dpr = window.devicePixelRatio || 1;
   const a = el.art.getBoundingClientRect();
   if (!alive || !vizOn || !a.width) {

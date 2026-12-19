@@ -1,5 +1,5 @@
 /* Gaming extras in the main window: the game recap card and the Game moods list.
-   (The mini player and ticker windows have their own styles in overlay.css.) */
+   (The ticker window has its own styles in overlay.css; the dashboard has dash.css.) */
 
 /* ---------- Recap after a game ---------- */
 .recap { --pt: #d8409c; }

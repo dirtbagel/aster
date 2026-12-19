@@ -84,7 +84,7 @@ a commit that includes it. A tag only carries what was merged before the commit 
 
 ## Using it
 
-- Drag the window by its top bar. Hover to show pin (keep on top), minimise and close. The top bar's clock shows the time and the date (the date steps aside in a narrow window).
+- Drag the window by its top bar. Hover to show pin (keep on top), dashboard, full screen, minimise and close. The top bar's clock shows the time and the date (the date steps aside in a narrow window).
 - **Theme** (Settings › Look): Dark or Light. The side menu and the cards always match: in Dark the cards take the side menu's dark glass, in Light the side menu takes the cards' light glass, tinted with the page's colour.
 - The source chip picks which app to control, or "Follow what's playing".
 - Space toggles play/pause while the window has focus.
@@ -164,13 +164,15 @@ wider, it shows the page names too.
 
 1. **Music**: the big album art, the player, and Up next.
 2. **Weather**: the temperature, the next 6 hours, the next 5 days, and chance of rain, humidity, sunrise and sunset.
-3. **PC stats**: how long the PC has been on, rings for CPU, GPU (with video memory), memory and drive space, and a network card with a 60-second download and upload graph, ping and jitter. Temperatures, fans, power and frame rate need extra helper programs, so they are not shown yet.
+3. **PC stats**: how long the PC has been on, rings for CPU, GPU (with video memory), memory and drive space, and a network card with a 60-second download and upload graph, ping and jitter. CPU and GPU temperature, power and clocks, the GPU fan and drive temperatures show too. CPU readings need the free PawnIO add-on, which the installer offers (Settings › PC stats can add it later); Aster reads them as administrator only, and without the add-on the CPU shows as unknown.
 4. **Launcher**: a big card for the game you're playing or played last (with a Play button), your installed games as a grid of covers, and Apps (quick launch).
 5. **Notes**: quick notes, each with free text and a checklist. They save as you type and stay on this PC. Click a note's name to rename it; the bin asks once before deleting.
 6. **News**: headlines from RSS or Atom feeds, newest first, with topic chips (All, Tech, Games, World to start). **Sources** lists the feeds: remove one with ×, or paste a feed address and a topic to add one. Click a story to open it in your browser. Feeds are only fetched while News is open (on opening if older than 15 minutes, and every 15 minutes while it stays open); Aster downloads the feeds and pictures itself.
 7. **World**: five views. **Sky** draws where the sun, moon and space station are over your place right now, with the moon phase, the next space station pass, sunrise or sunset and the next full moon. **Live Earth** lists this week's earthquakes (4.5 and stronger, USGS) and active hurricanes (NHC). **Window** is NASA's Image of the Day. **Launches** shows upcoming rocket launches in your time (The Space Devs). **Overhead** shows aircraft within about 60 miles (adsb.lol; no account needed). Data is only fetched while World is open; the sky and aircraft refresh every 90 seconds.
 8. **My page**: the player at the top, with the album light shining from behind the cover, then cards you pick from the other pages: weather (now, next hours, 5 days), PC stats (CPU and GPU, network, memory and drive), last played game with Play, your latest note, the top story or headlines, and World cards (moon, space station, next launch, earthquakes, planes overhead). Choose **Edit** to drag cards into a new order, remove one with ×, or add more from the panel. Click a card to open its page.
 9. **Settings**: every switch: look, visualizer, weather place, window, Spotify account, and the keyboard shortcuts.
+
+**Dashboard** (the top bar's dashboard button, or M): a second window for another screen, with the clock, the song, weather and PC readings in one of several layouts (Settings › Dashboard). It is closed, not hidden, when off.
 
 On every page but Music, the player stays docked at the bottom. While music plays elsewhere,
 the Music item shows a dot.
@@ -195,7 +197,7 @@ The player is meant to sit on a second screen all day, so it avoids redrawing wh
 - In bars style, each bar's glow is blurred once per length and reused (with the bar's sub-pixel offset, so it lands on the same pixels) instead of blurring ~300 bars every frame.
 - Silence is sent from the audio thread once, not 30 times a second, and the visualizer stops drawing once it has faded out.
 - Dials jump to new values instead of easing; the playing dot pulses a few times, not forever; the progress bar, clocks and dials only write to the page when what they show changed.
-- When nothing would look different, it doesn't draw: if every point of the wave (or every bar) is within half a pixel of the last frame, and the look and gradient angle are unchanged, the frame is skipped. Held notes and quiet passages cost almost nothing. The mini player's wave does the same.
+- When nothing would look different, it doesn't draw: if every point of the wave (or every bar) is within half a pixel of the last frame, and the look and gradient angle are unchanged, the frame is skipped. Held notes and quiet passages cost almost nothing.
 - When no one can see it, it stops: if the displays are off, the session is locked, the screensaver is running, or another window fully covers the player, the visualizer and the system dials pause and the blobs stop drifting. A light background thread checks this once a second and picks up where it left off as soon as the player is visible again.
 - The card's turn-over 3D setup (perspective, the hidden back face) is only applied while it is turning, so the front face is a plain layer the rest of the time.
 - After the pointer has been away from the window for 10 seconds, it asks WebView2 to keep its memory low (`memory_low`), and goes back to normal as soon as the pointer returns.
@@ -208,7 +210,6 @@ Measured on a 60 Hz screen with a beat-heavy test signal, RTX 5060 (whole app, a
 | Standard (bars) | ~1.7% | ~1.1% | 90–190 MB |
 | Info (wave) | ~0.8% | ~1.3% | 90–190 MB |
 | Info (bars) | ~1.5% | ~1.5% | 90–190 MB |
-| Mini player | ~0.4% | ~0.3% | ~130 MB |
 | Dense | ~0.2% | ~0.1% | ~100 MB |
 | Rest | ~0.1% | <0.1% | ~120 MB |
 | Paused, any view | ~0.1% | <0.1% | 30–120 MB |

@@ -93,8 +93,9 @@ button:disabled { opacity: 0.3; cursor: default; }
 @container main (max-width: 440px) { .ck-date { display: none; } }
 /* Window buttons tuck away until the pointer is over the window; a pinned window keeps its pin visible */
 .win-btns { display: flex; gap: 2px; overflow: hidden; max-width: 0; transition: max-width .3s var(--ease); }
-.layout:hover .win-btns, .win-btns:focus-within { max-width: 130px; }
-.win-btns:has(#pin[aria-pressed="true"]) { max-width: 130px; }
+/* Room for all five (pin, dashboard, full screen, minimize, close: 5 × 30px and the gaps) */
+.layout:hover .win-btns, .win-btns:focus-within { max-width: 160px; }
+.win-btns:has(.win-btn[aria-pressed="true"]) { max-width: 160px; }
 .win-btn { flex: none; width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; color: var(--text-3); transition: background .2s, color .2s, opacity .25s; }
 .win-btn:hover { background: rgba(255,255,255,0.14); color: #fff; }
 #close:hover { background: rgba(232, 17, 35, 0.85); }
@@ -606,7 +607,6 @@ h1 { font-size: clamp(26px, 4.4cqw, 36px); }
 .viz-on.is-playing .viz { opacity: 1; }
 .viz canvas { position: absolute; left: 0; top: 0; width: 0; height: 0; }
 
-/* ---------- Mini player ---------- */
 /* Locked in place: no drag cursor hints */
 .locked .top { cursor: default; }
 
@@ -617,7 +617,6 @@ h1 { font-size: clamp(26px, 4.4cqw, 36px); }
 /* Room at the sides for the visualizer's bars when the art fills a narrow window */
 .art-wrap { transition: padding .4s var(--ease); }
 .viz-on .art-wrap { padding-inline: 28px; }
-.mini .art-wrap { padding-inline: 0; }
 /* Two-way choice in the menu (visualizer style) */
 .menu .choice-item::after { display: none; }
 .seg { display: inline-flex; padding: 2px; gap: 2px; border-radius: 99px; background: rgba(255,255,255,0.12); }
@@ -628,18 +627,12 @@ h1 { font-size: clamp(26px, 4.4cqw, 36px); }
 /* ---------- Visualizer intensity ---------- */
 .viz-on[data-viz-int="subtle"] .art-wrap { padding-inline: 20px; }
 .viz-on[data-viz-int="bold"] .art-wrap { padding-inline: 38px; }
-.mini .art-wrap { padding-inline: 0 !important; }
 .choice-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 38px; padding: 0 12px; font-size: 13.5px; }
 .choice-row[hidden] { display: none; }
 .menu .seg button { height: auto; padding: 3px 9px; border-radius: 99px; font-size: 12px; font-weight: 500; color: var(--text-3); transition: background .2s, color .2s; }
 .menu .seg button:hover { background: rgba(255,255,255,0.14); color: #fff; }
 .menu .seg button.on { background: var(--accent); color: var(--on-accent); }
 .menu .seg button::after { display: none; }
-
-/* ---------- Mini player wave ---------- */
-.viz-mini { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; display: none; opacity: 0; transition: opacity .6s ease; }
-.mini .viz-mini { display: block; }
-.mini.viz-on.is-playing .viz-mini { opacity: 1; }
 
 /* ---------- Night dimming ---------- */
 .hours-row { justify-content: flex-start; gap: 8px; padding-top: 0; color: var(--text-3); font-size: 12.5px; }
@@ -914,7 +907,7 @@ h1 { font-size: clamp(26px, 4.4cqw, 36px); }
 #app.bar-bottom .seek:hover::-webkit-slider-runnable-track { height: 5px; }
 @media (max-width: 420px) { #app.bar-bottom .np-thumb { width: 44px; height: 44px; } #app.bar-bottom #prev { display: none; } }
 
-/* ---------- Mini player at the foot of the labelled menu (900 px and wider) ---------- */
+/* ---------- Player at the foot of the labelled menu (900 px and wider) ---------- */
 #app.bar-rail .rail > .panel {
   flex: none; width: auto; margin-top: 10px; padding: 12px 12px 8px; border-radius: 20px;
   display: grid; grid-template-columns: minmax(0, 1fr); row-gap: 6px;
@@ -2374,3 +2367,45 @@ button:disabled, button:disabled:hover { cursor: default; transform: none !impor
 /* While editing, a card's tools sit on a row of their own above it, so they fit a Small card */
 .mp-card .mp-tools { position: static; order: -1; align-self: stretch; justify-content: flex-end; flex-wrap: wrap; margin: -6px -6px 0 0; }
 .mp-card:is(.sz-S, .sz-T) .mp-grip { display: none; }
+
+/* ---- Settings motion (1.2). Switching category: the title and groups rise in, one
+   after another, and the chosen category's highlight fades up. Rows that appear later
+   (a switch's sub-rows, search matches, a group coming back) fade in. Row hovers ease.
+   None of it with reduced motion, or while a game runs. ---- */
+@keyframes set-rise { from { opacity: 0; transform: translateY(8px); } }
+@keyframes set-cur { from { background-color: transparent; } }
+@keyframes set-slide { from { opacity: 0; transform: translateX(14px); } }
+@keyframes set-slide-back { from { opacity: 0; transform: translateX(-14px); } }
+.settings.set-switch .set-dhead { animation: set-rise .32s var(--ease) both; }
+.settings.set-switch .set-pane:not([hidden]) > .set-group { animation: set-rise .38s var(--ease) both; }
+.settings.set-switch .set-pane > .set-group:nth-child(2) { animation-delay: .04s; }
+.settings.set-switch .set-pane > .set-group:nth-child(3) { animation-delay: .08s; }
+.settings.set-switch .set-pane > .set-group:nth-child(4) { animation-delay: .12s; }
+.settings.set-switch .set-pane > .set-group:nth-child(5) { animation-delay: .16s; }
+.settings.set-switch .set-pane > .set-group:nth-child(n+6) { animation-delay: .2s; }
+.settings.set-switch .set-cat[aria-current] { animation: set-cur .35s ease both; }
+/* Narrow window: the category slides in from the side, the list back from the other */
+@container main (max-width: 640px) {
+  .settings.set-switch[data-view="detail"] .set-detail { animation: set-slide .3s var(--ease) both; }
+  .settings.set-switch[data-view="list"] .set-side { animation: set-slide-back .3s var(--ease) both; }
+}
+.settings .set-card > :is(button, .choice-row):not(.set-page) { transition: background-color .18s ease, color .18s ease, opacity .22s ease, translate .22s var(--ease), display .22s allow-discrete; }
+.settings .set-cat { transition: background-color .18s ease, opacity .2s ease; }
+.settings .set-card > :not(.set-page, button, .choice-row), .settings .set-group, .settings .set-pane { transition: opacity .22s ease, translate .22s var(--ease), display .22s allow-discrete; }
+@starting-style {
+  .settings.settled .set-card > :not(.set-page), .settings.settled .set-group, .settings.settled .set-pane { opacity: 0; translate: 0 -4px; }
+}
+.settings .set-btn { transition: background-color .18s ease, transform .15s var(--ease); }
+.settings .set-btn:active:not(:disabled) { transform: scale(.96); }
+.settings .seg button { transition: background-color .2s ease, color .2s ease; }
+@media (prefers-reduced-motion: reduce) {
+  .settings *, .settings { animation: none !important; transition: none !important; }
+}
+#app.gaming .settings, #app.gaming .settings * { animation: none !important; transition: none !important; }
+/* A narrow window: the Sunrise date picker goes under its label instead of squeezing it */
+@container main (max-width: 640px) {
+  .settings .choice-row:has(> .ssn-prev) { flex-wrap: wrap; padding-bottom: 8px; }
+  .settings .choice-row:has(> .ssn-prev) > .set-lab { flex: 1 1 100%; }
+  .ssn-prev { margin-left: auto; }
+}
+.mp-card:is(.sz-S, .sz-T) .mp-name { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }

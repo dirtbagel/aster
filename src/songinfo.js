@@ -1,7 +1,7 @@
 // Song info: the album art turns over to show BPM, key, credits and more.
 import { invoke } from '@tauri-apps/api/core';
 import './keys.js'; // runs before this module (load order: see main.js)
-import { flipped, mini, setFlippedState, snap, spotify } from './state.js';
+import { flipped, setFlippedState, snap, spotify } from './state.js';
 import { el } from './dom.js';
 import { fmt } from './player.js';
 import { currentTrack, isSpotify, loadQueue } from './spotify.js';
@@ -25,7 +25,7 @@ function keyName(k, mode) {
 
 let turnTimer = 0;
 export function setFlipped(on) {
-  if (on && (mini || !snap?.active)) return;
+  if (on && !snap?.active) return;
   setFlippedState(on);
   // The 3D turn is set up only while the art is turned or turning; flat, the page needs no 3D layers.
   clearTimeout(turnTimer);

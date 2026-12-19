@@ -7,7 +7,7 @@ import { lookChanged, moodDull } from './gaming.js';
 import { toast } from './util.js';
 import { isGaming } from './launcher.js';
 import './visualizer.js'; // runs before this module (load order: see main.js)
-import { dull, dullGaming, locked, mini, nightDim, nightFrom, nightTo, setDullState, setLockedState, setNightDimState, setThemeState, theme } from './state.js';
+import { dull, dullGaming, locked, nightDim, nightFrom, nightTo, setDullState, setLockedState, setNightDimState, setThemeState, theme } from './state.js';
 import { el } from './dom.js';
 import { vizUpdate } from './visualizer.js';
 
@@ -120,9 +120,7 @@ const updateClock = () => {
 // Locked, the window can't be dragged or resized, so it stays put on the second screen.
 export function applyDrag() {
   const always = [el.top, el.topRight, el.clock, el.rail, ...el.rail.querySelectorAll('.rail-mark, .rail-gap')];
-  const inMini = [el.layout, el.panel, el.metaRow, el.meta];
   for (const n of always) n.toggleAttribute('data-tauri-drag-region', !locked);
-  for (const n of inMini) n.toggleAttribute('data-tauri-drag-region', !locked && mini);
 }
 export async function setLocked(on) {
   setLockedState(on);

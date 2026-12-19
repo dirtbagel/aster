@@ -1,4 +1,4 @@
-//! Gaming extras: the mini player and overlay ticker windows, and CPU and GPU
+//! Gaming extras: the PC dashboard and overlay ticker windows, and CPU and GPU
 //! temperatures for the ticker and the game recap.
 //!
 //! - Temperatures are read every 3 seconds, and only while the page asks for them
@@ -10,7 +10,7 @@
 //!   - CPU: the hottest ACPI thermal zone ("Thermal Zone Information" performance
 //!     counter). Windows has no other way to read it without a kernel driver, and
 //!     some motherboards don't report it; then the CPU shows as unknown.
-//! - The mini player and the ticker are small windows of their own, made when
+//! - The dashboard and the ticker are windows of their own, made when
 //!   needed and closed (not hidden) when not, so they cost nothing while off.
 //!   The ticker can't be focused or clicked, so it never takes input from a game.
 
