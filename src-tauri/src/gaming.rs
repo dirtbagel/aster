@@ -33,6 +33,14 @@ use windows::Win32::System::Performance::{
     PDH_FMT_COUNTERVALUE_ITEM_W, PDH_FMT_DOUBLE, PDH_HCOUNTER, PDH_HQUERY, PDH_MORE_DATA,
 };
 
+/// What every Aster window asks of its web view, and the same as the main window's
+/// `additionalBrowserArgs` in tauri.conf.json: windows that share one web view must ask for
+/// exactly the same, or the second one fails to open. The first part is Tauri's usual set
+/// (no pop-up text menu, no SmartScreen check on local pages); the second lets the welcome
+/// sound play at start-up before anything has been clicked.
+const BROWSER_ARGS: &str =
+    "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --autoplay-policy=no-user-gesture-required";
+
 // ---------- Temperatures ----------
 
 static WANT_TEMPS: AtomicBool = AtomicBool::new(false);
@@ -233,6 +241,7 @@ pub async fn dash_open(
         let _ = d.set_focus();
     } else {
         let mut b = WebviewWindowBuilder::new(&app, "dash", WebviewUrl::App("dash.html".into()))
+            .additional_browser_args(BROWSER_ARGS)
             .title("Aster dashboard")
             .inner_size(w, h)
             .resizable(false)
@@ -327,6 +336,7 @@ pub async fn ticker_open(app: AppHandle, place: String, w: f64, h: f64) -> Resul
         return Ok(());
     }
     let t = WebviewWindowBuilder::new(&app, "ticker", WebviewUrl::App("ticker.html".into()))
+        .additional_browser_args(BROWSER_ARGS)
         .title("Aster ticker")
         .inner_size(w, h)
         .position(x, y)

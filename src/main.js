@@ -30,7 +30,7 @@ import { initLauncher, setGame } from './launcher.js';
 import { initSearch } from './search.js';
 import { initFocus, focusStart, focusToggle } from './focus.js';
 import './themes.js';
-import './sounds.js';
+import { playWelcome } from './sounds.js';
 import './listening.js';
 import { initDaily, dailyWantsWeather } from './daily.js';
 import { initSkyAlerts } from './sky-alerts.js';
@@ -142,6 +142,8 @@ applyDrag();
 if (locked) setLocked(true);
 setBootedState(true);
 initUpdates();
+// The welcome sound, a moment after start-up so a game already running has been noticed.
+setTimeout(playWelcome, 600);
 
 // ---------- First run: a short welcome, once ----------
 if (!localStorage.getItem('welcomed')) {

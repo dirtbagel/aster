@@ -21,7 +21,8 @@
         "decorations": false,
         "resizable": true,
         "backgroundColor": "#141420",
-        "dragDropEnabled": false
+        "dragDropEnabled": false,
+        "additionalBrowserArgs": "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --autoplay-policy=no-user-gesture-required"
       }
     ],
     "security": {
