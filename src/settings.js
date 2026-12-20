@@ -30,6 +30,7 @@ import { runCommand } from './commands.js';
 import { pluginsGroups } from './plugins-settings.js';
 import { globalKeysGroup } from './shortcuts.js';
 import { controlGroup } from './control.js';
+import { settingsCodeGroup } from './settings-code.js';
 
 // ---------- Categories ----------
 // Three blocks in the list: how Aster looks and behaves, its features, then
@@ -695,7 +696,7 @@ function aboutGroups(group, sw) {
     + 'Aster’s small sensor service reads it, so Aster itself never runs as administrator. Add or remove both in Settings › PC stats. Drive temperatures, and NVIDIA cards’ clocks, power and fan, come from Windows and the graphics driver without it.';
   const creditsG = group('Where the data comes from', [credits, pawn]);
   creditsG.classList.add('set-about-g');
-  const out = [head, group('Updates', [auto]), creditsG, privacyG];
+  const out = [head, group('Updates', [auto]), settingsCodeGroup(group, sw), creditsG, privacyG];
   if (seasonPreviewAllowed()) out.splice(2, 0, seasonPreviewGroup(group));
   return out;
 }

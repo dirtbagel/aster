@@ -28,6 +28,9 @@ export function registerExtra(def) {
   list.push(def);
 }
 
+// The name a setting shows under in Settings, for lists like "what will change".
+export const extraLabel = (key) => list.find((d) => d.key === key)?.label;
+
 export function extra(key) {
   if (key in saved) return saved[key];
   return list.find((d) => d.key === key)?.def;
