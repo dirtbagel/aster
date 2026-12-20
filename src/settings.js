@@ -12,6 +12,7 @@ import { register as registerKey, unregister as unregisterKey } from '@tauri-app
 import { focusSettingsRows } from './focus.js';
 import { dashSettingsRows, pcSettingsGroups } from './pcsettings.js';
 import { themeSettingsRows } from './themes.js';
+import { layoutSettingsRows } from './layouts.js';
 import { play } from './sounds.js';
 import { showDaily } from './daily.js';
 import { listenClear } from './listening.js';
@@ -329,6 +330,7 @@ export function renderSettings() {
     ],
     appearance: [
       group('Look', [themeRow, dullBtn]),
+      group('Layout', layoutSettingsRows({ choice })),
       group('Background colour', [srcRow, presetRow, whenRow, themeHint, ...x('smoothChange')]),
       group('Glow', [breathBtn, ...x('beatAura')]),
       group('Night', [dimBtn, hoursRow]),

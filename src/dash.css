@@ -137,3 +137,7 @@
 .dp-plugin .pl-body { flex: 1; min-height: 0; display: flex; }
 .dp-plugin .pl-frame { flex: 1; width: 100%; border: 0; background: transparent; }
 .dp-plugin .db-sub { padding: 11px 13px; }
+
+/* The Music page's layout, where it fits (dash.js followLayout) */
+.db-quiet .db-ctrls, .db-quiet .db-prog { opacity: 0; transition: opacity .25s ease; }
+.db-quiet .db-player:is(:hover, :focus-within) :is(.db-ctrls, .db-prog) { opacity: 1; }

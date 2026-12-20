@@ -200,6 +200,18 @@ Each of these can be turned off under Settings › Extras.
 - `src-tauri/src/spotify.rs`: optional Spotify sign-in and queue fetch.
 - `src/main.js`: window UI; `src/color.js`: palette extraction from the cover.
 
+## Music page layouts and idle screen
+
+- **Layout** (Settings › Appearance › Layout) picks how the Music page is arranged. Other pages keep the small player as before.
+  - **Classic** (the default): the layout Aster has always had.
+  - **Big art**: the cover as large as the window allows, with a smaller player beside or under it.
+  - **Minimal**: just the cover and the song. The seek bar, the buttons and the volume appear when the pointer is over the player or you move to it with the keyboard.
+  - **Strip**: one slim row with a small cover, the song and the buttons, for short or very wide windows. Up next is hidden.
+  - **Across the room**: a very large cover and title for reading from a distance. The buttons and the side menu fade away after about three seconds with the mouse still, and come back when it moves or you press a key.
+  - **Custom**: pick the art size (Small, Medium or Large), the controls under or beside the art, and Up next shown or hidden. Beside the art needs a window wider than it is tall; in a narrow one the controls go under the art.
+  - Every layout follows the window as you resize it. With Windows' animation effects off, things show and hide without fading. The dashboard follows Minimal and Across the room too: its buttons and progress line show only under the pointer.
+- **Idle screen** (Settings › Appearance › Layout, off by default): after 5, 15 or 30 minutes with nothing playing on the Music page, a large clock and the date fill the window over NASA's picture of the day (credited small at the bottom). If the picture can't be loaded, the usual background shows instead. Music starting, a click or any key brings the player back. The clock changes once a minute, and the idle screen never shows while a game runs or while Aster is hidden or covered. In Dull mode the clock has no coloured glow.
+
 ## Song info, visualizer, window
 
 - **Song info:** click the album art (or press I) and it turns over to show the song's BPM, key (with its Camelot code), release date, length and track number, how energetic, danceable, bright and acoustic it is, the writing, production and engineering credits, and the label line. Click the card or the ↺ button to turn it back. BPM, key and feel come from ReccoBeats and need Spotify connected; credits come from MusicBrainz and work for any app, though not every song has them listed. These are looked up only while the card is turned over.
