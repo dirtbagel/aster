@@ -150,7 +150,9 @@ fn parse_ver(v: &str) -> Option<(u64, u64, u64)> {
 
 /// Safe relative path: no root, drive, or `..`.
 fn safe_rel(p: &str) -> bool {
+    // A colon would reach a Windows alternate data stream, so it's never part of a card's path.
     !p.is_empty()
+        && !p.contains(':')
         && Path::new(p)
             .components()
             .all(|c| matches!(c, Component::Normal(_)))
@@ -509,6 +511,12 @@ pub async fn plugin_fetch(app: AppHandle, id: String, url: String) -> Result<Fet
         return Err("Plugins can only use https addresses".into());
     }
     let host = u.host_str().unwrap_or_default().to_lowercase();
+    if host == "localhost"
+        || host.ends_with(".localhost")
+        || host.trim_matches(['[', ']']).parse::<std::net::IpAddr>().is_ok()
+    {
+        return Err("Plugins can't connect to this computer or to numbered addresses".into());
+    }
     if !m.access.hosts.iter().any(|h| h.to_lowercase() == host) {
         return Err("This plugin didn't ask to connect to that website".into());
     }
@@ -527,7 +535,17 @@ pub async fn plugin_fetch(app: AppHandle, id: String, url: String) -> Result<Fet
         }
         q.push_back(now);
     }
-    let mut r = crate::net::http().get(u).polite().await?;
+    // Redirects would slip past the host list, so none are followed.
+    static NO_REDIRECT: OnceLock<reqwest::Client> = OnceLock::new();
+    let client = NO_REDIRECT.get_or_init(|| {
+        reqwest::Client::builder()
+            .user_agent(crate::net::USER_AGENT)
+            .timeout(Duration::from_secs(10))
+            .redirect(reqwest::redirect::Policy::none())
+            .build()
+            .unwrap_or_default()
+    });
+    let mut r = client.get(u).polite().await?;
     let status = r.status().as_u16();
     let content_type = r
         .headers()
