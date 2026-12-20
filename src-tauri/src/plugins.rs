@@ -47,6 +47,21 @@ pub struct Access {
     commands: Vec<String>,
 }
 
+/// A colour preset a plugin offers for Settings › Appearance › Background colour.
+#[derive(Deserialize, Serialize, Clone, Default)]
+#[serde(rename_all = "camelCase", default)]
+pub struct ThemePreset {
+    name: String,
+    bg: String,
+    c1: String,
+    c2: String,
+    c3: String,
+    accent: String,
+}
+
+/// The most colour presets one plugin may add, so the preset row stays short.
+const MAX_THEMES: usize = 4;
+
 #[derive(Deserialize, Serialize, Clone, Default)]
 #[serde(rename_all = "camelCase", default)]
 struct Manifest {
@@ -58,6 +73,7 @@ struct Manifest {
     min_aster: String,
     cards: Vec<Card>,
     access: Access,
+    themes: Vec<ThemePreset>,
 }
 
 /// What the page sees of one plugin folder. Invalid ones carry `error`.
@@ -73,6 +89,7 @@ pub struct PluginInfo {
     min_aster: String,
     cards: Vec<Card>,
     access: Access,
+    themes: Vec<ThemePreset>,
     enabled: bool,
     error: Option<String>,
 }
@@ -182,8 +199,9 @@ fn check_manifest(bytes: &[u8], folder_name: Option<&str>) -> Result<Manifest, S
             m.min_aster.trim()
         ));
     }
-    if m.cards.is_empty() {
-        return Err("The plugin has no cards".into());
+    // A plugin that only brings colour presets needs no card.
+    if m.cards.is_empty() && m.themes.is_empty() {
+        return Err("The plugin has no cards or colour presets".into());
     }
     for c in &m.cards {
         let id_ok = (1..=40).contains(&c.id.len())
@@ -216,7 +234,31 @@ fn check_manifest(bytes: &[u8], folder_name: Option<&str>) -> Result<Manifest, S
             return Err("A website the plugin lists isn't a plain host name".into());
         }
     }
+    check_themes(&m.themes)?;
     Ok(m)
+}
+
+/// A colour written as `#rrggbb`, nothing else (no names, no short form, no alpha).
+fn hex_colour(s: &str) -> bool {
+    let b = s.as_bytes();
+    b.len() == 7 && b[0] == b'#' && b[1..].iter().all(u8::is_ascii_hexdigit)
+}
+
+/// Colour presets: at most four, each with a short name and six `#rrggbb` colours.
+fn check_themes(themes: &[ThemePreset]) -> Result<(), String> {
+    if themes.len() > MAX_THEMES {
+        return Err("The plugin has more than 4 colour presets".into());
+    }
+    for t in themes {
+        if t.name.trim().is_empty() || t.name.chars().count() > 40 {
+            return Err("A colour preset's name must be 1 to 40 characters".into());
+        }
+        let colours = [&t.bg, &t.c1, &t.c2, &t.c3, &t.accent];
+        if !colours.iter().all(|c| hex_colour(c)) {
+            return Err("A colour preset's colours must be written like #1a2b3c".into());
+        }
+    }
+    Ok(())
 }
 
 fn read_manifest(dir: &Path, folder_name: Option<&str>) -> Result<Manifest, String> {
@@ -238,6 +280,7 @@ fn info_from(folder: String, r: Result<Manifest, String>, enabled: &[String]) ->
             min_aster: m.min_aster,
             cards: m.cards,
             access: m.access,
+            themes: m.themes,
             error: None,
         },
         Err(e) => PluginInfo {
@@ -250,6 +293,7 @@ fn info_from(folder: String, r: Result<Manifest, String>, enabled: &[String]) ->
             min_aster: String::new(),
             cards: vec![],
             access: Access::default(),
+            themes: vec![],
             enabled: false,
             error: Some(e),
         },

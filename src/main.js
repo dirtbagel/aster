@@ -7,6 +7,7 @@ import '@fontsource/instrument-sans/600.css';
 import '@fontsource/geist-mono/400.css';
 import './style.css';
 import './about.css';
+import './theme-editor.css';
 import './native.js';
 import { marquee } from './marquee.js';
 

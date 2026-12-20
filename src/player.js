@@ -7,6 +7,7 @@ import { moodPalette } from './gaming.js';
 import { toast } from './util.js';
 import { isGaming } from './launcher.js';
 import { onThemeChange, setAlbumColours, themePalette, themeWantsAlbum } from './themes.js';
+import { onAccentChange, withAccent } from './theme-editor.js';
 import { listenNote } from './listening.js';
 import { appName, dull, seen, setSnapState, snap, spotify } from './state.js';
 import { el } from './dom.js';
@@ -138,7 +139,7 @@ setInterval(() => {
 export let basePalette = DEFAULT_PALETTE; // the album's own colours, before a game's mood
 export function applyPalette(p) {
   basePalette = p;
-  p = moodPalette(p);
+  p = withAccent(moodPalette(p));
   for (const k of ['bg', 'c1', 'c2', 'c3', 'accent']) el.app.style.setProperty(`--${k}`, p[k]);
   el.app.style.setProperty('--on-accent', p.onAccent);
   el.app.style.setProperty('--dim', String(p.dim ?? 0));
@@ -160,6 +161,7 @@ export async function choosePalette() {
   applyPalette(albumPalette ?? DEFAULT_PALETTE);
 }
 onThemeChange(choosePalette);
+onAccentChange(() => applyPalette(basePalette));
 
 // ---------- Sharper art ----------
 // Windows hands over a small thumbnail (often 300px or less). Its colours are

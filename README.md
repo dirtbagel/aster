@@ -139,6 +139,13 @@ a commit that includes it. A tag only carries what was merged before the commit 
 
 - Drag the window by its top bar. Hover to show pin (keep on top), dashboard, full screen, minimise and close. The top bar's clock shows the time and the date (the date steps aside in a narrow window).
 - **Theme** (Settings › Look): Dark or Light. The side menu and the cards always match: in Dark the cards take the side menu's dark glass, in Light the side menu takes the cards' light glass, tinted with the page's colour.
+- **Background colour** (Settings › Appearance): the colours can come from the album, the game you're playing, today's space photo or a preset. The presets include Winter, Spring, Summer and Autumn, you can save an album's colours as your own, and plugins can bring a few more (they go away when the plugin is turned off).
+- **Theme editor** (Settings › Appearance › Theme editor): make Aster yours without touching the colours behind it.
+  - **Accent**: "From the colours" (the play button follows the cover, as before) or "My colour", picked with a colour picker. The icon on top switches between dark and light so it stays readable, and Settings warns you if the colour is too faint against the background. Your accent shows in Dull mode too.
+  - **Glass**: Clear, Normal or Frosted sets how much of the colours show through the cards and the side menu.
+  - **Corners**: Square, Soft or Round (the usual look) for the cards and panels.
+  - **Text size**: Small, Normal or Large scales everything in the main window.
+  - The defaults (From the colours, Normal, Round, Normal) look exactly like before.
 - The source chip picks which app to control, or "Follow what's playing".
 - Space toggles play/pause while the window has focus.
 - "Dull mode" in Settings › Look (or the D key) turns off the page colours, the album wash and the glow for a plain, low-key look (remembered). "Dull while gaming" does the same on its own while a game runs (off by default).
@@ -247,7 +254,7 @@ Settings › Keyboard › **Global shortcuts** lets you give play or pause, next
 
 ## Plugins
 
-Plugins add cards to My page, such as a countdown or a clock. Anyone can write one: a folder with a `plugin.json` and some HTML and JavaScript. Aster never downloads, lists, reviews or approves plugins, so only add ones you trust.
+Plugins add cards to My page, such as a countdown or a clock, and can add colour presets to Settings › Appearance › Background colour. Anyone can write one: a folder with a `plugin.json` and some HTML and JavaScript. Aster never downloads, lists, reviews or approves plugins, so only add ones you trust.
 
 - Settings › Plugins imports a folder or `.zip`. A new plugin starts **off**; Settings shows what it may use (what's playing, the weather, certain websites, certain commands) and you switch it on yourself.
 - Each card runs in a sandboxed frame with no file access. If a plugin stops responding, Aster turns it off and says so.
