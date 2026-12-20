@@ -275,6 +275,16 @@ Plugins add cards to My page, such as a countdown or a clock, and can add colour
 - Turned-on plugins' cards show up in My page › Edit under "Plugins".
 - How to write one, and the full message API, is in [docs/PLUGINS.md](docs/PLUGINS.md). Two small working examples are in [examples/plugins](examples/plugins): a countdown and a world clock.
 
+## Back up and share settings
+
+Settings › About › **Back up and share** turns your settings into one line of text, a settings code, starting `ASTER1-`.
+
+- **Copy settings code** puts it on the clipboard. Paste it into Aster on another PC, keep it somewhere safe, or send it to a friend. **Save to file** and **Load from file** do the same with a small `.aster-settings` file.
+- **Use a settings code**: paste one and Aster checks it first. A code that was cut off or mistyped says "This code isn't complete" and changes nothing. Otherwise you see how many settings will change and which, then **Apply** or **Cancel**. Applying reloads Aster with the new settings; **Undo the last code** puts your old ones back.
+- A code carries your look and how Aster behaves: theme, visualizer, effects, sidebar, My page, dashboard, shortcuts, news sources and the rest, including settings added in later versions. Settings the code doesn't have go back to their defaults, so you get the same setup as the PC it came from.
+- It never carries anything Spotify (your connection or Client ID), notes, pinned apps, listening or game history, per-game moods, plugin and controller pairing, window positions or saved downloads. Your weather place is only included if you switch on **Include my weather place**.
+- A code from a newer Aster still works; you'll be told that some of its settings may not apply here. Nothing is sent anywhere: codes only go where you paste them.
+
 ## Staying light
 
 The player is meant to sit on a second screen all day, so it avoids redrawing when nothing changed, and keeps what it must redraw small:
