@@ -16,7 +16,11 @@ const told = new Set();    // plugins already toasted about this session
 const call = (cmd, args) => invoke(cmd, args);
 export const pluginList = () => list;
 export const pluginOf = (id) => list.find((p) => p.id === id);
-const change = () => window.dispatchEvent(new Event('aster:plugins'));
+// aster:plugin-themes also fires when a plugin is stopped, so its colour presets go with it.
+const change = () => {
+  window.dispatchEvent(new Event('aster:plugins'));
+  window.dispatchEvent(new Event('aster:plugin-themes'));
+};
 
 const look = () => ({ dull, calm: calm.matches, gaming: gameCalm(), theme });
 const broker = createBroker({
@@ -59,6 +63,7 @@ export async function stopped(id) {
   if (!told.has(id)) { told.add(id); toast(text); }
   // No change() here: My page keeps the message in place until it next redraws.
   try { list = await call('plugins_list'); } catch { /* keep the old list */ }
+  window.dispatchEvent(new Event('aster:plugin-themes'));
 }
 
 // ---------- Messages to cards ----------

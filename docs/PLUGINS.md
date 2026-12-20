@@ -41,7 +41,10 @@ The folder name is the plugin's `id`. Card files sit beside `plugin.json`.
     "weather": false,
     "hosts": ["api.example.com"],
     "commands": ["play-pause", "next"]
-  }
+  },
+  "themes": [
+    { "name": "Neon night", "bg": "#0a0a14", "c1": "#c2308a", "c2": "#1f9e8f", "c3": "#5a3fd0", "accent": "#5ff2d6" }
+  ]
 }
 ```
 
@@ -56,8 +59,21 @@ The folder name is the plugin's `id`. Card files sit beside `plugin.json`.
 | `access.weather` | Lets cards read the weather fields below. |
 | `access.hosts` | The only websites the plugin may ask Aster to fetch. Host names only. |
 | `access.commands` | The commands it may run. Anything not listed is refused. |
+| `themes` | Optional colour presets (see below). |
 
 Anything not under `access` is off. Aster shows what a plugin asks for before you turn it on.
+
+### Colour presets
+
+`themes` (optional, Aster 1.4 or newer) adds colour presets to Settings › Appearance › Background colour › Preset. They need no access and no card: a plugin can be only `themes`, with an empty `cards` list. Aster 1.3 ignores the field, but rejects a plugin with no cards, so set `minAster` to `"1.4.0"` for a themes-only plugin.
+
+- At most 4 presets per plugin.
+- `name`: 1 to 40 characters. Settings shows it with the plugin's name, such as "Neon night (Big clock)".
+- `bg` (the dark background), `c1`, `c2`, `c3` (the three glow colours) and `accent` (the play button and highlights): each written exactly like `#1a2b3c`. No colour names, short forms or transparency.
+- Keep `bg` dark and the glow colours middling (not near white), so white text stays readable over them. Aster picks dark or light text on the accent by itself.
+- The presets show only while the plugin is on. If someone is using one and turns the plugin off or removes it, Aster goes back to the first built-in preset; turning the plugin back on brings their pick back.
+
+A plugin whose `themes` break any of these rules can't be turned on, and Settings › Plugins says why.
 
 ## Commands
 

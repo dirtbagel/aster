@@ -7,6 +7,9 @@ import '@fontsource/instrument-sans/600.css';
 import '@fontsource/geist-mono/400.css';
 import './style.css';
 import './about.css';
+import './theme-editor.css';
+import './layouts.css';
+import './effects.css';
 import './native.js';
 import { marquee } from './marquee.js';
 
@@ -37,6 +40,8 @@ import { initSkyAlerts } from './sky-alerts.js';
 import { initOverhead } from './overhead-card.js';
 import { initUpdates } from './updates.js';
 import './sky-settings.js';
+import './layouts.js';
+import './cover-motion.js';
 
 // The app's own modules. pages.js must be imported first: each of them imports the one
 // before it (pages → window → visualizer → songinfo → keys → settings → spotify → player),

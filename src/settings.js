@@ -12,6 +12,8 @@ import { register as registerKey, unregister as unregisterKey } from '@tauri-app
 import { focusSettingsRows } from './focus.js';
 import { dashSettingsRows, pcSettingsGroups } from './pcsettings.js';
 import { themeSettingsRows } from './themes.js';
+import { themeEditorRows } from './theme-editor.js';
+import { layoutSettingsRows } from './layouts.js';
 import { play } from './sounds.js';
 import { showDaily } from './daily.js';
 import { listenClear } from './listening.js';
@@ -30,6 +32,7 @@ import { runCommand } from './commands.js';
 import { pluginsGroups } from './plugins-settings.js';
 import { globalKeysGroup } from './shortcuts.js';
 import { controlGroup } from './control.js';
+import { settingsCodeGroup } from './settings-code.js';
 
 // ---------- Categories ----------
 // Three blocks in the list: how Aster looks and behaves, its features, then
@@ -131,19 +134,10 @@ export function renderSettings() {
   const breathBtn = sw('Breathing light', () => breathOn, (on) => { setBreathOnState(on); localStorage.setItem('breath', on ? '1' : '0'); vizUpdate(); });
   desc(breathBtn, 'The glow behind the player slowly breathes while music plays.');
   const gradBtn = sw('Gradient colours', () => vizGradient, (on) => { setVizGradientState(on); localStorage.setItem('vizGrad', on ? '1' : '0'); });
-  // Bars or wave: a two-way choice
-  const styleBtn = document.createElement('button');
-  styleBtn.type = 'button';
-  styleBtn.className = 'choice-item';
-  const styleLabel = () => `<span>Visualizer style</span><span class="seg" aria-hidden="true"><span class="${vizStyle === 'bars' ? 'on' : ''}">Bars</span><span class="${vizStyle === 'wave' ? 'on' : ''}">Wave</span></span>`;
-  styleBtn.innerHTML = styleLabel();
-  styleBtn.setAttribute('aria-label', `Visualizer style: ${vizStyle}. Click to switch`);
-  styleBtn.onclick = () => {
-    setVizStyleState(vizStyle === 'bars' ? 'wave' : 'bars');
-    localStorage.setItem('vizStyle', vizStyle);
-    styleBtn.innerHTML = styleLabel();
-    styleBtn.setAttribute('aria-label', `Visualizer style: ${vizStyle}. Click to switch`);
-  };
+  // Bars, Wave, Rings or Dust
+  const styleBtn = choice('Visualizer style', [['bars', 'Bars'], ['wave', 'Wave'], ['rings', 'Rings'], ['dust', 'Dust']], () => vizStyle,
+    (v) => { setVizStyleState(v); localStorage.setItem('vizStyle', v); });
+  desc(styleBtn, 'Rings pulse out from the cover with the beat; Dust is slow specks the beat lifts.');
   // Subtle / Normal / Bold
   const intRow = document.createElement('div');
   intRow.className = 'choice-row';
@@ -329,10 +323,12 @@ export function renderSettings() {
     ],
     appearance: [
       group('Look', [themeRow, dullBtn]),
+      group('Layout', layoutSettingsRows({ choice })),
       group('Background colour', [srcRow, presetRow, whenRow, themeHint, ...x('smoothChange')]),
+      group('Theme editor', themeEditorRows({ choice })),
       group('Glow', [breathBtn, ...x('beatAura')]),
       group('Night', [dimBtn, hoursRow]),
-      group('Effects', x('livingBg', 'livingWx', 'railStars')),
+      group('Effects', x('livingBg', 'livingWx', 'livingCloud', 'railStars', 'coverMotion')),
       seasonsG,
     ],
     sidebar: sidebarGroups(group, sw),
@@ -695,7 +691,7 @@ function aboutGroups(group, sw) {
     + 'Aster’s small sensor service reads it, so Aster itself never runs as administrator. Add or remove both in Settings › PC stats. Drive temperatures, and NVIDIA cards’ clocks, power and fan, come from Windows and the graphics driver without it.';
   const creditsG = group('Where the data comes from', [credits, pawn]);
   creditsG.classList.add('set-about-g');
-  const out = [head, group('Updates', [auto]), creditsG, privacyG];
+  const out = [head, group('Updates', [auto]), settingsCodeGroup(group, sw), creditsG, privacyG];
   if (seasonPreviewAllowed()) out.splice(2, 0, seasonPreviewGroup(group));
   return out;
 }

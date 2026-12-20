@@ -280,7 +280,16 @@ setInterval(() => {
   draw('time');
   draw('focus');
 }, 1000);
+// The Music page's layout (Settings › Appearance › Layout) carries over where it
+// can: Minimal and Across the room show the controls only under the pointer.
+// (The dashboard's player is already a slim row, much like Strip.)
+function followLayout() {
+  const l = localStorage.getItem('layout');
+  root.classList.toggle('db-quiet', l === 'minimal' || l === 'room');
+}
+followLayout();
 window.addEventListener('storage', (e) => {
+  if (e.key === 'layout') followLayout();
   if (e.key === 'notes' || e.key === 'noteOpen') draw('note');
   if (e.key === 'tempUnit') for (const id of PC) draw(id);
 });

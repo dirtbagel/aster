@@ -5,10 +5,11 @@ import { isGaming } from './launcher.js';
 import './songinfo.js'; // runs before this module (load order: see main.js)
 import { VIZ_LEVELS, breathOn, dull, mode, seen, setVizIntensityState, setVizOnState, snap, vizGradient, vizIntensity, vizOn, vizStyle } from './state.js';
 import { el } from './dom.js';
+import { clearFx, resetFx, vizFx } from './viz-fx.js';
 
 // ---------- Visualizer ----------
-// Bars of light around the album art that move with whatever your speakers
-// play. The app listens only while music plays and the window is visible.
+// Bars of light (or a wave, rings or dust: see viz-fx.js) around the album art that move
+// with whatever your speakers play. The app listens only while music plays and the window is visible.
 // Four thin canvases around the art rather than one big one: the window only
 // redraws what changed, so a ring of strips costs far less than the whole area.
 const vizParts = [...el.viz.querySelectorAll('canvas')].map((c) => ({ c, ctx: c.getContext('2d'), x: -1, y: -1, drawn: false }));
@@ -202,6 +203,7 @@ function vizDraw() {
     vizDrawn = null;
     vizTrail.length = 0;
     if (!alive && barGlows.map.size) { for (const g of barGlows.map.values()) g.close(); barGlows.map.clear(); }
+    if (!alive) { resetFx(); clearFx(); }
     if (alive) vizNext(); // new levels schedule the next frame themselves
     return;
   }
@@ -213,6 +215,7 @@ function vizDraw() {
   const maxLen = Math.min(20, Math.max(10, a.width * 0.05)) * dpr * vf;
   const out = 6 * dpr; // start just outside the art's edge
   const wave = vizStyle === 'wave';
+  const fx = vizStyle === 'rings' || vizStyle === 'dust';
   const blur = (wave ? 24 : 14) * dpr;
   // Bass in the middle of each edge, treble toward the corners.
   const level = (pos) => {
@@ -222,8 +225,12 @@ function vizDraw() {
 
   // shape: every coordinate drawn, to tell whether this frame differs from the last; item: the
   // points or bars themselves, kept for the trail.
-  let draw, shape, item;
-  if (wave) {
+  let draw, shape, item, fxReach = 0;
+  if (fx) {
+    // Rings or Dust (viz-fx.js). Dull mode draws them in plain white, without the soft halo.
+    const cols = dull ? ['#e8e8ee'] : vizGradient ? vizPalette() : [vizPalette()[0] || '#fff'];
+    ({ shape, draw, reach: fxReach } = vizFx(vizStyle, { x0, y0, aw, ah, dpr, vf, out, now, dt, shown: vizShown, dull, quiet: isGaming(), cols }));
+  } else if (wave) {
     // One smooth line around the art that swells with the music.
     const pts = [];
     const step = 14 * dpr;
@@ -327,7 +334,7 @@ function vizDraw() {
   }
 
   // Where anything can land: the longest bar or swell, its line, and its glow (3 sigma).
-  const reach = out + maxLen * (wave ? 1.35 : 1) + 5 * dpr + 1.5 * blur;
+  const reach = fx ? fxReach : out + maxLen * (wave ? 1.35 : 1) + 5 * dpr + 1.5 * blur;
   const inner = 24 * dpr; // under the art's rounded corners, where the glow shows too
   const L = Math.max(0, Math.floor(x0 - reach)), T = Math.max(0, Math.floor(y0 - reach));
   const R = Math.min(W, Math.ceil(x0 + aw + reach)), B = Math.min(H, Math.ceil(y0 + ah + reach));
@@ -338,7 +345,7 @@ function vizDraw() {
   // colours, and the colour sweep moved less than ~2°. Each frame shown has a fixed cost in the
   // compositor, so holding still through sustained notes and slow fades saves real work.
   const angle = vizAngle();
-  const look = `${W},${H},${x0},${y0},${aw},${ah},${vizStyle},${vizIntensity},${vizGradient},${vizPalette().join()}`;
+  const look = `${W},${H},${x0},${y0},${aw},${ah},${vizStyle},${vizIntensity},${vizGradient},${dull},${vizPalette().join()}`;
   const last = vizDrawn;
   if (!last || last.look !== look) vizTrail.length = 0; // a new layout or look: no trail across it
   // The trail must have caught up too, or a held note would keep a stale smear on screen.
@@ -352,7 +359,7 @@ function vizDraw() {
   }
   vizDrawn = { look, shape, angle };
   const ghosts = vizTrail.map((t) => t.item);
-  const paint = vizPaint(x0 + aw / 2, y0 + ah / 2, angle);
+  const paint = fx && dull ? '#e8e8ee' : vizPaint(x0 + aw / 2, y0 + ah / 2, angle);
   const glow = vizPalette()[0];
   rects.forEach(([x, y, w, h], i) => {
     const p = vizParts[i];
@@ -377,7 +384,7 @@ function vizDraw() {
     ctx.globalAlpha = 1;
     p.drawn = true;
   });
-  vizTrail.unshift({ shape, item });
+  if (!fx) vizTrail.unshift({ shape, item }); // Rings and Dust leave no trail
   vizTrail.length = Math.min(vizTrail.length, TRAIL_ALPHA.length);
   vizNext();
 }

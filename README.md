@@ -139,10 +139,19 @@ a commit that includes it. A tag only carries what was merged before the commit 
 
 - Drag the window by its top bar. Hover to show pin (keep on top), dashboard, full screen, minimise and close. The top bar's clock shows the time and the date (the date steps aside in a narrow window).
 - **Theme** (Settings › Look): Dark or Light. The side menu and the cards always match: in Dark the cards take the side menu's dark glass, in Light the side menu takes the cards' light glass, tinted with the page's colour.
+- **Background colour** (Settings › Appearance): the colours can come from the album, the game you're playing, today's space photo or a preset. The presets include Winter, Spring, Summer and Autumn, you can save an album's colours as your own, and plugins can bring a few more (they go away when the plugin is turned off).
+- **Theme editor** (Settings › Appearance › Theme editor): make Aster yours without touching the colours behind it.
+  - **Accent**: "From the colours" (the play button follows the cover, as before) or "My colour", picked with a colour picker. The icon on top switches between dark and light so it stays readable, and Settings warns you if the colour is too faint against the background. Your accent shows in Dull mode too.
+  - **Glass**: Clear, Normal or Frosted sets how much of the colours show through the cards and the side menu.
+  - **Corners**: Square, Soft or Round (the usual look) for the cards and panels.
+  - **Text size**: Small, Normal or Large scales everything in the main window.
+  - The defaults (From the colours, Normal, Round, Normal) look exactly like before.
 - The source chip picks which app to control, or "Follow what's playing".
 - Space toggles play/pause while the window has focus.
 - "Dull mode" in Settings › Look (or the D key) turns off the page colours, the album wash and the glow for a plain, low-key look (remembered). "Dull while gaming" does the same on its own while a game runs (off by default).
 - **Breathing light** (Settings, on by default): the glow behind the player slowly swells and drifts while music plays. It stops when music pauses, when Aster is hidden or covered, while a game is running, and when Windows' animation effects are off. Only the graphics card moves it, so nothing is redrawn. New songs cross-fade their colours over 1.5 seconds.
+- **Show cloud and fog** (Settings › Appearance › Effects, under Living background, off by default): when it's cloudy where you are, soft clouds drift slowly across the top of the backdrop (fainter when it's only partly cloudy, paler at night), and when it's foggy a low haze settles along the bottom. Like the rain and snow, they stop while a game runs and in Dull mode, pause when Aster is hidden or covered, and stay still when Windows' animation effects are off.
+- **Cover motion** (Settings › Appearance › Effects, off by default): the album cover drifts and zooms very slowly on the Music page, and cross-fades softly into the next song's cover. It stops while a game runs, in Dull mode, when Aster is hidden or covered, and when Windows' animation effects are off.
 - **Soft sounds** (Settings › General › Sounds, off by default): small clicks when you switch pages, tabs and switches, made to sound like a real switch (a quick snap and a soft release, a little different each time), and short chimes for menus and timers. **Welcome sound** (on once Soft sounds is on) plays a soft shimmer of light, about three seconds, when Aster starts. Every sound is made on the spot by Aster itself, with no sound files, and stays quiet while a game runs, in Dull mode and while Aster is hidden.
 - The play button takes its colour from the cover.
 - **Album art** shows the sharpest cover it can find: Spotify's largest when Spotify is connected, otherwise the Cover Art Archive's (looked up by album and artist), otherwise Windows' own. A cover too small to fill the frame sharply is shown at up to 1.5 times its size on a soft, blurred fill of itself instead of being stretched.
@@ -200,10 +209,22 @@ Each of these can be turned off under Settings › Extras.
 - `src-tauri/src/spotify.rs`: optional Spotify sign-in and queue fetch.
 - `src/main.js`: window UI; `src/color.js`: palette extraction from the cover.
 
+## Music page layouts and idle screen
+
+- **Layout** (Settings › Appearance › Layout) picks how the Music page is arranged. Other pages keep the small player as before.
+  - **Classic** (the default): the layout Aster has always had.
+  - **Big art**: the cover as large as the window allows, with a smaller player beside or under it.
+  - **Minimal**: just the cover and the song. The seek bar, the buttons and the volume appear when the pointer is over the player or you move to it with the keyboard.
+  - **Strip**: one slim row with a small cover, the song and the buttons, for short or very wide windows. Up next is hidden.
+  - **Across the room**: a very large cover and title for reading from a distance. The buttons and the side menu fade away after about three seconds with the mouse still, and come back when it moves or you press a key.
+  - **Custom**: pick the art size (Small, Medium or Large), the controls under or beside the art, and Up next shown or hidden. Beside the art needs a window wider than it is tall; in a narrow one the controls go under the art.
+  - Every layout follows the window as you resize it. With Windows' animation effects off, things show and hide without fading. The dashboard follows Minimal and Across the room too: its buttons and progress line show only under the pointer.
+- **Idle screen** (Settings › Appearance › Layout, off by default): after 5, 15 or 30 minutes with nothing playing on the Music page, a large clock and the date fill the window over NASA's picture of the day (credited small at the bottom). If the picture can't be loaded, the usual background shows instead. Music starting, a click or any key brings the player back. The clock changes once a minute, and the idle screen never shows while a game runs or while Aster is hidden or covered. In Dull mode the clock has no coloured glow.
+
 ## Song info, visualizer, window
 
 - **Song info:** click the album art (or press I) and it turns over to show the song's BPM, key (with its Camelot code), release date, length and track number, how energetic, danceable, bright and acoustic it is, the writing, production and engineering credits, and the label line. Click the card or the ↺ button to turn it back. BPM, key and feel come from ReccoBeats and need Spotify connected; credits come from MusicBrainz and work for any app, though not every song has them listed. These are looked up only while the card is turned over.
-- **Visualizer:** bars of light around the art move with the music, in the album's colour. It hears only the app the player is showing (Spotify, a browser…), not other sounds, calls or games. It listens only while music is playing and the window is visible, and nothing is recorded. In Settings you can switch it off, pick **Bars** or **Wave** (a smooth line around the art), and turn **Gradient colours** on or off: on, it uses several colours from the album art and slowly rotates them around the art; off, just the accent colour.
+- **Visualizer:** bars of light around the art move with the music, in the album's colour. It hears only the app the player is showing (Spotify, a browser…), not other sounds, calls or games. It listens only while music is playing and the window is visible, and nothing is recorded. In Settings you can switch it off, pick **Bars**, **Wave** (a smooth line around the art), **Rings** (soft rings that pulse out from the cover with the beat) or **Dust** (slow specks around the cover that the beat lifts and brightens), and turn **Gradient colours** on or off: on, it uses several colours from the album art and slowly rotates them around the art; off, just the accent colour.
 - **Keep on top:** the pin button keeps the player above other windows. If Windows takes "on top" away (some programs and full-screen apps do), Aster puts it back within a second, but never in front of a full-screen game or app.
 - **Lock position and size** (Settings): the window can't be dragged or resized, so it stays put on your second screen.
 - **Open at login** (Settings): the installed app turns this on the first time it runs. The player reopens on the same screen, at the same place and size, as when you closed it.
@@ -211,7 +232,7 @@ Each of these can be turned off under Settings › Extras.
 ## Night dimming and visualizer intensity
 
 - **Dim at night** (Settings): between the hours you pick (11pm to 7am to start), the whole player dims. Moving the mouse over it or pressing a key lights it back up for a minute.
-- **Intensity** (Settings): Subtle, Normal or Bold sets how far the visualizer's bars or wave reach and how bright they are.
+- **Intensity** (Settings): Subtle, Normal or Bold sets how far the visualizer's bars, wave, rings or dust reach and how bright they are.
 
 ## Pages
 
@@ -247,12 +268,22 @@ Settings › Keyboard › **Global shortcuts** lets you give play or pause, next
 
 ## Plugins
 
-Plugins add cards to My page, such as a countdown or a clock. Anyone can write one: a folder with a `plugin.json` and some HTML and JavaScript. Aster never downloads, lists, reviews or approves plugins, so only add ones you trust.
+Plugins add cards to My page, such as a countdown or a clock, and can add colour presets to Settings › Appearance › Background colour. Anyone can write one: a folder with a `plugin.json` and some HTML and JavaScript. Aster never downloads, lists, reviews or approves plugins, so only add ones you trust.
 
 - Settings › Plugins imports a folder or `.zip`. A new plugin starts **off**; Settings shows what it may use (what's playing, the weather, certain websites, certain commands) and you switch it on yourself.
 - Each card runs in a sandboxed frame with no file access. If a plugin stops responding, Aster turns it off and says so.
 - Turned-on plugins' cards show up in My page › Edit under "Plugins".
 - How to write one, and the full message API, is in [docs/PLUGINS.md](docs/PLUGINS.md). Two small working examples are in [examples/plugins](examples/plugins): a countdown and a world clock.
+
+## Back up and share settings
+
+Settings › About › **Back up and share** turns your settings into one line of text, a settings code, starting `ASTER1-`.
+
+- **Copy settings code** puts it on the clipboard. Paste it into Aster on another PC, keep it somewhere safe, or send it to a friend. **Save to file** and **Load from file** do the same with a small `.aster-settings` file.
+- **Use a settings code**: paste one and Aster checks it first. A code that was cut off or mistyped says "This code isn't complete" and changes nothing. Otherwise you see how many settings will change and which, then **Apply** or **Cancel**. Applying reloads Aster with the new settings; **Undo the last code** puts your old ones back.
+- A code carries your look and how Aster behaves: theme, visualizer, effects, sidebar, My page, dashboard, shortcuts, news sources and the rest, including settings added in later versions. Settings the code doesn't have go back to their defaults, so you get the same setup as the PC it came from.
+- It never carries anything Spotify (your connection or Client ID), notes, pinned apps, listening or game history, per-game moods, plugin and controller pairing, window positions or saved downloads. Your weather place is only included if you switch on **Include my weather place**.
+- A code from a newer Aster still works; you'll be told that some of its settings may not apply here. Nothing is sent anywhere: codes only go where you paste them.
 
 ## Staying light
 

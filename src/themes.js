@@ -6,9 +6,10 @@
 // Each picture's palette is worked out once and kept (localStorage), so a
 // theme costs one small image read the first time and nothing after.
 
-import { paletteFromImage } from './color.js';
+import { contrast, paletteFromImage } from './color.js';
 import { gameNow, coverFor } from './launcher.js';
 import { spacePicture } from './world.js';
+import { pluginList } from './plugins.js';
 import { readJson, toast } from './util.js';
 
 // The player hands over a way to read the current cover's palette (saves an import loop).
@@ -25,14 +26,44 @@ const BUILT_IN = [
   { id: 'ember', name: 'Ember', bg: '#1a0f0c', c1: '#c8402a', c2: '#d9782b', c3: '#8a2a4a', accent: '#ff9a4d', onAccent: '#1a0f0c', dim: 0 },
   { id: 'bloom', name: 'Bloom', bg: '#1c1018', c1: '#c2577f', c2: '#9a4fb0', c3: '#d98aa8', accent: '#ffb3cf', onAccent: '#1c1018', dim: 0 },
   { id: 'midnight', name: 'Midnight', bg: '#101014', c1: '#3a3f58', c2: '#4e5570', c3: '#767c96', accent: '#ffffff', onAccent: '#101014', dim: 0 },
+  { id: 'winter', name: 'Winter', bg: '#0c121d', c1: '#3b67a8', c2: '#4f8aa6', c3: '#8c9cc8', accent: '#bfe3ff', onAccent: '#0c121d', dim: 0 },
+  { id: 'spring', name: 'Spring', bg: '#0f1912', c1: '#479a5f', c2: '#b8608c', c3: '#c9b04e', accent: '#ffc2dc', onAccent: '#0f1912', dim: 0 },
+  { id: 'summer', name: 'Summer', bg: '#19130b', c1: '#d0862a', c2: '#23938b', c3: '#c94c37', accent: '#ffd166', onAccent: '#19130b', dim: 0 },
+  { id: 'autumn', name: 'Autumn', bg: '#1a100b', c1: '#a84d27', c2: '#7d3526', c3: '#b9862c', accent: '#f2a65a', onAccent: '#1a100b', dim: 0 },
 ];
 const MAX_MINE = 8;
 let mine = readJson('themeMine');
 if (!Array.isArray(mine)) mine = [];
 let presetId = localStorage.getItem('themePreset') || 'dusk';
-const presets = () => [...BUILT_IN, ...mine];
+const presets = () => [...BUILT_IN, ...mine, ...fromPlugins];
 const presetNow = () => presets().find((p) => p.id === presetId) ?? BUILT_IN[0];
 const saveMine = () => localStorage.setItem('themeMine', JSON.stringify(mine));
+
+// Plugins can bring up to four colour presets each (docs/PLUGINS.md). They show
+// only while their plugin is on; the pick is remembered, so turning the plugin
+// back on brings its colours back. Checked again here as well as in Rust.
+const HEX = /^#[0-9a-f]{6}$/i;
+let fromPlugins = [];
+function pluginPresets() {
+  return pluginList().filter((p) => p.enabled && !p.error && Array.isArray(p.themes)).flatMap((p) => p.themes.slice(0, 4)
+    .filter((t) => typeof t?.name === 'string' && t.name.trim() && [...t.name].length <= 40 && ['bg', 'c1', 'c2', 'c3', 'accent'].every((k) => HEX.test(t[k] ?? '')))
+    .map((t, i) => ({
+      id: `plugin:${p.id}:${i}`, name: `${t.name.trim()} (${p.name})`, plugin: true,
+      bg: t.bg, c1: t.c1, c2: t.c2, c3: t.c3, accent: t.accent,
+      onAccent: contrast(t.accent, '#ffffff') >= contrast(t.accent, t.bg) ? '#ffffff' : t.bg, dim: 0,
+    })));
+}
+const redraws = new Set(); // the preset rows on screen
+window.addEventListener('aster:plugin-themes', () => {
+  const before = presetNow().id;
+  const next = pluginPresets();
+  if (JSON.stringify(next) === JSON.stringify(fromPlugins)) return;
+  fromPlugins = next;
+  for (const r of redraws) if (r.isConnected) r.draw(); else redraws.delete(r);
+  for (const h of hints) h.textContent = hintText();
+  // Repaint only when the colours on screen are a plugin's (or just stopped being one).
+  if (src === 'preset' && (presetNow().id !== before || presetNow().plugin)) changed();
+});
 let src = SOURCES.includes(localStorage.getItem('themeSrc')) ? localStorage.getItem('themeSrc') : 'album';
 let when = localStorage.getItem('themeWhen') === 'always' ? 'always' : 'idle';
 let picName = ''; // the picture the colours come from, for the Settings hint
@@ -176,7 +207,7 @@ function presetPicker() {
       b.setAttribute('role', 'radio');
       b.setAttribute('aria-checked', String(p.id === presetNow().id));
       b.setAttribute('aria-label', p.name);
-      const custom = !BUILT_IN.includes(p);
+      const custom = mine.includes(p);
       b.title = custom ? `${p.name} (right-click to remove)` : p.name;
       b.style.setProperty('--sw', `linear-gradient(135deg, ${p.c1}, ${p.c2} 55%, ${p.c3})`);
       b.onclick = () => pick(p.id);
@@ -211,5 +242,9 @@ function presetPicker() {
     wrap.replaceChildren(...btns, add);
   }
   draw();
+  row.draw = draw;
+  // Settings redraws often: let go of rows from earlier drawings as a new one arrives.
+  for (const r of redraws) if (!r.isConnected) redraws.delete(r);
+  redraws.add(row);
   return row;
 }

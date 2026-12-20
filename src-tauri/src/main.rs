@@ -13,6 +13,7 @@ mod pins;
 mod plugins;
 mod seen;
 mod sensors;
+mod settings_file;
 mod sky;
 mod spotify;
 mod sys;
@@ -152,6 +153,8 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             media_command,
             memory_low,
+            settings_file::settings_file_save,
+            settings_file::settings_file_load,
             autostart_get,
             autostart_set,
             info::track_info,
