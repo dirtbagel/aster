@@ -46,13 +46,24 @@ pub fn spawn(app: AppHandle) {
             let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
         }
         let mut cleared = true;
+        // Capture that keeps failing for the same app (older Windows, or an app
+        // Windows won't let us hear) is tried less and less often, up to every
+        // 30 seconds, instead of every second for as long as the bars show.
+        let mut failed: (u32, u32) = (0, 0); // (pid, failures in a row)
         loop {
             let pid = APP_PID.load(Ordering::Relaxed);
             if ON.load(Ordering::Relaxed) && pid != 0 {
                 // Returns when switched off, when the app changes, or on failure.
                 cleared = false;
+                if failed.0 != pid {
+                    failed = (pid, 0);
+                }
                 if capture(&app, pid).is_err() {
-                    std::thread::sleep(Duration::from_secs(1));
+                    failed.1 = failed.1.saturating_add(1);
+                    let secs = 1u64 << (failed.1 - 1).min(5);
+                    rest(Duration::from_secs(secs.min(30)), pid);
+                } else {
+                    failed.1 = 0;
                 }
             } else if !cleared {
                 let _ = app.emit("viz", vec![0u8; BANDS]);
@@ -61,6 +72,17 @@ pub fn spawn(app: AppHandle) {
             std::thread::sleep(Duration::from_millis(200));
         }
     });
+}
+
+/// Wait, but stop early when the visualizer is switched off or the app changes.
+fn rest(total: Duration, pid: u32) {
+    let until = Instant::now() + total;
+    while Instant::now() < until
+        && ON.load(Ordering::Relaxed)
+        && APP_PID.load(Ordering::Relaxed) == pid
+    {
+        std::thread::sleep(Duration::from_millis(200));
+    }
 }
 
 /// Windows calls this when the audio client for the process is ready.

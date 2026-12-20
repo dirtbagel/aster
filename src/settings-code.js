@@ -32,7 +32,7 @@ const DENY = new Set([
   'dashX', 'dashY', 'page', 'setCat',
   // One-time markers (welcome shown, today's card shown, alerts already sent, invite dismissed)
   // and a running focus timer: they describe this PC's day, not how you like Aster.
-  'welcomed', 'dailyShown', 'skyAlerted', 'pcInviteNo', 'focus',
+  'welcomed', 'dailyShown', 'skyAlerted', 'pcInviteNo', 'focus', 'wakeFired',
   // Saved copies of things fetched from the internet, rebuilt on their own.
   'themePalettes', 'kpCache', 'routeCache', 'mapTiles', 'newsThumbs',
   // This feature's own undo copy.

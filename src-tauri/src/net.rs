@@ -91,10 +91,10 @@ impl Polite for reqwest::RequestBuilder {
 /// it's busy or this copy has used its share; a busy answer quiets the host.
 pub(crate) async fn send(req: reqwest::RequestBuilder) -> Result<reqwest::Response, String> {
     let (client, req) = req.build_split();
-    let req = req.map_err(|e| e.to_string())?;
+    let req = req.map_err(|_| "That web address isn't valid".to_string())?;
     let host = req.url().host_str().unwrap_or_default().to_string();
     {
-        let mut m = manners().lock().map_err(|e| e.to_string())?;
+        let mut m = manners().lock().unwrap_or_else(|e| e.into_inner());
         let now = Instant::now();
         if m.quiet.get(&host).is_some_and(|t| now < *t) {
             return Err("The service is busy. Aster will try again in a while.".into());
@@ -129,10 +129,11 @@ pub(crate) async fn send(req: reqwest::RequestBuilder) -> Result<reqwest::Respon
             .and_then(|v| v.trim().parse::<u64>().ok())
             .unwrap_or(600)
             .clamp(30, 3_600);
-        if let Ok(mut m) = manners().lock() {
-            m.quiet
-                .insert(host, Instant::now() + Duration::from_secs(secs));
-        }
+        manners()
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .quiet
+            .insert(host, Instant::now() + Duration::from_secs(secs));
     }
     Ok(r)
 }

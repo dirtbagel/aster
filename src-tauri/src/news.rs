@@ -9,8 +9,9 @@
 use crate::net::Polite;
 use base64::Engine;
 use serde::Serialize;
-use std::collections::HashSet;
+use std::collections::HashMap;
 use std::sync::{Mutex, OnceLock};
+use std::time::{Duration, Instant};
 use windows::core::{HSTRING, PCWSTR};
 use windows::Win32::UI::Shell::ShellExecuteW;
 use windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
@@ -33,10 +34,16 @@ pub struct Feed {
     stories: Vec<Story>,
 }
 
-fn links() -> &'static Mutex<HashSet<String>> {
-    static L: OnceLock<Mutex<HashSet<String>>> = OnceLock::new();
-    L.get_or_init(|| Mutex::new(HashSet::new()))
+/// Story links the feeds have shown, and when each was last seen. Feeds are read
+/// again every few minutes, so links not seen for a day are forgotten; this keeps
+/// the list from growing for as long as Aster stays open.
+fn links() -> &'static Mutex<HashMap<String, Instant>> {
+    static L: OnceLock<Mutex<HashMap<String, Instant>>> = OnceLock::new();
+    L.get_or_init(|| Mutex::new(HashMap::new()))
 }
+const LINK_KEEP: Duration = Duration::from_secs(86_400);
+/// The biggest feed Aster reads.
+const MAX_FEED: usize = 5 * 1024 * 1024;
 fn web(url: &str) -> bool {
     url.starts_with("https://") || url.starts_with("http://")
 }
@@ -134,15 +141,26 @@ pub async fn news_fetch(url: String) -> Result<Feed, String> {
     if !r.status().is_success() {
         return Err(format!("The news source answered {}", r.status()));
     }
-    let bytes = r.bytes().await.map_err(|e| {
+    let mut r = r;
+    let mut bytes: Vec<u8> = Vec::new();
+    while let Some(chunk) = r.chunk().await.map_err(|e| {
         if e.is_timeout() {
             SLOW.to_string()
         } else {
-            e.to_string()
+            "The news source stopped part way through".to_string()
         }
-    })?;
+    })? {
+        if bytes.len() + chunk.len() > MAX_FEED {
+            return Err("That news feed is too big (over 5 MB)".into());
+        }
+        bytes.extend_from_slice(&chunk);
+    }
     let feed = feed_rs::parser::parse(&bytes[..])
         .map_err(|_| "That address isn't a news feed (RSS or Atom)".to_string())?;
+    {
+        let mut l = links().lock().unwrap_or_else(|e| e.into_inner());
+        l.retain(|_, seen| seen.elapsed() < LINK_KEEP);
+    }
     let mut stories = Vec::new();
     for e in feed.entries.into_iter().take(30) {
         let Some(link) = e.links.first().map(|l| l.href.clone()).filter(|l| web(l)) else {
@@ -183,7 +201,10 @@ pub async fn news_fetch(url: String) -> Result<Feed, String> {
             .or(e.updated)
             .map(|d| d.timestamp().as_millisecond())
             .unwrap_or(0);
-        links().lock().unwrap().insert(link.clone());
+        links()
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .insert(link.clone(), Instant::now());
         stories.push(Story {
             title,
             link,
@@ -234,7 +255,12 @@ pub async fn news_image(url: String) -> Option<String> {
 
 #[tauri::command]
 pub fn news_open(url: String) -> Result<(), String> {
-    if !web(&url) || !links().lock().unwrap().contains(&url) {
+    if !web(&url)
+        || !links()
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .contains_key(&url)
+    {
         return Err("Aster only opens stories from your news feeds".into());
     }
     unsafe {

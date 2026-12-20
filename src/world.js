@@ -277,6 +277,8 @@ function picOf(src) {
   if (!pics.has(src)) {
     const p = invoke('world_image', { url: src }).then((url) => ({ url }), (e) => ({ err: String(e) }));
     pics.set(src, p);
+    // A new picture each day: keep the last few, not one for every day Aster stays open.
+    while (pics.size > 4) pics.delete(pics.keys().next().value);
     p.then((r) => { if (r.err) pics.delete(src); });
   }
   return pics.get(src);

@@ -23,7 +23,7 @@ import './extras.js';
 import { ambienceWantsWeather, gameCalm } from './ambience.js';
 import { initGaming } from './gaming.js';
 import { dashOpen, initDashboard } from './dashboard.js';
-import { esc, toast } from './util.js';
+import { esc, toast, trapTab } from './util.js';
 import { showSys, sysHistoryWhen, sysPoint, sysShownWhen, sysUpdate } from './pcstats.js';
 import { weatherCheck, weatherShownWhen } from './weather.js';
 import './notes.js';
@@ -184,6 +184,7 @@ if (!localStorage.getItem('welcomed')) {
   w.querySelector('.wel-go').onclick = done;
   w.querySelector('.wel-sp')?.addEventListener('click', () => { done(); openSetup(); });
   w.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); done(); } });
+  trapTab(w);
   el.app.append(w);
   w.querySelector('.wel-go').focus({ preventScroll: true });
 }

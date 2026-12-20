@@ -186,6 +186,8 @@ let day = null;   // from the main window: forecast and alert
 let sys = null;   // from the stats worker
 const panel = (id) => grid.querySelector(`.db-panel[data-panel="${id}"]`);
 const head = (t) => `<span class="db-h">${esc(t)}</span>`;
+// The main window says when the forecast couldn't be fetched, so this doesn't wait forever.
+const waitText = () => (day?.failed ? 'Weather isn’t available right now' : 'Waiting for the forecast…');
 const pct = (v) => (v == null ? '–' : `${Math.round(v)}%`);
 const deg = (f) => (f == null ? '–' : `${Math.round(f)}°`);
 const mbps = (v) => (v == null ? '–' : v < 10 ? v.toFixed(1) : String(Math.round(v)));
@@ -209,7 +211,7 @@ function draw(id) {
   } else if (id === 'weather') {
     const n = day?.now;
     html = head((day?.place || 'Weather').toUpperCase());
-    if (!n) html += '<span class="db-sub">Waiting for the forecast…</span>';
+    if (!n) html += `<span class="db-sub">${waitText()}</span>`;
     else {
       html += `<div class="db-wx">${pictograph(n.kind, 44)}<span class="db-big">${deg(n.temp)}</span></div>`
         + `<span class="db-sub">${esc(n.text)} · H ${deg(n.hi)} L ${deg(n.lo)}</span>`;
@@ -223,7 +225,7 @@ function draw(id) {
     html = head('NEXT HOURS');
     html += day?.hours?.length
       ? `<div class="db-hours">${day.hours.map((h) => `<div><span>${esc(h.t)}</span>${pictograph(h.kind, 28)}<b>${deg(h.temp)}</b></div>`).join('')}</div>`
-      : '<span class="db-sub">Waiting for the forecast…</span>';
+      : `<span class="db-sub">${waitText()}</span>`;
   } else if (id === 'focus') {
     let f = null;
     try { f = JSON.parse(localStorage.getItem('focus')); } catch { /* none */ }

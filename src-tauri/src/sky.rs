@@ -57,5 +57,7 @@ async fn get_json(req: reqwest::RequestBuilder) -> Result<Value, String> {
     if !status.is_success() {
         return Err(format!("The service answered {status}"));
     }
-    r.json::<Value>().await.map_err(|e| e.to_string())
+    r.json::<Value>()
+        .await
+        .map_err(|_| "The service sent something Aster couldn't read".to_string())
 }

@@ -18,7 +18,7 @@ registerExtra({ key: 'hotWarn', label: 'Warn when it runs hot', def: true,
   hint: () => `A notice when the CPU or GPU stays above ${fmtTemp(90)} for a minute, while PC stats or the dashboard is open` });
 
 // ---------- General › Dashboard ----------
-export function dashSettingsRows({ sw, choice, action }) {
+export function dashSettingsRows({ sw, choice, action, signal }) {
   const layout = choice('Layout', Object.entries(LAYOUTS).map(([k, v]) => [k, v.label]), () => dashLayout(), (k) => { setDashLayout(k); paintChips(); });
   layout.dataset.desc = 'Compact fits the player and 2 panels, Wide 3, Two rows 6.';
   const top = sw('Keep the dashboard on top', () => dashOnTop(), (on) => setDashOnTop(on));
@@ -40,13 +40,13 @@ export function dashSettingsRows({ sw, choice, action }) {
     paintChips();
   });
   paintChips();
-  window.addEventListener('aster:plugins', () => { if (chips.isConnected) paintChips(); });
+  window.addEventListener('aster:plugins', () => { if (chips.isConnected) paintChips(); }, { signal });
   const openRow = action('The dashboard', dashOpen() ? 'Close it' : 'Open it', () => toggleDash(), 'The player and the panels you pick in a small window. Press M, or use the button by the pin. Right-click it to change what’s in it.');
   return [openRow, layout, chips, top];
 }
 
 // ---------- PC stats ----------
-export function pcSettingsGroups(group, { sw, choice, action }, extraRows) {
+export function pcSettingsGroups(group, { sw, choice, action, signal }, extraRows) {
   // The add-on: its state comes from Windows, so the row fills in a moment later.
   const addon = action('PC sensors add-on', '…', () => {}, 'Shows the CPU’s temperature and power. It’s PawnIO, a small signed driver (pawnio.eu), and a small Aster service that only reads the sensors, so Aster never needs to run as administrator.');
   const btn = addon.querySelector('.set-btn');
@@ -69,10 +69,11 @@ export function pcSettingsGroups(group, { sw, choice, action }, extraRows) {
     state();
   };
   let addonState = '';
-  window.addEventListener('aster:sensors', (e) => { if (e.detail !== addonState) { addonState = e.detail; state(); } });
+  window.addEventListener('aster:sensors', (e) => { if (e.detail !== addonState) { addonState = e.detail; state(); } }, { signal });
   const state = async () => {
     let s;
-    try { s = await invoke('sensors_info'); } catch { return; }
+    // Without an answer the button can't act, but it shouldn't sit on "Setting up…".
+    try { s = await invoke('sensors_info'); } catch { btn.textContent = 'Not available'; return; }
     btn.disabled = false;
     btn.textContent = s.installed ? 'Remove' : s.pawnio ? 'Set up' : 'Add';
     btn.onclick = () => run(!s.installed);

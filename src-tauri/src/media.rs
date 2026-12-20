@@ -411,5 +411,12 @@ fn friendly(id: &str) -> String {
         .strip_suffix(".exe")
         .or_else(|| base.strip_suffix(".EXE"))
         .unwrap_or(base);
-    base.rsplit('.').next().unwrap_or(base).to_string()
+    let name = base.rsplit('.').next().unwrap_or(base);
+    // Chrome installed for one user, and some other browsers, report only a
+    // hash (such as 308046B0AF4A39CB) instead of a name, which means nothing
+    // to anyone. Call it what it almost always is.
+    if name.len() >= 8 && name.chars().all(|c| c.is_ascii_hexdigit()) {
+        return "Browser".into();
+    }
+    name.to_string()
 }

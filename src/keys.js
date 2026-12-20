@@ -1,5 +1,5 @@
 // Keyboard shortcuts and the shortcuts overlay (press ?).
-import { toast } from './util.js';
+import { toast, trapTab } from './util.js';
 import { searchOpen } from './search.js';
 import { play } from './sounds.js';
 import './settings.js'; // runs before this module (load order: see main.js)
@@ -69,6 +69,7 @@ export function toggleKeys(on = !keysOpen()) {
     keysEl.innerHTML = '<div class="keys-card"><div class="keys-h"><span>Keyboard shortcuts</span><button type="button" class="info-close keys-x" aria-label="Close">×</button></div><div class="keys-cols"></div></div>';
     keysEl.addEventListener('click', (e) => { if (e.target === keysEl || e.target.closest('.keys-x')) toggleKeys(false); });
     keysEl.hidden = true;
+    trapTab(keysEl);
     el.app.append(keysEl);
   }
   if (keysEl.hidden === on) play(on ? 'open' : 'close');

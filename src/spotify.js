@@ -1,7 +1,7 @@
 // Spotify: Up next, jumping ahead in it, links that open in Spotify, Like and
 // Add to playlist, and the Connect screen.
 import { invoke } from '@tauri-apps/api/core';
-import { toast } from './util.js';
+import { toast, trapTab } from './util.js';
 import './player.js'; // runs before this module (load order: see main.js)
 import { seen, setSpotifyState, snap, spotify } from './state.js';
 import { el } from './dom.js';
@@ -388,6 +388,7 @@ el.queueConnect.onclick = openSetup;
 const cancelSetup = () => { invoke('spotify_cancel').catch(() => {}); closeSetup(); };
 el.setupCancel.onclick = cancelSetup;
 el.setup.addEventListener('keydown', (e) => { if (e.key === 'Escape') cancelSetup(); });
+trapTab(el.setup);
 el.dashLink.onclick = () => invoke('open_spotify_dashboard').catch((e) => toast(String(e)));
 el.copyRedirect.onclick = async () => {
   try {

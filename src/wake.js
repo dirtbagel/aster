@@ -31,7 +31,9 @@ let wake = load();
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(wake)); } catch { /* storage full: keep in memory */ } };
 
 let tick = 0;
-let firedFor = ''; // the date we last woke for, so one morning wakes once
+// The date we last woke for, so one morning wakes once, even if Aster restarts soon after.
+let firedFor = localStorage.getItem('wakeFired') ?? '';
+const setFired = (d) => { firedFor = d; localStorage.setItem('wakeFired', d); };
 let stopFade = null;
 
 // Today's wake time, as a Date.
@@ -49,7 +51,7 @@ function check() {
   if (!wake.days.includes(at.getDay()) || late < 0 || late > LATE_MS) return;
   const day = at.toDateString();
   if (firedFor === day) return;
-  firedFor = day;
+  setFired(day);
   wakeUp();
 }
 
@@ -97,7 +99,7 @@ function arm(changing = false) {
   // itself starts a few minutes after the time, it still wakes you: that's opening at login.)
   const now = new Date();
   const late = now - todayAt(now);
-  if (changing && late >= 0 && late <= LATE_MS) firedFor = now.toDateString();
+  if (changing && late >= 0 && late <= LATE_MS) setFired(now.toDateString());
   tick = setInterval(check, 60_000);
 }
 

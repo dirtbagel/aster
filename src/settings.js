@@ -73,7 +73,15 @@ export function openSettingsAt(id, group) {
 }
 
 // ---------- Settings page ----------
+// Background changes (a controller connecting, a plugin loading) redraw Settings only while it's
+// open; opening Settings draws it fresh anyway.
+const redrawIfShown = () => { if (el.app.classList.contains('page-settings')) renderSettings(); };
+let renderScope = null;
 export function renderSettings() {
+  // Rows that watch the window or the update state stop when Settings is drawn again (the old rows are gone).
+  renderScope?.abort();
+  renderScope = new AbortController();
+  const { signal } = renderScope;
   const sw = (label, get, set) => {
     const b = document.createElement('button');
     b.type = 'button';
@@ -325,7 +333,7 @@ export function renderSettings() {
   const panes = {
     general: [
       group('Window', [pinBtn, fullRow, lockBtn, loginBtn]),
-      group('Dashboard', [...dashSettingsRows({ sw, choice, action }), ...x('miniHideMain')]),
+      group('Dashboard', [...dashSettingsRows({ sw, choice, action, signal }), ...x('miniHideMain')]),
       group('Playback', [mediaBtn, wheelBtn]),
       group('Sounds', x('sounds', 'soundVol', 'welcomeSound')),
     ],
@@ -356,7 +364,7 @@ export function renderSettings() {
       group('Play time', [...x('playOn'), clearPlay], 'Kept only on this PC. The Games page can sort by it, and My page and the dashboard have a Play time card.'),
       group('Apps that aren’t games', notGameRows),
     ],
-    pc: pcSettingsGroups(group, { sw, choice, action }, (...k) => x(...k)),
+    pc: pcSettingsGroups(group, { sw, choice, action, signal }, (...k) => x(...k)),
     spotify: [group('Account', [acct])],
     keyboard: [
       group('Shortcuts', [
@@ -364,11 +372,11 @@ export function renderSettings() {
         value('Switch pages', '1 to 9'), value('Dull mode', 'D'), value('Keep on top', 'T'),
         value('Full screen', 'F11'), value('Dashboard', 'M'), value('All shortcuts', '?'),
       ], 'Number keys follow the sidebar’s order. Settings is always 9.'),
-      globalKeysGroup(group, renderSettings),
-      controlGroup(group, renderSettings),
+      globalKeysGroup(group, redrawIfShown),
+      controlGroup(group, redrawIfShown),
     ],
-    plugins: pluginsGroups(group, renderSettings),
-    about: aboutGroups(group, sw),
+    plugins: pluginsGroups(group, redrawIfShown),
+    about: aboutGroups(group, sw, signal),
   };
   if (xs.size) panes.general.push(group('More', [...xs.values()]));
 
@@ -605,7 +613,7 @@ const CREDITS = [
   ['In-depth PC stats', 'PawnIO, through the PC sensors add-on', 'pawnio'],
 ];
 let updateMsg = '';
-function aboutGroups(group, sw) {
+function aboutGroups(group, sw, signal) {
   const top = document.createElement('div');
   top.className = 'about-top';
   top.style.setProperty('--about-icon', `url("${appIcon}")`);
@@ -619,8 +627,6 @@ function aboutGroups(group, sw) {
   status.setAttribute('aria-live', 'polite');
   // What the last check found, and the button that acts on it.
   const show = () => {
-    if (!status.isConnected && status.dataset.drawn) { stop(); return; }
-    status.dataset.drawn = '1';
     if (installing) {
       const p = updateProgress();
       status.textContent = p == null ? 'Getting the update…' : p >= 1 ? 'Installing… Aster will open again in a moment.' : `Downloading the update… ${Math.round(p * 100)}%`;
@@ -643,7 +649,7 @@ function aboutGroups(group, sw) {
     }
     status.append(' ', go);
   };
-  const stop = onUpdateChange(show);
+  signal.addEventListener('abort', onUpdateChange(show));
   show();
   check.onclick = async () => {
     check.disabled = true;
@@ -773,4 +779,4 @@ export function showSetting(id, groupTitle) {
 }
 
 // A plugin turned on or off, imported or removed: redraw its list if it is showing.
-window.addEventListener('aster:plugins', () => { if (cat === 'plugins') renderSettings(); });
+window.addEventListener('aster:plugins', () => { if (cat === 'plugins') redrawIfShown(); });

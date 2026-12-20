@@ -29,8 +29,9 @@ use windows::Win32::Graphics::Dxgi::{
     CreateDXGIFactory1, IDXGIFactory1, DXGI_ADAPTER_FLAG_SOFTWARE,
 };
 use windows::Win32::System::Performance::{
-    PdhAddEnglishCounterW, PdhCollectQueryData, PdhGetFormattedCounterArrayW, PdhOpenQueryW,
-    PDH_FMT_COUNTERVALUE_ITEM_W, PDH_FMT_DOUBLE, PDH_HCOUNTER, PDH_HQUERY, PDH_MORE_DATA,
+    PdhAddEnglishCounterW, PdhCloseQuery, PdhCollectQueryData, PdhGetFormattedCounterArrayW,
+    PdhOpenQueryW, PDH_FMT_COUNTERVALUE_ITEM_W, PDH_FMT_DOUBLE, PDH_HCOUNTER, PDH_HQUERY,
+    PDH_MORE_DATA,
 };
 
 /// What every Aster window asks of its web view, and the same as the main window's
@@ -168,6 +169,7 @@ impl CpuTemp {
                 .chain(std::iter::once(0))
                 .collect();
             if PdhAddEnglishCounterW(query, PCWSTR(path.as_ptr()), 0, &mut zones) != 0 {
+                let _ = PdhCloseQuery(query);
                 return None;
             }
             Some(CpuTemp { query, zones })

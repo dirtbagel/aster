@@ -49,7 +49,10 @@ async fn fetch(url: &str) -> Result<Value, String> {
     if !status.is_success() {
         return Err(format!("The service answered {status}"));
     }
-    let text = r.text().await.map_err(|e| e.to_string())?;
+    let text = r
+        .text()
+        .await
+        .map_err(|_| "The service stopped part way through".to_string())?;
     Ok(serde_json::from_str(&text).unwrap_or(Value::String(text)))
 }
 

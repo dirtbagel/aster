@@ -85,6 +85,8 @@ async function fetchInfo(key, t) {
   const s = snap;
   const entry = { info: null, album: null, error: null, loading: true };
   infoCache.set(key, entry);
+  // Song info can stay open for days of listening: keep the last 100 songs, not every one.
+  while (infoCache.size > 100) infoCache.delete(infoCache.keys().next().value);
   const jobs = [
     invoke('track_info', {
       spotifyId: t?.id ?? null, isrc: t?.isrc ?? null,
