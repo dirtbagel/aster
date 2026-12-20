@@ -79,6 +79,10 @@ Run a command:
    within 5 seconds the reason is "Aster didn't answer in time."
    Typical commands are play/pause, next, previous, volume and so on; ask
    with {"type":"commands"} for the exact names and arguments in your version.
+   The sleep timer has its own commands, handy for a bedside key:
+       sleep-15, sleep-30, sleep-60   pause the music in that many minutes
+       sleep-end-of-song              pause when this song ends
+       sleep-cancel                   stop the sleep timer
 
 Get now-playing updates:
    Send:   {"type":"subscribe"}
@@ -86,8 +90,15 @@ Get now-playing updates:
        {"type":"status","nowPlaying":{ ... }}
        {"type":"cover","dataUrl":"data:image/png;base64,..."}
    "status" carries the title, artist, album, whether it is playing and the
-   volume, as listed by your Aster version. "cover" is a small (144x144)
-   picture of the album, ready for a key image.
+   volume, as listed by your Aster version. "sleep" is null when the sleep
+   timer is off, otherwise {"minutesLeft":12,"endOfSong":false} (minutesLeft
+   is null while it waits for the end of the song). From 1.5 it also carries
+   three read-only totals for this week (from Monday): "listenWeekMinutes"
+   (minutes of music), "topArtistWeek" (the most played artist, or "") and
+   "playWeekMinutes" (minutes of games played). They are 0 or "" when the
+   person keeps no listening history or play time, and they ride along with
+   the next status message rather than sending one of their own. "cover" is
+   a small (144x144) picture of the album, ready for a key image.
    Stop with  {"type":"unsubscribe"}
 
 Errors:

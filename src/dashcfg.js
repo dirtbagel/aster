@@ -17,6 +17,8 @@ export const PANELS = [
   { id: 'hours', label: 'Next hours', group: 'day' },
   { id: 'focus', label: 'Focus timer', group: 'day' },
   { id: 'note', label: 'A note', group: 'day' },
+  { id: 'recap', label: 'Week in music', group: 'day' },
+  { id: 'play', label: 'Play time', group: 'day' },
   { id: 'pc', label: 'CPU and GPU', group: 'pc' },
   { id: 'mem', label: 'Memory and drive', group: 'pc' },
   { id: 'cool', label: 'Fans and network', group: 'pc' },

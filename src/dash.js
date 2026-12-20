@@ -5,7 +5,7 @@
 // - The forecast and any weather alert come from the main window (dashboard.js).
 // - PC readings come straight from Aster's stats worker (sys.rs), which runs
 //   while this window is open. The focus timer and notes are read from the
-//   store both windows share.
+//   store both windows share, and so are this week's music and play time (stats.js).
 // Cheap by design: panels redraw when their readings change, the clock and the
 // timer once a second, and nothing moves while a game runs.
 
@@ -21,6 +21,7 @@ import { emit, listen } from '@tauri-apps/api/event';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { DEFAULT_PALETTE, paletteFromImage } from './color.js';
 import { LAYOUTS, PANELS, dashLayout, dashOnTop, dashPanels, fmtTemp, heatOf, isPluginPanel, pictograph, pluginPanels, setDashLayout, setDashOnTop, toggleDashPanel } from './dashcfg.js';
+import { extraOn, hrs, playWeek, readLog, recap } from './stats.js';
 import { clearPluginPanels, fillPluginPanel, loadDashPlugins, setPluginLook } from './dash-plugins.js';
 
 const safeListen = (name, fn) => listen(name, fn).catch(console.error); // one failed hook must not stop the window starting
@@ -242,6 +243,19 @@ function draw(id) {
     const todo = (n?.items ?? []).filter((i) => i && !i.done && i.text);
     if (todo.length) html += `<span class="db-big db-mid">${todo.length} left</span><span class="db-sub">${esc(todo.slice(0, 3).map((i) => i.text).join(' · '))}</span>`;
     else html += `<span class="db-sub db-text">${esc((n?.text || 'Nothing written yet').slice(0, 220))}</span>`;
+  } else if (id === 'recap') {
+    // Saved by the main window at most once a minute; a 'storage' event redraws it.
+    const r = extraOn('listenOn') ? recap(readLog('listenLog')?.days, readLog('listenSongs'), 'week') : null;
+    html = head('THIS WEEK IN MUSIC');
+    if (!r) html += '<span class="db-sub">Listening history is off.</span>';
+    else if (r.sec < 60) html += '<span class="db-big">–</span><span class="db-sub">Play some music and it adds up here.</span>';
+    else html += `<span class="db-big db-mid">${esc(hrs(r.sec))}</span><span class="db-sub">${esc([r.artists[0] && `Mostly ${r.artists[0].name}`, r.songs[0] && `Top song ${r.songs[0].name}`].filter(Boolean).join(' · ') || 'Songs fill in as you listen')}</span>`;
+  } else if (id === 'play') {
+    const w = extraOn('playOn') ? playWeek(readLog('playLog'), 3) : null;
+    html = head('PLAY TIME THIS WEEK');
+    if (!w) html += '<span class="db-sub">Play time is off.</span>';
+    else if (w.sec < 60) html += '<span class="db-big">–</span><span class="db-sub">Nothing played yet this week.</span>';
+    else html += `<span class="db-big db-mid">${esc(hrs(w.sec))}</span>` + rows(w.games.map((g) => [g.name.length > 22 ? `${g.name.slice(0, 21)}…` : g.name, hrs(g.sec)]));
   } else if (id === 'pc') {
     const clocks = both(s?.cpuGhz ? s.cpuGhz.toFixed(1) : null, x?.gpuClock ? (x.gpuClock / 1000).toFixed(1) : null, ' GHz');
     const power = both(x?.cpuPower != null ? Math.round(x.cpuPower) : null, x?.gpuPower != null ? Math.round(x.gpuPower) : null, ' W');
@@ -292,6 +306,8 @@ window.addEventListener('storage', (e) => {
   if (e.key === 'layout') followLayout();
   if (e.key === 'notes' || e.key === 'noteOpen') draw('note');
   if (e.key === 'tempUnit') for (const id of PC) draw(id);
+  if (e.key === 'listenLog' || e.key === 'listenSongs' || e.key === 'extras' || e.key === null) draw('recap');
+  if (e.key === 'playLog' || e.key === 'extras' || e.key === null) draw('play');
 });
 
 // ---------- Start ----------

@@ -1,0 +1,24 @@
+/* Sleep timer: a small moon by the volume, lit in the accent while a timer runs. */
+.sleep-wrap { position: relative; flex: none; display: grid; margin: 0 -7px 0 4px; }
+.vol-btn.sleep-btn { width: 28px; height: 28px; margin: 0; }
+.vol-btn.sleep-btn.on { color: var(--accent); }
+.vol-btn.sleep-btn.on:hover { color: var(--accent); }
+/* The menu opens upwards from the moon; in the small docked player it opens downwards. */
+.menu.sleep-menu { top: auto; bottom: 34px; left: auto; right: 0; min-width: 200px; transform-origin: bottom right; }
+.compact:not(.mini) .menu.sleep-menu { top: 34px; bottom: auto; transform-origin: top right; }
+.sleep-menu .sleep-head { padding: 6px 12px 2px; }
+.sleep-menu button { height: 34px; }
+.sleep-menu button[aria-checked="true"]::after { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+
+/* Settings: the sleep choices can be wider than the row, so they wrap under the label. */
+.settings .choice-row:has(> .sleep-seg) { flex-wrap: wrap; row-gap: 8px; padding-bottom: 8px; }
+.sleep-seg { flex-wrap: wrap; }
+
+/* Wake-up time and days */
+.wake-input {
+  flex: none; min-height: 30px; padding: 0 12px; border-radius: 99px; border: 0;
+  background: rgba(255,255,255,0.12); color: var(--text); font: inherit; font-size: 13px;
+  font-variant-numeric: tabular-nums; color-scheme: dark;
+}
+.wake-input:hover { background: rgba(255,255,255,0.18); }
+.wake-input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }

@@ -25,7 +25,7 @@ const MAX_VALUE = 4096;          // longer values are caches or pictures, not se
 // Never in a code, by group:
 const DENY = new Set([
   // Private: your notes, which note is open, and what you listen to and play.
-  'notes', 'noteOpen', 'listenLog', 'lastGame', 'moods', 'notGames',
+  'notes', 'noteOpen', 'listenLog', 'listenSongs', 'playLog', 'lastGame', 'moods', 'notGames',
   // Tied to this PC: pinned programs on the Launcher, and the Stream Deck / plugin connection.
   'launch', 'controlOn',
   // Where windows sit, and where you were in the app.

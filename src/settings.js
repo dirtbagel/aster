@@ -17,6 +17,7 @@ import { layoutSettingsRows } from './layouts.js';
 import { play } from './sounds.js';
 import { showDaily } from './daily.js';
 import { listenClear } from './listening.js';
+import { playClear } from './playtime.js';
 import { notice } from './notice.js';
 import { forgetNotGame, notGamesList } from './launcher.js';
 import { seasonPreview, seasonPreviewAllowed, setSeasonPreview } from './seasons.js';
@@ -33,6 +34,8 @@ import { pluginsGroups } from './plugins-settings.js';
 import { globalKeysGroup } from './shortcuts.js';
 import { controlGroup } from './control.js';
 import { settingsCodeGroup } from './settings-code.js';
+import { sleepSettingsRow } from './sleep.js';
+import { wakeSettingsRows } from './wake.js';
 
 // ---------- Categories ----------
 // Three blocks in the list: how Aster looks and behaves, its features, then
@@ -261,6 +264,11 @@ export function renderSettings() {
     notice({ id: 'cleared', kind: 'sun', label: 'Listening', title: 'Listening history cleared', ms: 4000 });
   });
 
+  const clearPlay = action('Play time', 'Clear', () => {
+    playClear();
+    notice({ id: 'cleared', kind: 'sun', label: 'Gaming', title: 'Play time cleared', ms: 4000 });
+  });
+
   // Spotify
   const acct = spotify.connected
     ? action('Spotify account', 'Disconnect', () => disconnectSpotify(), 'Up next, likes and sharper album covers come from your account.')
@@ -337,12 +345,15 @@ export function renderSettings() {
     today: [
       group('Today', [...x('dailyOn', 'dailyHour'), dailyNow, ...x('ovOn', 'ovRadius', 'skyOn', 'skyStation', 'skyMeteors', 'skyAurora', 'alertsGaming')]),
       group('Listening', [...x('listenOn', 'heatWeeks'), clearListen]),
+      group('Sleep timer', [sleepSettingsRow()], 'Also on the moon button by the volume. It stops if Aster closes.'),
+      group('Wake-up', wakeSettingsRows({ sw }), 'Aster needs to be running, and the PC awake, at that time. If nothing is playing, it presses play on the music app Windows last used.'),
     ],
     focus: [group('Focus timer', focusSettingsRows({ sw, choice }))],
     gaming: [
       group('While you play', [dullGameBtn, ...x('gameEffects', 'gameRecap', 'recapMin', 'autoMoods', 'moodGlow')]),
       group('Overlay ticker', x('ticker', 'tickerWhen', 'tickerEdge', 'tickerSide', 'tickerSize', 'tickerBg', 'tickerSong', 'tickerTemps', 'tickerClock')),
       moods,
+      group('Play time', [...x('playOn'), clearPlay], 'Kept only on this PC. The Games page can sort by it, and My page and the dashboard have a Play time card.'),
       group('Apps that aren’t games', notGameRows),
     ],
     pc: pcSettingsGroups(group, { sw, choice, action }, (...k) => x(...k)),

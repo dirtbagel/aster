@@ -16,7 +16,7 @@ for (const d of [
   { key: 'skyMeteors', label: 'Meteor shower peaks', def: true, parent: 'skyOn' },
   { key: 'skyAurora', label: 'Aurora chances', def: true, parent: 'skyOn' },
   { key: 'alertsGaming', label: 'Alerts while gaming', def: false, hint: 'Off: alerts and the Overhead card wait until no game is running' },
-  { key: 'listenOn', label: 'Keep listening history', def: true, hint: "Minutes played per hour and the day's first song, kept only on this PC" },
+  { key: 'listenOn', label: 'Keep listening history', def: true, hint: "Minutes played per hour, the day's first song and time per song (for the Listening recap), kept only on this PC" },
   { key: 'heatWeeks', label: 'Heat map covers', def: 4, parent: 'listenOn', choices: [[4, '4 weeks'], [12, '12 weeks']] },
 ]) registerExtra(d);
 window.addEventListener('aster:extras', (e) => { if (e.detail?.key === 'heatWeeks' || e.detail?.key === 'listenOn') window.dispatchEvent(new Event('aster:listen')); });

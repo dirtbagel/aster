@@ -13,6 +13,8 @@ import { dialRow, gb, mbps, ms, onSys, pct, uptime } from './pcstats.js';
 import { coverFor, gameNow, launch, launcherShown } from './launcher.js';
 import { newsEnsure, newsState, open as openStory, picture } from './news.js';
 import { heatHtml } from './listening.js';
+import { recapHtml } from './listen-recap.js';
+import { playCardHtml } from './playtime.js';
 import { dailyCardHtml } from './daily.js';
 import { skyCardHtml } from './sky-alerts.js';
 import { fillPluginCard, isPluginCard, pluginWantsWeather, syncPluginCards } from './plugin-cards.js';
@@ -28,6 +30,7 @@ const CARDS = {
   'pc-net': { page: 'pc', group: 'PC stats', name: 'Network' },
   'pc-drive': { page: 'pc', group: 'PC stats', name: 'Memory and drive' },
   'game-last': { page: 'launcher', group: 'Launcher', name: 'Last played', wide: true },
+  'game-time': { page: 'launcher', group: 'Launcher', name: 'Play time', async: async () => playCardHtml(head) },
   note: { page: 'notes', group: 'Notes', name: 'A note', wide: true },
   'news-top': { page: 'news', group: 'News', name: 'Top story', wide: true },
   'news-list': { page: 'news', group: 'News', name: 'Headlines', wide: true },
@@ -40,6 +43,7 @@ const CARDS = {
   'sky-tonight': { page: 'world', group: 'World', name: 'Sky tonight', async: () => skyCardHtml(head) },
   'day-today': { page: 'weather', group: 'Today', name: 'Morning card', wide: true, async: () => dailyCardHtml(head) },
   'music-heat': { page: 'music', group: 'Music', name: 'Listening heat map', wide: true, async: async () => head('When you listen', 'Music') + heatHtml() },
+  'music-recap': { page: 'music', group: 'Music', name: 'Listening recap', wide: true, async: async () => recapHtml() },
 };
 const DEFAULT = ['wx-now', 'pc-rings', 'world-moon', 'world-launch', 'news-top', 'note', 'game-last'];
 
@@ -407,7 +411,8 @@ window.addEventListener('aster:weather', () => { refresh('wx-'); refresh('day-')
 window.addEventListener('aster:plugins', () => { if (shown() && !dragging) render(); });
 window.addEventListener('aster:news', () => refresh('news-'));
 window.addEventListener('aster:game', () => refresh('game-'));
-window.addEventListener('aster:listen', () => refresh('music-heat'));
+window.addEventListener('aster:listen', () => refresh('music-'));
+window.addEventListener('aster:playtime', () => refresh('game-time'));
 window.addEventListener('aster:first-song', () => refresh('day-today'));
 let sysTick = 0;
 onSys((s) => {
@@ -452,5 +457,6 @@ setInterval(() => {
   refresh('sky-');
   refresh('game-');
   refresh('note');
+  refresh('music-recap');
   refresh('day-'); // the date and the sun times (the forecast itself refreshes it when it changes)
 }, 60_000);

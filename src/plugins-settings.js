@@ -9,7 +9,7 @@ import { play } from './sounds.js';
 import './plugins.css';
 
 const NOTICE = 'Plugins are made by other people. Aster doesn\'t check, review or approve them, so only add ones you trust.';
-const PLAY_CMDS = ['play-pause', 'play', 'pause', 'next', 'previous'];
+const PLAY_CMDS = ['play-pause', 'play', 'pause', 'next', 'previous', 'sleep-15', 'sleep-30', 'sleep-60', 'sleep-end-of-song', 'sleep-cancel'];
 
 let asking = null; // { kind: 'replace' | 'remove', id, name, path } while a question is showing
 let busy = false;
