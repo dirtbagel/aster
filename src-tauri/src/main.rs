@@ -20,6 +20,7 @@ mod update;
 mod viz;
 mod volume;
 mod world;
+mod xbox;
 
 use std::sync::{mpsc::Sender, Mutex};
 use tauri::{Manager, State};
@@ -193,6 +194,7 @@ fn main() {
             apps::app_list,
             games::game_library,
             games::game_cover,
+            xbox::xbox_cover,
             news::news_fetch,
             news::news_image,
             news::news_open,

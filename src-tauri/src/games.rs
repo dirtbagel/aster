@@ -1,10 +1,11 @@
 //! Your game library: games installed from Steam, the Epic Games Launcher,
-//! Riot, Battle.net, Rockstar, EA, Ubisoft Connect and GOG.
+//! Riot, Battle.net, Rockstar, EA, Ubisoft Connect, GOG and the Xbox app.
 //!
 //! - Steam: each library's `appmanifest_*.acf`. Epic: its `Manifests\*.item` files.
 //! - Riot, Battle.net, Rockstar and EA: the games' entries in Windows'
 //!   installed-programs list (the Uninstall registry keys).
 //! - Ubisoft and GOG: the install lists those launchers keep in the registry.
+//! - Xbox app and PC Game Pass: see xbox.rs.
 //!
 //! Each game gets an id-like `path` the page uses; what that runs (and with
 //! which arguments) stays here and in pins.rs, so the page can only start
@@ -97,6 +98,28 @@ pub(crate) fn steam_library() -> Vec<LibGame> {
     out
 }
 
+impl LibGame {
+    /// A game started through an app link (no program or arguments of its own).
+    pub(crate) fn found(
+        name: String,
+        path: String,
+        target: String,
+        source: &'static str,
+        folder: String,
+    ) -> Self {
+        LibGame {
+            name,
+            path,
+            icon: String::new(),
+            source,
+            steam_id: None,
+            folder,
+            target,
+            args: String::new(),
+        }
+    }
+}
+
 #[derive(Serialize, Clone)]
 #[serde(rename_all = "camelCase")]
 pub struct LibGame {
@@ -142,6 +165,7 @@ pub async fn game_library(app: tauri::AppHandle) -> Vec<LibGame> {
         ));
         out.extend(ubisoft_games(&uninstall));
         out.extend(gog_games());
+        out.extend(crate::xbox::xbox_games());
         out.retain(|g| target_ok(&g.target));
         out
     })
@@ -310,6 +334,7 @@ fn target_ok(t: &str) -> bool {
     l.starts_with("steam://rungameid/")
         || l.starts_with("com.epicgames.launcher://apps/")
         || l.starts_with("uplay://launch/")
+        || crate::xbox::link_ok(t)
         || (l.ends_with(".exe") && Path::new(t).is_file())
 }
 
