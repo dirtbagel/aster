@@ -14,7 +14,7 @@ serde_json = "1"
 base64 = "0.22"
 sha2 = "0.10"
 getrandom = "0.2"
-tokio = { version = "1", features = ["net", "io-util", "time", "sync"] }
+tokio = { version = "1", features = ["net", "io-util", "time", "sync", "macros"] }
 reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
 windows-core = "0.61"
 tauri-plugin-autostart = "2"
@@ -69,6 +69,8 @@ windows = { version = "0.61", features = [
 winreg = "0.56"
 feed-rs = "3.1.0"
 chrono = { version = "0.4", default-features = false, features = ["std", "clock"] }
+tokio-tungstenite = { version = "0.30.0", default-features = false, features = ["handshake"] }
+futures-util = { version = "0.3.34", default-features = false, features = ["sink", "std"] }
 
 [profile.release]
 opt-level = "s"

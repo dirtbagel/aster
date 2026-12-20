@@ -1,0 +1,109 @@
+ASTER: CONTROLLERS AND STREAM DECK
+===================================
+
+WHAT THIS IS
+Aster can be controlled by other programs running on the same PC, such as a
+Stream Deck plugin. Turn it on in Settings, under "Stream Deck and other
+controllers" (the switch "Let controllers on this PC control Aster").
+It is off until you turn it on.
+
+Aster does not review, list or recommend Stream Deck plugins. This file is for
+people who want to make their own. Anything that follows the protocol below can
+be a controller.
+
+The connection never leaves your PC. Aster listens on 127.0.0.1 only, so other
+computers can't reach it, and web pages can't connect either (see "Connecting").
+
+
+BUILDING A STREAM DECK PLUGIN
+Elgato makes the Stream Deck software and its SDK. Their SDK for plugins uses
+Node.js and the package "@elgato/streamdeck". Elgato also provides a command
+line tool, "streamdeck", with a "create" command that sets up a new plugin
+project. Follow Elgato's own documentation for installing the tools, defining
+keys (actions) and packaging a plugin; it is the source of truth for all of that.
+
+In your plugin's Node.js code you open one WebSocket to Aster (for example with
+the "ws" package) and send the JSON messages described below. Each key press
+sends one "command" message.
+
+
+CONNECTING
+1. Find the port. Aster uses the first free port from 39217 to 39226 and writes
+   it to this file while controllers are switched on:
+       %APPDATA%\com.ambientplayer.app\control-port.txt
+   The file is removed when the switch is turned off. If it isn't there, try
+   ports 39217 to 39226 in order.
+2. Open a WebSocket to  ws://127.0.0.1:<port>
+3. Do not send an Origin header. Web pages always send one, and Aster refuses
+   any connection that has it. Node.js WebSocket clients such as "ws" send no
+   Origin by default.
+
+Limits: up to 4 controllers at once; each message up to 64 KB; up to 30
+messages per second per connection. Messages are JSON text (not binary).
+
+
+PAIRING (first time only)
+1. The user clicks "Pair a controller" in Aster's settings. Aster shows a
+   6-digit code, valid for 2 minutes. After 5 wrong tries the code is cancelled.
+2. Your plugin asks the user for the code and sends:
+       {"type":"pair","code":"123456","name":"Stream Deck"}
+3. Aster answers:
+       {"type":"paired","token":"<64 hex characters>"}
+   The connection is now signed in. Save the token in your plugin's settings.
+   Aster keeps only a hash of it, so it can't be shown again. The user can
+   remove a controller in Aster's settings; its token stops working.
+4. Wrong or expired code:
+       {"type":"error","reason":"That code isn't right."}
+
+
+SIGNING IN (every later connection)
+   Send:   {"type":"hello","token":"<your token>"}
+   Reply:  {"type":"ready","version":"<Aster version>"}
+An unknown token gets an error and the connection is closed (pair again).
+Until you are signed in, Aster accepts only "pair" and "hello".
+
+
+MESSAGES AFTER SIGNING IN
+List the commands Aster understands:
+   Send:   {"type":"commands"}
+   Reply:  {"type":"commands","commands":[ ... ]}
+   (The list describes each command's name and arguments. Use it rather than
+   hard-coding, since new versions add commands.)
+
+Run a command:
+   Send:   {"type":"command","id":1,"name":"<command>","args":{}}
+   Reply:  {"type":"result","id":1,"ok":true}
+   or      {"type":"result","id":1,"ok":false,"reason":"Why it didn't work."}
+   Some commands also return "data". "id" can be anything; it comes back
+   unchanged so you can match answers to presses. If the player doesn't answer
+   within 5 seconds the reason is "Aster didn't answer in time."
+   Typical commands are play/pause, next, previous, volume and so on; ask
+   with {"type":"commands"} for the exact names and arguments in your version.
+
+Get now-playing updates:
+   Send:   {"type":"subscribe"}
+   Aster sends the current state straight away, then on every change:
+       {"type":"status","nowPlaying":{ ... }}
+       {"type":"cover","dataUrl":"data:image/png;base64,..."}
+   "status" carries the title, artist, album, whether it is playing and the
+   volume, as listed by your Aster version. "cover" is a small (144x144)
+   picture of the album, ready for a key image.
+   Stop with  {"type":"unsubscribe"}
+
+Errors:
+   {"type":"error","reason":"..."}
+   Reasons you may see: "Aster couldn't read that message.", "Pair or say hello
+   first.", "That code isn't right.", "Aster doesn't know this controller. Pair
+   it again.", "Aster doesn't know that message.", "Too many messages. Slow
+   down.", "Aster only reads text messages."
+
+
+GOOD MANNERS
+- Reconnect if the connection drops, waiting a little longer after each failed
+  try (for example 1, 2, 4, 8 seconds, up to about 30). Aster may not be
+  running, or the switch may be off. Read control-port.txt again each time.
+- Subscribe only while keys that show now-playing information are visible,
+  and unsubscribe when they aren't. Aster only prepares cover pictures while
+  someone is subscribed.
+- Don't send more than a few messages a second.
+- Keep the token private. Treat it like a password.

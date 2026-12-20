@@ -2,6 +2,7 @@
 
 mod about;
 mod apps;
+mod control;
 mod games;
 mod gaming;
 mod info;
@@ -110,6 +111,7 @@ fn main() {
             app.manage(Bridge(Mutex::new(tx)));
             app.manage(spotify::load(app.handle()));
             app.manage(pins::load(app.handle()));
+            app.manage(control::Control::default());
             app.manage(volume::spawn(app.handle().clone()));
             viz::spawn(app.handle().clone());
             sys::spawn(app.handle().clone());
@@ -212,6 +214,14 @@ fn main() {
             plugins::plugin_fetch,
             plugins::plugin_storage_get,
             plugins::plugin_storage_set,
+            control::control_enable,
+            control::control_state,
+            control::control_pair_start,
+            control::control_list,
+            control::control_remove,
+            control::control_reply,
+            control::control_status,
+            control::control_cover,
             about::about_open
         ])
         .run(tauri::generate_context!())

@@ -21,6 +21,12 @@ server of its own and no tracking. What you put in it stays on your PC.
   over a local connection that other computers can't reach, and sends nothing
   anywhere.
 
+- Controllers (off by default): if you turn on "Let controllers on this PC control
+  Aster", Aster listens on this PC only (127.0.0.1) so a Stream Deck plugin or similar
+  tool can send commands and read what's playing. The connection never leaves
+  your PC. Paired controllers are kept as a hashed token in
+  %APPDATA%\com.ambientplayer.app\controllers.json; Remove deletes one.
+
 Aster's developer receives none of this. Aster has no analytics, crash
 reporting, advertising or usage tracking of any kind.
 

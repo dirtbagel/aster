@@ -28,6 +28,8 @@ import { setVizIntensity, setVizOn, vizUpdate } from './visualizer.js';
 import { applyDull, autostart, fullscreen, nightCheck, pinned, setAutostart, setDull, setFullscreen, setLocked, setNightDim, setPinned, setTheme } from './window.js';
 import { runCommand } from './commands.js';
 import { pluginsGroups } from './plugins-settings.js';
+import { globalKeysGroup } from './shortcuts.js';
+import { controlGroup } from './control.js';
 
 // ---------- Categories ----------
 // Three blocks in the list: how Aster looks and behaves, its features, then
@@ -355,6 +357,8 @@ export function renderSettings() {
         value('Switch pages', '1 to 9'), value('Dull mode', 'D'), value('Keep on top', 'T'),
         value('Full screen', 'F11'), value('Dashboard', 'M'), value('All shortcuts', '?'),
       ], 'Number keys follow the sidebar’s order. Settings is always 9.'),
+      globalKeysGroup(group, renderSettings),
+      controlGroup(group, renderSettings),
     ],
     plugins: pluginsGroups(group, renderSettings),
     about: aboutGroups(group, sw),

@@ -18,6 +18,7 @@ pub fn about_open(app: tauri::AppHandle, what: String) -> Result<(), String> {
         "privacy" => Some("PRIVACY.txt"),
         "licence" => Some("LICENSE.txt"),
         "notices" => Some("THIRD-PARTY-NOTICES.txt"),
+        "streamdeck" => Some("STREAM-DECK.txt"),
         _ => None,
     };
     let path;

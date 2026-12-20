@@ -47,6 +47,8 @@ import { dull, seen, spotify, locked, appName, setSpotifyState, setSeenState, se
 import { el, calm } from './dom.js';
 import { send, render, showArt, applyPalette, basePalette, choosePalette, vol, setVolState, volDragging, volSendAt, renderVol } from './player.js';
 import { openSetup } from './spotify.js';
+import { startShortcuts } from './shortcuts.js';
+import { initControl } from './control.js';
 import { renderSettings, showSetting, mediaKeys, setMediaKeys } from './settings.js';
 import { toggleKeys } from './keys.js';
 import { setFlipped } from './songinfo.js';
@@ -100,6 +102,8 @@ initSearch({
     ['Ping address', 'ping network latency jitter', setting('pc', 'Network')],
     ['Spotify account', 'connect disconnect sign in', setting('spotify')],
     ['Keyboard shortcuts', 'keys hotkeys', setting('keyboard')],
+    ['Global shortcuts', 'hotkeys keys any app play pause next volume', setting('keyboard', 'Global shortcuts')],
+    ['Stream Deck and controllers', 'elgato stream deck pair controller', setting('keyboard', 'Stream Deck and other controllers')],
     ['Plugins', 'plugin import add remove cards extensions', setting('plugins')],
     ['Import plugin', 'plugin folder zip add', setting('plugins')],
     ['About', 'version credits privacy', setting('about')],
@@ -119,6 +123,8 @@ initSearch({
   ],
 });
 if (mediaKeys) setMediaKeys(true);
+startShortcuts();
+initControl().catch(console.error);
 await initGaming({ repaint: () => applyPalette(basePalette), applyDull, settings: () => { if (page === 'settings') renderSettings(); } });
 await initDashboard({ settings: () => { if (page === 'settings') renderSettings(); } });
 

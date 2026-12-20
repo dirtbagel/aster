@@ -70,7 +70,8 @@
       "helper/aster-sensors.exe": "aster-sensors.exe",
       "../PRIVACY.md": "PRIVACY.txt",
       "../LICENSE": "LICENSE.txt",
-      "THIRD-PARTY-NOTICES.txt": "THIRD-PARTY-NOTICES.txt"
+      "THIRD-PARTY-NOTICES.txt": "THIRD-PARTY-NOTICES.txt",
+      "STREAM-DECK.txt": "STREAM-DECK.txt"
     }
   },
   "plugins": {
