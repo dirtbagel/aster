@@ -14,6 +14,7 @@ import { el } from './dom.js';
 import { lastQueueKey, loadQueue, queueTimer, renderLinks, renderQueue, renderTrackActions, setLastQueueKeyState, setQueueTimerState } from './spotify.js';
 import { infoTrackChanged } from './songinfo.js';
 import { vizUpdate } from './visualizer.js';
+import { coverMoving } from './cover-motion.js';
 import { viewEls } from './pages.js';
 
 export const send = (cmd) => invoke('media_command', { cmd }).catch((e) => console.error(e));
@@ -235,14 +236,18 @@ export async function showArt({ trackKey, dataUrl }) {
   try {
     const palette = await paletteFromImage(dataUrl);
     if (artKey !== trackKey) return; // a newer track arrived meanwhile
-    const smooth = extra('smoothChange') && !dull && el.artImg.classList.contains('shown') && el.artImg.src;
+    // Cover motion always cross-fades, even with Smooth song changes off.
+    const moving = coverMoving();
+    const smooth = (extra('smoothChange') || moving) && !dull && el.artImg.classList.contains('shown') && el.artImg.src;
     if (smooth) {
       // The old cover stays on top and fades out once the new one is ready underneath
       const prev = el.artImg.cloneNode();
       prev.removeAttribute('id');
       prev.className = 'art-prev';
+      // Keep it where the drift had taken it, so the fade doesn't start with a jump.
+      if (moving) prev.style.transform = getComputedStyle(el.artImg).transform;
       el.artImg.after(prev);
-      el.artImg.onload = () => { el.artImg.classList.add('shown'); prev.classList.add('out'); setTimeout(() => prev.remove(), 800); };
+      el.artImg.onload = () => { el.artImg.classList.add('shown'); prev.classList.add('out'); setTimeout(() => prev.remove(), moving ? 1500 : 800); };
       el.artImg.classList.add('swap');
     } else {
       el.artImg.classList.remove('shown');

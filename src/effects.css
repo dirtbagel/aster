@@ -1,0 +1,33 @@
+/* ---------- Cloud and fog (Settings › Appearance › Show cloud and fog) ----------
+   Wide tiles of soft puffs (ambience.js) that slide sideways by exactly one tile and repeat.
+   Only a transform changes, so nothing is repainted; the whole sky layer is hidden while
+   gaming, in Dull mode, and paused when the window is hidden or out of sight. */
+.sky-cloud, .sky-fog { position: absolute; left: 0; display: none; pointer-events: none; will-change: transform; }
+.sky-cloud { --tile: 900px; top: 0; height: 260px; width: calc(100% + var(--tile));
+  background: var(--cloud-sky) 0 0 / 900px 260px repeat-x; animation: sky-drift 260s linear infinite; }
+.sky-fog { --tile: 1000px; bottom: 0; height: 220px; width: calc(100% + var(--tile));
+  background: var(--fog-sky) 0 100% / 1000px 220px repeat-x, linear-gradient(0deg, rgba(215,220,230,.16), transparent);
+  animation: sky-drift 340s linear infinite; }
+.sky-tint[data-cloud="cloud"] .sky-cloud { display: block; opacity: .55; }
+.sky-tint[data-cloud="partly"] .sky-cloud { display: block; opacity: .3; }
+.sky-tint[data-cloud="fog"] .sky-fog { display: block; opacity: .8; }
+/* Paler at night, so the clouds read as shapes against the dark rather than bright patches */
+.sky-tint[data-sky="night"] :is(.sky-cloud, .sky-fog) { opacity: .2; }
+@keyframes sky-drift { from { transform: translateX(0); } to { transform: translateX(calc(-1 * var(--tile))); } }
+#app:is(.is-hidden, .unseen) :is(.sky-cloud, .sky-fog) { animation-play-state: paused; }
+/* With Windows animation effects off the sky stays still */
+@media (prefers-reduced-motion: reduce) {
+  .sky-cloud, .sky-fog { animation: none; }
+}
+
+/* ---------- Cover motion (Settings › Appearance › Cover motion) ----------
+   cover-motion.js adds .cover-move to the art only while it can be seen on the Music page,
+   with no game running, outside Dull mode and with animations allowed. A very slow drift
+   and zoom (transform only), and a longer, softer cross-fade between songs. */
+.art.cover-move #art-img.shown { animation: cover-drift 48s ease-in-out infinite alternate; }
+.art.cover-move img { transition: opacity 1.4s ease, transform .9s var(--ease); }
+.art.cover-move img.art-prev { transition: opacity 1.4s ease; }
+@keyframes cover-drift {
+  from { transform: scale(1.04) translate(-1%, -.6%); }
+  to { transform: scale(1.09) translate(1%, .8%); }
+}
