@@ -60,13 +60,16 @@ function applyLook() {
   }
 }
 
-// The webview starts at 100%, so Normal never needs a call.
-let zoomNow = 1;
+// The webview keeps its zoom through a reload (a settings code or Undo reloads
+// the page), so the first call always sets it, even for Normal.
+let zoomNow = null;
 function applyZoom() {
   const z = ZOOM[textSize];
   if (z === zoomNow) return;
   zoomNow = z;
-  getCurrentWebview().setZoom(z).catch((e) => console.error('Text size', e));
+  try {
+    getCurrentWebview().setZoom(z).catch((e) => console.error('Text size', e));
+  } catch (e) { console.error('Text size', e); }
 }
 
 applyLook();

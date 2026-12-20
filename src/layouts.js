@@ -139,6 +139,8 @@ function hideIdle() {
   idle.hidden = true;
   idleCredit.hidden = true;
   idlePic.removeAttribute('src');
+  // The key or click that closed it is swallowed, so wake Across the room's controls here.
+  if (roomOn) stir();
 }
 
 function idleTick() {

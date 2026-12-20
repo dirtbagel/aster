@@ -57,6 +57,8 @@ const NAMES = {
   wheelVol: 'Scroll for volume', tempUnit: 'Temperature unit', focusLen: 'Focus minutes', focusChime: 'Focus chime',
   focusGlow: 'Focus glow', pingTo: 'Ping address', locked: 'Lock the window', pinned: 'Keep on top',
   autoUpdate: 'Update automatically', worldView: 'World view', [WEATHER]: 'Weather place',
+  layout: 'Layout', layoutArt: 'Art size', layoutCtrls: 'Controls', layoutQueue: 'Up next', idleAfter: 'Idle screen',
+  accentMode: 'Accent', accentMine: 'Accent colour', glass: 'Glass', corners: 'Corners', textSize: 'Text size',
 };
 const spell = (key) => {
   const words = key.replace(/([a-z0-9])([A-Z])/g, '$1 $2').toLowerCase();

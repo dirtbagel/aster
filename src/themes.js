@@ -243,6 +243,8 @@ function presetPicker() {
   }
   draw();
   row.draw = draw;
+  // Settings redraws often: let go of rows from earlier drawings as a new one arrives.
+  for (const r of redraws) if (!r.isConnected) redraws.delete(r);
   redraws.add(row);
   return row;
 }
