@@ -7,7 +7,7 @@
 
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
-import { LAYOUTS, PANELS, dashLayout, dashOnTop, dashPanels, fmtTemp, setDashLayout, setDashOnTop, tempUnit, toggleDashPanel } from './dashcfg.js';
+import { LAYOUTS, PANELS, dashLayout, dashOnTop, dashPanels, fmtTemp, pluginPanels, setDashLayout, setDashOnTop, tempUnit, toggleDashPanel } from './dashcfg.js';
 import { dashOpen, toggleDash } from './dashboard.js';
 import { extra, registerExtra } from './extras.js';
 import { notice } from './notice.js';
@@ -26,8 +26,8 @@ export function dashSettingsRows({ sw, choice, action }) {
   const chips = document.createElement('div');
   chips.className = 'set-chips';
   const paintChips = () => {
-    const cap = LAYOUTS[dashLayout()].cap, picked = dashPanels();
-    chips.innerHTML = [['day', 'Your day'], ['pc', 'Your PC']].map(([g, name]) => `<div class="set-chip-g"><span class="set-chip-h">${name}</span>${PANELS.filter((p) => p.group === g).map((p) => {
+    const cap = LAYOUTS[dashLayout()].cap, picked = dashPanels(), all = [...PANELS, ...pluginPanels()];
+    chips.innerHTML = [['day', 'Your day'], ['pc', 'Your PC'], ['plugins', 'Plugins']].filter(([g]) => all.some((p) => p.group === g)).map(([g, name]) => `<div class="set-chip-g"><span class="set-chip-h">${name}</span>${all.filter((p) => p.group === g).map((p) => {
       const i = picked.indexOf(p.id), on = i >= 0, fits = on && i < cap;
       return `<button type="button" class="set-chip${fits ? ' fits' : ''}" aria-pressed="${on}" data-panel="${p.id}">${esc(p.label)}${on && !fits ? ' <small>(doesn’t fit)</small>' : ''}</button>`;
     }).join('')}</div>`).join('');
@@ -40,6 +40,7 @@ export function dashSettingsRows({ sw, choice, action }) {
     paintChips();
   });
   paintChips();
+  window.addEventListener('aster:plugins', () => { if (chips.isConnected) paintChips(); });
   const openRow = action('The dashboard', dashOpen() ? 'Close it' : 'Open it', () => toggleDash(), 'The player and the panels you pick in a small window. Press M, or use the button by the pin. Right-click it to change what’s in it.');
   return [openRow, layout, chips, top];
 }

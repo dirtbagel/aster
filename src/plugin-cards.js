@@ -2,6 +2,7 @@
 // "plugin:<id>/<card>". mypage.js asks this file for their entries and for the card body.
 import { loadPlugins, mountCard, pluginList, pluginOf, unmountAll } from './plugins.js';
 import { page } from './pages.js';
+import './dash-plugin-relay.js'; // dashboard panels share the same plugin list
 
 const PREFIX = 'plugin:';
 export const isPluginCard = (id) => id.startsWith(PREFIX);
