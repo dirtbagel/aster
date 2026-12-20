@@ -100,6 +100,8 @@ initSearch({
     ['Ping address', 'ping network latency jitter', setting('pc', 'Network')],
     ['Spotify account', 'connect disconnect sign in', setting('spotify')],
     ['Keyboard shortcuts', 'keys hotkeys', setting('keyboard')],
+    ['Plugins', 'plugin import add remove cards extensions', setting('plugins')],
+    ['Import plugin', 'plugin folder zip add', setting('plugins')],
     ['About', 'version credits privacy', setting('about')],
     ['Check for updates', 'update new version release', setting('about', 'Updates')],
   ],

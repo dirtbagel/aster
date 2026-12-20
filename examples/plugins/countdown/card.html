@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Countdown</title>
+<style>
+  :root { color-scheme: dark; --text: #f2f2f6; --dim: #a9a9b6; --accent: #4fd1c5; }
+  :root.light { color-scheme: light; --text: #1b1b22; --dim: #5d5d6a; --accent: #0f8a7c; }
+  html, body { margin: 0; height: 100%; background: transparent; }
+  body { display: flex; flex-direction: column; justify-content: center; gap: 4px; font: 13px system-ui, sans-serif; color: var(--text); cursor: pointer; }
+  .n { font-size: 44px; font-weight: 700; line-height: 1; color: var(--accent); }
+  .l, .hint { color: var(--dim); }
+  input { font: inherit; color: inherit; background: rgba(128,128,128,.2); border: 1px solid var(--dim); border-radius: 8px; padding: 6px 8px; }
+  button { font: inherit; margin-left: 6px; padding: 6px 12px; border: 0; border-radius: 99px; background: var(--accent); color: #062; cursor: pointer; }
+  .pop { animation: pop .5s ease; }
+  .still .pop { animation: none; }
+  @keyframes pop { from { transform: scale(.9); } to { transform: none; } }
+</style>
+</head>
+<body>
+<div id="view"></div>
+<script src="aster-plugin.js"></script>
+<script src="card.js"></script>
+</body>
+</html>

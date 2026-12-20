@@ -27,6 +27,7 @@ import { disconnectSpotify, openSetup } from './spotify.js';
 import { setVizIntensity, setVizOn, vizUpdate } from './visualizer.js';
 import { applyDull, autostart, fullscreen, nightCheck, pinned, setAutostart, setDull, setFullscreen, setLocked, setNightDim, setPinned, setTheme } from './window.js';
 import { runCommand } from './commands.js';
+import { pluginsGroups } from './plugins-settings.js';
 
 // ---------- Categories ----------
 // Three blocks in the list: how Aster looks and behaves, its features, then
@@ -43,6 +44,7 @@ const CATS = [
   { id: 'pc', name: 'PC stats', tile: '#1fb894', icon: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>' },
   { id: 'spotify', name: 'Spotify', tile: '#1db954', gap: true, icon: '<circle cx="12" cy="12" r="9"/><path d="M7.5 9.5c3-1 6.5-.7 9 .8M8 12.6c2.5-.7 5.3-.4 7.4.8M8.6 15.4c2-.5 4-.3 5.6.6"/>' },
   { id: 'keyboard', name: 'Keyboard', tile: '#6b6b78', icon: '<rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6.5 10h.01M10 10h.01M14 10h.01M17.5 10h.01M7.5 14h9"/>' },
+  { id: 'plugins', name: 'Plugins', tile: '#9b7bd8', icon: '<path d="M9 3v4M15 3v4M6 7h12v4a6 6 0 0 1-12 0zM12 17v4"/>' },
   { id: 'about', name: 'About', tile: '#ff9a6b', gap: true, icon: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>' },
 ];
 const PAGE_NAMES = { music: 'Music', weather: 'Weather', pc: 'PC stats', launcher: 'Launcher', notes: 'Notes', news: 'News', world: 'World', mine: 'My page' };
@@ -354,6 +356,7 @@ export function renderSettings() {
         value('Full screen', 'F11'), value('Dashboard', 'M'), value('All shortcuts', '?'),
       ], 'Number keys follow the sidebar’s order. Settings is always 9.'),
     ],
+    plugins: pluginsGroups(group, renderSettings),
     about: aboutGroups(group, sw),
   };
   if (xs.size) panes.general.push(group('More', [...xs.values()]));
@@ -757,3 +760,6 @@ export function showSetting(id, groupTitle) {
     g.classList.add('set-flash');
   });
 }
+
+// A plugin turned on or off, imported or removed: redraw its list if it is showing.
+window.addEventListener('aster:plugins', () => { if (cat === 'plugins') renderSettings(); });

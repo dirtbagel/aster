@@ -9,6 +9,7 @@ mod media;
 mod net;
 mod news;
 mod pins;
+mod plugins;
 mod seen;
 mod sensors;
 mod sky;
@@ -100,6 +101,10 @@ fn main() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         // Media keys (Settings › Playback): the page registers them while the switch is on.
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
+        // Plugin card files: http://asterplugin.localhost/<id>/<file> (plugins.rs).
+        .register_uri_scheme_protocol("asterplugin", |ctx, req| {
+            plugins::serve(ctx.app_handle(), req.uri().path())
+        })
         .setup(|app| {
             let tx = media::spawn(app.handle().clone());
             app.manage(Bridge(Mutex::new(tx)));
@@ -199,6 +204,14 @@ fn main() {
             volume::volume_set,
             update::update_check,
             update::update_install,
+            plugins::plugins_list,
+            plugins::plugins_set_enabled,
+            plugins::plugins_import,
+            plugins::plugins_remove,
+            plugins::plugins_open_folder,
+            plugins::plugin_fetch,
+            plugins::plugin_storage_get,
+            plugins::plugin_storage_set,
             about::about_open
         ])
         .run(tauri::generate_context!())

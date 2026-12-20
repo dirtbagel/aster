@@ -1,0 +1,10 @@
+/* Plugin cards on My page and the Plugins settings rows. Everything else reuses Aster's own classes. */
+.pl-body { flex: 1; min-height: 120px; display: flex; }
+.pl-frame { flex: 1; width: 100%; border: 0; border-radius: 10px; background: transparent; }
+.pg-mine.editing .pl-frame { pointer-events: none; } /* so the card can be dragged */
+.pl-row { flex-wrap: wrap; }
+.pl-row .set-lab { flex: 1; min-width: 0; }
+.pl-row .set-desc { display: block; }
+.pl-row .pl-bad { color: var(--text-2); }
+.pl-btns { display: flex; align-items: center; gap: 10px; flex: none; }
+.pl-btns .toggle-item { width: auto; min-height: 0; padding: 0; background: none; }

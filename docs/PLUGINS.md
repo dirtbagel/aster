@@ -1,6 +1,6 @@
-# Aster plugins (draft)
+# Aster plugins
 
-> **Draft for Aster 1.3.** This describes the plugin folder and what a plugin may ask for. The message API a card uses to talk to Aster arrives in Phase 2, so details may change until then.
+This describes the plugin folder, what a plugin may ask for, and how a card talks to Aster. Two working examples are in [`examples/plugins`](../examples/plugins): a countdown and a world clock.
 
 A plugin adds cards to Aster, such as a clock, a lyrics view or a scoreboard. Anyone can write one.
 
@@ -95,6 +95,56 @@ The cover picture arrives separately. Nothing private is shared: no Spotify acco
 
 `place` (the name you chose), `temp`, `condition` (such as "Light rain"), `high`, `low`, `sunrise` and `sunset`. It is empty if you haven't set a place.
 
-## Coming in Phase 2
+## Writing a card
 
-How a card sends these requests and receives updates (the message API). Until then this page is a plan, not a promise.
+A card is an HTML page in your plugin folder. Aster shows it in a sandboxed frame on My page (Edit › Plugins), served from `http://asterplugin.localhost/<id>/<file>`.
+
+- Scripts and styles must come from files in your folder (or inline styles). Inline `<script>` is blocked.
+- Images and fonts must be in your folder or `data:` images. The card can't use the network itself: use `Aster.fetch`.
+- The card has no access to Aster's page, files or other plugins. It only has the messages below.
+- Keep the background transparent so the card matches Aster's look.
+- Say `hello` within 10 seconds of loading. A card that doesn't, or that sends more than 60 messages in a second, is counted as broken: Aster turns the plugin off and its cards show "<Name> stopped working and was turned off."
+
+### The helper
+
+Copy [`aster-plugin.js`](../examples/plugins/countdown/aster-plugin.js) next to your card and load it with a plain `<script src="aster-plugin.js"></script>`. It sends `hello` for you.
+
+```js
+Aster.on('init', (m) => {});     // m.plugin, m.card, m.size, m.access, m.look
+Aster.on('status', (m) => {});   // m.nowPlaying (needs access.nowPlaying)
+Aster.on('weather', (m) => {});  // m.brief, or null if no place is set (needs access.weather)
+Aster.on('look', (m) => {});     // m.dull, m.calm, m.gaming, m.theme
+Aster.command('next');           // promise; rejects with a plain sentence if refused
+Aster.command('volume-set', { level: 30 });
+Aster.fetch('https://api.example.com/x.json'); // promise of { status, contentType, body }
+Aster.storage.get();             // promise of what you saved, or null
+Aster.storage.set({ any: 'json' });  // up to 64 KB
+```
+
+`Aster.on` runs the function straight away if that message has already arrived.
+
+### The messages
+
+Every message is an object with `aster: 1` and a `type`. Requests carry a `reqId` and get a `reply` with the same `reqId`. Aster decides which plugin sent a message from the frame it came from, so an `id` written in a message is never trusted.
+
+| Card → Aster | Fields | Reply `data` |
+| --- | --- | --- |
+| `hello` | none | none, but Aster sends `init` and the first updates |
+| `command` | `name`, `args` | none. `ok: false` with a `reason` if refused or it couldn't run |
+| `fetch` | `url` | `{ status, contentType, body }` |
+| `storage-get` | none | the saved value, or `null` |
+| `storage-set` | `value` | none |
+
+| Aster → card | Fields | When |
+| --- | --- | --- |
+| `init` | `plugin`, `card`, `size`, `access`, `look` | after `hello` |
+| `status` | `nowPlaying` (the fields above, no cover) | on change, at most four times a second; only with `access.nowPlaying` |
+| `weather` | `brief` | when the weather updates; only with `access.weather` |
+| `look` | `dull`, `calm`, `gaming`, `theme` | when any of them changes |
+| `reply` | `reqId`, `ok`, `reason?`, `data?` | after each request |
+
+`look.calm` is true when the person has reduced motion on. `look.gaming` is true while a game runs, unless they chose to keep effects during games. In Dull mode, with reduced motion, or while gaming, **don't animate**. While `look.gaming` is true Aster also stops sending `status` and `weather`, and sends fresh ones when the game ends.
+
+`fetch` only works for `https` addresses on a host in `access.hosts` (exact match), once the plugin is turned on. It is limited to 30 requests a minute, and it returns text and JSON up to about 1 MB.
+
+My page only shows a card while it's on screen: when the person leaves My page the frames are removed, and load again (with a new `hello`) when they come back. Keep your state in storage, not in the page. Cards on the dashboard aren't supported yet.

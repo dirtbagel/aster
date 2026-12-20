@@ -54,6 +54,7 @@ service handles requests under its own privacy policy.
 - Updates (GitHub): shortly after Aster starts and twice a day, it downloads a
   small file from Aster's GitHub releases to see if a new version is out. It
   sends nothing about you.
+- Plugins (only ones you add and turn on yourself): a plugin can ask Aster to fetch web pages, but only from the hosts its plugin.json lists, shown in Settings › Plugins. Those sites see your IP address and the address requested. A plugin that can read what's playing or the weather can use that in its requests. Aster never downloads plugins or sends anything about them.
 - Links you click (a story, a credit, a store page) open in your own browser.
 
 ## Your choices

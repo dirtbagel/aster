@@ -1,0 +1,12 @@
+{
+  "id": "countdown",
+  "name": "Countdown",
+  "version": "1.0.0",
+  "author": "Aster examples",
+  "description": "Counts the days to a date you choose. Click the card to change it.",
+  "minAster": "1.3.0",
+  "cards": [
+    { "id": "countdown", "name": "Countdown", "file": "card.html", "sizes": ["S", "W"] }
+  ],
+  "access": { "nowPlaying": false, "weather": false, "hosts": [], "commands": [] }
+}

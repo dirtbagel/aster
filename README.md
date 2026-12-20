@@ -239,6 +239,15 @@ the Music item shows a dot.
 - **Quick launch**: + opens a searchable list of your Steam games and Start menu programs (Windows tools, SDK shortcuts, readmes and uninstallers are left out), or browse for any file; each tile shows its own icon. Aster keeps the pinned list itself and opens only what's on it. Right-click a tile (or press Delete on it) to remove it.
 - **Ping and jitter** are measured to 1.1.1.1 every two seconds, only while PC stats is open. Full stats are only sampled then too; while Aster is on screen with another page open, only CPU, GPU and network load are kept for the graphs, and nothing while it's hidden or a game runs.
 
+## Plugins
+
+Plugins add cards to My page, such as a countdown or a clock. Anyone can write one: a folder with a `plugin.json` and some HTML and JavaScript. Aster never downloads, lists, reviews or approves plugins, so only add ones you trust.
+
+- Settings › Plugins imports a folder or `.zip`. A new plugin starts **off**; Settings shows what it may use (what's playing, the weather, certain websites, certain commands) and you switch it on yourself.
+- Each card runs in a sandboxed frame with no file access. If a plugin stops responding, Aster turns it off and says so.
+- Turned-on plugins' cards show up in My page › Edit under "Plugins".
+- How to write one, and the full message API, is in [docs/PLUGINS.md](docs/PLUGINS.md). Two small working examples are in [examples/plugins](examples/plugins): a countdown and a world clock.
+
 ## Staying light
 
 The player is meant to sit on a second screen all day, so it avoids redrawing when nothing changed, and keeps what it must redraw small:
