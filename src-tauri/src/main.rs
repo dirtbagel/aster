@@ -2,6 +2,7 @@
 
 mod about;
 mod apps;
+mod control;
 mod games;
 mod gaming;
 mod info;
@@ -9,6 +10,7 @@ mod media;
 mod net;
 mod news;
 mod pins;
+mod plugins;
 mod seen;
 mod sensors;
 mod sky;
@@ -18,6 +20,7 @@ mod update;
 mod viz;
 mod volume;
 mod world;
+mod xbox;
 
 use std::sync::{mpsc::Sender, Mutex};
 use tauri::{Manager, State};
@@ -100,11 +103,16 @@ fn main() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         // Media keys (Settings › Playback): the page registers them while the switch is on.
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
+        // Plugin card files: http://asterplugin.localhost/<id>/<file> (plugins.rs).
+        .register_uri_scheme_protocol("asterplugin", |ctx, req| {
+            plugins::serve(ctx.app_handle(), req.uri().path())
+        })
         .setup(|app| {
             let tx = media::spawn(app.handle().clone());
             app.manage(Bridge(Mutex::new(tx)));
             app.manage(spotify::load(app.handle()));
             app.manage(pins::load(app.handle()));
+            app.manage(control::Control::default());
             app.manage(volume::spawn(app.handle().clone()));
             viz::spawn(app.handle().clone());
             sys::spawn(app.handle().clone());
@@ -186,6 +194,7 @@ fn main() {
             apps::app_list,
             games::game_library,
             games::game_cover,
+            xbox::xbox_cover,
             news::news_fetch,
             news::news_image,
             news::news_open,
@@ -199,6 +208,22 @@ fn main() {
             volume::volume_set,
             update::update_check,
             update::update_install,
+            plugins::plugins_list,
+            plugins::plugins_set_enabled,
+            plugins::plugins_import,
+            plugins::plugins_remove,
+            plugins::plugins_open_folder,
+            plugins::plugin_fetch,
+            plugins::plugin_storage_get,
+            plugins::plugin_storage_set,
+            control::control_enable,
+            control::control_state,
+            control::control_pair_start,
+            control::control_list,
+            control::control_remove,
+            control::control_reply,
+            control::control_status,
+            control::control_cover,
             about::about_open
         ])
         .run(tauri::generate_context!())

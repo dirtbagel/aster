@@ -235,9 +235,24 @@ the Music item shows a dot.
 
 - **Weather** comes from MET Norway, in °F. Until you pick a city (Settings › Weather), it uses Windows' location service; if that is off, it asks you to pick a city.
 - **Game tracker** spots a running program installed in a Steam, Epic, Xbox, Riot, GOG, EA or Ubisoft games folder, and times it from when it started. Right-click the game card if it found something that isn't a game.
-- **Games**: the games installed on this PC from Steam, Epic, Riot, Battle.net, Rockstar, EA, Ubisoft Connect and GOG (Xbox app games aren't found yet). Steam games show their cover from Steam's own picture cache (nothing is downloaded); others get a cover made from their icon. Click one to start it. Aster only starts games it found itself.
+- **Games**: the games installed on this PC from Steam, Epic, Riot, Battle.net, Rockstar, EA, Ubisoft Connect, GOG and the Xbox app / PC Game Pass (asked of Windows each time the page opens). Steam games show their cover from Steam's own picture cache and Xbox games their own logo (nothing is downloaded); others get a cover made from their icon. Click one to start it. Aster only starts games it found itself.
 - **Quick launch**: + opens a searchable list of your Steam games and Start menu programs (Windows tools, SDK shortcuts, readmes and uninstallers are left out), or browse for any file; each tile shows its own icon. Aster keeps the pinned list itself and opens only what's on it. Right-click a tile (or press Delete on it) to remove it.
 - **Ping and jitter** are measured to 1.1.1.1 every two seconds, only while PC stats is open. Full stats are only sampled then too; while Aster is on screen with another page open, only CPU, GPU and network load are kept for the graphs, and nothing while it's hidden or a game runs.
+
+## Global shortcuts and controllers
+
+Settings › Keyboard › **Global shortcuts** lets you give play or pause, next, previous, volume, mute, like and show or hide their own keys, which work from any app. Pick a row, press the keys (Ctrl, Alt, Shift or Win plus a key; F13 to F24 work alone) and Esc cancels. They are off until you set them, and let go while a game is in front so the game keeps its keys.
+
+**Stream Deck and other controllers** (same page) is off by default. Turn it on to let a controller on this PC run Aster's commands and see what's playing. Pair each one with a code from Aster. The connection never leaves your PC. **Stream Deck guide** explains how plugin makers connect.
+
+## Plugins
+
+Plugins add cards to My page, such as a countdown or a clock. Anyone can write one: a folder with a `plugin.json` and some HTML and JavaScript. Aster never downloads, lists, reviews or approves plugins, so only add ones you trust.
+
+- Settings › Plugins imports a folder or `.zip`. A new plugin starts **off**; Settings shows what it may use (what's playing, the weather, certain websites, certain commands) and you switch it on yourself.
+- Each card runs in a sandboxed frame with no file access. If a plugin stops responding, Aster turns it off and says so.
+- Turned-on plugins' cards show up in My page › Edit under "Plugins".
+- How to write one, and the full message API, is in [docs/PLUGINS.md](docs/PLUGINS.md). Two small working examples are in [examples/plugins](examples/plugins): a countdown and a world clock.
 
 ## Staying light
 

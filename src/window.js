@@ -19,6 +19,7 @@ export function setDull(on) {
   localStorage.setItem('dull', on ? '1' : '0');
   applyDull();
   vizUpdate();
+  window.dispatchEvent(new Event('aster:dull')); // the command layer (commands.js) listens
 }
 // ---------- Theme ----------
 // Dark: the cards take the rail's dark glass. Light: the rail takes the cards'

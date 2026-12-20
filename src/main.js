@@ -47,11 +47,14 @@ import { dull, seen, spotify, locked, appName, setSpotifyState, setSeenState, se
 import { el, calm } from './dom.js';
 import { send, render, showArt, applyPalette, basePalette, choosePalette, vol, setVolState, volDragging, volSendAt, renderVol } from './player.js';
 import { openSetup } from './spotify.js';
+import { startShortcuts } from './shortcuts.js';
+import { initControl } from './control.js';
 import { renderSettings, showSetting, mediaKeys, setMediaKeys } from './settings.js';
 import { toggleKeys } from './keys.js';
 import { setFlipped } from './songinfo.js';
 import { vizUpdate, vizFrame } from './visualizer.js';
-import { setDull, applyDull, applyDrag, setLocked, setAutostartState } from './window.js';
+import { applyDull, applyDrag, setLocked, setAutostartState } from './window.js';
+import { runAndTell } from './commands.js';
 import { page, setPage, railBtns, viewEls } from './pages.js';
 // ---------- Start ----------
 
@@ -99,23 +102,29 @@ initSearch({
     ['Ping address', 'ping network latency jitter', setting('pc', 'Network')],
     ['Spotify account', 'connect disconnect sign in', setting('spotify')],
     ['Keyboard shortcuts', 'keys hotkeys', setting('keyboard')],
+    ['Global shortcuts', 'hotkeys keys any app play pause next volume', setting('keyboard', 'Global shortcuts')],
+    ['Stream Deck and controllers', 'elgato stream deck pair controller', setting('keyboard', 'Stream Deck and other controllers')],
+    ['Plugins', 'plugin import add remove cards extensions', setting('plugins')],
+    ['Import plugin', 'plugin folder zip add', setting('plugins')],
     ['About', 'version credits privacy', setting('about')],
     ['Check for updates', 'update new version release', setting('about', 'Updates')],
   ],
   actions: [
-    ['Play or pause', 'music toggle', () => el.play.click()],
-    ['Next song', 'skip track', () => send({ type: 'next' })],
-    ['Previous song', 'back track', () => send({ type: 'previous' })],
+    ['Play or pause', 'music toggle', () => runAndTell('play-pause')],
+    ['Next song', 'skip track', () => runAndTell('next')],
+    ['Previous song', 'back track', () => runAndTell('previous')],
     ['Song info', 'bpm key credits flip', () => { setPage('music'); setFlipped(true); }],
-    ['Dull mode on or off', 'quiet grey', () => { setDull(!dull); toast(dull ? 'Dull mode on' : 'Dull mode off'); }],
+    ['Dull mode on or off', 'quiet grey', () => runAndTell('dull').then(() => toast(dull ? 'Dull mode on' : 'Dull mode off'))],
     ['Start focus timer', 'focus timer pomodoro', () => focusStart()],
     ['Pause or resume focus timer', 'focus pause resume', () => focusToggle()],
-    ['Keep on top', 'pin window always', () => el.pin.click()],
+    ['Keep on top', 'pin window always', () => runAndTell('keep-on-top')],
     ['Full screen on or off', 'fullscreen f11', () => el.full.click()],
     ['Show keyboard shortcuts', 'keys help', () => toggleKeys(true)],
   ],
 });
 if (mediaKeys) setMediaKeys(true);
+startShortcuts();
+initControl().catch(console.error);
 await initGaming({ repaint: () => applyPalette(basePalette), applyDull, settings: () => { if (page === 'settings') renderSettings(); } });
 await initDashboard({ settings: () => { if (page === 'settings') renderSettings(); } });
 

@@ -181,10 +181,13 @@ async function loadLibrary() {
 // Steam games use their cover from Steam's own picture cache; anything else
 // (or a Steam game with no cover yet) shows its program's icon.
 function coverFor(g) {
-  const k = g.steamId ?? g.icon;
+  const xbox = g.source === 'Xbox';
+  const k = xbox ? g.path : g.steamId ?? g.icon;
   if (!k) return Promise.resolve(null);
   if (covers.has(k)) return covers.get(k);
-  const p = (g.steamId ? invoke('game_cover', { steamId: g.steamId }).catch(() => null) : Promise.resolve(null))
+  const fetched = xbox ? invoke('xbox_cover', { id: g.path })
+    : g.steamId ? invoke('game_cover', { steamId: g.steamId }) : Promise.resolve(null);
+  const p = fetched.catch(() => null)
     .then((url) => (url ? { url, cover: true } : g.icon ? iconUrl(g.icon).then((u) => (u ? { url: u, cover: false } : null)) : null));
   covers.set(k, p);
   return p;

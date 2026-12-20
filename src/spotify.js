@@ -243,23 +243,29 @@ async function reconnect() {
   }
 }
 
-el.like.onclick = async () => {
-  if (spotify.needsReconnect) return reconnect();
+// Saves or removes the current song. Called with no argument it flips the heart, as the button
+// does. Returns false when it couldn't (the toast says why).
+export async function toggleLike(want) {
+  if (spotify.needsReconnect) { reconnect(); return false; }
   const t = currentTrack();
-  if (!t) { loadQueue(); return toast('One moment, Spotify is catching up'); }
-  const want = !t.liked;
+  if (!t) { loadQueue(); toast('One moment, Spotify is catching up'); return false; }
+  want ??= !t.liked;
+  if (t.liked === want) return true;
   t.liked = want;
   renderTrackActions();
   el.like.classList.remove('pop'); void el.like.offsetWidth; if (want) el.like.classList.add('pop');
   try {
     await invoke('spotify_set_liked', { id: t.id, uri: t.uri, liked: want });
     toast(want ? 'Saved to Liked Songs' : 'Removed from Liked Songs');
+    return true;
   } catch (e) {
     t.liked = !want;
     renderTrackActions();
     spotifyFailed(e);
+    return false;
   }
-};
+}
+el.like.onclick = () => toggleLike();
 
 let playlists = null;
 let playlistsAt = 0;

@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>World clock</title>
+<style>
+  :root { color-scheme: dark; --text: #f2f2f6; --dim: #a9a9b6; --accent: #4fd1c5; }
+  :root.light { color-scheme: light; --text: #1b1b22; --dim: #5d5d6a; --accent: #0f8a7c; }
+  html, body { margin: 0; height: 100%; background: transparent; }
+  body { display: flex; flex-direction: column; justify-content: center; gap: 8px; font: 13px system-ui, sans-serif; color: var(--text); }
+  .row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .city { background: none; border: 0; padding: 0; font: inherit; color: var(--dim); cursor: pointer; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .city:hover, .city:focus-visible { color: var(--text); }
+  .t { font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--accent); }
+  .sep { opacity: .6; }
+  .tick .sep { animation: blink 2s steps(1) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+  .hint { color: var(--dim); font-size: 12px; }
+  input { font: inherit; width: 100%; box-sizing: border-box; color: inherit; background: rgba(128,128,128,.2); border: 1px solid var(--dim); border-radius: 8px; padding: 4px 6px; }
+</style>
+</head>
+<body class="tick">
+<div id="view"></div>
+<p class="hint" id="hint" hidden></p>
+<script src="aster-plugin.js"></script>
+<script src="card.js"></script>
+</body>
+</html>

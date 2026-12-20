@@ -22,10 +22,14 @@ import { moveRailPage, railHidden, railOrder, railShown, resetRail, setRailHidde
 import './spotify.js'; // runs before this module (load order: see main.js)
 import { APP_VERSION, appName, breathOn, dull, dullGaming, theme, locked, nightDim, nightFrom, nightTo, setBreathOnState, setDullGamingState, setNightFromState, setNightToState, setVizGradientState, setVizStyleState, snap, spotify, vizGradient, vizIntensity, vizOn, vizStyle } from './state.js';
 import { calm, el } from './dom.js';
-import { send, setWheelVolState, wheelVol } from './player.js';
+import { setWheelVolState, wheelVol } from './player.js';
 import { disconnectSpotify, openSetup } from './spotify.js';
 import { setVizIntensity, setVizOn, vizUpdate } from './visualizer.js';
 import { applyDull, autostart, fullscreen, nightCheck, pinned, setAutostart, setDull, setFullscreen, setLocked, setNightDim, setPinned, setTheme } from './window.js';
+import { runCommand } from './commands.js';
+import { pluginsGroups } from './plugins-settings.js';
+import { globalKeysGroup } from './shortcuts.js';
+import { controlGroup } from './control.js';
 
 // ---------- Categories ----------
 // Three blocks in the list: how Aster looks and behaves, its features, then
@@ -42,6 +46,7 @@ const CATS = [
   { id: 'pc', name: 'PC stats', tile: '#1fb894', icon: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>' },
   { id: 'spotify', name: 'Spotify', tile: '#1db954', gap: true, icon: '<circle cx="12" cy="12" r="9"/><path d="M7.5 9.5c3-1 6.5-.7 9 .8M8 12.6c2.5-.7 5.3-.4 7.4.8M8.6 15.4c2-.5 4-.3 5.6.6"/>' },
   { id: 'keyboard', name: 'Keyboard', tile: '#6b6b78', icon: '<rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6.5 10h.01M10 10h.01M14 10h.01M17.5 10h.01M7.5 14h9"/>' },
+  { id: 'plugins', name: 'Plugins', tile: '#9b7bd8', icon: '<path d="M9 3v4M15 3v4M6 7h12v4a6 6 0 0 1-12 0zM12 17v4"/>' },
   { id: 'about', name: 'About', tile: '#ff9a6b', gap: true, icon: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>' },
 ];
 const PAGE_NAMES = { music: 'Music', weather: 'Weather', pc: 'PC stats', launcher: 'Launcher', notes: 'Notes', news: 'News', world: 'World', mine: 'My page' };
@@ -352,7 +357,10 @@ export function renderSettings() {
         value('Switch pages', '1 to 9'), value('Dull mode', 'D'), value('Keep on top', 'T'),
         value('Full screen', 'F11'), value('Dashboard', 'M'), value('All shortcuts', '?'),
       ], 'Number keys follow the sidebar’s order. Settings is always 9.'),
+      globalKeysGroup(group, renderSettings),
+      controlGroup(group, renderSettings),
     ],
+    plugins: pluginsGroups(group, renderSettings),
     about: aboutGroups(group, sw),
   };
   if (xs.size) panes.general.push(group('More', [...xs.values()]));
@@ -721,7 +729,7 @@ function seasonPreviewGroup(group) {
 // While the switch is on, Aster takes the keyboard's play/pause, next and previous keys
 // (even when another app has focus) and sends them to the player it shows, so they always
 // match what you see. Off, Windows handles them as usual.
-const MEDIA_KEYS = { MediaPlayPause: () => el.play.click(), MediaTrackNext: () => send({ type: 'next' }), MediaTrackPrevious: () => send({ type: 'previous' }) };
+const MEDIA_KEYS = { MediaPlayPause: () => runCommand('play-pause'), MediaTrackNext: () => runCommand('next'), MediaTrackPrevious: () => runCommand('previous') };
 // Off by default: Windows already sends these keys to the app that's playing.
 export let mediaKeys = localStorage.getItem('mediaKeys') === '1';
 export async function setMediaKeys(on) {
@@ -756,3 +764,6 @@ export function showSetting(id, groupTitle) {
     g.classList.add('set-flash');
   });
 }
+
+// A plugin turned on or off, imported or removed: redraw its list if it is showing.
+window.addEventListener('aster:plugins', () => { if (cat === 'plugins') renderSettings(); });

@@ -7,7 +7,8 @@ import { dull, flipped } from './state.js';
 import { el } from './dom.js';
 import { renderSettings } from './settings.js';
 import { setFlipped } from './songinfo.js';
-import { fullscreen, pinned, setDull, setFullscreen, setPinned } from './window.js';
+import { fullscreen, pinned, setFullscreen } from './window.js';
+import { runAndTell } from './commands.js';
 import { railShown } from './sidebar.js';
 import { page, setPage } from './pages.js';
 
@@ -25,19 +26,19 @@ document.addEventListener('keydown', (e) => {
   if (e.code === 'Space') {
     if (e.target.closest('button') && tabbing) return;
     e.preventDefault();
-    if (!e.repeat) el.play.click();
+    if (!e.repeat) runAndTell('play-pause');
     return;
   }
   const plain = !e.ctrlKey && !e.altKey && !e.metaKey;
   if (e.code === 'KeyI' && plain) { if (page !== 'music') setPage('music'); setFlipped(!flipped); }
   if (e.code === 'KeyD' && plain && !e.repeat) {
-    setDull(!dull);
-    toast(dull ? 'Dull mode on' : 'Dull mode off');
-    if (page === 'settings') renderSettings();
+    runAndTell('dull').then(() => {
+      toast(dull ? 'Dull mode on' : 'Dull mode off');
+      if (page === 'settings') renderSettings();
+    });
   }
   if (e.code === 'KeyT' && plain && !e.repeat) {
-    setPinned(!pinned);
-    toast(pinned ? 'Keeping Aster on top' : 'Aster no longer stays on top');
+    runAndTell('keep-on-top').then(() => toast(pinned ? 'Keeping Aster on top' : 'Aster no longer stays on top'));
   }
   if (e.code === 'F11') { e.preventDefault(); if (!e.repeat) setFullscreen(!fullscreen); return; }
   if (e.key === '?' && !e.ctrlKey && !e.altKey) toggleKeys();

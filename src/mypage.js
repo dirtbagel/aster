@@ -15,6 +15,8 @@ import { newsEnsure, newsState, open as openStory, picture } from './news.js';
 import { heatHtml } from './listening.js';
 import { dailyCardHtml } from './daily.js';
 import { skyCardHtml } from './sky-alerts.js';
+import { fillPluginCard, isPluginCard, pluginWantsWeather, syncPluginCards } from './plugin-cards.js';
+import './plugins.css';
 import { clock, day, daylight, issPass, moonName, moonSvg, nextFullMoon, until, worldGet, worldPlace, km, ago } from './world.js';
 
 // Every card: which page it comes from, its name, whether it spans both columns.
@@ -42,7 +44,7 @@ const CARDS = {
 const DEFAULT = ['wx-now', 'pc-rings', 'world-moon', 'world-launch', 'news-top', 'note', 'game-last'];
 
 const saved = readJson('myCards');
-let cards = (Array.isArray(saved) ? saved : DEFAULT).filter((id) => CARDS[id]);
+let cards = (Array.isArray(saved) ? saved : DEFAULT).filter((id) => CARDS[id] || isPluginCard(id));
 const save = () => localStorage.setItem('myCards', JSON.stringify(cards));
 // Sizes (1.2): Small 1×1, Wide 2×1, Tall 1×2, Large 2×2 on a four-column grid (two
 // in a narrow window). Cards from before keep their look: full-width ones become
@@ -63,7 +65,7 @@ const sheet = box.querySelector('.mp-sheet');
 const editBtn = box.querySelector('.mp-edit');
 
 export const mineWantsSys = () => cards.some((id) => id.startsWith('pc-'));
-export const mineWantsWeather = () => cards.some((id) => id.startsWith('wx-') || id === 'day-today');
+export const mineWantsWeather = () => cards.some((id) => id.startsWith('wx-') || id === 'day-today' || pluginWantsWeather(id));
 
 // ---------- Card contents ----------
 const head = (title, src) => `<div class="mp-h"><span class="mp-t">${esc(title)}</span><span class="mp-src">${esc(src ?? '')}</span></div>`;
@@ -247,8 +249,10 @@ function html(id) {
 
 function fillCard(el, id) {
   const sz = sizeOf(id);
+  const plug = CARDS[id].plugin;
   const picker = `<span class="mp-sizes" role="radiogroup" aria-label="Size of ${esc(CARDS[id].name)}">${SIZES.map(([k, n]) => `<button type="button" class="mp-sz" role="radio" aria-checked="${k === sz}" data-size="${k}" title="${n}">${k}</button>`).join('')}</span>`;
   const tools = editing ? `<div class="mp-tools">${picker}<span class="mp-grip" aria-hidden="true">⋮⋮</span><button type="button" class="mp-x" aria-label="Remove ${esc(CARDS[id].name)}" title="Remove">×</button></div>` : '';
+  if (plug) return fillPluginCard(el, id, sz, tools);
   if (id.startsWith('world-') || CARDS[id].async) {
     if (!el.innerHTML) el.innerHTML = head(CARDS[id].name, '') + wait();
     (CARDS[id].async ?? worldHtml)(id).then((h) => { if (el.isConnected && el.dataset.card === id) { el.innerHTML = tools + h; } })
@@ -273,12 +277,13 @@ function fillCard(el, id) {
 }
 
 function render() {
+  syncPluginCards(CARDS);
   box.classList.toggle('editing', editing);
   setText(editBtn.querySelector('span'), editing ? 'Done' : 'Edit');
   editBtn.setAttribute('aria-label', editing ? 'Done editing My page' : 'Edit My page');
   editBtn.classList.toggle('on', editing);
   sheet.hidden = !editing;
-  const els = cards.map((id) => {
+  const els = cards.filter((id) => CARDS[id]).map((id) => { // plugin cards of a plugin that is off or gone wait here
     const el = document.createElement('section');
     el.className = `mp-card sz-${sizeOf(id)}`;
     el.dataset.card = id;
@@ -303,6 +308,7 @@ function refresh(prefix) {
 }
 
 function renderSheet() {
+  syncPluginCards(CARDS);
   const groups = [...new Set(Object.values(CARDS).map((c) => c.group))];
   sheet.querySelector('.mp-chips').innerHTML = groups.map((g) => `<div class="mp-group"><span class="mp-s">${esc(g)}</span><div class="mp-chiprow">${
     Object.entries(CARDS).filter(([, c]) => c.group === g).map(([id, c]) => {
@@ -385,7 +391,7 @@ const sortable = Sortable.create(grid, {
     dragging = false;
     grid.classList.remove('sorting');
     if (e.oldIndex === e.newIndex) return;
-    setCards([...grid.querySelectorAll('.mp-card')].map((c) => c.dataset.card));
+    setCards([...grid.querySelectorAll('.mp-card')].map((c) => c.dataset.card).concat(cards.filter((c) => !CARDS[c])));
   },
 });
 
@@ -398,6 +404,7 @@ function load(id) {
 }
 let wants = () => {};
 window.addEventListener('aster:weather', () => { refresh('wx-'); refresh('day-'); });
+window.addEventListener('aster:plugins', () => { if (shown() && !dragging) render(); });
 window.addEventListener('aster:news', () => refresh('news-'));
 window.addEventListener('aster:game', () => refresh('game-'));
 window.addEventListener('aster:listen', () => refresh('music-heat'));

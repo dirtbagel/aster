@@ -20,7 +20,8 @@ import { invoke } from '@tauri-apps/api/core';
 import { emit, listen } from '@tauri-apps/api/event';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { DEFAULT_PALETTE, paletteFromImage } from './color.js';
-import { LAYOUTS, PANELS, dashLayout, dashOnTop, dashPanels, fmtTemp, heatOf, pictograph, setDashLayout, setDashOnTop, toggleDashPanel } from './dashcfg.js';
+import { LAYOUTS, PANELS, dashLayout, dashOnTop, dashPanels, fmtTemp, heatOf, isPluginPanel, pictograph, pluginPanels, setDashLayout, setDashOnTop, toggleDashPanel } from './dashcfg.js';
+import { clearPluginPanels, fillPluginPanel, loadDashPlugins, setPluginLook } from './dash-plugins.js';
 
 const safeListen = (name, fn) => listen(name, fn).catch(console.error); // one failed hook must not stop the window starting
 const $ = (id) => document.getElementById(id);
@@ -70,6 +71,7 @@ async function showArt(a) {
 }
 function setLook(l) {
   root.classList.toggle('dull', Boolean(l?.dull));
+  setPluginLook({ dull: Boolean(l?.dull) });
   mood = l?.mood ?? null;
   paint();
 }
@@ -130,13 +132,15 @@ function arrange() {
   const want = dashPanels().slice(0, LAYOUTS[L].cap);
   const have = [...grid.querySelectorAll('.db-panel')].map((p) => p.dataset.panel);
   if (want.join() !== have.join()) {
+    clearPluginPanels();
     for (const p of grid.querySelectorAll('.db-panel')) p.remove();
     for (const id of want) {
       const p = document.createElement('section');
-      p.className = `db-panel dp-${id}`;
+      p.className = `db-panel dp-${isPluginPanel(id) ? 'plugin' : id}`;
       p.dataset.panel = id;
       p.setAttribute('data-tauri-drag-region', '');
       grid.append(p);
+      if (isPluginPanel(id)) fillPluginPanel(p, id);
     }
     root.classList.toggle('few', want.length < LAYOUTS[L].cap);
     drawAll();
@@ -145,7 +149,7 @@ function arrange() {
 }
 
 // Settings › General › Dashboard and this window's own sheet both change it.
-await safeListen('dash-config', arrange);
+await safeListen('dash-config', async () => { await loadDashPlugins(); arrange(); });
 
 // ---------- The sheet: what's in it (right-click, or the sliders button) ----------
 function toggleSheet(on = sheet.hidden) {
@@ -163,7 +167,7 @@ function drawSheet() {
     <div class="db-sh-col"><span class="db-sh-h">Layout</span>${Object.entries(LAYOUTS).map(([k, v]) => `<button type="button" class="db-chip${k === L ? ' fits' : ''}" role="radio" aria-checked="${k === L}" data-layout="${k}">${v.label}</button>`).join('')}
       <button type="button" class="db-chip${dashOnTop() ? ' fits' : ''}" aria-pressed="${dashOnTop()}" data-top>Keep on top</button></div>
     <div class="db-sh-col"><span class="db-sh-h">Your day</span>${PANELS.filter((p) => p.group === 'day').map(chip).join('')}</div>
-    <div class="db-sh-col"><span class="db-sh-h">Your PC</span>${PANELS.filter((p) => p.group === 'pc').map(chip).join('')}
+    <div class="db-sh-col"><span class="db-sh-h">Your PC</span>${PANELS.filter((p) => p.group === 'pc').map(chip).join('')}${pluginPanels().length ? `<span class="db-sh-h">Plugins</span>${pluginPanels().map(chip).join('')}` : ''}
       <p class="db-sh-note">${LAYOUTS[L].label} fits the player and ${cap} panels. They fill in the order you pick them.</p>
       <button type="button" class="db-done">Done</button></div>`;
 }
@@ -266,7 +270,7 @@ function draw(id) {
   }
   if (p.innerHTML !== html) p.innerHTML = html;
 }
-function drawAll() { for (const p of PANELS) draw(p.id); }
+function drawAll() { for (const p of PANELS) draw(p.id); } // plugin panels draw themselves
 const PC = new Set(['pc', 'mem', 'cool']);
 
 // Once a second: the progress line, the clock and the timer (only while on screen).
@@ -282,15 +286,17 @@ window.addEventListener('storage', (e) => {
 });
 
 // ---------- Start ----------
+await loadDashPlugins(); // before the first arrange, so saved plugin panels don't flash in later
 arrange();
 paint();
-await safeListen('game', (e) => root.classList.toggle('gaming', Boolean(e.payload)));
+await safeListen('game', (e) => { root.classList.toggle('gaming', Boolean(e.payload)); setPluginLook({ gaming: Boolean(e.payload) }); });
 await safeListen('media', (e) => render(e.payload));
 await safeListen('art', (e) => showArt(e.payload));
 await safeListen('overlay-look', (e) => setLook(e.payload));
 await safeListen('overlay-state', (e) => {
   const { snap: s, art, look, gaming } = e.payload ?? {};
   root.classList.toggle('gaming', Boolean(gaming));
+  setPluginLook({ gaming: Boolean(gaming) });
   setLook(look);
   if (s) render(s);
   if (art) showArt(art);

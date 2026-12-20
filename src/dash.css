@@ -131,3 +131,9 @@
 
 @media (prefers-reduced-motion: reduce) { .db, .db * { transition: none !important; animation: none !important; } }
 .db.gaming, .db.gaming * { transition: none !important; animation: none !important; }
+
+/* Plugin panels (1.3): the card's frame fills the panel; nothing of ours drawn around it */
+.dp-plugin { padding: 0; }
+.dp-plugin .pl-body { flex: 1; min-height: 0; display: flex; }
+.dp-plugin .pl-frame { flex: 1; width: 100%; border: 0; background: transparent; }
+.dp-plugin .db-sub { padding: 11px 13px; }

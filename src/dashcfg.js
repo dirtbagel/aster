@@ -22,19 +22,29 @@ export const PANELS = [
   { id: 'cool', label: 'Fans and network', group: 'pc' },
 ];
 const IDS = new Set(PANELS.map((p) => p.id));
+
+// Plugin cards (1.3) are panels too, saved as "plugin:<id>/<card>" in the same list. Each window
+// says which ones exist right now (enabled plugins only). A saved one whose plugin is off is
+// hidden, not forgotten, so turning the plugin back on brings its panel back where it was.
+let plugged = []; // [{ id, label }]
+export const isPluginPanel = (id) => typeof id === 'string' && id.startsWith('plugin:');
+export const pluginPanels = () => plugged.map((c) => ({ ...c, group: 'plugins' }));
+export function setPluginPanels(list) { plugged = list; }
+const known = (id) => IDS.has(id) || plugged.some((c) => c.id === id);
 export const DEF_PANELS = ['weather', 'pc', 'mem', 'hours', 'time', 'cool'];
 
 export function dashLayout() {
   const v = localStorage.getItem('dashLayout');
   return LAYOUTS[v] ? v : 'two';
 }
-export function dashPanels() {
+function savedPanels() {
   try {
     const v = JSON.parse(localStorage.getItem('dashPanels'));
-    if (Array.isArray(v)) return v.filter((id) => IDS.has(id));
+    if (Array.isArray(v)) return v.filter((id) => IDS.has(id) || isPluginPanel(id));
   } catch { /* the defaults */ }
   return [...DEF_PANELS];
 }
+export const dashPanels = () => savedPanels().filter(known);
 export const dashOnTop = () => localStorage.getItem('dashOnTop') !== '0';
 
 function changed() {
@@ -47,7 +57,9 @@ export function setDashLayout(v) {
   changed();
 }
 export function setDashPanels(list) {
-  localStorage.setItem('dashPanels', JSON.stringify(list.filter((id) => IDS.has(id))));
+  const shown = list.filter(known);
+  const hidden = savedPanels().filter((id) => isPluginPanel(id) && !known(id));
+  localStorage.setItem('dashPanels', JSON.stringify([...shown, ...hidden]));
   changed();
 }
 /** Add a panel at the end, or take it out. */

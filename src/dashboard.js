@@ -36,7 +36,7 @@ let alertsAt = 0;
 let alertsFor = '';
 const hourLabel = (iso) => new Date(iso).toLocaleTimeString([], { hour: 'numeric' });
 
-function day() {
+export function day() {
   const { wx, place } = weatherNow();
   const out = { place: place?.name ?? '', now: null, hours: [], sunrise: null, sunset: null, alert: alerts[0] ?? null };
   if (!wx) return out;
