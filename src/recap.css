@@ -1,0 +1,38 @@
+/* Listening recap and Play time (1.5): the My page cards, their switch, and the
+   Games page's order switch. */
+
+/* A small two- or three-way switch, like the card size picker */
+.lr-sw, .pt-sort { display: inline-flex; gap: 2px; padding: 2px; border-radius: 9px; background: rgba(255,255,255,0.07); flex: none; }
+.lr-b { padding: 3px 8px; border-radius: 7px; font-size: 11.5px; font-weight: 600; color: var(--text-2); white-space: nowrap; transition: background-color .2s, color .2s; }
+.lr-b:hover { background: rgba(255,255,255,0.12); color: #fff; }
+.lr-b[aria-checked="true"] { background: #fff; color: #15131f; }
+.lr-b:focus-visible { outline: 2px solid rgba(79,209,197,0.9); outline-offset: 1px; }
+.mp-h:has(.lr-sw) { align-items: center; }
+.pg-mine.editing .lr-sw { visibility: hidden; }
+
+/* The top lists */
+.lr-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px 14px; min-width: 0; }
+.lr-col { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.lr-h { font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-3); }
+.lr-list { margin: 0; padding: 0; list-style: none; counter-reset: lr; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.lr-list li { counter-increment: lr; display: grid; grid-template-columns: 1.3em minmax(0, 1fr) auto; column-gap: 6px; align-items: baseline; font-size: 13px; }
+.lr-list li::before { content: counter(lr); color: var(--text-3); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+.lr-n { grid-column: 2; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lr-by { grid-column: 2; grid-row: 2; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11.5px; color: var(--text-3); }
+.lr-m { grid-column: 3; grid-row: 1; font-size: 11.5px; color: var(--text-2); font-variant-numeric: tabular-nums; }
+
+/* A small card has room for the top 3 songs; a wide one for every list without the
+   second lines; a tall one for the songs and artists. Narrow cards say Week / Month. */
+.mp-card.sz-S .lr-col:nth-child(n + 2), .mp-card.sz-T .lr-col:nth-child(n + 3) { display: none; }
+.mp-card.sz-S .lr-list li:nth-child(n + 4) { display: none; }
+.mp-card:is(.sz-S, .sz-W) .lr-cols .lr-by { display: none; }
+.lr-short { display: none; }
+.mp-card:is(.sz-S, .sz-T) .lr-long { display: none; }
+.mp-card:is(.sz-S, .sz-T) .lr-short { display: inline; }
+.mp-card:is(.sz-S, .sz-T) .lr-b { padding: 3px 7px; }
+
+/* The Games heading: the count, then the order switch at the end */
+.lp-head:has(.pt-sort) { justify-content: flex-start; flex-wrap: wrap; align-items: center; }
+.pt-sort { margin-left: auto; }
+
+@media (prefers-reduced-motion: reduce) { .lr-b { transition: none; } }

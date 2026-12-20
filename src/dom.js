@@ -13,6 +13,7 @@ export const el = {
   trackActions: $('track-actions'), like: $('like'), add: $('add'),
   playlists: $('playlists'), plFilter: $('pl-filter'), plList: $('pl-list'), toast: $('toast'),
   volume: $('volume'), mute: $('mute'), vol: $('vol'), volPct: $('vol-pct'),
+  sleep: $('sleep'), sleepMenu: $('sleep-menu'),
   viz: $('viz'),
   info: $('info'), infoBody: $('info-body'), infoClose: $('info-close'),
   layout: document.querySelector('.layout'), top: document.querySelector('.top'),

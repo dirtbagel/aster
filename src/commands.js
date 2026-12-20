@@ -11,6 +11,8 @@ import { dashOpen, day, toggleDash } from './dashboard.js';
 import { weatherNow } from './weather.js';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { toast } from './util.js';
+import { cancelSleep, sleepAtSongEnd, sleepStatus, startSleep } from './sleep.js';
+import { statsBrief } from './stats-brief.js';
 
 const TOGGLE = ['on', 'off', 'toggle'];
 // The page ids plugins use; the Apps page is the launcher inside Aster.
@@ -32,6 +34,11 @@ export const COMMANDS = Object.freeze([
   cmd('dull', 'Turn Dull mode on or off.', { state: { values: TOGGLE, default: 'toggle' } }),
   cmd('dashboard', 'Open or close the dashboard.', { state: { values: TOGGLE, default: 'toggle' } }),
   cmd('keep-on-top', 'Keep Aster above other windows, or stop.', { state: { values: TOGGLE, default: 'toggle' } }),
+  cmd('sleep-15', 'Pause the music in 15 minutes (the sleep timer).'),
+  cmd('sleep-30', 'Pause the music in 30 minutes (the sleep timer).'),
+  cmd('sleep-60', 'Pause the music in 60 minutes (the sleep timer).'),
+  cmd('sleep-end-of-song', 'Pause the music when this song ends.'),
+  cmd('sleep-cancel', 'Stop the sleep timer.'),
   cmd('show-hide', 'Show Aster, or hide it by minimising.', { state: { values: ['show', 'hide', 'toggle'], default: 'toggle' } }),
 ]);
 
@@ -127,6 +134,11 @@ const RUN = {
     if (on !== pinned) setPinned(on);
     return OK;
   },
+  'sleep-15': () => { startSleep(15); return OK; },
+  'sleep-30': () => { startSleep(30); return OK; },
+  'sleep-60': () => { startSleep(60); return OK; },
+  'sleep-end-of-song': () => { const why = sleepAtSongEnd(); return why ? fail(why) : OK; },
+  'sleep-cancel': () => { cancelSleep(); return OK; },
   'show-hide': async (a) => {
     const win = getCurrentWindow();
     // The dashboard can hide the main window outright, so hidden counts as well as minimised.
@@ -184,6 +196,8 @@ export function nowPlaying() {
     dull,
     onTop: pinned,
     dashboard: dashOpen(),
+    sleep: sleepStatus(),
+    ...statsBrief(), // read-only: this week's listening and play time (1.5)
   };
 }
 
@@ -196,7 +210,7 @@ export function weatherBrief() {
 
 // Tells you when what nowPlaying() reports may have changed, at most four times a second.
 // The listeners are added with the first subscriber, so nothing runs for users with no plugins.
-const EVENTS = ['aster:media', 'aster:volume', 'aster:pin', 'aster:dash', 'aster:page', 'aster:dull'];
+const EVENTS = ['aster:media', 'aster:volume', 'aster:pin', 'aster:dash', 'aster:page', 'aster:dull', 'aster:sleep'];
 const listeners = new Set();
 let pending = 0;
 let lastFire = 0;

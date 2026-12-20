@@ -95,6 +95,11 @@ Each command returns success, or a plain sentence saying why it didn't run (for 
 | `dull` | `state`: `on`, `off` or `toggle` (default) | Turns Dull mode on or off. |
 | `dashboard` | `state`: `on`, `off` or `toggle` (default) | Opens or closes the dashboard. |
 | `keep-on-top` | `state`: `on`, `off` or `toggle` (default) | Keeps Aster above other windows. |
+| `sleep-15` | none | Starts the sleep timer: pauses the music in 15 minutes. |
+| `sleep-30` | none | Starts the sleep timer: pauses the music in 30 minutes. |
+| `sleep-60` | none | Starts the sleep timer: pauses the music in 60 minutes. |
+| `sleep-end-of-song` | none | Pauses the music when this song ends. |
+| `sleep-cancel` | none | Stops the sleep timer. |
 | `show-hide` | `state`: `show`, `hide` or `toggle` (default) | Shows Aster, or hides it by minimising. |
 
 Numbers outside their range are brought back into range. Unknown commands and values are refused.
@@ -103,9 +108,11 @@ Numbers outside their range are brought back into range. Unknown commands and va
 
 **Now playing** (needs `access.nowPlaying`):
 
-`title`, `artist`, `album`, `app` (the player's name), `playing`, `positionMs`, `durationMs`, `canNext`, `canPrevious`, `liked` (`null` if unknown or not Spotify), `volume` (`level` 0 to 100 and `muted`), `page` (the page showing), `dull`, `onTop` and `dashboard`.
+`title`, `artist`, `album`, `app` (the player's name), `playing`, `positionMs`, `durationMs`, `canNext`, `canPrevious`, `liked` (`null` if unknown or not Spotify), `volume` (`level` 0 to 100 and `muted`), `page` (the page showing), `dull`, `onTop`, `dashboard` and `sleep` (`null` when the sleep timer is off, otherwise `minutesLeft`, or `null` when it waits for the end of the song, and `endOfSong`).
 
-The cover picture arrives separately. Nothing private is shared: no Spotify account details, no file paths.
+Read-only totals for this week (from Monday), kept only on the person's PC: `listenWeekMinutes` (minutes of music), `topArtistWeek` (the artist they listened to most, or `""`) and `playWeekMinutes` (minutes of games played). They are `0` or `""` when the person has turned the listening history or play time off. They are worked out at most every 30 seconds and arrive with the next status change, so they can lag a little.
+
+The cover picture arrives separately. Nothing private is shared: no Spotify account details, no file paths, and from the listening history and play time only the three weekly totals above.
 
 **Weather** (needs `access.weather`):
 

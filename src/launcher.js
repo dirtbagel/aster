@@ -5,6 +5,7 @@
 import { invoke } from '@tauri-apps/api/core';
 import { $, emptyState, loadingState, readJson, setAttr, setText, toast } from './util.js';
 import { flip, leave } from './motion.js';
+import { playSet, setPlayKey, sortControl, sortGames } from './playtime.js';
 
 // ---------- Quick launch ----------
 // Your games and programs, each with its own icon. + adds one (a program,
@@ -170,6 +171,12 @@ let library = null; // [{ name, path, icon, source, steamId, folder }]
 let libraryAt = 0;
 const covers = new Map(); // steamId or icon path -> image URL (or null)
 const grid = document.querySelector('.lp-grid');
+let order = ''; // the paths in the order last drawn
+grid?.parentElement.querySelector('.lp-head')?.append(sortControl(() => renderLibrary()));
+// Play time changed: redraw only if the order it gives is different.
+window.addEventListener('aster:playtime', () => {
+  if (library?.length && sortGames(library).map((g) => g.path).join('\n') !== order) renderLibrary();
+});
 
 async function loadLibrary() {
   libraryAt = Date.now();
@@ -235,7 +242,8 @@ export function launch(g) {
 
 function renderLibrary() {
   if (!grid) return;
-  const list = library ?? [];
+  const list = sortGames(library ?? []);
+  order = list.map((g) => g.path).join('\n');
   const stores = [...new Set(list.map((g) => g.source))];
   const storeList = stores.length > 1 ? `${stores.slice(0, -1).join(', ')} and ${stores.at(-1)}` : stores[0];
   setText(grid.parentElement.querySelector('.lp-stores'), list.length ? `${list.length} from ${storeList}` : '');
@@ -287,6 +295,8 @@ hero.addEventListener('contextmenu', (e) => {
   toast(`${game.name} won't count as a game`);
   if (last?.name === game.name) { last = null; localStorage.removeItem('lastGame'); }
   game = null;
+  playing = null;
+  playSet(null);
   renderGame();
 });
 hero.querySelector('.lp-play').onclick = () => { const g = match(last?.name); if (g) launch(g); };
@@ -311,6 +321,8 @@ function match(name) {
   const n = name.toLowerCase();
   return library.find((g) => g.name.toLowerCase() === n || g.folder.toLowerCase() === n) ?? null;
 }
+// Play time is kept under the game's path on the Games page, or its name if it isn't there.
+setPlayKey((name) => match(name)?.path ?? `~${name.toLowerCase()}`);
 
 const clock = (ms) => new Date(ms).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 const span = (ms) => {
@@ -372,6 +384,7 @@ export function renderGame() {
 /** Whether the game tracker sees a game running. */
 export const isGaming = () => Boolean(game);
 
+let playing = null; // the name play time is counting
 /** What the game tracker (sys.rs) sees running; null when nothing is. */
 export function setGame(g) {
   if (g) {
@@ -382,6 +395,8 @@ export function setGame(g) {
     game = null;
   }
   if (last) localStorage.setItem('lastGame', JSON.stringify(last));
+  const name = g?.name ?? null; // undefined and null both mean nothing runs
+  if (name !== playing) { playing = name; playSet(playing); }
   renderGame();
 }
 

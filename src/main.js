@@ -10,6 +10,7 @@ import './about.css';
 import './theme-editor.css';
 import './layouts.css';
 import './effects.css';
+import './sleep.css';
 import './native.js';
 import { marquee } from './marquee.js';
 
@@ -99,7 +100,10 @@ initSearch({
     ['Visualizer', 'bars wave intensity gradient', setting('visualizer')],
     ['Weather place', 'city location', setting('weather')],
     ['Morning card and sky alerts', 'daily planes overhead space station meteor aurora', setting('today', 'Today')],
-    ['Listening history', 'heat map clear', setting('today', 'Listening')],
+    ['Sleep timer', 'sleep pause stop fade minutes night end of song', setting('today', 'Sleep timer')],
+    ['Wake-up', 'wake alarm morning play music time days', setting('today', 'Wake-up')],
+    ['Listening history', 'heat map recap clear songs', setting('today', 'Listening')],
+    ['Play time', 'hours played games clear', setting('gaming', 'Play time')],
     ['Focus timer', 'pomodoro glow chime length', setting('focus')],
     ['Gaming', 'recap moods ticker overlay game', setting('gaming')],
     ['Dashboard', 'dashboard mini player small window panels layout compact wide two rows', setting('general', 'Dashboard')],
