@@ -8,6 +8,21 @@ export const setAttr = (n, k, v) => { if (n.getAttribute(k) !== v) n.setAttribut
 export const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const readJson = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
 
+// A dialog that covers the page keeps Tab inside it: past the last control
+// back to the first, and the other way with Shift+Tab.
+const TABBABLE = 'button:not([disabled]), [href], input:not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"])';
+export function trapTab(box) {
+  box.addEventListener('keydown', (e) => {
+    if (e.key !== 'Tab') return;
+    const list = [...box.querySelectorAll(TABBABLE)].filter((n) => n.checkVisibility?.() ?? true);
+    if (!list.length) { e.preventDefault(); return; }
+    const first = list[0], last = list[list.length - 1];
+    const inside = box.contains(document.activeElement) && list.includes(document.activeElement);
+    if (e.shiftKey && (document.activeElement === first || !inside)) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && (document.activeElement === last || !inside)) { e.preventDefault(); first.focus(); }
+  });
+}
+
 // A short message at the bottom of the window.
 let toastTimer = null;
 export function toast(text) {

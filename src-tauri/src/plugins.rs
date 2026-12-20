@@ -413,15 +413,30 @@ fn unzip_to(z: &mut zip::ZipArchive<fs::File>, prefix: &str, dst: &Path) -> Resu
 }
 
 /// The folder (or zip) the person picked becomes `plugins/<id>`, switched off.
+/// Unpacking can take a while (up to 20 MB), so it runs off the main thread and
+/// the window keeps responding.
 #[tauri::command]
-pub fn plugins_import(app: AppHandle, path: String, replace: bool) -> Result<ImportResult, String> {
-    let src = PathBuf::from(&path);
-    let root = plugins_dir(&app)?;
+pub async fn plugins_import(
+    app: AppHandle,
+    path: String,
+    replace: bool,
+) -> Result<ImportResult, String> {
+    tauri::async_runtime::spawn_blocking(move || import(&app, &path, replace))
+        .await
+        .map_err(|_| "Couldn't install the plugin".to_string())?
+}
+
+fn import(app: &AppHandle, path: &str, replace: bool) -> Result<ImportResult, String> {
+    let src = PathBuf::from(path);
+    let root = plugins_dir(app)?;
     fs::create_dir_all(&root).map_err(|_| "Couldn't make the plugins folder".to_string())?;
     // Unpack or copy to a scratch folder first so a bad plugin never lands.
-    let tmp = root.join(format!(".import-{}", std::process::id()));
+    // One scratch folder per import, so two at once don't trip over each other.
+    static NEXT: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+    let n = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let tmp = root.join(format!(".import-{}-{n}", std::process::id()));
     let _ = fs::remove_dir_all(&tmp);
-    let result = import_into(&app, &src, &root, &tmp, replace);
+    let result = import_into(app, &src, &root, &tmp, replace);
     let _ = fs::remove_dir_all(&tmp);
     result
 }
@@ -557,7 +572,10 @@ pub async fn plugin_fetch(app: AppHandle, id: String, url: String) -> Result<Fet
     let host = u.host_str().unwrap_or_default().to_lowercase();
     if host == "localhost"
         || host.ends_with(".localhost")
-        || host.trim_matches(['[', ']']).parse::<std::net::IpAddr>().is_ok()
+        || host
+            .trim_matches(['[', ']'])
+            .parse::<std::net::IpAddr>()
+            .is_ok()
     {
         return Err("Plugins can't connect to this computer or to numbered addresses".into());
     }
@@ -565,7 +583,7 @@ pub async fn plugin_fetch(app: AppHandle, id: String, url: String) -> Result<Fet
         return Err("This plugin didn't ask to connect to that website".into());
     }
     {
-        let mut l = limiter().lock().map_err(|e| e.to_string())?;
+        let mut l = limiter().lock().unwrap_or_else(|e| e.into_inner());
         let q = l.entry(id).or_default();
         let now = Instant::now();
         while q

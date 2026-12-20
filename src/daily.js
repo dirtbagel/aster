@@ -6,7 +6,7 @@
 
 import SunCalc from 'suncalc';
 import { invoke } from '@tauri-apps/api/core';
-import { esc } from './util.js';
+import { esc, trapTab } from './util.js';
 import { ensurePlace, iconFor, weatherCheck, weatherNow, wxOf, wxSvg } from './weather.js';
 import { worldGet } from './world.js';
 import { isGaming } from './launcher.js';
@@ -118,6 +118,7 @@ export async function showDaily() {
   document.getElementById('app').append(layer);
   layer.addEventListener('click', (e) => { if (e.target === layer || e.target.closest('.dy-x')) close(); });
   layer.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); close(); } });
+  trapTab(layer);
   window.addEventListener('aster:weather', refill);
   window.addEventListener('aster:first-song', refill);
   requestAnimationFrame(() => { layer?.classList.add('in'); layer?.querySelector('.dy-card').focus({ preventScroll: true }); });

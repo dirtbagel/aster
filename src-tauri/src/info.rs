@@ -99,11 +99,10 @@ async fn features(spotify_id: &str) -> Result<(Option<Features>, Option<String>)
         .get("https://api.reccobeats.com/v1/audio-features")
         .query(&[("ids", spotify_id)])
         .polite()
-        .await
-        .map_err(|e| e.to_string())?
+        .await?
         .json()
         .await
-        .map_err(|e| e.to_string())?;
+        .map_err(|_| "The song details service sent something Aster couldn't read".to_string())?;
     let Some(f) = v["content"].get(0) else {
         return Ok((None, None));
     };
@@ -132,7 +131,7 @@ async fn features(spotify_id: &str) -> Result<(Option<Features>, Option<String>)
 async fn mb_get(path: &str) -> Result<Value, String> {
     static LAST: Mutex<Option<Instant>> = Mutex::new(None);
     let wait = {
-        let mut last = LAST.lock().map_err(|e| e.to_string())?;
+        let mut last = LAST.lock().unwrap_or_else(|e| e.into_inner());
         let now = Instant::now();
         let next = last
             .map(|t| t + Duration::from_millis(1100))
@@ -151,7 +150,9 @@ async fn mb_get(path: &str) -> Result<Value, String> {
     if !r.status().is_success() {
         return Err(format!("MusicBrainz said {}", r.status().as_u16()));
     }
-    r.json().await.map_err(|e| e.to_string())
+    r.json()
+        .await
+        .map_err(|_| "MusicBrainz sent something Aster couldn't read".to_string())
 }
 
 /// Candidate MusicBrainz recordings, best match first.
@@ -355,7 +356,7 @@ pub async fn cover_art(
     static CACHE: Mutex<Vec<(String, Option<String>)>> = Mutex::new(Vec::new());
     if let Some(hit) = CACHE
         .lock()
-        .map_err(|e| e.to_string())?
+        .unwrap_or_else(|e| e.into_inner())
         .iter()
         .find(|(k, _)| *k == key)
         .map(|(_, v)| v.clone())
@@ -453,7 +454,10 @@ pub async fn cover_art(
                 .filter(|m| m.starts_with("image/"))
                 .unwrap_or("image/jpeg")
                 .to_string();
-            let bytes = r.bytes().await.map_err(|e| e.to_string())?;
+            let bytes = r
+                .bytes()
+                .await
+                .map_err(|_| "The cover download was cut off".to_string())?;
             if bytes.is_empty() || bytes.len() > 6_000_000 {
                 continue 'groups;
             }
@@ -462,7 +466,7 @@ pub async fn cover_art(
             break 'groups;
         }
     }
-    let mut cache = CACHE.lock().map_err(|e| e.to_string())?;
+    let mut cache = CACHE.lock().unwrap_or_else(|e| e.into_inner());
     if cache.len() >= 24 {
         cache.remove(0);
     }

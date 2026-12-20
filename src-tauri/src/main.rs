@@ -38,9 +38,9 @@ fn media_command(cmd: media::Command, bridge: State<Bridge>) -> Result<(), Strin
     bridge
         .0
         .lock()
-        .map_err(|e| e.to_string())?
+        .map_err(|_| "The player isn't ready yet".to_string())?
         .send(cmd)
-        .map_err(|e| e.to_string())
+        .map_err(|_| "The player isn't ready yet".to_string())
 }
 
 /// Ask WebView2 to keep its memory low (it drops caches it can rebuild).
@@ -72,7 +72,9 @@ fn memory_low(window: tauri::WebviewWindow, on: bool) -> Result<(), String> {
 /// Whether the player opens when you sign in to Windows.
 #[tauri::command]
 fn autostart_get(app: tauri::AppHandle) -> Result<bool, String> {
-    app.autolaunch().is_enabled().map_err(|e| e.to_string())
+    app.autolaunch()
+        .is_enabled()
+        .map_err(|_| "Couldn't check whether Aster opens at login".to_string())
 }
 
 #[tauri::command]
@@ -81,8 +83,9 @@ fn autostart_set(on: bool, app: tauri::AppHandle) -> Result<bool, String> {
         return Err("Open at login only works in the installed app".into());
     }
     let l = app.autolaunch();
-    if on { l.enable() } else { l.disable() }.map_err(|e| e.to_string())?;
-    l.is_enabled().map_err(|e| e.to_string())
+    let failed = |_| "Windows didn't let Aster change opening at login".to_string();
+    if on { l.enable() } else { l.disable() }.map_err(failed)?;
+    l.is_enabled().map_err(failed)
 }
 
 fn main() {
@@ -105,8 +108,13 @@ fn main() {
         // Media keys (Settings › Playback): the page registers them while the switch is on.
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         // Plugin card files: http://asterplugin.localhost/<id>/<file> (plugins.rs).
-        .register_uri_scheme_protocol("asterplugin", |ctx, req| {
-            plugins::serve(ctx.app_handle(), req.uri().path())
+        // Files are read off the main thread, so a big picture can't stall the window.
+        .register_asynchronous_uri_scheme_protocol("asterplugin", |ctx, req, responder| {
+            let app = ctx.app_handle().clone();
+            let path = req.uri().path().to_string();
+            tauri::async_runtime::spawn_blocking(move || {
+                responder.respond(plugins::serve(&app, &path));
+            });
         })
         .setup(|app| {
             let tx = media::spawn(app.handle().clone());

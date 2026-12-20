@@ -67,6 +67,7 @@ window.addEventListener('aster:plugin-themes', () => {
 let src = SOURCES.includes(localStorage.getItem('themeSrc')) ? localStorage.getItem('themeSrc') : 'album';
 let when = localStorage.getItem('themeWhen') === 'always' ? 'always' : 'idle';
 let picName = ''; // the picture the colours come from, for the Settings hint
+let picMissing = false; // today's space photo couldn't be fetched
 const hints = new Set();
 
 // Kept palettes, newest last; at most 24.
@@ -95,7 +96,7 @@ function setName(n) {
   picName = n;
   for (const h of hints) h.textContent = hintText();
 }
-const hintText = () => (src === 'preset' ? `Now: ${presetNow().name}` : src === 'album' ? 'The album cover that’s playing' : picName ? `Now: ${picName}` : src === 'game' ? 'No game played yet' : 'Loading today’s photo…');
+const hintText = () => (src === 'preset' ? `Now: ${presetNow().name}` : src === 'album' ? 'The album cover that’s playing' : picName ? `Now: ${picName}` : src === 'game' ? 'No game played yet' : picMissing ? 'Today’s photo isn’t available right now' : 'Loading today’s photo…');
 
 /** The theme's palette, or null to use the album's (or the default) colours. */
 export async function themePalette() {
@@ -114,6 +115,7 @@ export async function themePalette() {
       const dayKey = `space:${today()}`;
       if (saved[dayKey]) { setName(saved[dayKey].title ?? 'Space photo of the day'); return saved[dayKey]; }
       const pic = await spacePicture();
+      picMissing = !pic;
       if (!pic) { setName(''); return null; }
       setName(pic.title);
       const p = { ...(await paletteFromImage(pic.url)), title: pic.title };

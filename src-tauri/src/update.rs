@@ -65,10 +65,15 @@ fn say(e: &Error) -> String {
     }
 }
 
-async fn find(app: &AppHandle) -> Result<Option<tauri_plugin_updater::Update>, String> {
+/// `wait` covers the whole request, the download included, so installing allows
+/// much longer than checking: a slow connection still gets the installer.
+async fn find(
+    app: &AppHandle,
+    wait: Duration,
+) -> Result<Option<tauri_plugin_updater::Update>, String> {
     let updater = app
         .updater_builder()
-        .timeout(Duration::from_secs(60))
+        .timeout(wait)
         .build()
         .map_err(|e| say(&e))?;
     match updater.check().await {
@@ -84,7 +89,7 @@ async fn find(app: &AppHandle) -> Result<Option<tauri_plugin_updater::Update>, S
 #[tauri::command]
 pub async fn update_check(app: AppHandle) -> Result<UpdateInfo, String> {
     let can_install = can_install(&app);
-    Ok(match find(&app).await? {
+    Ok(match find(&app, Duration::from_secs(60)).await? {
         Some(u) => UpdateInfo {
             available: true,
             version: u.version.clone(),
@@ -106,9 +111,12 @@ pub async fn update_check(app: AppHandle) -> Result<UpdateInfo, String> {
 #[tauri::command]
 pub async fn update_install(app: AppHandle) -> Result<(), String> {
     if !can_install(&app) {
-        return Err("This copy of Aster can't update itself. Get the new version from the download page.".into());
+        return Err(
+            "This copy of Aster can't update itself. Get the new version from the download page."
+                .into(),
+        );
     }
-    let Some(update) = find(&app).await? else {
+    let Some(update) = find(&app, Duration::from_secs(900)).await? else {
         return Err("You're already up to date.".into());
     };
     let (mut got, mut last) = (0u64, Instant::now() - Duration::from_secs(1));
@@ -120,7 +128,9 @@ pub async fn update_install(app: AppHandle) -> Result<(), String> {
                 // A few times a second is plenty for a progress bar.
                 if last.elapsed() >= Duration::from_millis(150) {
                     last = Instant::now();
-                    let share = total.filter(|t| *t > 0).map(|t| (got as f64 / t as f64).min(1.0));
+                    let share = total
+                        .filter(|t| *t > 0)
+                        .map(|t| (got as f64 / t as f64).min(1.0));
                     let _ = tell.emit("update-progress", Progress { share });
                 }
             },

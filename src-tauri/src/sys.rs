@@ -35,9 +35,9 @@ use windows::Win32::System::Diagnostics::ToolHelp::{
     CreateToolhelp32Snapshot, Process32FirstW, Process32NextW, PROCESSENTRY32W, TH32CS_SNAPPROCESS,
 };
 use windows::Win32::System::Performance::{
-    PdhAddEnglishCounterW, PdhCollectQueryData, PdhGetFormattedCounterArrayW, PdhOpenQueryW,
-    PDH_FMT_COUNTERVALUE_ITEM_W, PDH_FMT_DOUBLE, PDH_FMT_LARGE, PDH_HCOUNTER, PDH_HQUERY,
-    PDH_MORE_DATA,
+    PdhAddEnglishCounterW, PdhCloseQuery, PdhCollectQueryData, PdhGetFormattedCounterArrayW,
+    PdhOpenQueryW, PDH_FMT_COUNTERVALUE_ITEM_W, PDH_FMT_DOUBLE, PDH_FMT_LARGE, PDH_HCOUNTER,
+    PDH_HQUERY, PDH_MORE_DATA,
 };
 use windows::Win32::System::SystemInformation::{GlobalMemoryStatusEx, MEMORYSTATUSEX};
 use windows::Win32::System::Threading::{
@@ -599,6 +599,7 @@ impl Gpu {
             let e = wide("\\GPU Engine(*)\\Utilization Percentage");
             let m = wide("\\GPU Adapter Memory(*)\\Dedicated Usage");
             if PdhAddEnglishCounterW(query, PCWSTR(e.as_ptr()), 0, &mut engines) != 0 {
+                let _ = PdhCloseQuery(query);
                 return None;
             }
             let _ = PdhAddEnglishCounterW(query, PCWSTR(m.as_ptr()), 0, &mut memory);

@@ -29,6 +29,13 @@ const RATE: u32 = 30;
 const PAIR_SECS: u64 = 120;
 const PAIR_TRIES: u32 = 5;
 const REPLY_WAIT: Duration = Duration::from_secs(5);
+/// A controller that connects but never finishes saying hello is let go after this.
+const HANDSHAKE_WAIT: Duration = Duration::from_secs(5);
+/// Messages waiting to go out to one controller. One that stops reading misses
+/// updates rather than making Aster hold on to them.
+const OUT_QUEUE: usize = 32;
+/// A controller that stops reading is let go once a message can't reach it in this time.
+const SEND_WAIT: Duration = Duration::from_secs(5);
 
 enum Out {
     Text(String),
@@ -38,7 +45,7 @@ enum Out {
 struct Conn {
     /// Controller id once paired or signed in.
     id: Option<String>,
-    tx: mpsc::UnboundedSender<Out>,
+    tx: mpsc::Sender<Out>,
     subscribed: bool,
 }
 
@@ -54,6 +61,8 @@ struct Inner {
     port: Option<u16>,
     stop: Option<watch::Sender<bool>>,
     conns: HashMap<u64, Conn>,
+    /// Connections still in their WebSocket handshake; they count towards MAX_CONNS.
+    opening: usize,
     next_conn: u64,
     pairing: Option<Pairing>,
     pending: HashMap<String, oneshot::Sender<Value>>,
@@ -207,7 +216,7 @@ fn stop(app: &AppHandle, ctl: &Control) {
             let _ = s.send(true);
         }
         for c in i.conns.values() {
-            let _ = c.tx.send(Out::Close);
+            let _ = c.tx.try_send(Out::Close);
         }
         i.conns.clear();
         i.pending.clear();
@@ -263,13 +272,19 @@ pub fn control_remove(app: AppHandle, ctl: State<'_, Control>, id: String) -> Re
     list.retain(|s| s.id != id);
     save(&app, &list)?;
     {
-        let i = ctl.lock();
-        for c in i.conns.values() {
+        // Signed out at once, even if the close can't be queued (a controller
+        // that has stopped reading), so it can't send another command.
+        let mut i = ctl.lock();
+        for c in i.conns.values_mut() {
             if c.id.as_deref() == Some(id.as_str()) {
-                let _ = c.tx.send(Out::Close);
+                c.id = None;
+                c.subscribed = false;
+                let _ = c.tx.try_send(Out::Close);
             }
         }
     }
+    emit_state(&app, &ctl);
+    emit_subs(&app, &ctl);
     Ok(())
 }
 
@@ -284,7 +299,7 @@ pub fn control_reply(ctl: State<'_, Control>, req_id: String, result: Value) {
 fn broadcast_subscribed(ctl: &Control, msg: &Value) {
     let text = msg.to_string();
     for c in ctl.lock().conns.values().filter(|c| c.subscribed) {
-        let _ = c.tx.send(Out::Text(text.clone()));
+        let _ = c.tx.try_send(Out::Text(text.clone()));
     }
 }
 
@@ -314,17 +329,36 @@ async fn serve(
         tokio::select! {
             _ = stop.changed() => break,
             r = listener.accept() => {
-                let Ok((sock, addr)) = r else { continue };
+                let Ok((sock, addr)) = r else {
+                    // Out of sockets or similar: wait a moment rather than spin.
+                    tokio::time::sleep(Duration::from_millis(250)).await;
+                    continue;
+                };
                 if !addr.ip().is_loopback() {
                     continue;
                 }
-                if ctl.lock().conns.len() >= MAX_CONNS {
-                    continue; // dropped: too many controllers
+                {
+                    let mut i = ctl.lock();
+                    if i.conns.len() + i.opening >= MAX_CONNS {
+                        continue; // dropped: too many controllers
+                    }
+                    i.opening += 1;
                 }
                 tauri::async_runtime::spawn(connection(app.clone(), ctl.clone(), sock, addr, stop.clone()));
             }
         }
     }
+}
+
+/// Send one text message; false when the controller is gone or stopped reading.
+async fn put<S>(sink: &mut S, text: String) -> bool
+where
+    S: SinkExt<Message> + Unpin,
+{
+    matches!(
+        tokio::time::timeout(SEND_WAIT, sink.send(Message::text(text))).await,
+        Ok(Ok(()))
+    )
 }
 
 fn err(reason: &str) -> String {
@@ -351,15 +385,24 @@ async fn connection(
     let cfg = WebSocketConfig::default()
         .max_message_size(Some(MAX_MSG))
         .max_frame_size(Some(MAX_MSG));
-    let Ok(ws) = tokio_tungstenite::accept_hdr_async_with_config(sock, check, Some(cfg)).await
-    else {
+    let ws = tokio::time::timeout(
+        HANDSHAKE_WAIT,
+        tokio_tungstenite::accept_hdr_async_with_config(sock, check, Some(cfg)),
+    )
+    .await;
+    {
+        let mut i = ctl.lock();
+        i.opening = i.opening.saturating_sub(1);
+    }
+    let Ok(Ok(ws)) = ws else {
         return;
     };
     let (mut sink, mut stream) = ws.split();
-    let (tx, mut rx) = mpsc::unbounded_channel::<Out>();
+    let (tx, mut rx) = mpsc::channel::<Out>(OUT_QUEUE);
     let cid = {
         let mut i = ctl.lock();
-        if i.conns.len() >= MAX_CONNS {
+        // Turned off during the handshake, or full.
+        if !i.on || i.conns.len() >= MAX_CONNS {
             return;
         }
         i.next_conn += 1;
@@ -381,7 +424,7 @@ async fn connection(
         tokio::select! {
             _ = stop.changed() => break,
             o = rx.recv() => match o {
-                Some(Out::Text(t)) => { if sink.send(Message::text(t)).await.is_err() { break; } }
+                Some(Out::Text(t)) => { if !put(&mut sink, t).await { break; } }
                 _ => break,
             },
             m = stream.next() => {
@@ -389,24 +432,24 @@ async fn connection(
                 let text = match m {
                     Message::Text(t) => t.as_str().to_owned(),
                     Message::Close(_) => break,
-                    Message::Binary(_) => { let _ = sink.send(Message::text(err("Aster only reads text messages."))).await; continue; }
+                    Message::Binary(_) => { if put(&mut sink, err("Aster only reads text messages.")).await { continue; } break; }
                     _ => continue,
                 };
                 if window.elapsed() >= Duration::from_secs(1) { window = Instant::now(); count = 0; }
                 count += 1;
                 if count > RATE {
-                    let _ = sink.send(Message::text(err("Too many messages. Slow down."))).await;
-                    continue;
+                    if put(&mut sink, err("Too many messages. Slow down.")).await { continue; }
+                    break;
                 }
                 let (reply, close) = handle(&app, &ctl, cid, &tx, &text).await;
                 if let Some(r) = reply {
-                    if sink.send(Message::text(r)).await.is_err() { break; }
+                    if !put(&mut sink, r).await { break; }
                 }
                 if close { break; }
             }
         }
     }
-    let _ = sink.close().await;
+    let _ = tokio::time::timeout(SEND_WAIT, sink.close()).await;
     let (was_subbed, was_authed) = {
         let mut i = ctl.lock();
         let c = i.conns.remove(&cid);
@@ -428,7 +471,7 @@ async fn handle(
     app: &AppHandle,
     ctl: &Control,
     cid: u64,
-    tx: &mpsc::UnboundedSender<Out>,
+    tx: &mpsc::Sender<Out>,
     text: &str,
 ) -> (Option<String>, bool) {
     let Ok(v) = serde_json::from_str::<Value>(text) else {
@@ -474,12 +517,12 @@ async fn handle(
             emit_subs(app, ctl);
             if on {
                 if let Some(s) = st {
-                    let _ = tx.send(Out::Text(
+                    let _ = tx.try_send(Out::Text(
                         json!({ "type": "status", "nowPlaying": s }).to_string(),
                     ));
                 }
                 if let Some(c) = cv {
-                    let _ = tx.send(Out::Text(
+                    let _ = tx.try_send(Out::Text(
                         json!({ "type": "cover", "dataUrl": c }).to_string(),
                     ));
                 }

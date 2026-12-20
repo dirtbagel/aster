@@ -283,9 +283,9 @@ pub async fn spotify_connect(
                 tries += 1;
                 tokio::time::sleep(Duration::from_millis(250)).await;
             }
-            Err(e) => {
+            Err(_) => {
                 return Err(format!(
-                    "Couldn't listen for Spotify's reply on {LISTEN_ADDR}: {e}"
+                    "Couldn't listen for Spotify's reply. Another program may be using {LISTEN_ADDR}; close it and try again."
                 ))
             }
         }
@@ -336,7 +336,10 @@ pub async fn spotify_connect(
 /// Serve the redirect on localhost until Spotify sends the code (or an error).
 async fn wait_for_code(listener: &TcpListener, csrf: &str) -> Result<String, String> {
     loop {
-        let (mut sock, _) = listener.accept().await.map_err(|e| e.to_string())?;
+        let (mut sock, _) = listener
+            .accept()
+            .await
+            .map_err(|_| "Couldn't hear back from Spotify. Try again.".to_string())?;
         let mut buf = vec![0u8; 8192];
         let n = sock.read(&mut buf).await.unwrap_or(0);
         let req = String::from_utf8_lossy(&buf[..n]);

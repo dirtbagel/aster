@@ -93,7 +93,10 @@ fn icon_for(path: &str) -> Result<Icon, String> {
             .GetIcon(info.iIcon, 0x1 /* ILD_TRANSPARENT */)
             .map_err(|e| e.to_string())?;
         let mut ii = ICONINFO::default();
-        GetIconInfo(icon, &mut ii).map_err(|e| e.to_string())?;
+        if GetIconInfo(icon, &mut ii).is_err() {
+            let _ = DestroyIcon(icon);
+            return Err("Couldn't read the icon".into());
+        }
         let out = read_bitmap(ii.hbmColor);
         let _ = DeleteObject(ii.hbmColor.into());
         let _ = DeleteObject(ii.hbmMask.into());
@@ -221,7 +224,9 @@ pub async fn weather(lat: f64, lon: f64) -> Result<Value, String> {
             .map(|c| c.body)
             .ok_or("The weather service sent nothing new")?
     } else if r.status().is_success() {
-        r.json::<Value>().await.map_err(|e| e.to_string())?
+        r.json::<Value>()
+            .await
+            .map_err(|_| "The weather service sent something Aster couldn't read".to_string())?
     } else if r.status().as_u16() == 429 {
         return Err("The weather service is busy. Aster will try again in a while.".into());
     } else {
@@ -281,7 +286,9 @@ async fn nominatim(path: &str, query: &[(&str, &str)]) -> Result<Value, String> 
     if !r.status().is_success() {
         return Err(format!("The place search answered {}", r.status()));
     }
-    r.json().await.map_err(|e| e.to_string())
+    r.json()
+        .await
+        .map_err(|_| "The place search sent something Aster couldn't read".to_string())
 }
 
 /// "City, State" (or "City, Country") from a Nominatim result.
@@ -347,7 +354,9 @@ pub async fn weather_alerts(lat: f64, lon: f64) -> Result<Vec<WxAlert>, String> 
             // Outside the US the service answers 400 or 404: no alerts there.
             // Remember that too, so a place abroad isn't asked about again and again.
             let v = if r.status().is_success() {
-                r.json::<Value>().await.map_err(|e| e.to_string())?
+                r.json::<Value>().await.map_err(|_| {
+                    "The weather service sent something Aster couldn't read".to_string()
+                })?
             } else if matches!(r.status().as_u16(), 400 | 404) {
                 Value::Null
             } else {
