@@ -1,0 +1,174 @@
+/* Layouts (layouts.js): how the Music page is arranged. Classic has no rules
+   here, so it looks exactly as before. Every rule is scoped to the Music page
+   (#app.page-music), so the docked player on other pages is never touched.
+   The #app id also lets these win over the size rules in style.css. */
+
+/* ---------- Shared: art that fills the space it is given ---------- */
+/* One column: the art takes every spare pixel instead of staying square. */
+#app.page-music:is(.lay-big, .lay-room, .lay-art-l.lay-under) .art-wrap { flex: 1 1 0; aspect-ratio: auto; margin-top: 0; width: 100%; max-width: 1200px; }
+#app.page-music:is(.lay-big, .lay-room, .lay-art-l.lay-under) .layout::after { display: none; }
+
+/* ---------- Big art: the art as large as fits, a compact player ---------- */
+#app.page-music.lay-big .panel { padding-top: 0; }
+#app.page-music.lay-big h1 { font-size: clamp(22px, 2.4cqw, 30px); }
+#app.page-music.lay-big .seek-wrap { margin-top: 10px; }
+#app.page-music.lay-big .controls { margin-top: 2px; }
+#app.page-music.lay-big .play { width: 54px; height: 54px; }
+#app.page-music.lay-big .volume { margin-top: 4px; }
+@container main (min-width: 760px) and (min-aspect-ratio: 5/4) {
+  #app.page-music.lay-big .layout { grid-template-columns: 0 minmax(0, 1fr) minmax(300px, 380px) 0; }
+  #app.page-music.lay-big .art-wrap { max-width: none; }
+}
+
+/* ---------- Minimal: art and title; the rest shows on hover or focus ---------- */
+/* The controls keep their space, so nothing jumps when they appear. */
+#app.page-music.lay-minimal .queue { display: none !important; }
+#app.page-music.lay-minimal #album { display: none; }
+#app.page-music.lay-minimal :is(.seek-wrap, .controls, .volume, .track-actions) { opacity: 0; transition: opacity .25s ease; }
+#app.page-music.lay-minimal .panel:is(:hover, :has(:focus-visible)) :is(.seek-wrap, .controls, .volume, .track-actions) { opacity: 1; }
+
+/* ---------- Strip: one slim row for short or very wide windows ---------- */
+#app.page-music.lay-strip .layout {
+  display: grid; align-items: center;
+  grid-template-columns: 1fr auto minmax(0, 960px) 1fr;
+  grid-template-rows: auto minmax(0, 1fr) auto minmax(0, 1fr);
+  column-gap: clamp(14px, 2cqw, 24px); row-gap: 0;
+}
+#app.page-music.lay-strip .layout > :not(.top) { width: auto; }
+#app.page-music.lay-strip .layout::after { display: none; }
+#app.page-music.lay-strip .top { grid-column: 1 / -1; grid-row: 1; }
+#app.page-music.lay-strip .queue { display: none !important; }
+#app.page-music.lay-strip .layout > .art-wrap {
+  grid-column: 2; grid-row: 3; margin: 0; padding: 0;
+  width: clamp(64px, calc(100cqh - 120px), 150px); aspect-ratio: 1; min-height: 0; flex: none;
+}
+#app.page-music.lay-strip .art { border-radius: 14px; }
+/* Song info needs a full-size cover to be readable, so the small one doesn't turn over */
+#app.page-music.lay-strip .art { pointer-events: none; }
+#app.page-music.lay-strip .art-hint { display: none; }
+#app.page-music.lay-strip .viz { display: none; }
+#app.page-music.lay-strip .panel {
+  grid-column: 3; grid-row: 3; min-width: 0; padding: 0;
+  display: grid; align-items: center; column-gap: 18px; row-gap: 6px;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-areas: "meta ctrls vol" "seek seek seek";
+}
+#app.page-music.lay-strip .meta-row { grid-area: meta; align-items: center; }
+#app.page-music.lay-strip h1 { font-size: clamp(18px, 2cqw, 24px); -webkit-line-clamp: 1; }
+#app.page-music.lay-strip #artist { font-size: 14px; }
+#app.page-music.lay-strip #album, #app.page-music.lay-strip .times { display: none; }
+#app.page-music.lay-strip .controls { grid-area: ctrls; display: flex; align-items: center; gap: 4px; margin: 0; }
+#app.page-music.lay-strip :is(#shuffle, #repeat) { margin: 0; }
+#app.page-music.lay-strip .controls .ib { width: 42px; height: 42px; }
+#app.page-music.lay-strip .controls .ib svg { width: 20px; height: 20px; }
+#app.page-music.lay-strip .play { width: 50px; height: 50px; }
+#app.page-music.lay-strip .play svg { width: 20px; height: 20px; }
+#app.page-music.lay-strip .seek-wrap { grid-area: seek; margin: 0; }
+#app.page-music.lay-strip .volume { grid-area: vol; width: clamp(110px, 14cqw, 170px); margin: 0; }
+@container main (max-width: 720px) {
+  #app.page-music.lay-strip .panel { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "meta meta" "seek seek" "ctrls vol"; }
+  #app.page-music.lay-strip .volume { width: 130px; }
+}
+@container main (max-width: 460px) {
+  #app.page-music.lay-strip .volume, #app.page-music.lay-strip :is(#shuffle, #repeat) { display: none !important; }
+}
+
+/* ---------- Across the room: very large art and title ---------- */
+#app.page-music.lay-room .queue { display: none !important; }
+#app.page-music.lay-room h1 { font-size: clamp(34px, 5cqw, 84px); -webkit-line-clamp: 3; }
+#app.page-music.lay-room #artist { font-size: clamp(17px, 2.2cqw, 32px); }
+#app.page-music.lay-room #album { font-size: clamp(14px, 1.6cqw, 22px); }
+@container main (min-width: 760px) and (min-aspect-ratio: 5/4) {
+  #app.page-music.lay-room .layout { grid-template-columns: 0 minmax(0, 1fr) minmax(320px, 36%) 0; }
+  #app.page-music.lay-room .art-wrap { max-width: none; }
+}
+/* The controls and the rail fade away while the mouse is still (room-still);
+   keyboard focus brings back the part it lands in. */
+#app.page-music.lay-room :is(.rail, .seek-wrap, .controls, .volume, .track-actions) { transition: opacity .6s ease; }
+#app.page-music.lay-room.room-still :is(.seek-wrap, .controls, .volume, .track-actions) { opacity: 0; }
+#app.page-music.lay-room.room-still .rail { opacity: 0; }
+#app.page-music.lay-room.room-still .panel:has(:focus-visible) :is(.seek-wrap, .controls, .volume, .track-actions),
+#app.page-music.lay-room.room-still .rail:has(:focus-visible) { opacity: 1; }
+#app.page-music.lay-room.room-still, #app.page-music.lay-room.room-still * { cursor: none; }
+
+/* ---------- Custom ---------- */
+#app.page-music.lay-noq .queue { display: none !important; }
+/* Under the art: one column at every window size */
+@container main (min-width: 760px) and (min-aspect-ratio: 5/4) {
+  #app.page-music.lay-under .layout { display: flex; align-items: center; }
+  #app.page-music.lay-under .layout > :not(.top) { width: min(100%, var(--col)); }
+  #app.page-music.lay-under .art-wrap { margin-right: 0; }
+  #app.page-music.lay-under:not(.lay-art-l) .art-wrap { aspect-ratio: 1; margin-top: auto; }
+  #app.page-music.lay-under:not(.lay-art-l) .layout::after { display: block; }
+  #app.page-music.lay-under .queue-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+#app.page-music.lay-under.lay-art-s .art-wrap { width: min(100%, 280px); }
+#app.page-music.lay-under.lay-art-m .art-wrap { width: min(100%, 440px); }
+#app.page-music.lay-under.lay-art-l .art-wrap { width: 100%; }
+/* Beside the art: art on the left, the player and Up next on the right,
+   whenever the window is wide enough for both (narrower or taller than wide,
+   it stays one column). */
+@container main (min-width: 600px) and (min-aspect-ratio: 1/1) {
+  #app.page-music.lay-beside .layout {
+    display: grid; align-items: stretch;
+    grid-template-columns: 1fr minmax(0, var(--lay-art, 560px)) minmax(280px, 440px) 1fr;
+    grid-template-rows: auto 1fr auto auto 1fr;
+    column-gap: 0; row-gap: clamp(12px, 1.6cqh, 18px);
+  }
+  #app.page-music.lay-beside .layout > :not(.top) { width: auto; }
+  #app.page-music.lay-beside .layout::after { display: none; }
+  #app.page-music.lay-beside .top { grid-column: 1 / -1; grid-row: 1; }
+  #app.page-music.lay-beside .art-wrap { grid-column: 2; grid-row: 2 / 6; margin: 0 clamp(20px, 4cqw, 56px) 0 0; min-height: 0; aspect-ratio: auto; }
+  #app.page-music.lay-beside .panel { grid-column: 3; grid-row: 3; }
+  #app.page-music.lay-beside .queue { grid-column: 3; grid-row: 4; }
+  #app.page-music.lay-beside .queue-list { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+}
+/* Set on #app, outside the query: #app is not inside the container it asks about. */
+#app.lay-beside.lay-art-s { --lay-art: 320px; }
+#app.lay-beside.lay-art-l { --lay-art: 1400px; }
+
+/* ---------- Reduced motion: show and hide, no fades ---------- */
+@media (prefers-reduced-motion: reduce) {
+  #app.page-music:is(.lay-minimal, .lay-room) :is(.rail, .seek-wrap, .controls, .volume, .track-actions) { transition: none; }
+}
+
+/* ---------- Idle screen ---------- */
+/* Over the whole window, under the night dimming (#app::after) and the morning card. */
+.idle {
+  position: absolute; inset: 0; z-index: 44; overflow: hidden; cursor: default;
+  display: grid; place-items: center; background: rgba(6,6,12,0.35);
+  opacity: 0; transition: opacity .8s ease;
+}
+.idle[hidden] { display: none; }
+.idle.on { opacity: 1; }
+.idle-pic { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 1.2s ease; }
+.idle.has-pic .idle-pic { opacity: 1; }
+.idle-shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,0.15), rgba(0,0,0,0.55)); }
+.idle-clock { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; color: #fff; }
+.idle-time {
+  font-family: var(--f-display); font-weight: 700; letter-spacing: -0.03em; line-height: 1;
+  font-size: clamp(56px, 16vmin, 220px); font-variant-numeric: tabular-nums;
+  text-shadow: 0 4px 30px rgba(0,0,0,0.45), 0 0 80px color-mix(in srgb, var(--c1) 55%, transparent);
+}
+.idle-date { font-size: clamp(16px, 3vmin, 32px); font-weight: 500; color: rgba(255,255,255,0.85); text-shadow: 0 2px 14px rgba(0,0,0,0.5); }
+.idle-credit {
+  position: absolute; left: 20px; right: 20px; bottom: 14px; margin: 0;
+  display: flex; gap: 8px; font-size: 11.5px; color: rgba(255,255,255,0.6);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.idle-title { overflow: hidden; text-overflow: ellipsis; }
+.idle-title:not(:empty)::before { content: '· '; }
+/* Once it has faded in, the player under it is hidden, so a missing picture
+   leaves just the ambient background and nothing under it is drawn. */
+#app.idle-on > .shell { visibility: hidden; transition: visibility 0s .8s; }
+/* Dull mode: no colourful glow, just the shadow that keeps it readable */
+.dull .idle-time { text-shadow: 0 4px 30px rgba(0,0,0,0.45); }
+@media (prefers-reduced-motion: reduce) {
+  .idle, .idle-pic, #app.idle-on > .shell { transition: none; }
+}
+
+/* ---------- Settings: six layouts need the whole row ---------- */
+.settings .choice-row.lay-pick { flex-wrap: wrap; row-gap: 8px; padding-block: 10px; }
+.settings .choice-row.lay-pick > .set-lab { flex: 1 1 100%; }
+.settings .choice-row.lay-pick > .seg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); flex: 1 1 100%; border-radius: 16px; }
+.settings .choice-row.lay-pick > .seg button { padding-block: 6px; text-align: center; justify-content: center; }
