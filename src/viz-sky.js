@@ -1,7 +1,7 @@
 // The visualizer's two night-sky styles (1.8), drawn the same way as Rings and Dust (viz-fx.js
 // hands them the frame; visualizer.js and the phone page own the loop and the skip-a-frame check):
 // - Aurora: a soft ribbon of light flowing round the cover in the album's colours, a few layers
-//   of wide faint strokes under a thin bright one (no live blur). Louder parts lift it further
+//   of faint bands under a thin bright line (no live blur). Louder parts lift it further
 //   out and brighten it; it ripples slowly all the time.
 // - Constellation: points of light in a band round the cover. On each beat they pull together
 //   and thin lines join neighbours; between beats the lines fade and the points drift apart.
@@ -67,7 +67,7 @@ function artCorner(el) {
 
 // ---------- Aurora ----------
 // Rays of light standing out from the cover all the way round, their lengths rippling slowly
-// along the ribbon. Each ray is drawn three times, shorter and on top of itself, so the light is
+// along the ribbon. The band they make is drawn a few times, shorter and on top of itself, so the light is
 // brightest at the cover and fades towards the tips, the way a real curtain fades upward.
 let auLvl = 0, auPhase = 0;
 function auroraFx(g) {
@@ -76,7 +76,7 @@ function auroraFx(g) {
   auLvl += (loudOf(shown) - auLvl) * Math.min(1, dt / 380);
   if (!still) auPhase += (dt / 1000) * 0.35 * pace();
   const band = Math.min(34, 12 + 16 * vf) * dpr;
-  const lift = auLvl * band * 1.3;
+  const lift = (still ? 0.4 : auLvl) * band * 1.3; // held still: only its brightness follows the music
   const gap = 5 * dpr;
   const cr = Math.min(aw, ah) / 2 > 0 ? Math.min(artCorner(el.art) * dpr, Math.min(aw, ah) / 2) : 0;
   const n = Math.max(60, Math.round((2 * (aw + ah)) / gap));
@@ -94,14 +94,17 @@ function auroraFx(g) {
   const a = Math.min(1, 0.4 + auLvl * 0.9) * Math.min(1, vf + 0.2);
   shape.push(Math.round(a * 30));
   const draw = (ctx) => {
-    ctx.lineCap = 'butt';
-    const passes = dull ? [] : quiet ? [[1, 0.25]] : [[1, 0.14], [0.62, 0.18], [0.3, 0.24]];
-    ctx.lineWidth = gap * 1.25;
+    const passes = dull ? [] : quiet ? [[1, 0.25]] : [[1, 0.09], [0.8, 0.1], [0.6, 0.11], [0.4, 0.12], [0.2, 0.13]];
     for (const [k, o] of passes) {
       ctx.globalAlpha = a * o;
+      // One band, from the cover's edge out to `k` of each ray's length: filled whole, so the
+      // rays don't come apart where they fan out round the corners.
       ctx.beginPath();
-      for (const [[bx, by], [tx, ty]] of rays) { ctx.moveTo(bx, by); ctx.lineTo(bx + (tx - bx) * k, by + (ty - by) * k); }
-      ctx.stroke();
+      rays.forEach(([[bx, by], [tx, ty]], i) => ctx[i ? 'lineTo' : 'moveTo'](bx + (tx - bx) * k, by + (ty - by) * k));
+      ctx.closePath();
+      rays.forEach(([[bx, by]], i) => ctx[i ? 'lineTo' : 'moveTo'](bx, by));
+      ctx.closePath();
+      ctx.fill('evenodd');
     }
     // The bright lower edge along the cover.
     ctx.globalAlpha = a * (dull ? 0.7 : 0.45);

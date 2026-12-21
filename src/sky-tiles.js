@@ -97,4 +97,5 @@ export function skyTiles(railW) {
   setTile('stars-rail-b', stars(rw, h, 4000, 2, { lo: 0.7, halo: 0.6 }), rw, h, 9.3);
   setTile('snow-rail', flakes(rw, h, 1900, 3.4, { min: 1.6, lo: 0.7, soft: true }), rw, h, 30);
   setTile('rain-rail', rain(rw, h, 2700, 0.3, 0.6), rw, h, 333);
+  app.style.setProperty('--rain-rail-up', rain(rw, h, 2700, 0.3, 0.6, 0)); // upright, for the wind to tip
 }

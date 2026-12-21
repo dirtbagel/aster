@@ -1,7 +1,7 @@
 // Weather that moves (1.8, under Living background in Settings › Appearance › Effects, all off
 // at first). Nothing new is fetched: MET Norway's forecast already carries the wind.
-// - With the wind: rain and snow fall at the slant the real wind gives them (direction and
-//   speed), and the clouds and fog drift the way it blows, faster in a strong wind.
+// - With the wind: rain and snow, behind the pages and down the sidebar, fall at the slant the
+//   real wind gives them (direction and speed), and the clouds and fog drift the way it blows, faster in a strong wind.
 // - Storm glow: during thunder the clouds glow softly from inside now and then. A slow swell
 //   and fade over seconds, never a flash.
 // - Frost: below freezing, faint frost grows in from the window's corners, more the colder it
@@ -74,19 +74,31 @@ function windAcross(lat) {
 }
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
+// Turns a falling layer that covers `w` by `h` by `deg`, and says how far past each edge it must
+// reach so that no corner is left bare (in steps of 64 px, so small changes don't move the drops).
+function slant(el, w, h, deg) {
+  const a = Math.abs(deg) * RAD;
+  const past = (along, across) => `${Math.ceil(Math.max(0, (across * Math.sin(a) - along * (1 - Math.cos(a))) / 2) / 64) * 64}px`;
+  el.style.setProperty('--fall-rot', `${deg.toFixed(1)}deg`);
+  el.style.setProperty('--fall-x', past(w, h));
+  el.style.setProperty('--fall-y', past(h, w));
+}
+
 /**
  * Called by ambience.js with the living background's state: `on` (it shows), `sky` (its layer),
- * `fall` (rain, snow or neither), `lat` (your place's latitude, or null).
+ * `rail` and `railW` (the sidebar's falling layer and its width), `fall` (rain, snow or neither),
+ * `lat` (your place's latitude, or null).
  */
-export function skyWxUpdate({ on, sky, fall, lat }) {
+export function skyWxUpdate({ on, sky, rail, railW, fall, lat }) {
   const c = weatherNow().wx?.current;
   // With the wind
   const across = on && extra('skyWind') && lat != null ? windAcross(lat) : null;
-  sky.dataset.wind = across == null ? '' : '1';
+  sky.dataset.wind = rail.dataset.wind = across == null ? '' : '1';
   if (across != null) {
     // A raindrop falls about 7 m/s, a snowflake about 1.5: the wind tips them that much.
     const tilt = fall === 'snow' ? clamp(Math.atan(across / 1.5) / RAD, -45, 45) : clamp(Math.atan(across / 7) / RAD, -35, 35);
-    sky.style.setProperty('--fall-rot', `${(-tilt).toFixed(1)}deg`);
+    slant(sky, window.innerWidth, window.innerHeight, -tilt);
+    slant(rail, railW, window.innerHeight, -tilt);
     const speed = Math.abs(across);
     sky.style.setProperty('--cloud-dir', across > 0 ? 'reverse' : 'normal');
     // In steps of half a minute, so a small change in the wind doesn't restart the drift every check.

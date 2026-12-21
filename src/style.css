@@ -570,7 +570,7 @@ h1 { font-size: clamp(26px, 4.4cqw, 36px); }
 
 @media (prefers-reduced-motion: reduce) {
   .art, .info { transition: none; }
-  .viz { display: none; }
+  .viz { transition: none; } /* it stays, in a calm version (visualizer.js) */
 }
 /* Room at the sides for the visualizer's bars when the art fills a narrow window */
 .art-wrap { transition: padding .4s var(--ease); }
@@ -1021,19 +1021,6 @@ h1 { font-size: clamp(26px, 4.4cqw, 36px); }
   .lp-hero .g-name { font-size: 21px; }
   .lp-play { height: 40px; padding: 0 16px; }
 }
-
-/* ---------- Motion (step 7) ---------- */
-/* Breathing light: the glow's bright core slowly swells and settles (9 s a
-   breath) and drifts a little side to side. Only transform and opacity move,
-   so the graphics card shifts a ready-made layer and nothing is repainted.
-   Runs only while music plays and Aster is in view (main.js sets .breathing),
-   and not when Windows' animation effects are off. */
-@keyframes breathe {
-  0%, 100% { transform: translateX(0) scale(1, 1); opacity: 0.85; }
-  50% { transform: translateX(2.5%) scale(1.12, 1.2); opacity: 1; }
-}
-.breathing .album-light::after { animation: breathe 9s ease-in-out infinite; will-change: transform, opacity; }
-@media (prefers-reduced-motion: reduce) { .breathing .album-light::after { animation: none; } }
 
 /* ---------- Notes page (step 8) ---------- */
 .page-notes .pg-notes { flex: 1 0 auto; }
@@ -1711,12 +1698,6 @@ button:disabled, button:disabled:hover { cursor: default; transform: none !impor
 @media (prefers-reduced-motion: reduce) { #app.pal-ease { transition: none; } }
 
 /* The album light, the living background and the Music page's stars are in sky.css (shared with the phone page). */
-/* Hidden or out of sight: the sidebar's weather pauses too. Animation effects off: rain stops, snow slows. */
-#app:is(.is-hidden, .unseen) .season-fx::before, #app:is(.is-hidden, .unseen) .season-fx::after { animation-play-state: paused; }
-@media (prefers-reduced-motion: reduce) {
-  .season-fx[data-wx="rain"]::after { animation: none; }
-  .season-fx[data-wx="snow"]::after { animation: sky-fall calc(var(--snow-rail-t) * 2.1) linear infinite; }
-}
 
 /* The sidebar's own weather: seasonal snow in December (::before), and rain or snow
    when it is falling outside (::after), since the sidebar covers the backdrop's. */
@@ -1734,6 +1715,12 @@ button:disabled, button:disabled:hover { cursor: default; transform: none !impor
   50% { transform: translate(0, calc(var(--tile) * .5)); }
   75% { transform: translate(-5px, calc(var(--tile) * .75)); }
   100% { transform: translate(0, var(--tile)); }
+}
+/* These come after the rules above so that they win. Hidden or out of sight: the sidebar's weather pauses too. Animation effects off: rain stops, snow slows. */
+#app:is(.is-hidden, .unseen) .season-fx::before, #app:is(.is-hidden, .unseen) .season-fx::after { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) {
+  .season-fx[data-wx="rain"]::after { animation: none; }
+  .season-fx[data-wx="snow"]::after { animation: sky-fall calc(var(--snow-rail-t) * 2.1) linear infinite; }
 }
 
 /* Games without a tall cover: a wide picture sits centred on a blurred copy of itself */
@@ -2209,6 +2196,21 @@ button:disabled, button:disabled:hover { cursor: default; transform: none !impor
   .settings *, .settings { animation: none !important; transition: none !important; }
 }
 #app.gaming .settings, #app.gaming .settings * { animation: none !important; transition: none !important; }
+/* A narrow window: choices go under their label and share the row's width, so they never run past
+   its edge. Four or more do this first, the rest in a very narrow one (rows with a layout of their
+   own are left to it). */
+@container main (max-width: 440px) {
+  .settings .choice-row:not(.lay-pick, .ck-wrap):has(> .seg > :nth-child(4)) { flex-wrap: wrap; row-gap: 8px; padding-block: 10px; }
+  .settings .choice-row:not(.lay-pick, .ck-wrap):has(> .seg > :nth-child(4)) > .set-lab { flex: 1 1 100%; }
+  .settings .choice-row:not(.lay-pick, .ck-wrap) > .seg:has(> :nth-child(4)) { display: flex; flex: 1 1 100%; min-width: 0; }
+  .settings .choice-row:not(.lay-pick, .ck-wrap) > .seg:has(> :nth-child(4)) button { flex: 1 1 auto; min-width: 0; padding-inline: 4px; text-align: center; justify-content: center; }
+}
+@container main (max-width: 330px) {
+  .settings .choice-row:not(.lay-pick, .ck-wrap):has(> .seg) { flex-wrap: wrap; row-gap: 8px; padding-block: 10px; }
+  .settings .choice-row:not(.lay-pick, .ck-wrap):has(> .seg) > .set-lab { flex: 1 1 100%; }
+  .settings .choice-row:not(.lay-pick, .ck-wrap) > .seg { display: flex; flex: 1 1 100%; min-width: 0; }
+  .settings .choice-row:not(.lay-pick, .ck-wrap) > .seg button { flex: 1 1 auto; min-width: 0; padding-inline: 4px; text-align: center; justify-content: center; }
+}
 /* A narrow window: the Sunrise date picker goes under its label instead of squeezing it */
 @container main (max-width: 640px) {
   .settings .choice-row:has(> .ssn-prev) { flex-wrap: wrap; padding-bottom: 8px; }

@@ -93,10 +93,10 @@ export function backdropSky(date, lat, lon, w, h) {
 }
 
 /**
- * World › Sky view's stars and figures, drawn with its own `xy(azFromSouth, alt)`. Each figure
+ * World › Sky view's stars and figures, drawn `w` wide with its own `xy(azFromSouth, alt)`. Each figure
  * is a group that names itself on hover or focus (style.css shows the name).
  */
-export function skyViewStars(date, lat, lon, xy, opacity) {
+export function skyViewStars(date, lat, lon, xy, opacity, w) {
   if (opacity <= 0) return '';
   const list = starsAt(date, lat, lon);
   const pts = list.map((s) => (s.alt > 0.03 ? xy(s.az, s.alt).map(Number) : null));
@@ -117,8 +117,10 @@ export function skyViewStars(date, lat, lon, xy, opacity) {
       seen.push(a, b);
     }
     if (seen.length < 4) continue;
-    const cx = seen.reduce((t, p) => t + p[0], 0) / seen.length, top = Math.min(...seen.map((p) => p[1]));
-    const ly = Math.max(14, top - 8);
+    // The name sits over the figure's middle, moved in where the picture's edge would cut it off.
+    const half = name.length * 3.6 + 10;
+    const cx = Math.min(w - half, Math.max(half, seen.reduce((t, p) => t + p[0], 0) / seen.length));
+    const ly = Math.max(20, Math.min(...seen.map((p) => p[1])) - 8);
     figs += `<g class="wd-con" tabindex="0" role="img" aria-label="${name}"><path d="${d}" class="wd-con-l"/><path d="${d}" class="wd-con-hit"/>`
       + `<text x="${cx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="middle" class="wd-svg-t wd-con-n">${name}</text></g>`;
   }

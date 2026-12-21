@@ -4,7 +4,7 @@ import { extra, registerExtra } from './extras.js';
 import { isGaming } from './launcher.js';
 import './songinfo.js'; // runs before this module (load order: see main.js)
 import { VIZ_LEVELS, breathOn, dull, mode, seen, setVizIntensityState, setVizOnState, snap, vizGradient, vizIntensity, vizOn, vizStyle } from './state.js';
-import { el } from './dom.js';
+import { calm, el } from './dom.js';
 import { FX_STYLES, clearFx, resetFx, vizFx } from './viz-fx.js';
 import { moodListen } from './song-mood.js';
 
@@ -26,6 +26,10 @@ const VIZ_FRAME_MS = 1000 / 30;
 const VIZ_TUNED_MS = 1000 / 171;
 let vizLast = 0;
 const ease = (k, dt) => 1 - Math.pow(1 - k, dt / VIZ_TUNED_MS);
+// With Windows' animation effects off, Bars and Wave follow how loud the music is, swelling over
+// half a second or more instead of jumping on each beat, with no trail and no turning colours.
+// (The other styles have calm versions of their own: viz-fx.js, viz-sky.js.)
+const CALM_UP = 0.012, CALM_DOWN = 0.006;
 function vizNext() {
   if (vizRaf) return;
   // Half as often while a game runs, so the game keeps the graphics card.
@@ -97,7 +101,7 @@ function vizPalette() {
 }
 
 // Paint: one colour, or the art's colours swept slowly around it.
-const vizAngle = () => (performance.now() / 1000) * 0.45; // about one turn every 14 s
+const vizAngle = () => (calm.matches ? 0 : (performance.now() / 1000) * 0.45); // about one turn every 14 s
 function vizPaint(cx, cy, angle = vizAngle()) {
   const cols = vizPalette();
   if (!vizGradient || cols.length < 2) return cols[0] || '#fff';
@@ -173,7 +177,7 @@ const lightEl = document.querySelector('.album-light');
 let beatLvl = 0, beatSet = -1;
 function beatStep(n, dt) {
   let b = 0;
-  if (extra('beatAura') && !dull && !isGaming()) {
+  if (extra('beatAura') && !dull && !isGaming() && !calm.matches) {
     const m = Math.min(6, n);
     for (let i = 0; i < m; i++) b += vizShown[i];
     b = m ? b / m : 0;
@@ -190,7 +194,8 @@ function vizDraw() {
   vizLast = now;
   // A rise covers ~3/4 of the way each frame at 30 fps (it used to land in one frame, which
   // read as a jump), so it reaches a new level over two or three frames; the fall is unchanged.
-  const kUp = ease(0.22, dt), kDown = ease(0.12, dt), wUp = ease(0.13, dt), wDown = ease(0.03, dt);
+  const still = calm.matches;
+  const kUp = ease(still ? CALM_UP : 0.22, dt), kDown = ease(still ? CALM_DOWN : 0.12, dt), wUp = ease(0.13, dt), wDown = ease(0.03, dt);
   const n = vizTarget.length;
   let alive = false;
   for (let i = 0; i < n; i++) {
@@ -404,7 +409,7 @@ function vizDraw() {
     ctx.globalAlpha = 1;
     p.drawn = true;
   });
-  if (!fx) vizTrail.unshift({ shape, item }); // the softer styles leave no trail
+  if (!fx && !still) vizTrail.unshift({ shape, item }); // the softer styles leave no trail
   vizTrail.length = Math.min(vizTrail.length, TRAIL_ALPHA.length);
   vizNext();
 }

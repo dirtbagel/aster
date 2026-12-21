@@ -113,7 +113,10 @@
    spread wider and softer (the way iOS lights a lock screen behind artwork). */
 .album-light::after { left: 24%; right: 24%; top: 18%; bottom: 18%; opacity: .85;
   background: radial-gradient(closest-side, color-mix(in srgb, var(--c3) 78%, #fff) 0%, color-mix(in srgb, var(--c3) 62%, transparent) 38%, color-mix(in srgb, var(--c3) 22%, transparent) 66%, transparent); }
-/* Breathing steps at 20 frames a second instead of the screen's refresh rate */
+/* Breathing light: the glow's bright core slowly swells and settles (9 s a breath) and drifts a
+   little side to side. Only transform and opacity move, so nothing is repainted. Runs only while
+   music plays and Aster is in view (.breathing), never with Windows' animation effects off.
+   It steps at 20 frames a second instead of the screen's refresh rate. */
 /* Eight sine-shaped segments, each stepped about 20 times a second */
 @keyframes breathe-s {
   0.0% { transform: translateX(0.00%) scale(1.000, 1.000); opacity: 0.850; }
@@ -131,6 +134,11 @@
 /* Glow pulses with the music: main.js sets --beat (0 to 1) on the album light */
 .album-light::after { scale: calc(1 + var(--beat, 0) * .18); transition: scale .12s linear; }
 .dull .album-light::after, .gaming .album-light::after { scale: 1; }
+/* Animation effects off: the glow holds still (after the rules above, so that it wins) */
+@media (prefers-reduced-motion: reduce) {
+  .breathing .album-light::after { animation: none; }
+  .album-light::after { scale: 1; transition: none; }
+}
 
 /* Living background: a sky-coloured wash over the page colours */
 .sky-tint { position: absolute; inset: 0; overflow: hidden; pointer-events: none; transition: opacity 2s ease; }

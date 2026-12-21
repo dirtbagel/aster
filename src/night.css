@@ -56,10 +56,16 @@
 #app:is(.gaming, .is-hidden, .unseen, .idle-on) .sky-aurora i { animation-play-state: paused; }
 
 /* ---------- With the wind ---------- */
-/* The falling layer grows past the window's edges and turns by the wind's slant; its own
-   downward slide then runs along the slant. Rain switches to upright streaks for this. */
-.sky-tint[data-wind="1"] .sky-fall { left: -60%; right: -60%; top: calc(-1 * var(--tile) - 30%); height: calc(160% + var(--tile)); rotate: var(--fall-rot, 0deg); }
+/* The falling layer, behind the pages and down the sidebar alike, turns about the middle of what
+   it covers by the wind's slant; its own downward slide then runs along the slant. It grows just
+   past the edges it would otherwise uncover as it turns (--fall-x and --fall-y, from sky-wx.js).
+   Rain switches to upright streaks for this. */
+.sky-tint[data-wind="1"] .sky-fall, .season-fx[data-wind="1"]::after {
+  left: calc(-1 * var(--fall-x, 0px)); right: calc(-1 * var(--fall-x, 0px));
+  top: calc(-1 * var(--tile) - var(--fall-y, 0px)); height: calc(100% + var(--tile) + 2 * var(--fall-y, 0px));
+  transform-origin: 50% calc(50% + var(--tile) / 2); rotate: var(--fall-rot, 0deg); }
 .sky-tint[data-wind="1"][data-wx="rain"] .sky-fall { background-image: var(--rain-sky-up); }
+.season-fx[data-wind="1"][data-wx="rain"]::after { background-image: var(--rain-rail-up); }
 .sky-tint[data-wind="1"] .sky-cloud { animation-duration: var(--cloud-t, 260s); animation-direction: var(--cloud-dir, normal); }
 .sky-tint[data-wind="1"] .sky-fog { animation-duration: calc(var(--cloud-t, 260s) * 1.3); animation-direction: var(--cloud-dir, normal); }
 
