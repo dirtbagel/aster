@@ -49,6 +49,9 @@ export function fromMet(met, lat, lon) {
     apparent_temperature: feelsLike(tempF, det.relative_humidity, mph),
     relative_humidity_2m: det.relative_humidity,
     wind_speed_10m: mph,
+    // For the backdrop's rain, snow and clouds (1.8): where the wind comes from (degrees, 0 north) and its speed in m/s.
+    wind_from: det.wind_from_direction ?? null,
+    wind_ms: det.wind_speed ?? null,
     weather_code: metCode((cur.d.next_1_hours ?? cur.d.next_6_hours)?.summary?.symbol_code),
     is_day: isDay(cur.t, lat, lon),
   };
@@ -128,6 +131,9 @@ let wxBusy = false;
 // main.js says when the weather is on screen.
 let shown = () => false;
 export function weatherShownWhen(fn) { shown = fn; }
+// A small line under the forecast from another feature (Meteor nights names a shower peaking tonight).
+let noteFn = () => '';
+export function weatherNote(fn) { noteFn = fn; }
 
 export async function weatherCheck(force = false) {
   if (!shown() || wxBusy) return;
@@ -256,6 +262,7 @@ function renderWeather() {
       ${chart}
       <div class="wx-days">${days.join('')}</div>
       <div class="wx-stats">${tiles.join('')}</div>
+      ${noteFn() ? `<p class="wx-note">${esc(noteFn())}</p>` : ''}
       <span class="wx-credit">Weather data from MET Norway (CC BY 4.0)</span>`;
   }
 }
