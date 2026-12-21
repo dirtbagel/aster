@@ -58,16 +58,40 @@ const CATS = [
 const PAGE_NAMES = { music: 'Music', weather: 'Weather', pc: 'PC stats', launcher: 'Launcher', notes: 'Notes', news: 'News', world: 'World', mine: 'My page' };
 const svg = (inner, size = 16) => `<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${inner}</svg>`;
 
-let cat = CATS.some((c) => c.id === localStorage.getItem('setCat')) ? localStorage.getItem('setCat') : 'general';
+// Settings comes back where you left it, so you can pop out to see what a setting changed and
+// straight back in. After five minutes away it starts again from the top (General, or the list
+// in a narrow window), since by then the old place is more surprising than useful.
+const FRESH_AFTER = 5 * 60_000;
+const awayTooLong = () => Date.now() - (Number(localStorage.getItem('setLeftAt')) || 0) > FRESH_AFTER;
+let cat = CATS.some((c) => c.id === localStorage.getItem('setCat')) && !awayTooLong() ? localStorage.getItem('setCat') : 'general';
 let narrowView = 'list'; // in a narrow window: 'list' or 'detail'
 let query = '';
+let inSettings = false;
+function startFresh() {
+  cat = 'general';
+  narrowView = 'list';
+  query = '';
+  localStorage.setItem('setCat', cat);
+  shownView = null; // no slide-in for this first view
+}
+window.addEventListener('aster:page', () => {
+  // Sent as the page changes, before the page's class is set; the saved page is already the new one.
+  const on = localStorage.getItem('page') === 'settings';
+  if (on === inSettings) return;
+  inSettings = on;
+  if (!on) localStorage.setItem('setLeftAt', String(Date.now()));
+  else if (awayTooLong()) startFresh();
+});
+// Closing Aster while Settings is open counts as leaving it.
+window.addEventListener('pagehide', () => { if (inSettings) localStorage.setItem('setLeftAt', String(Date.now())); });
 
 /** Opens Settings at a category (and optionally scrolls to one of its groups). */
 export function openSettingsAt(id, group) {
+  // Go to the page first: coming back after a while resets Settings, and the place asked for wins.
+  window.dispatchEvent(new CustomEvent('aster:go', { detail: 'settings' }));
   if (CATS.some((c) => c.id === id)) { cat = id; localStorage.setItem('setCat', id); }
   narrowView = 'detail';
   query = '';
-  window.dispatchEvent(new CustomEvent('aster:go', { detail: 'settings' }));
   renderSettings();
   if (group) showSetting(id, group);
 }
@@ -78,6 +102,8 @@ export function openSettingsAt(id, group) {
 const redrawIfShown = () => { if (el.app.classList.contains('page-settings')) renderSettings(); };
 let renderScope = null;
 export function renderSettings() {
+  // Opening Aster straight onto Settings sends no page change; note that it is showing.
+  if (el.app.classList.contains('page-settings')) inSettings = true;
   // Rows that watch the window or the update state stop when Settings is drawn again (the old rows are gone).
   renderScope?.abort();
   renderScope = new AbortController();

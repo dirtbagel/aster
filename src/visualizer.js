@@ -102,12 +102,21 @@ function vizPaint(cx, cy, angle = vizAngle()) {
   return g;
 }
 
+// A level between two bands, blended by how far between them `at` falls, so neighbouring bars
+// and points ease into each other instead of stepping in pairs and threes.
+function bandAt(list, at) {
+  const n = list.length;
+  const i = Math.min(n - 1, Math.max(0, Math.floor(at))), j = Math.min(n - 1, i + 1);
+  const f = Math.min(1, Math.max(0, at - i));
+  return list[i] * (1 - f) + list[j] * f;
+}
+
 // A smooth level for a point along an edge (0..1): bass in the middle, and
 // each point blends its neighbours (a bell curve) so the line rolls.
 function waveLevel(pos) {
   const n = waveShown.length;
   const raw = (p) => {
-    const v = waveShown[Math.min(n - 1, Math.max(0, 2 + Math.floor(Math.abs(p - 0.5) * 2 * (n - 8))))];
+    const v = bandAt(waveShown, 2 + Math.abs(p - 0.5) * 2 * (n - 8));
     return Math.pow(Math.max(0, (v - 0.08) / 0.92), 1.2);
   };
   let sum = 0, wsum = 0;
@@ -219,7 +228,7 @@ function vizDraw() {
   const blur = (wave ? 24 : 14) * dpr;
   // Bass in the middle of each edge, treble toward the corners.
   const level = (pos) => {
-    const v = vizShown[Math.min(n - 1, 2 + Math.floor(Math.abs(pos - 0.5) * 2 * (n - 8)))];
+    const v = bandAt(vizShown, 2 + Math.abs(pos - 0.5) * 2 * (n - 8));
     return v < 0.16 ? 0 : Math.pow((v - 0.16) / 0.84, 1.4);
   };
 
@@ -229,7 +238,7 @@ function vizDraw() {
   if (fx) {
     // Rings or Dust (viz-fx.js). Dull mode draws them in plain white, without the soft halo.
     const cols = dull ? ['#e8e8ee'] : vizGradient ? vizPalette() : [vizPalette()[0] || '#fff'];
-    ({ shape, draw, reach: fxReach } = vizFx(vizStyle, { x0, y0, aw, ah, dpr, vf, out, now, dt, shown: vizShown, dull, quiet: isGaming(), cols }));
+    ({ shape, draw, reach: fxReach } = vizFx(vizStyle, { x0, y0, aw, ah, W, H, dpr, vf, out, now, dt, shown: vizShown, raw: vizTarget, dull, quiet: isGaming(), cols }));
   } else if (wave) {
     // One smooth line around the art that swells with the music.
     const pts = [];
@@ -274,8 +283,9 @@ function vizDraw() {
       ctx.globalAlpha = 0.16 * Math.min(1, vf + 0.2);
       ctx.fill(path); // soft glow between the art and the line
       const line = 0.75 * Math.min(1, vf + 0.25);
-      ctx.lineWidth = 3 * dpr;
+      ctx.lineWidth = 2.6 * dpr;
       ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
       // The trail: where the line just was, faint and without glow, under the line itself.
       const blur = ctx.shadowBlur;
       ctx.shadowBlur = 0;
@@ -291,15 +301,20 @@ function vizDraw() {
       const count = Math.max(4, Math.floor((len - 24 * dpr) / (bw + gap)));
       const first = (len - (count * (bw + gap) - gap)) / 2;
       for (let k = 0; k < count; k++) {
-        const v = level((k + 0.5) / count);
-        if (v > 0) place(first + k * (bw + gap), v * maxLen + 2 * dpr);
+        const pos = (k + 0.5) / count;
+        const v = level(pos);
+        // Bars toward the corners are a little fainter, so each edge tapers off rather than
+        // stopping at a hard last bar.
+        const e = Math.min(1, Math.min(pos, 1 - pos) / 0.16);
+        if (v > 0) place(first + k * (bw + gap), v * maxLen + 2 * dpr, 0.55 + 0.45 * e * e * (3 - 2 * e));
       }
     };
-    // The last value says which end is pinned to the art: 0 top, 1 bottom, 2 right, 3 left.
-    edge(aw, (p, l) => bars.push([x0 + p, y0 + ah + out, bw, l, 0]));       // bottom
-    edge(aw, (p, l) => bars.push([x0 + p, y0 - out - l, bw, l, 1]));        // top
-    edge(ah, (p, l) => bars.push([x0 - out - l, y0 + p, l, bw, 2]));        // left
-    edge(ah, (p, l) => bars.push([x0 + aw + out, y0 + p, l, bw, 3]));       // right
+    // The fifth value says which end is pinned to the art (0 top, 1 bottom, 2 right, 3 left),
+    // the sixth how strongly the bar is drawn.
+    edge(aw, (p, l, f) => bars.push([x0 + p, y0 + ah + out, bw, l, 0, f]));       // bottom
+    edge(aw, (p, l, f) => bars.push([x0 + p, y0 - out - l, bw, l, 1, f]));        // top
+    edge(ah, (p, l, f) => bars.push([x0 - out - l, y0 + p, l, bw, 2, f]));        // left
+    edge(ah, (p, l, f) => bars.push([x0 + aw + out, y0 + p, l, bw, 3, f]));       // right
     shape = bars.flat();
     item = bars;
     const pad = 1.5 * blur; // how far a bar's glow reaches
@@ -317,8 +332,7 @@ function vizDraw() {
         }
         ctx.fill();
       });
-      ctx.globalAlpha = solid;
-      for (const [x, y, w, hh, pin] of bars) {
+      for (const [x, y, w, hh, pin, f] of bars) {
         // Only the bars whose glow lands on this strip.
         if (x + w + pad < sx || x - pad > sx + sw || y + hh + pad < sy || y - pad > sy + sh) continue;
         // The glow, from the cache: its length rounded to a whole pixel from the art's side.
@@ -327,6 +341,7 @@ function vizDraw() {
         const gx = pin === 2 ? x + w - gw : x, gy = pin === 1 ? y + hh - gh : y;
         const ix = Math.floor(gx), iy = Math.floor(gy);
         const g = barGlow(gw, gh, q(gx - ix), q(gy - iy), bw / 2, blur, glow);
+        ctx.globalAlpha = solid * f;
         ctx.drawImage(g, ix - g.pad, iy - g.pad);
         ctx.beginPath(); ctx.roundRect(x, y, w, hh, bw / 2); ctx.fill();
       }

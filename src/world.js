@@ -56,7 +56,9 @@ async function fetchKind(kind, key, c) {
   return cache[key];
 }
 
-const clock = (d) => new Date(d).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+// A time of day, or a dash when there is none (the sun doesn't rise or set that day, far north or south).
+const valid = (d) => d != null && !isNaN(new Date(d));
+const clock = (d) => (valid(d) ? new Date(d).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '–');
 const day = (d) => new Date(d).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
 function ago(ms) {
   const m = Math.max(1, Math.round((Date.now() - ms) / 60_000));
@@ -198,7 +200,10 @@ async function renderSky() {
     parts.push(`<circle cx="${x}" cy="${y}" r="15" fill="#ffd36b"/><text x="${Number(x) + 22}" y="${Number(y) + 4}" class="wd-svg-t">Sun</text>`);
   }
   const sky = dark ? 'linear-gradient(180deg, #0b1236 0%, #1b2a6e 70%, #3a3a7a 100%)' : 'linear-gradient(180deg, #2a5fae 0%, #4f8fe0 70%, #9cc4f0 100%)';
-  const nextSun = times.sunset > now ? ['Sunset', clock(times.sunset), `Sunrise tomorrow ${clock(tomorrow.sunrise)}`] : ['Sunrise', clock(tomorrow.sunrise), `Sunset tomorrow ${clock(tomorrow.sunset)}`];
+  // With no sunrise or sunset today or tomorrow (polar night or midnight sun), say so rather than
+  // showing "Invalid Date".
+  const noSun = !valid(times.sunset) || !valid(tomorrow.sunrise);
+  const nextSun = noSun ? ['Sun', sun.altitude > 0 ? 'Up all day' : 'Below the horizon all day', 'No sunrise or sunset here today'] : times.sunset > now ? ['Sunset', clock(times.sunset), `Sunrise tomorrow ${clock(tomorrow.sunrise)}`] : ['Sunrise', clock(tomorrow.sunrise), `Sunset tomorrow ${clock(tomorrow.sunset)}`];
   const moonSub = [mt.rise && mt.rise > now ? `rises ${clock(mt.rise)}` : '', mt.set && mt.set > now ? `sets ${clock(mt.set)}` : ''].filter(Boolean).join(', ');
   body.innerHTML = `
     <div class="wd-sky" style="background: ${sky}">
