@@ -35,7 +35,8 @@ pub static PHONE_VIZ: AtomicBool = AtomicBool::new(false);
 pub struct Saved {
     /// The switch. Only `link_switch` sets it to true.
     pub on: bool,
-    /// Aster tried to remove the firewall rule and Windows (or you) said no.
+    /// Aster's own firewall rule is still there with the switch off: Windows (or you)
+    /// said no to removing it, or Aster closed before Windows answered.
     pub rule_left: bool,
 }
 
@@ -61,6 +62,12 @@ pub struct Entry {
     pub kind: String,
     pub found: Vec<String>,
     pub done: Vec<String>,
+    /// What Aster couldn't stop or remove.
+    #[serde(default)]
+    pub failed: Vec<String>,
+    /// Aster is about to ask Windows to remove the firewall rule, or waiting for the answer.
+    #[serde(default)]
+    pub pending: bool,
     /// "no" or "yes" once answered.
     pub answer: Option<String>,
 }
@@ -88,8 +95,10 @@ pub struct Inner {
     pub gaming: bool,
     /// A phone wants the visualizer (it pauses during games).
     pub want_viz: bool,
-    /// Switching or installing right now (Windows may be asking).
+    /// Switching, removing or tidying up right now (Windows may be asking); see [`claim`].
     pub busy: bool,
+    /// The page is up and listening, so a notice will be seen.
+    pub page_ready: bool,
     /// Aster Link stopped by itself this many times in a row.
     pub crashes: u32,
     /// Starting Aster Link right now (the watchdog waits).
@@ -110,6 +119,32 @@ impl Link {
     pub fn send(&self, v: &Value) -> bool {
         self.lock().proc.as_ref().is_some_and(|p| p.send(v))
     }
+}
+
+/// Held while the link's program or firewall rule is being changed, so only one
+/// change runs at a time and the watchdog doesn't take Aster's own work for a
+/// stranger's. Let go of when dropped, however the work ended.
+pub struct Claim(AppHandle);
+
+impl Drop for Claim {
+    fn drop(&mut self) {
+        self.0.state::<Link>().lock().busy = false;
+        emit_state(&self.0);
+    }
+}
+
+/// None while something else is already changing the link.
+pub fn claim(app: &AppHandle) -> Option<Claim> {
+    {
+        let link = app.state::<Link>();
+        let mut i = link.lock();
+        if i.busy {
+            return None;
+        }
+        i.busy = true;
+    }
+    emit_state(app);
+    Some(Claim(app.clone()))
 }
 
 pub fn now_ms() -> u64 {
@@ -157,12 +192,23 @@ pub fn log(app: &AppHandle) -> Vec<Entry> {
     read(app, "link-log.json")
 }
 
+/// Changes the alert log. One change at a time: the page may be saving an answer
+/// while the watchdog adds what it did.
+pub fn edit_log<T>(app: &AppHandle, f: impl FnOnce(&mut Vec<Entry>) -> T) -> T {
+    static ONE: Mutex<()> = Mutex::new(());
+    let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
+    let mut l = log(app);
+    let r = f(&mut l);
+    write(app, "link-log.json", &l);
+    r
+}
+
 /// Adds an entry to the alert log (the newest 30 are kept).
 pub fn add_log(app: &AppHandle, e: Entry) {
-    let mut l = log(app);
-    l.insert(0, e);
-    l.truncate(30);
-    write(app, "link-log.json", &l);
+    edit_log(app, |l| {
+        l.insert(0, e);
+        l.truncate(30);
+    });
 }
 
 /// Where the installed Aster Link lives: Aster's local data folder.
@@ -300,9 +346,6 @@ pub fn emit_state(app: &AppHandle) {
 /// Starts Aster Link (the switch is on and no game is pausing it).
 pub fn start(app: &AppHandle) -> Result<(), String> {
     let link = app.state::<Link>();
-    if link.lock().proc.is_some() {
-        return Ok(());
-    }
     let exe = exe_path(app)
         .filter(|p| p.is_file())
         .ok_or("Aster Link isn't installed.")?;
@@ -315,7 +358,13 @@ pub fn start(app: &AppHandle) -> Result<(), String> {
         "version": app.package_info().version.to_string(),
         "devices": list,
     });
-    link.lock().starting = true;
+    {
+        let mut i = link.lock();
+        if i.proc.is_some() || i.starting {
+            return Ok(());
+        }
+        i.starting = true;
+    }
     let r = link_proc::start(
         app,
         &exe,
@@ -323,10 +372,17 @@ pub fn start(app: &AppHandle) -> Result<(), String> {
         crate::link_events::on_line,
         crate::link_events::on_exit,
     );
-    let mut i = link.lock();
-    i.starting = false;
-    i.proc = Some(r?);
-    i.error = None;
+    let unwanted = {
+        let mut i = link.lock();
+        i.starting = false;
+        i.proc = Some(r?);
+        i.error = None;
+        !i.saved.on || i.paused
+    };
+    // Switched off, or a game began, while it was starting: it doesn't get to stay.
+    if unwanted {
+        stop(app);
+    }
     Ok(())
 }
 
@@ -349,28 +405,49 @@ pub fn stop(app: &AppHandle) {
     emit_state(app);
 }
 
-/// Turns the link off: stops it, removes the firewall rule (Windows asks) and saves the switch.
-pub fn turn_off(app: &AppHandle) -> Result<(), String> {
+/// Saves the switch as off and stops Aster Link. Nothing listens after this; the
+/// firewall rule is still to go ([`remove_rule`]).
+pub fn shut(app: &AppHandle) {
     let link = app.state::<Link>();
     link.lock().saved.on = false;
     save(app, &link);
     stop(app);
+}
+
+/// Turns the link off: saves the switch, stops it and removes the firewall rule
+/// (Windows asks). Call it holding a [`claim`].
+pub fn turn_off(app: &AppHandle) -> Result<(), String> {
+    shut(app);
     remove_rule(app)
 }
 
-/// Removes the firewall rule if it's there, noting when Windows (or you) said no.
-pub fn remove_rule(app: &AppHandle) -> Result<(), String> {
+/// Saves whether Aster's own rule is there with the switch off.
+pub fn set_rule_left(app: &AppHandle, left: bool) {
     let link = app.state::<Link>();
+    link.lock().saved.rule_left = left;
+    save(app, &link);
+}
+
+/// Is there a firewall rule for Aster Link?
+pub fn has_rule(app: &AppHandle) -> bool {
+    exe_path(app).is_some_and(|exe| guard::rule_present(&rule_name(app), &exe) != (false, false))
+}
+
+/// Removes the firewall rule if it's there, noting when Windows (or you) said no.
+/// Call it holding a [`claim`].
+pub fn remove_rule(app: &AppHandle) -> Result<(), String> {
     let Some(exe) = exe_path(app) else {
         return Ok(());
     };
-    let name = rule_name(app);
-    let r = match guard::rule_present(&name, &exe) {
-        (false, false) => Ok(()),
-        _ => guard::remove_rule(&name, &exe),
+    let r = if has_rule(app) {
+        // Noted before Windows asks: if Aster closes with the question still open, the
+        // next start knows the rule is its own leftover and doesn't raise the alert.
+        set_rule_left(app, true);
+        guard::remove_rule(&rule_name(app), &exe)
+    } else {
+        Ok(())
     };
-    link.lock().saved.rule_left = r.is_err();
-    save(app, &link);
+    set_rule_left(app, r.is_err());
     emit_state(app);
     r.map_err(|_| "The phone link is off, but its firewall rule is still there. Remove it in Settings › Network access.".into())
 }

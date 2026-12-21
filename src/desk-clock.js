@@ -55,7 +55,7 @@ export function clockSettingsRows({ choice, sw }) {
   const go = Object.assign(document.createElement('button'), { type: 'button', className: 'set-btn', textContent: 'Show it now' });
   go.onclick = () => showIdleNow();
   showNow.append(go);
-  for (const r of [idleRow, bg, showNow]) r.classList.add('ck-wrap');
+  for (const r of [hours, idleRow, bg, showNow]) r.classList.add('ck-wrap');
   function showSub() { smooth.hidden = !clockPrefs().secs || clockPrefs().face !== 'analogue'; }
   showSub();
   return [head, pick, hours, date, secs, smooth, song, idleRow, bg, showNow];

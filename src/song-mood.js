@@ -15,7 +15,7 @@ import { snap, spotify } from './state.js';
 import { currentTrack, isSpotify } from './spotify.js';
 
 registerExtra({ key: 'songMood', label: 'Song mood', def: false,
-  hint: 'The stars, the dust and the glow’s breathing slow down for calm songs and quicken for lively ones' });
+  hint: 'The stars, the dust and the glow’s breathing slow down for calm songs and quicken for lively ones. Without Spotify, this needs the visualizer on and the Music page open' });
 
 const STORE = 'songMoods';
 const KEEP = 400;
@@ -86,6 +86,7 @@ function aim(m) { target = { live: clamp(m.live), bright: clamp(m.bright) }; eas
 
 // ---------- A new song ----------
 let asked = ''; // the song key ReccoBeats was asked about
+let retryAt = 0; // after a failed request, when it may be asked again
 let heard = null; // the audio guess being gathered: { key, ms, ... }
 function songChanged() {
   if (!onNow()) return;
@@ -114,6 +115,7 @@ async function askRecco() {
   if (!spotify.connected || !isSpotify()) return;
   const t = currentTrack();
   if (!t?.id) return;
+  if (Date.now() < retryAt) return;
   const k = key;
   asked = k;
   try {
@@ -122,7 +124,7 @@ async function askRecco() {
     const mood = { live: clamp(0.65 * m.energy + 0.35 * norm(m.tempo, 70, 160)), bright: clamp(m.valence) };
     remember(k, mood, 'recco');
     if (key === k) { heard = null; aim(mood); }
-  } catch { asked = ''; /* try again with the next update */ }
+  } catch { asked = ''; retryAt = Date.now() + 60_000; /* try again with an update a minute from now */ }
 }
 
 // ---------- Listening (no Spotify) ----------

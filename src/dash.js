@@ -107,6 +107,7 @@ root.addEventListener('contextmenu', (e) => { e.preventDefault(); toggleSheet(tr
 // Remember where it was left, in logical pixels (the main window opens it there next time).
 let moveTimer = 0;
 win.onMoved(({ payload }) => {
+  if (root.classList.contains('db-full')) return; // a full-screen Desk clock sits at the screen's corner, not where you left it
   clearTimeout(moveTimer);
   moveTimer = setTimeout(async () => {
     const s = await win.scaleFactor().catch(() => 1);
@@ -119,19 +120,23 @@ win.onMoved(({ payload }) => {
 let layout = '';
 function arrange() {
   const L = dashLayout();
-  if (L !== layout) {
-    const first = !layout;
+  const first = !layout;
+  const changed = L !== layout;
+  if (changed) {
     layout = L;
     root.dataset.layout = L;
     if (!first) {
-      invoke('dash_size', { w: LAYOUTS[L].w, h: LAYOUTS[L].h }).catch(console.error);
       // Cross-fade into the new layout (dash.css; skipped with reduced motion or a game)
       grid.classList.remove('db-swap');
       void grid.offsetWidth;
       grid.classList.add('db-swap');
     }
   }
-  desk.show(L === 'desk');
+  // Leaving full screen puts back the size the window had before it, so the new layout's size
+  // has to come after that.
+  desk.show(L === 'desk').then(() => {
+    if (changed && !first && L === layout) invoke('dash_size', { w: LAYOUTS[L].w, h: LAYOUTS[L].h }).catch(console.error);
+  });
   const on = dashOnTop();
   $('db-pin').setAttribute('aria-pressed', String(on));
   invoke('window_pin', { on }).catch(() => {}); // seen.rs: keeps it on top while pinned

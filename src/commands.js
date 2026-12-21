@@ -52,10 +52,11 @@ export const COMMANDS = Object.freeze([
 const fail = (reason) => ({ ok: false, reason });
 const OK = { ok: true };
 
-// An on/off/toggle argument as a wanted boolean, given what it is now. Returns null when invalid.
+// An on/off/toggle (or show/hide/toggle) argument as a wanted boolean, given what it is now.
+// `values` starts with the word for yes. Returns null when invalid.
 function wanted(args, now, values = TOGGLE) {
   const s = args.state ?? 'toggle';
-  if (!values.includes(s)) return null;
+  if (s !== 'toggle' && !values.includes(s)) return null;
   return s === 'toggle' ? !now : s === values[0];
 }
 const badState = (values = TOGGLE) => fail(`The state must be ${values.map((v) => `"${v}"`).join(', ').replace(/, ([^,]*)$/, ' or $1')}.`);
@@ -155,7 +156,8 @@ const RUN = {
     if (show) { await win.unminimize(); await win.show(); await win.setFocus(); } else await win.minimize();
     return OK;
   },
-  // Brings Aster forward on the Music page with the clock filling the window (Settings › Appearance › Clock).
+  // Brings Aster forward with the clock filling the window (Settings › Appearance › Clock).
+  // Closing it goes back to the page you were on.
   'desk-clock': async (a) => {
     const show = wanted({ state: a.state ?? 'show' }, idleShown(), ['show', 'hide']);
     if (show === null) return badState(['show', 'hide', 'toggle']);

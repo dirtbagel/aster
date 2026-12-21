@@ -4,7 +4,8 @@
 //   above your weather place, with faint lines joining the main constellations (sky-real.js).
 //   Worked out every four minutes and cross-faded in, so they turn with the sky; the brighter
 //   ones twinkle slowly. World › Sky view shows the same stars and names a figure on hover.
-// - Moon: the moon at its real phase, low in the backdrop on the side it stands, when it is up.
+// - Moon: the moon at its real phase, on the side of the sky it stands and higher as it climbs,
+//   when it is up. It keeps clear of the cover and the song's name.
 // - Meteor nights: a falling star now and then on clear nights, and far more often on the nights
 //   of the big yearly showers; the Weather page names the shower.
 // - Aurora: soft green and violet curtains along the top at night when the K index is high
@@ -15,7 +16,7 @@
 import SunCalc from 'suncalc';
 import { registerExtra, extra } from './extras.js';
 import { ensurePlace, weatherNote, weatherNow, wxOf, wxPlace } from './weather.js';
-import { calm } from './dom.js';
+import { calm, el } from './dom.js';
 import { backdropSky, facing } from './sky-real.js';
 import { moonSvg } from './moon-svg.js';
 import { auroraStrength, eclipseToday, eclipseWords, kpNow, showerNight, showerNote } from './sky-events.js';
@@ -23,7 +24,7 @@ import { auroraStrength, eclipseToday, eclipseWords, kpNow, showerNight, showerN
 registerExtra({ key: 'realStars', label: 'Real constellations', def: false,
   hint: 'At night the stars behind the Music page are the ones really above your place, with faint lines joining the main constellations. Hover one on World › Sky view to see its name' });
 registerExtra({ key: 'realMoon', label: 'Moon in the night sky', def: false,
-  hint: 'The moon at its real phase, low in the background on the side of the sky it is in, while it is up at night' });
+  hint: 'The moon at its real phase, on the side of the sky it is in and higher as it climbs, while it is up at night' });
 registerExtra({ key: 'meteorNights', label: 'Meteor nights', def: false,
   hint: 'A falling star now and then on clear nights, and many more on the nights the big meteor showers peak. The Weather page says which shower' });
 registerExtra({ key: 'auroraSky', label: 'Aurora', def: false,
@@ -127,23 +128,45 @@ function drawStars(now, p) {
 }
 
 // ---------- Moon ----------
+// The nearest place to (x, y) where a moon of radius `r` is clear of the cover (and the visualizer
+// round it), the song's name and the top bar's labels, wherever this window's shape and layout put them.
+function clearSpot(x, y, r, rail) {
+  const W = window.innerWidth, Hh = window.innerHeight;
+  const boxes = [[el.art, r + 34], [el.meta, r + 10], [el.source, r + 8], [el.clock, r + 8]].map(([node, pad]) => {
+    const b = node.getBoundingClientRect();
+    return b.width && b.height ? [b.left - pad, b.top - pad, b.right + pad, b.bottom + pad] : null;
+  }).filter(Boolean);
+  const hit = (px, py) => boxes.some(([l, t, rt, b]) => px > l && px < rt && py > t && py < b);
+  let best = [x, y], dist = Infinity;
+  if (hit(x, y)) {
+    const x1 = W - r - 10, y1 = Hh * 0.6;
+    for (let py = r + 10; py <= y1; py += 6) {
+      for (let px = rail + r + 10; px <= x1; px += 6) {
+        const q = Math.hypot(px - x, py - y);
+        if (q < dist && !hit(px, py)) { dist = q; best = [px, py]; }
+      }
+    }
+  }
+  return best.map(Math.round);
+}
 let moonKey = '';
 function drawMoon(now, p) {
   const m = SunCalc.getMoonPosition(now, p.lat, p.lon);
   if (m.altitude <= 0) return false;
   const ill = SunCalc.getMoonIllumination(now);
   const d = Math.atan2(Math.sin(m.azimuth - facing(p.lat)), Math.cos(m.azimuth - facing(p.lat)));
-  // Across by its direction, kept off the middle (where the cover is); higher as it climbs.
-  let x = 50 + Math.max(-1, Math.min(1, d / (Math.PI / 2))) * 41;
-  if (Math.abs(x - 50) < 33) x = 50 + (d < 0 ? -33 : 33);
-  const y = 36 - Math.min(1, m.altitude / (60 * RAD)) * 22;
-  const r = Math.round(Math.max(13, Math.min(24, Math.min(window.innerWidth, window.innerHeight) * 0.035)));
-  const key = `${x.toFixed(1)}|${y.toFixed(1)}|${r}|${ill.fraction.toFixed(2)}|${ill.phase < 0.5}|${p.lat < 0}`;
+  const W = window.innerWidth, Hh = window.innerHeight;
+  const r = Math.round(Math.max(13, Math.min(24, Math.min(W, Hh) * 0.035)));
+  // Across the part of the window beside the sidebar by its direction; higher as it climbs.
+  const rail = document.getElementById('rail')?.offsetWidth ?? 0;
+  const [x, y] = clearSpot(
+    rail + (W - rail) * (0.5 + Math.max(-1, Math.min(1, d / (Math.PI / 2))) * 0.41),
+    Hh * (0.36 - Math.min(1, m.altitude / (60 * RAD)) * 0.22), r, rail);
+  const key = `${x}|${y}|${r}|${ill.fraction.toFixed(2)}|${ill.phase < 0.5}|${p.lat < 0}`;
   if (key !== moonKey) {
     moonKey = key;
-    // Across the part of the window beside the sidebar, so it never sits under the sidebar's edge.
-    L.moon.style.left = `calc(var(--rail-w, 0px) + (100% - var(--rail-w, 0px)) * ${(x / 100).toFixed(3)})`;
-    L.moon.style.top = `${y.toFixed(1)}%`;
+    L.moon.style.left = `${x}px`;
+    L.moon.style.top = `${y}px`;
     L.moon.style.setProperty('--m-r', `${r}px`);
     // Seen from the southern half of the world the moon is lit from the other side.
     L.moon.innerHTML = `<svg viewBox="${-r - 1} ${-r - 1} ${2 * r + 2} ${2 * r + 2}" width="${2 * r + 2}" height="${2 * r + 2}"${p.lat < 0 ? ' style="transform:scaleX(-1)"' : ''}>${moonSvg(0, 0, r, ill.phase, ill.fraction)}</svg>`;
@@ -233,6 +256,15 @@ export function eclipseNote(now = new Date()) {
   const e = eclipseNow(now);
   return e ? `${e.title} · ${e.when}` : '';
 }
+
+// The cover changed size (another layout, the queue opening, back on the Music page): the moon finds
+// its place again once things have settled.
+let settle = 0;
+new ResizeObserver(() => {
+  if (!L || L.moon.hidden) return;
+  clearTimeout(settle);
+  settle = setTimeout(() => { const p = skyPlace(); if (p && !L.moon.hidden) drawMoon(new Date(), p); }, 500);
+}).observe(el.art);
 
 weatherNote(() => {
   const p = skyPlace();

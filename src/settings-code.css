@@ -20,3 +20,5 @@
 .settings .sc-use .set-btn:hover, .settings .sc-btns .set-btn:hover { background: rgba(255,255,255,0.2); }
 .settings .sc-btns .sc-go { background: var(--accent, #fff); color: var(--on-accent, #111); }
 .settings .sc-btns .sc-go:hover { background: var(--accent, #fff); filter: brightness(1.08); }
+/* The narrowest windows: the two file buttons stack, so the second stays inside */
+@container main (max-width: 290px) { .sc-btns { flex-shrink: 1; } }

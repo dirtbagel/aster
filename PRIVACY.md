@@ -95,7 +95,8 @@ no firewall rule.
   only from your local subnet and only on its own ports. The link turns itself
   off on a Public network.
 - Remove network access (Settings › Network access) deletes Aster Link, its
-  firewall rule and every pairing; uninstalling Aster does too.
+  firewall rule and every pairing. Uninstalling Aster deletes Aster Link and its
+  firewall rule; tick "Delete the application data" to delete the pairings too.
 
 ## At your own risk
 

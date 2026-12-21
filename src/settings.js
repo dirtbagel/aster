@@ -38,7 +38,7 @@ import { controlGroup } from './control.js';
 import { settingsCodeGroup } from './settings-code.js';
 import { sleepSettingsRow } from './sleep.js';
 import { wakeSettingsRows } from './wake.js';
-import { linkSettingsGroups } from './link-settings.js';
+import { linkSettingsGroups, resetLinkAsk } from './link-settings.js';
 import { onLink } from './link.js';
 import { livePreviewRows } from './sky-preview.js';
 
@@ -85,7 +85,7 @@ window.addEventListener('aster:page', () => {
   const on = localStorage.getItem('page') === 'settings';
   if (on === inSettings) return;
   inSettings = on;
-  if (!on) localStorage.setItem('setLeftAt', String(Date.now()));
+  if (!on) { localStorage.setItem('setLeftAt', String(Date.now())); resetLinkAsk(); }
   else if (awayTooLong()) startFresh();
 });
 // Closing Aster while Settings is open counts as leaving it.

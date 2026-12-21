@@ -104,6 +104,8 @@ export function ambienceUpdate() {
   const on = extra('livingBg') && !quiet;
   sky.hidden = !on;
   const place = skyPlace();
+  // The sidebar's layers match its width (it widens to a labelled menu in big windows).
+  const railW = document.getElementById('rail')?.offsetWidth ?? 0;
   const real = on && extra('skyDay') && Boolean(place);
   sky.classList.toggle('real', real);
   if (on) {
@@ -112,7 +114,7 @@ export function ambienceUpdate() {
     sky.dataset.wx = extra('livingWx') ? falling() : '';
     sky.dataset.cloud = extra('livingCloud') ? cover() : '';
   }
-  skyWxUpdate({ on, sky, fall: on && extra('livingWx') ? falling() : '', lat: place?.lat ?? null });
+  skyWxUpdate({ on, sky, rail: season, railW, fall: on && extra('livingWx') ? falling() : '', lat: place?.lat ?? null });
   skyNightUpdate({ quiet });
   // Rain or snow falling outside also comes down the sidebar, which sits over the backdrop,
   // in place of the season's own particles.
@@ -122,9 +124,7 @@ export function ambienceUpdate() {
   season.hidden = !railWx;
   seasonsUpdate({ dull: app.classList.contains('dull'), still: gameCalm(), railWx });
   railStars.hidden = !extra('railStars') || quiet;
-  // The sidebar's layers match its width (it widens to a labelled menu in big windows),
-  // and the star, snow and rain tiles are cut to fit it and the window.
-  const railW = document.getElementById('rail')?.offsetWidth ?? 0;
+  // The star, snow and rain tiles are cut to fit the sidebar and the window.
   app.style.setProperty('--rail-w', `${railW}px`);
   skyTiles(railW);
 }
