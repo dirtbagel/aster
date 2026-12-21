@@ -1,19 +1,6 @@
 /* Theme editor (1.4): Settings › Appearance › Theme editor. theme-editor.js sets
-   these classes on #app; with none of them set, the window looks as it always has. */
-
-/* Your own accent also shows in Dull mode, which otherwise forces a plain grey one. */
-#app.dull.my-accent { --accent: var(--my-accent) !important; --on-accent: var(--my-on-accent) !important; }
-
-/* Glass: how much of the colours behind show through cards and panels. Dull mode's
-   surfaces are solid, so the choice has no effect there. Normal is style.css's value. */
-#app.glass-clear:not(.dull) { --surface: rgba(10,10,16,0.24); }
-#app.glass-frosted:not(.dull) { --surface: rgba(10,10,16,0.64); --surface-line: rgba(255,255,255,0.08); }
-#app.theme-light.glass-clear:not(.dull) { --surface: color-mix(in srgb, var(--pt) 9%, rgba(255,255,255,0.03)); }
-#app.theme-light.glass-frosted:not(.dull) { --surface: color-mix(in srgb, var(--pt) 14%, rgba(255,255,255,0.17)); --surface-line: rgba(255,255,255,0.16); }
-
-/* Corners: the shape scale (style.css). Round is the usual 24 / 18 / 12. */
-#app.corners-soft { --r-lg: 16px; --r-md: 12px; --r-sm: 8px; }
-#app.corners-square { --r-lg: 6px; --r-md: 4px; --r-sm: 3px; }
+   classes on #app; with none of them set, the window looks as it always has. What those
+   classes do (your own accent, glass, corners) is in look.css, shared with the phone page. */
 
 /* Settings rows */
 .te-colour input[type="color"] {

@@ -63,6 +63,7 @@ function finish() {
   if (snap?.playing && snap.canPlayPause) playPause();
   if (back !== null) setTimeout(() => { if (vol.available) setVolume(back); }, 800);
   changed();
+  window.dispatchEvent(new Event('aster:sleep-done')); // a phone on the link shows a notice
 }
 
 function startFade() {

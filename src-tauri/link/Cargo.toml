@@ -1,0 +1,26 @@
+# Aster Link: the small program behind the phone link (Settings › Network access).
+# It only runs while the switch is on, started by Aster. See src/main.rs.
+[package]
+name = "aster-link"
+version = "1.7.0"
+edition = "2021"
+license = "MIT"
+publish = false
+
+# Built on its own (build.yml), not as part of Aster's crate.
+[workspace]
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+getrandom = "0.2"
+tokio = { version = "1", features = ["rt", "net", "io-util", "io-std", "time", "sync", "macros", "fs"] }
+tokio-tungstenite = { version = "0.30.0", default-features = false, features = ["handshake"] }
+futures-util = { version = "0.3.34", default-features = false, features = ["sink", "std"] }
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true

@@ -262,7 +262,47 @@ the Music item shows a dot.
 
 Settings › Keyboard › **Global shortcuts** lets you give play or pause, next, previous, volume, mute, like, show or hide, the desk clock and the sleep timer (15, 30 or 60 minutes, end of song, cancel) their own keys, which work from any app. Pick a row, press the keys (Ctrl, Alt, Shift or Win plus a key; F13 to F24 work alone) and Esc cancels. They are off until you set them, and let go while a game is in front so the game keeps its keys.
 
+Two commands are for the phone link: **phone link off** and **disconnect all phones**. There is no command to turn it on.
+
 **Stream Deck and other controllers** (same page) is off by default. Turn it on to let a controller on this PC run Aster's commands and see what's playing. Pair each one with a code from Aster. The connection never leaves your PC. Along with what's playing, controllers and plugins that can read it also see this week's minutes of music (`listenWeekMinutes`), your top artist this week (`topArtistWeek`) and minutes of play time (`playWeekMinutes`); they are 0 or empty when the history is off. **Stream Deck guide** explains how plugin makers connect. The album cover sent to controllers is 288 × 288, sharp on any key.
+
+## Aster on your phone (network access)
+
+Settings › **Network access** can show Aster on your phone over your home Wi-Fi, in the phone's browser: no app, no account, and nothing through the internet. It is **off, and unable to connect**, until you install it and switch it on.
+
+- **Install first.** The phone link is a small separate program, **Aster Link**, the only part of Aster that listens beyond your PC. It isn't on your PC until you choose it: the installer offers it after a fresh install (the answer defaults to No), or press **Install…** in Settings › Network access. Either way you see this first, and Install stays greyed out until you tick **I understand the risk**: *"Turning this on lets data leave Aster to devices on your home network, which carries a security risk."* *"You use it at your own risk: Aster and its developer are not liable for anything that happens through its use."* Cancel installs nothing, and installing never turns it on. Updates only update Aster Link where it's already installed; they never add it.
+- **Let my phone connect** is the switch, and the only way to turn the link on: a click in Settings. Keys, Stream Deck, plugins and the phone itself can turn it off or disconnect everyone, never on. Switching on starts Aster Link and adds a Windows Firewall rule for it (private networks and your local subnet only, its own ports only), so Windows asks for permission; switching off stops it and removes the rule, and Windows asks again. It stays as you left it after a restart or update, and turns itself off on a network Windows calls **Public** (a café or hotel).
+- **Pairing.** Switching on shows a QR code and a six-digit code (made on your PC). Scan the QR code with the phone's camera, or open the address shown and type the code. A code works for ten minutes; three wrong tries make that phone wait a minute, and ten wrong tries retire the code. A paired phone keeps a long random key and comes back by itself; your PC keeps only a fingerprint (hash) of it. Only phones on your home network get in: anything from the internet is refused before it's read.
+- **Connected devices** lists each paired phone with when it was last seen and whether it reconnects by itself; **Forget** shuts one out at once. **Disconnect all and new codes** drops and forgets every phone and shows a new code. **Remove network access** deletes Aster Link, its firewall rule and every pairing.
+- **Phone link off while gaming** (off by default) closes Aster Link while a game runs and opens it again after. Otherwise phones stay connected and show just the song and controls during a game. The **Phone** group sets the phone's effects and frame rate; every setting stays on your PC.
+- **The status light.** While the switch is on, a phone appears in the top bar: an outline while no phone is connected, filled (with a count) when one is, and a small "auto" when a phone reconnected by itself. Hover it to see which phones; click it to turn the link off or disconnect all.
+- **The watchdog.** While Aster runs, and as it starts, it checks every few seconds for Aster Link running, its port open or its firewall rule present while the switch is off. If it finds any, it stops it and removes the rule at once, then fills the window with **"Data is able to leave Aster"** (even during a game) and asks whether you turned it on. **No, keep it off** shows what it found and when; **Yes, it was me** opens Settings. Each alert is kept in the **Alert log** under Connected devices.
+- **Honest limit.** The phone link can only keep itself in check: malware already on your PC could run a server of its own, and nothing in Aster can prevent that.
+
+### Using Aster on your phone
+
+1. On the PC, open Settings › **Network access**, install Aster Link if you haven't, and switch on **Let my phone connect**. Windows asks once for the firewall rule.
+2. On the phone (on the same Wi-Fi), scan the QR code with the camera and open the link. Or type the address shown into the phone's browser and enter the six-digit code.
+3. That's it: the phone shows **Aster**. Next time, open the same address (or the home-screen icon) and it signs in by itself.
+
+What you get is a small Aster in the same look as on your PC: the album colours, the glow behind the player and its breathing, the stars, the living background and Song mood, with your PC's theme, accent, glass, corners and Dull mode.
+
+- **Upright**, a bar along the bottom holds **Music**, **My page**, **Weather**, **PC stats** and **More** (Launcher, Notes, News, World, the desk clock and Now playing). Each page scrolls on its own. **Wide** (the phone on its side, or a tablet), a menu runs down the side like on your PC, the cover sits beside the player and My page has two columns.
+- **Music** has play or pause, previous, next, like (Spotify), the sleep timer, volume, the position in the song, the song's details and Up next, and the visualizer you picked on your PC (Bars, Wave, Rings or Dust) around the cover, drawn from the music your PC hears.
+- **My page** shows the player and cards in the order you set on your PC's My page (the kinds the phone can show). Tap a card to open its page.
+- **Weather**, **PC stats**, **News** and **World** show what your PC already has; the phone itself never goes on the internet. News shows headlines and summaries; read the whole story on your PC.
+- **Launcher** lists your games. Tap one, then **Start**, and it starts on your PC.
+- **Notes** reads and edits your notes; **Save** (or leaving the note) saves the change on your PC.
+- **Desk clock** shows the clock face you chose on your PC full screen, for a phone on a stand. **Now playing** shows a big cover, the song and the visualizer. Tap to see the close button.
+- Small **notices** appear when the sleep timer ends, a game recap is ready, or your PC runs hot (90 °C or more).
+- **Add to home screen** (in the browser's menu) gives Aster its own icon and opens it full screen.
+- There is no Settings page on the phone: every choice stays on your PC. While a game runs, the phone shows just the song and its controls; the other pages come back when the game ends.
+
+To save battery, the phone draws at the frame rate set in Settings › Network access › **Phone** (effects can be turned off there too), stops drawing while its screen is off or you're in another app, and drops the moving effects (keeping a calm visualizer) if the phone's own *Reduce motion* is on. Things to know:
+
+- The visualizer can trail the music a little on a busy Wi-Fi network.
+- Phones only let a page keep the screen on over a secure (https) connection, which a page from your own PC usually isn't. If the desk clock dims, set the phone's screen timeout to its longest while it stands. For the same reason Aster on your phone doesn't work offline.
+- Full screen from the home-screen icon depends on the phone: iPhones open it without the browser's bars; some Android browsers keep them.
 
 ## Where Aster keeps your things
 
@@ -314,6 +354,7 @@ The player is meant to sit on a second screen all day, so it avoids redrawing wh
 - The weather is only redrawn when a new forecast arrives; the checks in between (once a minute) only update the "Updated … ago" line.
 - The game check (every 5 seconds) remembers where each running program lives, so it only looks up programs that started since the last check.
 - The PC stats history that fills in while you're on other pages reads the graphics card every 4 seconds instead of every 2 (that reading lists every program's use of the card, the costliest one Aster makes). The PC stats page itself still reads it every other second.
+- The phone link costs nothing while it's off (Aster Link isn't running). While a phone is connected, the PC prepares only what that phone shows: the visualizer's levels only while its visualizer is on screen, the look checked every 2 seconds and sent only when it changed, and PC stats read only while the phone shows them. The phone lets go of the link while its screen is off or you're in another app.
 
 Measured on a 60 Hz screen with a beat-heavy test signal, RTX 5060 (whole app, all WebView2 processes; RAM is private working set):
 
@@ -344,6 +385,11 @@ Before: 4–7% CPU, 7–14% GPU, 260–280 MB.
 Aster has no account, no server of its own and no tracking: your settings and notes stay on
 your PC. [PRIVACY.md](PRIVACY.md) lists every service it talks to and what each one gets.
 The installer shows it before installing, and Settings › About opens it.
+
+The phone link only ever sends to phones you paired, on your home network, and only while
+you've switched it on; nothing goes to a server. Connecting features (controllers, Stream
+Deck and other plugins, and the phone link) are used at your own risk: Aster's developer is
+not liable for anything that happens when using them.
 
 ## License
 

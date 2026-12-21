@@ -1,6 +1,7 @@
 // Writes src-tauri/THIRD-PARTY-NOTICES.txt: the licence of everything bundled
-// into Aster (Rust crates through cargo-about, the npm packages and fonts the page
-// ships, and the PawnIO add-on). Run it before each release:
+// into Aster (Rust crates through cargo-about, for Aster and for Aster Link; the
+// npm packages and fonts the pages ship; and the PawnIO add-on). Run it before
+// each release:
 //   cargo install cargo-about --locked --features cli
 //   node scripts/notices.mjs
 import { execFileSync } from 'node:child_process';
@@ -45,8 +46,10 @@ and the licence is in pawnio/COPYING.modules beside Aster.
 `);
 
 // The app: Rust crates
-const rust = execFileSync('cargo', ['about', 'generate', '-c', 'about.toml', 'about.hbs'], { cwd: join(root, 'src-tauri'), encoding: 'utf8', maxBuffer: 64 << 20 });
-out.push(`${rule}\nRust crates in Aster.exe\n${rule}\n${rust.trim()}\n`);
+const about = (...extra) => execFileSync('cargo', ['about', 'generate', '-c', 'about.toml', ...extra, 'about.hbs'], { cwd: join(root, 'src-tauri'), encoding: 'utf8', maxBuffer: 64 << 20 }).trim();
+out.push(`${rule}\nRust crates in Aster.exe\n${rule}\n${about()}\n`);
+// The phone link's own program (1.7), installed only when chosen
+out.push(`${rule}\nRust crates in Aster Link (aster-link.exe)\n${rule}\n${about('--manifest-path', 'link/Cargo.toml')}\n`);
 
 writeFileSync(join(root, 'src-tauri', 'THIRD-PARTY-NOTICES.txt'), out.join('\n').replace(/\r\n/g, '\n'));
 console.log('wrote src-tauri/THIRD-PARTY-NOTICES.txt');

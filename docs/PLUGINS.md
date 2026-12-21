@@ -102,6 +102,8 @@ Each command returns success, or a plain sentence saying why it didn't run (for 
 | `sleep-cancel` | none | Stops the sleep timer. |
 | `show-hide` | `state`: `show`, `hide` or `toggle` (default) | Shows Aster, or hides it by minimising. |
 | `desk-clock` | `state`: `show` (default), `hide` or `toggle` | Brings Aster forward with the desk clock filling the window, or closes it. Refused while a game is running. |
+| `phone-link-off` | none | Turns the phone link off. There is no command to turn it on: only its switch in Settings › Network access can. |
+| `phone-link-reset` | none | Disconnects every phone, forgets their pairings and shows a new code. Refused while the phone link is off. |
 
 Numbers outside their range are brought back into range. Unknown commands and values are refused.
 
@@ -109,7 +111,7 @@ Numbers outside their range are brought back into range. Unknown commands and va
 
 **Now playing** (needs `access.nowPlaying`):
 
-`title`, `artist`, `album`, `app` (the player's name), `playing`, `positionMs`, `durationMs`, `canNext`, `canPrevious`, `liked` (`null` if unknown or not Spotify), `volume` (`level` 0 to 100 and `muted`), `page` (the page showing), `dull`, `onTop`, `dashboard` and `sleep` (`null` when the sleep timer is off, otherwise `minutesLeft`, or `null` when it waits for the end of the song, and `endOfSong`).
+`title`, `artist`, `album`, `app` (the player's name), `playing`, `positionMs`, `durationMs`, `canNext`, `canPrevious`, `canSeek`, `liked` (`null` if unknown or not Spotify), `volume` (`level` 0 to 100 and `muted`), `page` (the page showing), `dull`, `onTop`, `dashboard` and `sleep` (`null` when the sleep timer is off, otherwise `minutesLeft`, or `null` when it waits for the end of the song, and `endOfSong`).
 
 Read-only totals for this week (from Monday), kept only on the person's PC: `listenWeekMinutes` (minutes of music), `topArtistWeek` (the artist they listened to most, or `""`) and `playWeekMinutes` (minutes of games played). They are `0` or `""` when the person has turned the listening history or play time off. They are worked out at most every 30 seconds and arrive with the next status change, so they can lag a little.
 

@@ -248,7 +248,8 @@ const plainSun = () => { const r = new Date(); r.setHours(6, 30, 0, 0); const s 
  * Puts a clock in `host` and keeps it ticking while it is on screen.
  * opts: size ('full', 'card' or 'tile'), face (to fix one face, as the previews do),
  * lines() → extra quiet lines under the clock (the song, the weather), sun() → { rise, set },
- * still() → true while nothing should move (a game, the dashboard's quiet mode).
+ * still() → true while nothing should move (a game, the dashboard's quiet mode),
+ * prefs() → choices that override this window's own (the phone page takes the PC's).
  */
 export function createClock(host, opts = {}) {
   const box = mk('div', `dk dk-${opts.size ?? 'full'}`);
@@ -258,13 +259,14 @@ export function createClock(host, opts = {}) {
   box.append(faceBox, date, extra);
   host.replaceChildren(box);
   const still = () => reduce.matches || Boolean(opts.still?.());
+  const prefs = () => ({ ...clockPrefs(), ...(opts.prefs?.() ?? {}) });
   const sun = () => { const s = opts.sun?.(); return s?.rise instanceof Date && s?.set instanceof Date && !isNaN(s.rise) && !isNaN(s.set) ? s : plainSun(); };
   let face = '', draw = null, first = true, seen = false;
   const c = {
     el: box,
-    secs: () => seen && (clockPrefs().secs && face !== 'words'),
+    secs: () => seen && (prefs().secs && face !== 'words'),
     render(force = false) {
-      const p = clockPrefs();
+      const p = prefs();
       const want = opts.face ?? p.face;
       if (want !== face) {
         face = want;

@@ -13,6 +13,7 @@ const ACTIONS = [
   ['like', 'Like song'], ['show-hide', 'Show or hide Aster'], ['desk-clock', 'Show desk clock'],
   ['sleep-15', 'Sleep timer: 15 minutes'], ['sleep-30', 'Sleep timer: 30 minutes'], ['sleep-60', 'Sleep timer: 60 minutes'],
   ['sleep-end-of-song', 'Sleep timer: end of song'], ['sleep-cancel', 'Cancel the sleep timer'],
+  ['phone-link-off', 'Phone link off'], ['phone-link-reset', 'Disconnect all phones'],
 ];
 const TAKEN = 'Those keys are already used by Windows or another app.';
 

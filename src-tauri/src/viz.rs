@@ -35,6 +35,11 @@ const FRAME: Duration = Duration::from_millis(33);
 const RATE: u32 = 48_000;
 const CHANNELS: u16 = 2;
 
+/// Someone wants the levels: the window's visualizer, or a phone (link.rs).
+fn wanted() -> bool {
+    ON.load(Ordering::Relaxed) || crate::link::PHONE_VIZ.load(Ordering::Relaxed)
+}
+
 #[tauri::command]
 pub fn viz_enable(on: bool) {
     ON.store(on, Ordering::Relaxed);
@@ -52,7 +57,7 @@ pub fn spawn(app: AppHandle) {
         let mut failed: (u32, u32) = (0, 0); // (pid, failures in a row)
         loop {
             let pid = APP_PID.load(Ordering::Relaxed);
-            if ON.load(Ordering::Relaxed) && pid != 0 {
+            if wanted() && pid != 0 {
                 // Returns when switched off, when the app changes, or on failure.
                 cleared = false;
                 if failed.0 != pid {
@@ -77,10 +82,7 @@ pub fn spawn(app: AppHandle) {
 /// Wait, but stop early when the visualizer is switched off or the app changes.
 fn rest(total: Duration, pid: u32) {
     let until = Instant::now() + total;
-    while Instant::now() < until
-        && ON.load(Ordering::Relaxed)
-        && APP_PID.load(Ordering::Relaxed) == pid
-    {
+    while Instant::now() < until && wanted() && APP_PID.load(Ordering::Relaxed) == pid {
         std::thread::sleep(Duration::from_millis(200));
     }
 }
@@ -240,7 +242,7 @@ fn capture(app: &AppHandle, pid: u32) -> windows::core::Result<()> {
 
     let result = loop {
         let t0 = Instant::now();
-        if !ON.load(Ordering::Relaxed) {
+        if !wanted() {
             break Ok(());
         }
         // The player switched apps, or the app's audio moved to another process.
@@ -315,7 +317,11 @@ fn capture(app: &AppHandle, pid: u32) -> windows::core::Result<()> {
         };
         let silence = levels.iter().all(|&v| v == 0);
         if !(silence && sent_silence) {
-            let _ = app.emit("viz", levels);
+            crate::link::viz(app, &levels);
+            // The window only hears while its own visualizer is on.
+            if ON.load(Ordering::Relaxed) {
+                let _ = app.emit("viz", levels);
+            }
         }
         sent_silence = silence;
 

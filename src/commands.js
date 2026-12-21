@@ -10,6 +10,7 @@ import { pinned, setDull, setPinned } from './window.js';
 import { dashOpen, day, toggleDash } from './dashboard.js';
 import { weatherNow } from './weather.js';
 import { getCurrentWindow } from '@tauri-apps/api/window';
+import { invoke } from '@tauri-apps/api/core';
 import { toast } from './util.js';
 import { isGaming } from './launcher.js';
 import { cancelSleep, sleepAtSongEnd, sleepStatus, startSleep } from './sleep.js';
@@ -43,6 +44,9 @@ export const COMMANDS = Object.freeze([
   cmd('sleep-cancel', 'Stop the sleep timer.'),
   cmd('show-hide', 'Show Aster, or hide it by minimising.', { state: { values: ['show', 'hide', 'toggle'], default: 'toggle' } }),
   cmd('desk-clock', 'Show the desk clock (the idle screen\'s clock), or close it.', { state: { values: ['show', 'hide', 'toggle'], default: 'show' } }),
+  // The phone link can only be turned on by its switch in Settings › Network access, never by a command.
+  cmd('phone-link-off', 'Turn the phone link off (only Settings can turn it on).'),
+  cmd('phone-link-reset', 'Disconnect every phone, forget their pairings and show a new code.'),
 ]);
 
 const fail = (reason) => ({ ok: false, reason });
@@ -162,6 +166,15 @@ const RUN = {
     showIdleNow();
     return OK;
   },
+  'phone-link-off': async () => {
+    try { await invoke('link_off'); return OK; } catch (e) { return fail(typeof e === 'string' ? e : 'The phone link didn’t turn off just now.'); }
+  },
+  'phone-link-reset': async () => {
+    const s = await invoke('link_state').catch(() => null);
+    if (!s?.running) return fail('The phone link is off.');
+    await invoke('link_reset');
+    return OK;
+  },
 };
 
 function nudge(a, dir) {
@@ -204,6 +217,7 @@ export function nowPlaying() {
     durationMs: has ? snap.durationMs ?? 0 : 0,
     canNext: Boolean(has && snap.canNext),
     canPrevious: Boolean(has && snap.canPrev),
+    canSeek: Boolean(has && snap.canSeek),
     liked,
     volume: { level: vol.available ? volumePct() : 0, muted: Boolean(vol.available && vol.muted) },
     page,

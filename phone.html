@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="referrer" content="no-referrer">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#141420">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Aster">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icon-192.png">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <title>Aster</title>
+  <script type="module" src="/src/phone/main.js"></script>
+</head>
+<body>
+<div id="app" class="page-music">
+  <div class="ambient" aria-hidden="true">
+    <div class="blob b1"></div>
+    <div class="blob b2"></div>
+    <div class="blob b3"></div>
+    <div class="shade"></div>
+    <div class="page-bg pb-weather"></div>
+    <div class="page-bg pb-pc"></div>
+    <div class="page-bg pb-launcher"></div>
+    <div class="page-bg pb-notes"></div>
+    <div class="page-bg pb-news"></div>
+    <div class="page-bg pb-world"></div>
+    <div class="page-bg pb-mine"></div>
+    <div class="sky-tint" hidden><i class="sky-cloud"></i><i class="sky-fog"></i><i class="sky-fall"></i></div>
+    <div class="music-stars"><i></i></div>
+    <div class="album-light"></div>
+  </div>
+
+  <div class="p-shell" hidden>
+    <nav class="p-nav" aria-label="Pages"></nav>
+    <main class="p-main"></main>
+  </div>
+
+  <div class="p-sheet" hidden>
+    <div class="p-sheet-card" role="dialog" aria-modal="true" aria-label="More"></div>
+  </div>
+  <div class="p-notices" aria-live="polite"></div>
+  <div class="p-desk" hidden></div>
+
+  <section class="p-gate" aria-live="polite">
+    <div class="p-gate-card">
+      <img class="p-gate-logo" src="/icon-192.png" alt="" width="64" height="64">
+      <h1 class="p-gate-title">Aster</h1>
+      <p class="p-gate-state">Connecting to Aster…</p>
+      <form class="p-pair" hidden>
+        <label for="p-code">Type the code Aster shows in Settings › Network access</label>
+        <input id="p-code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" pattern="[0-9 ]*" placeholder="123 456">
+        <button type="submit" class="p-btn p-btn-main">Pair this phone</button>
+      </form>
+      <button type="button" class="p-btn p-retry" hidden>Try again</button>
+      <p class="p-gate-hint">Aster on your phone works on your home Wi-Fi while the phone link is on in Aster’s Settings on your PC.</p>
+    </div>
+  </section>
+</div>
+</body>
+</html>

@@ -88,6 +88,12 @@ Run a command:
    And one for the desk clock (1.6):
        desk-clock                     bring Aster forward with the clock filling
                                       the window ({"state":"hide"} closes it)
+   And two for the phone link (1.7), a cut-off key:
+       phone-link-off                 turn the phone link off
+       phone-link-reset               disconnect every phone, forget their
+                                      pairings and show a new code
+   Nothing can turn the phone link on except its switch in Aster's
+   Settings › Network access.
 
 Get now-playing updates:
    Send:   {"type":"subscribe"}

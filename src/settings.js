@@ -38,6 +38,8 @@ import { controlGroup } from './control.js';
 import { settingsCodeGroup } from './settings-code.js';
 import { sleepSettingsRow } from './sleep.js';
 import { wakeSettingsRows } from './wake.js';
+import { linkSettingsGroups } from './link-settings.js';
+import { onLink } from './link.js';
 
 // ---------- Categories ----------
 // Three blocks in the list: how Aster looks and behaves, its features, then
@@ -55,6 +57,7 @@ const CATS = [
   { id: 'spotify', name: 'Spotify', tile: '#1db954', gap: true, icon: '<circle cx="12" cy="12" r="9"/><path d="M7.5 9.5c3-1 6.5-.7 9 .8M8 12.6c2.5-.7 5.3-.4 7.4.8M8.6 15.4c2-.5 4-.3 5.6.6"/>' },
   { id: 'keyboard', name: 'Keyboard', tile: '#6b6b78', icon: '<rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6.5 10h.01M10 10h.01M14 10h.01M17.5 10h.01M7.5 14h9"/>' },
   { id: 'plugins', name: 'Plugins', tile: '#9b7bd8', icon: '<path d="M9 3v4M15 3v4M6 7h12v4a6 6 0 0 1-12 0zM12 17v4"/>' },
+  { id: 'network', name: 'Network access', tile: '#3a8fb7', icon: '<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>' },
   { id: 'about', name: 'About', tile: '#ff9a6b', gap: true, icon: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>' },
 ];
 const PAGE_NAMES = { music: 'Music', weather: 'Weather', pc: 'PC stats', launcher: 'Launcher', notes: 'Notes', news: 'News', world: 'World', mine: 'My page' };
@@ -406,6 +409,7 @@ export function renderSettings() {
       controlGroup(group, redrawIfShown),
     ],
     plugins: pluginsGroups(group, redrawIfShown),
+    network: linkSettingsGroups(group, { sw, choice }, () => { if (cat === 'network') redrawIfShown(); }),
     about: aboutGroups(group, sw, signal),
   };
   if (xs.size) panes.general.push(group('More', [...xs.values()]));
@@ -714,6 +718,8 @@ function aboutGroups(group, sw, signal) {
     + 'It asks the services above only for what a page shows (your weather place, the song playing for song info or Song mood), and only while that page or setting needs it. '
     + 'A connected Spotify account talks to Spotify directly, and its sign-in is stored on this PC. '
     + 'To look for updates, Aster downloads a small file from its GitHub releases when it starts and twice a day; it sends nothing about you. '
+    + 'The phone link (Settings › Network access) is off unless you install and switch it on; then it sends only to phones you paired on your home network, never to a server. '
+    + 'Connecting features (controllers, Stream Deck and other plugins, and the phone link) are used at your own risk: Aster’s developer is not liable for anything that happens when using them. '
     + 'The privacy policy below lists every service and what each one gets.';
   const link = (text, what) => {
     const b = document.createElement('button');
@@ -807,6 +813,9 @@ export function showSetting(id, groupTitle) {
     g.classList.add('set-flash');
   });
 }
+
+// The phone link changed (switched, a phone came or went): redraw Network access if it is showing.
+onLink(() => { if (cat === 'network' && !query) redrawIfShown(); });
 
 // A plugin turned on or off, imported or removed: redraw its list if it is showing.
 window.addEventListener('aster:plugins', () => { if (cat === 'plugins') redrawIfShown(); });

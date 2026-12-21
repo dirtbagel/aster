@@ -1,6 +1,6 @@
 [package]
 name = "aster"
-version = "1.6.0"
+version = "1.7.0"
 edition = "2021"
 license = "MIT"
 
@@ -53,6 +53,7 @@ windows = { version = "0.61", features = [
   "Win32_NetworkManagement_IpHelper",
   "Win32_NetworkManagement_Ndis",
   "Win32_Networking_WinSock",
+  "Win32_Networking_NetworkListManager",
   "Win32_Storage_FileSystem",
   "Win32_System_Pipes",
   "Win32_UI_Shell",
@@ -73,6 +74,8 @@ feed-rs = "3.1.0"
 chrono = { version = "0.4", default-features = false, features = ["std", "clock"] }
 tokio-tungstenite = { version = "0.30.0", default-features = false, features = ["handshake"] }
 futures-util = { version = "0.3.34", default-features = false, features = ["sink", "std"] }
+# The phone link's pairing QR code, made on the PC
+qrcodegen = "1.8"
 
 [profile.release]
 opt-level = "s"
