@@ -20,13 +20,14 @@ registerExtra({ key: 'hotWarn', label: 'Warn when it runs hot', def: true,
 // ---------- General › Dashboard ----------
 export function dashSettingsRows({ sw, choice, action, signal }) {
   const layout = choice('Layout', Object.entries(LAYOUTS).map(([k, v]) => [k, v.label]), () => dashLayout(), (k) => { setDashLayout(k); paintChips(); });
-  layout.dataset.desc = 'Compact fits the player and 2 panels, Wide 3, Two rows 6.';
+  layout.dataset.desc = 'Compact fits the player and 2 panels, Wide 3, Two rows 6. Desk clock makes it one big clock, for a second screen or the bedside.';
   const top = sw('Keep the dashboard on top', () => dashOnTop(), (on) => setDashOnTop(on));
   // The panels, as chips in two groups; the ones that don't fit the layout say so.
   const chips = document.createElement('div');
   chips.className = 'set-chips';
   const paintChips = () => {
     const cap = LAYOUTS[dashLayout()].cap, picked = dashPanels(), all = [...PANELS, ...pluginPanels()];
+    chips.hidden = !cap; // the Desk clock has no panels
     chips.innerHTML = [['day', 'Your day'], ['pc', 'Your PC'], ['plugins', 'Plugins']].filter(([g]) => all.some((p) => p.group === g)).map(([g, name]) => `<div class="set-chip-g"><span class="set-chip-h">${name}</span>${all.filter((p) => p.group === g).map((p) => {
       const i = picked.indexOf(p.id), on = i >= 0, fits = on && i < cap;
       return `<button type="button" class="set-chip${fits ? ' fits' : ''}" aria-pressed="${on}" data-panel="${p.id}">${esc(p.label)}${on && !fits ? ' <small>(doesn’t fit)</small>' : ''}</button>`;

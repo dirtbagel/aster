@@ -10,6 +10,7 @@
 // timer once a second, and nothing moves while a game runs.
 
 import '@fontsource/bricolage-grotesque/700.css';
+import '@fontsource/instrument-sans/400.css';
 import '@fontsource/instrument-sans/500.css';
 import '@fontsource/instrument-sans/600.css';
 import './overlay.css';
@@ -23,6 +24,7 @@ import { DEFAULT_PALETTE, paletteFromImage } from './color.js';
 import { LAYOUTS, PANELS, dashLayout, dashOnTop, dashPanels, fmtTemp, heatOf, isPluginPanel, pictograph, pluginPanels, setDashLayout, setDashOnTop, toggleDashPanel } from './dashcfg.js';
 import { extraOn, hrs, playWeek, readLog, recap } from './stats.js';
 import { clearPluginPanels, fillPluginPanel, loadDashPlugins, setPluginLook } from './dash-plugins.js';
+import { initDesk } from './dash-desk.js';
 
 const safeListen = (name, fn) => listen(name, fn).catch(console.error); // one failed hook must not stop the window starting
 const $ = (id) => document.getElementById(id);
@@ -51,6 +53,7 @@ function render(s) {
   setText($('db-title'), has ? s.title : 'Nothing playing');
   setText($('db-artist'), has ? s.artist || s.activeName || '' : '');
   root.classList.toggle('playing', Boolean(has && s.playing));
+  desk.refresh();
   $('db-play').setAttribute('aria-label', s?.playing ? 'Pause' : 'Play');
   $('db-play').disabled = !s?.canPlayPause;
   $('db-prev').disabled = !s?.canPrev;
@@ -93,7 +96,8 @@ $('db-close').onclick = () => invoke('app_quit').catch(console.error);
 $('db-pin').onclick = () => setDashOnTop(!dashOnTop());
 $('db-edit').onclick = () => toggleSheet();
 document.addEventListener('keydown', (e) => {
-  if (e.code === 'Escape') { e.preventDefault(); if (!sheet.hidden) toggleSheet(false); else back(); return; }
+  if (e.code === 'Escape') { e.preventDefault(); if (!sheet.hidden) toggleSheet(false); else if (!desk.leaveFull()) back(); return; }
+  if (e.code === 'F11' && dashLayout() === 'desk') { e.preventDefault(); desk.pick('full'); return; }
   if (e.target.closest?.('input, textarea')) return;
   if (e.code === 'Space' && !e.target.closest?.('button')) { e.preventDefault(); if (!e.repeat) send('playPause'); }
   if (e.code === 'KeyM' && !e.repeat && !e.ctrlKey && !e.altKey) back();
@@ -127,6 +131,7 @@ function arrange() {
       grid.classList.add('db-swap');
     }
   }
+  desk.show(L === 'desk');
   const on = dashOnTop();
   $('db-pin').setAttribute('aria-pressed', String(on));
   invoke('window_pin', { on }).catch(() => {}); // seen.rs: keeps it on top while pinned
@@ -167,10 +172,11 @@ function drawSheet() {
   sheet.innerHTML = `
     <div class="db-sh-col"><span class="db-sh-h">Layout</span>${Object.entries(LAYOUTS).map(([k, v]) => `<button type="button" class="db-chip${k === L ? ' fits' : ''}" role="radio" aria-checked="${k === L}" data-layout="${k}">${v.label}</button>`).join('')}
       <button type="button" class="db-chip${dashOnTop() ? ' fits' : ''}" aria-pressed="${dashOnTop()}" data-top>Keep on top</button></div>
+    ${L === 'desk' ? `<div class="db-sh-col">${desk.sheet()}<button type="button" class="db-done">Done</button></div>` : `
     <div class="db-sh-col"><span class="db-sh-h">Your day</span>${PANELS.filter((p) => p.group === 'day').map(chip).join('')}</div>
     <div class="db-sh-col"><span class="db-sh-h">Your PC</span>${PANELS.filter((p) => p.group === 'pc').map(chip).join('')}${pluginPanels().length ? `<span class="db-sh-h">Plugins</span>${pluginPanels().map(chip).join('')}` : ''}
       <p class="db-sh-note">${LAYOUTS[L].label} fits the player and ${cap} panels. They fill in the order you pick them.</p>
-      <button type="button" class="db-done">Done</button></div>`;
+      <button type="button" class="db-done">Done</button></div>`}`;
 }
 sheet.addEventListener('click', (e) => {
   const b = e.target.closest('button');
@@ -178,6 +184,7 @@ sheet.addEventListener('click', (e) => {
   if (b.dataset.layout) setDashLayout(b.dataset.layout);
   else if (b.dataset.panel) toggleDashPanel(b.dataset.panel);
   else if (b.hasAttribute('data-top')) setDashOnTop(!dashOnTop());
+  else if (b.dataset.desk) { desk.pick(b.dataset.desk); drawSheet(); }
   else if (b.classList.contains('db-done')) toggleSheet(false);
 });
 
@@ -190,6 +197,8 @@ const head = (t) => `<span class="db-h">${esc(t)}</span>`;
 const waitText = () => (day?.failed ? 'Weather isn’t available right now' : 'Waiting for the forecast…');
 const pct = (v) => (v == null ? '–' : `${Math.round(v)}%`);
 const deg = (f) => (f == null ? '–' : `${Math.round(f)}°`);
+// The Desk clock layout (dash-desk.js).
+const desk = initDesk({ root, snap: () => snap, day: () => day, deg });
 const mbps = (v) => (v == null ? '–' : v < 10 ? v.toFixed(1) : String(Math.round(v)));
 const rows = (list) => `<div class="db-rows">${list.filter(Boolean).map(([k, v]) => `<div class="db-row"><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('')}</div>`;
 // A 270° ring like PC stats', the percent inside and the temperature under it.
@@ -328,7 +337,7 @@ await safeListen('overlay-state', (e) => {
   if (s) render(s);
   if (art) showArt(art);
 });
-await safeListen('dash-day', (e) => { day = e.payload; for (const id of ['time', 'weather', 'hours']) draw(id); });
+await safeListen('dash-day', (e) => { day = e.payload; for (const id of ['time', 'weather', 'hours']) draw(id); desk.refresh(); });
 await safeListen('sys', (e) => { sys = e.payload; for (const id of PC) draw(id); });
 invoke('sys_dash', { on: true }).catch(console.error);
 emit('overlay-ready', { label: 'dash' });

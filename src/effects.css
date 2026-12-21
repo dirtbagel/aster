@@ -31,3 +31,9 @@
   from { transform: scale(1.04) translate(-1%, -.6%); }
   to { transform: scale(1.09) translate(1%, .8%); }
 }
+
+/* Song mood (sky-mood.js): dark songs cool the glow's core a little and bright songs warm it.
+   --mood-mix is 0% unless Song mood is on, so the glow is exactly as before. */
+.album-light { --c3m: color-mix(in srgb, var(--c3) calc(100% - var(--mood-mix, 0%)), var(--mood-tint, #fff)); }
+.album-light::after {
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--c3m) 78%, #fff) 0%, color-mix(in srgb, var(--c3m) 62%, transparent) 38%, color-mix(in srgb, var(--c3m) 22%, transparent) 66%, transparent); }

@@ -94,6 +94,8 @@ initSearch({
     ['Background colours', 'theme album game cover space photo nasa preset', setting('appearance', 'Background colour')],
     ['Breathing light', 'glow animation pulse', setting('appearance', 'Glow')],
     ['Dim at night', 'night dark hours brightness', setting('appearance', 'Night')],
+    ['Clock', 'desk clock idle screen face flip analogue orbit words 12 24 hour seconds date', setting('appearance', 'Clock')],
+    ['Song mood', 'mood energy lively calm tempo stars dust aura speed', setting('appearance', 'Effects')],
     ['Effects', 'living background rain snow stars', setting('appearance', 'Effects')],
     ['Seasons', 'seasonal touches season holiday christmas easter snow leaves aura', setting('appearance', 'Seasons')],
     ['Sidebar', 'pages order hide reorder menu', setting('sidebar')],

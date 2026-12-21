@@ -34,7 +34,7 @@ export function accessWords(a) {
   if (known.some((c) => PLAY_CMDS.includes(c))) out.push('Can play, pause and skip');
   if (known.some((c) => c.startsWith('volume') || c === 'mute')) out.push('Can change the volume');
   if (known.includes('like')) out.push('Can like songs on Spotify');
-  if (known.some((c) => ['open-page', 'dull', 'dashboard', 'keep-on-top', 'show-hide'].includes(c))) out.push('Can change pages and window settings');
+  if (known.some((c) => ['open-page', 'dull', 'dashboard', 'keep-on-top', 'show-hide', 'desk-clock'].includes(c))) out.push('Can change pages and window settings');
   return out.length ? out : ['Asks for no access'];
 }
 

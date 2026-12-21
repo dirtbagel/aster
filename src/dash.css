@@ -150,3 +150,22 @@
 /* The Music page's layout, where it fits (dash.js followLayout) */
 .db-quiet .db-ctrls, .db-quiet .db-prog { opacity: 0; transition: opacity .25s ease; }
 .db-quiet .db-player:is(:hover, :focus-within) :is(.db-ctrls, .db-prog) { opacity: 1; }
+
+/* ---------- Desk clock (1.6, dash-desk.js and clock.css) ----------
+   The whole window is the clock, over a still wash of the album's colours; the bar fades
+   away until the pointer comes near. Night dimming lowers it. */
+.db[data-layout="desk"] .db-grid { display: none; }
+.db-desk { flex: 1; min-height: 0; padding: 0 18px 22px; transition: opacity 2.5s ease; }
+.db-desk[hidden] { display: none; }
+.db[data-layout="desk"] {
+  background: radial-gradient(90% 80% at 15% 0%, color-mix(in srgb, var(--c1) 30%, transparent), transparent 70%),
+    radial-gradient(80% 80% at 100% 100%, color-mix(in srgb, var(--c2) 26%, transparent), transparent 70%),
+    linear-gradient(160deg, rgba(22,21,36,.98), rgba(10,10,16,.98));
+}
+.db.dull[data-layout="desk"] { background: linear-gradient(160deg, rgba(26,26,30,.98), rgba(14,14,18,.98)); }
+.db[data-layout="desk"] .db-bar { opacity: 0; transition: opacity .3s ease; }
+.db[data-layout="desk"]:hover .db-bar, .db[data-layout="desk"] .db-bar:focus-within, .db[data-layout="desk"].sheet-open .db-bar { opacity: 1; }
+.db.dimmed .db-desk { opacity: .38; }
+.db.db-full { border-radius: 0; border: 0; }
+.db.db-full .db-desk { padding: 4vmin 4vmin 6vmin; }
+@media (prefers-reduced-motion: reduce) { .db-desk, .db[data-layout="desk"] .db-bar { transition: none; } }

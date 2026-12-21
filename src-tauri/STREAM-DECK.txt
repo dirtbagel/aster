@@ -85,6 +85,9 @@ Run a command:
        sleep-15, sleep-30, sleep-60   pause the music in that many minutes
        sleep-end-of-song              pause when this song ends
        sleep-cancel                   stop the sleep timer
+   And one for the desk clock (1.6):
+       desk-clock                     bring Aster forward with the clock filling
+                                      the window ({"state":"hide"} closes it)
 
 Get now-playing updates:
    Send:   {"type":"subscribe"}

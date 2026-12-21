@@ -170,6 +170,7 @@ fn main() {
             autostart_get,
             autostart_set,
             info::track_info,
+            info::track_mood,
             info::cover_art,
             spotify::spotify_status,
             spotify::spotify_connect,

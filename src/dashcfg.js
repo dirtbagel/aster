@@ -10,6 +10,8 @@ export const LAYOUTS = {
   compact: { label: 'Compact', w: 720, h: 210, cap: 2 },
   wide: { label: 'Wide', w: 960, h: 230, cap: 3 },
   two: { label: 'Two rows', w: 960, h: 440, cap: 6 },
+  // 1.6: the whole window is a clock (dash-desk.js), for a second screen or the bedside.
+  desk: { label: 'Desk clock', w: 800, h: 480, cap: 0 },
 };
 export const PANELS = [
   { id: 'time', label: 'Time', group: 'day' },

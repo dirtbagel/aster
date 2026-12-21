@@ -1,5 +1,7 @@
 //! Song facts for the back of the album art.
 //! - BPM, key, energy and mood from ReccoBeats (needs the Spotify track id).
+//!   Song mood (1.6) asks for the same three numbers on their own (`track_mood`):
+//!   only the Spotify track id is sent, once per song, and only while Song mood is on.
 //! - Writing, production and other credits from MusicBrainz, found by the
 //!   song's ISRC code or, failing that, by title and artist.
 //!
@@ -92,6 +94,31 @@ pub async fn track_info(
         }
     }
     Ok(info)
+}
+
+/// How lively and how bright a song is, for Song mood: ReccoBeats' energy and
+/// valence (0 to 1) and its tempo in beats a minute.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Mood {
+    energy: f64,
+    valence: f64,
+    tempo: f64,
+}
+
+/// Song mood for a Spotify track, or nothing when ReccoBeats doesn't know it.
+/// Unlike `track_info` this never asks MusicBrainz, so it stays one small request.
+#[tauri::command]
+pub async fn track_mood(spotify_id: String) -> Result<Option<Mood>, String> {
+    if spotify_id.is_empty() || !spotify_id.chars().all(|c| c.is_ascii_alphanumeric()) {
+        return Ok(None);
+    }
+    let (f, _) = features(&spotify_id).await?;
+    Ok(f.map(|f| Mood {
+        energy: f.energy,
+        valence: f.valence,
+        tempo: f.tempo,
+    }))
 }
 
 async fn features(spotify_id: &str) -> Result<(Option<Features>, Option<String>), String> {

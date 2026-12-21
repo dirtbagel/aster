@@ -11,8 +11,10 @@ import { dashOpen, day, toggleDash } from './dashboard.js';
 import { weatherNow } from './weather.js';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { toast } from './util.js';
+import { isGaming } from './launcher.js';
 import { cancelSleep, sleepAtSongEnd, sleepStatus, startSleep } from './sleep.js';
 import { statsBrief } from './stats-brief.js';
+import { hideIdle, idleShown, showIdleNow } from './idle.js';
 
 const TOGGLE = ['on', 'off', 'toggle'];
 // The page ids plugins use; the Apps page is the launcher inside Aster.
@@ -40,6 +42,7 @@ export const COMMANDS = Object.freeze([
   cmd('sleep-end-of-song', 'Pause the music when this song ends.'),
   cmd('sleep-cancel', 'Stop the sleep timer.'),
   cmd('show-hide', 'Show Aster, or hide it by minimising.', { state: { values: ['show', 'hide', 'toggle'], default: 'toggle' } }),
+  cmd('desk-clock', 'Show the desk clock (the idle screen\'s clock), or close it.', { state: { values: ['show', 'hide', 'toggle'], default: 'show' } }),
 ]);
 
 const fail = (reason) => ({ ok: false, reason });
@@ -146,6 +149,17 @@ const RUN = {
     const show = wanted(a, visible, ['show', 'hide']);
     if (show === null) return badState(['show', 'hide', 'toggle']);
     if (show) { await win.unminimize(); await win.show(); await win.setFocus(); } else await win.minimize();
+    return OK;
+  },
+  // Brings Aster forward on the Music page with the clock filling the window (Settings › Appearance › Clock).
+  'desk-clock': async (a) => {
+    const show = wanted({ state: a.state ?? 'show' }, idleShown(), ['show', 'hide']);
+    if (show === null) return badState(['show', 'hide', 'toggle']);
+    if (!show) { hideIdle(); return OK; }
+    if (isGaming()) return fail('The desk clock waits until the game is closed.');
+    const win = getCurrentWindow();
+    await win.unminimize(); await win.show(); await win.setFocus();
+    showIdleNow();
     return OK;
   },
 };

@@ -14,6 +14,7 @@ import { dashSettingsRows, pcSettingsGroups } from './pcsettings.js';
 import { themeSettingsRows } from './themes.js';
 import { themeEditorRows } from './theme-editor.js';
 import { layoutSettingsRows } from './layouts.js';
+import { clockSettingsRows } from './desk-clock.js';
 import { play } from './sounds.js';
 import { showDaily } from './daily.js';
 import { listenClear } from './listening.js';
@@ -23,6 +24,7 @@ import { forgetNotGame, notGamesList } from './launcher.js';
 import { seasonPreview, seasonPreviewAllowed, setSeasonPreview } from './seasons.js';
 import { moveRailPage, railHidden, railOrder, railShown, resetRail, setRailHidden } from './sidebar.js';
 import './spotify.js'; // runs before this module (load order: see main.js)
+import { moodForget } from './song-mood.js';
 import { APP_VERSION, appName, breathOn, dull, dullGaming, theme, locked, nightDim, nightFrom, nightTo, setBreathOnState, setDullGamingState, setNightFromState, setNightToState, setVizGradientState, setVizStyleState, snap, spotify, vizGradient, vizIntensity, vizOn, vizStyle } from './state.js';
 import { calm, el } from './dom.js';
 import { setWheelVolState, wheelVol } from './player.js';
@@ -295,6 +297,7 @@ export function renderSettings() {
   const dailyNow = action('Show the morning card', 'Show it now', () => showDaily());
   const clearListen = action('Listening history', 'Clear', () => {
     listenClear();
+    moodForget();
     notice({ id: 'cleared', kind: 'sun', label: 'Listening', title: 'Listening history cleared', ms: 4000 });
   });
 
@@ -366,11 +369,12 @@ export function renderSettings() {
     appearance: [
       group('Look', [themeRow, dullBtn]),
       group('Layout', layoutSettingsRows({ choice, sw })),
+      group('Clock', clockSettingsRows({ choice, sw })),
       group('Background colour', [srcRow, presetRow, whenRow, themeHint, ...x('smoothChange')]),
       group('Theme editor', themeEditorRows({ choice })),
       group('Glow', [breathBtn, ...x('beatAura')]),
       group('Night', [dimBtn, hoursRow]),
-      group('Effects', x('livingBg', 'livingWx', 'livingCloud', 'railStars', 'coverMotion')),
+      group('Effects', x('livingBg', 'livingWx', 'livingCloud', 'railStars', 'coverMotion', 'songMood')),
       seasonsG,
     ],
     sidebar: sidebarGroups(group, sw),
@@ -707,7 +711,7 @@ function aboutGroups(group, sw, signal) {
   const privacy = document.createElement('p');
   privacy.className = 'about-p';
   privacy.textContent = 'Your settings, notes and pinned apps stay on this PC. Aster has no account and sends no tracking or usage data. '
-    + 'It asks the services above only for what a page shows (your weather place, the song playing for song info), and only while that page is open. '
+    + 'It asks the services above only for what a page shows (your weather place, the song playing for song info or Song mood), and only while that page or setting needs it. '
     + 'A connected Spotify account talks to Spotify directly, and its sign-in is stored on this PC. '
     + 'To look for updates, Aster downloads a small file from its GitHub releases when it starts and twice a day; it sends nothing about you. '
     + 'The privacy policy below lists every service and what each one gets.';
