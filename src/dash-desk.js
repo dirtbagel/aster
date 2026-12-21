@@ -55,15 +55,18 @@ export function initDesk({ root, snap, day, deg }) {
   }, { passive: true });
 
   async function setFull(v) {
-    full = v;
-    await win.setFullscreen(v).catch(() => {});
-    root.classList.toggle('db-full', v);
+    const mark = (now) => { full = now; root.classList.toggle('db-full', now); };
+    mark(v);
+    try { await win.setFullscreen(v); } catch (e) { console.error('Desk clock full screen', e); mark(!v); }
   }
   box.addEventListener('dblclick', () => setFull(!full));
 
   return {
-    /** Shows or hides the clock (the Desk clock layout was picked, or another one). */
-    show(v) {
+    /**
+     * Shows or hides the clock (the Desk clock layout was picked, or another one). Resolves once
+     * full screen has been left, so the window can then take the new layout's size.
+     */
+    async show(v) {
       box.hidden = !v;
       root.classList.toggle('db-desk-on', v);
       clearInterval(dimTimer);
@@ -75,7 +78,7 @@ export function initDesk({ root, snap, day, deg }) {
         refreshClocks();
       } else {
         root.classList.remove('dimmed');
-        if (full) setFull(false);
+        if (full) await setFull(false);
       }
     },
     /** New song or weather: redraw the lines under the clock. */

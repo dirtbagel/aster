@@ -3,6 +3,7 @@
 // cover, blurred. It comes up by itself after a while with nothing playing on the Music page,
 // or straight away from My page's Clock card or the "Show desk clock" command; music starting,
 // a click or a key brings the player back (except that music doesn't close a clock you asked for).
+// A clock opened from another page goes back to that page when it closes.
 import SunCalc from 'suncalc';
 import { calm, el } from './dom.js';
 import { mode, seen, snap } from './state.js';
@@ -22,7 +23,7 @@ const idle = document.createElement('div');
 idle.className = 'idle';
 idle.hidden = true;
 idle.setAttribute('role', 'dialog');
-idle.setAttribute('aria-label', 'Desk clock. Press any key to go back to the player');
+idle.setAttribute('aria-label', 'Desk clock. Press any key to close it');
 idle.innerHTML = '<img class="idle-pic" alt=""><canvas class="idle-art" width="72" height="72"></canvas><div class="idle-shade"></div>'
   + '<div class="idle-ck"></div>'
   + '<p class="idle-credit" hidden><span>Image: NASA</span><span class="idle-title"></span></p>';
@@ -56,6 +57,8 @@ let quietSince = Date.now();
 let shown = false;
 let asked = false; // brought up on purpose, so music starting doesn't close it
 let check = 0;
+let from = ''; // the page the clock was opened from, when that wasn't Music
+let spots = []; // how far down that page was scrolled: [element, its class, distance]
 export const idleShown = () => shown;
 
 // Album art: the cover drawn small once with a blur, then stretched to fill the screen. A still
@@ -112,13 +115,26 @@ export function hideIdle() {
   idleCredit.hidden = true;
   idlePic.removeAttribute('src');
   window.dispatchEvent(new CustomEvent('aster:idle', { detail: false }));
+  // Back to where it was opened from, unless another page has been picked meanwhile.
+  const back = from;
+  const down = spots;
+  from = '';
+  spots = [];
+  if (!back || !onMusic()) return;
+  window.dispatchEvent(new CustomEvent('aster:go', { detail: back }));
+  // Settings builds its list afresh when it opens, so look for the new one by its class.
+  for (const [n, cls, top] of down) (n.isConnected ? n : el.app.querySelector(`.${cls}`))?.scrollTo({ top, behavior: 'instant' });
 }
 
 /** Brings the desk clock up now (My page's Clock card, the "Show desk clock" command). */
 export function showIdleNow() {
   if (isGaming()) return false;
   asked = true;
-  if (!onMusic()) window.dispatchEvent(new CustomEvent('aster:go', { detail: 'music' }));
+  if (!onMusic()) {
+    from = localStorage.getItem('page') ?? ''; // pages.js keeps the current page there
+    spots = [...el.app.querySelectorAll('*')].filter((n) => n.scrollTop > 0 && n.classList.length).map((n) => [n, n.classList[0], n.scrollTop]);
+    window.dispatchEvent(new CustomEvent('aster:go', { detail: 'music' }));
+  }
   // The page change lands on the next turn; show the clock after it.
   setTimeout(() => { if (asked && !shown) showIdle(); });
   return true;
@@ -150,7 +166,7 @@ export function setIdleAfter(min) {
   setup();
 }
 
-// A click or a key brings the player back; that click or key does nothing else
+// A click or a key closes the clock; that click or key does nothing else
 // (without this, the click would land on whatever is under the idle screen).
 let swallowUntil = 0;
 idle.addEventListener('pointerdown', (e) => { e.preventDefault(); swallowUntil = Date.now() + 800; hideIdle(); });

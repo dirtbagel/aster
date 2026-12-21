@@ -87,7 +87,8 @@ Run a command:
        sleep-cancel                   stop the sleep timer
    And one for the desk clock (1.6):
        desk-clock                     bring Aster forward with the clock filling
-                                      the window ({"state":"hide"} closes it)
+                                      the window ({"state":"hide"} closes it,
+                                      {"state":"toggle"} does whichever fits)
    And two for the phone link (1.7), a cut-off key:
        phone-link-off                 turn the phone link off
        phone-link-reset               disconnect every phone, forget their

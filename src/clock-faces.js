@@ -112,7 +112,9 @@ function flipCard() {
       if (still || old == null) { for (const h of [top, bot]) write(h, v); fallT.hidden = fallB.hidden = true; return; }
       write(top, v); write(bot, old); write(fallT, old); write(fallB, v);
       fallT.hidden = fallB.hidden = false;
-      const ease = { duration: 260, fill: 'forwards' };
+      // 'both': the landing flap has to stand on edge while it waits for the first one to fall.
+      // Left to lie flat, it would show the new number before the card had turned.
+      const ease = { duration: 260, fill: 'both' };
       fallT.animate([{ transform: 'rotateX(0deg)' }, { transform: 'rotateX(-90deg)' }], { ...ease, easing: 'ease-in' });
       const land = fallB.animate([{ transform: 'rotateX(90deg)' }, { transform: 'rotateX(0deg)' }], { ...ease, delay: 260, easing: 'cubic-bezier(.3,1.4,.6,1)' });
       land.onfinish = () => { write(bot, v); fallT.hidden = fallB.hidden = true; land.cancel(); };
