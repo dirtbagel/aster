@@ -22,6 +22,35 @@ function flakes(w, h, per, max, { min = 0.6, lo = 0.35, soft = false } = {}) {
   return svg(w, h, c, defs);
 }
 
+// Stars: mostly tiny pin-points with a few brighter ones, as in a real night sky. Each star is a
+// crisp core with a faint halo around it; the brightest few get two thin crossed glints. A little
+// colour: most are white, some a cool blue-white, a few warm. `per` is square pixels per star,
+// `max` the largest core's radius, `lo` the faintest a star gets.
+const TINTS = ['#ffffff', '#dfe8ff', '#fff0dc'];
+function stars(w, h, per, max, { lo = 0.45, halo = 0.45 } = {}) {
+  const n = Math.max(3, Math.round((w * h) / per));
+  let c = '';
+  for (let i = 0; i < n; i++) {
+    const t = Math.pow(Math.random(), 2.4); // 0 faint .. 1 bright, most near 0
+    const r = 0.45 + t * (max - 0.45);
+    const k = Math.random();
+    const tint = k < 0.72 ? 0 : k < 0.92 ? 1 : 2;
+    const op = Math.min(1, lo + (1 - lo) * (0.35 + 0.65 * t) * (0.8 + Math.random() * 0.2));
+    // Half-pixel positions keep the small cores sharp rather than smeared over four pixels.
+    const x = (Math.round(Math.random() * w * 2) / 2).toFixed(1), y = (Math.round(Math.random() * h * 2) / 2).toFixed(1);
+    if (r > 0.75) c += `<circle cx="${x}" cy="${y}" r="${(r * 3.4).toFixed(2)}" fill="url(#h${tint})" fill-opacity="${(op * halo).toFixed(2)}"/>`;
+    if (t > 0.72) {
+      const l = (r * 4.5).toFixed(1);
+      c += `<path d="M${x} ${y}m-${l} 0h${l * 2}M${x} ${y}m0 -${l}v${l * 2}" stroke="url(#g${tint})" stroke-width=".6" stroke-opacity="${(op * 0.55).toFixed(2)}" fill="none"/>`;
+    }
+    c += `<circle cx="${x}" cy="${y}" r="${r.toFixed(2)}" fill="${TINTS[tint]}" fill-opacity="${op.toFixed(2)}"/>`;
+  }
+  // The halo fades from the star's colour to nothing; the glints fade toward their tips
+  // (a radial gradient in the stroke's own box does that for both arms).
+  const defs = `<defs>${TINTS.map((col, i) => `<radialGradient id='h${i}'><stop offset='0' stop-color='${col}' stop-opacity='.7'/><stop offset='.35' stop-color='${col}' stop-opacity='.18'/><stop offset='1' stop-color='${col}' stop-opacity='0'/></radialGradient><radialGradient id='g${i}'><stop offset='0' stop-color='${col}'/><stop offset='1' stop-color='${col}' stop-opacity='0'/></radialGradient>`).join('')}</defs>`;
+  return svg(w, h, c, defs);
+}
+
 // Rain: short slanted streaks, also random within one tile
 export function rain(w, h, per, lo, hi) {
   const n = Math.max(3, Math.round((w * h) / per));
@@ -57,14 +86,14 @@ export function skyTiles(railW) {
   made = key;
   // Faint stars behind the Music page: a steady field (a), and two sparser layers (b, c)
   // that twinkle out of step with each other. All three drift slowly down at slightly different speeds.
-  setTile('stars-a', flakes(w, h, 4200, 1.4, { min: 0.7, lo: 0.5 }), w, h, 6);
-  setTile('stars-b', flakes(w, h, 5800, 1.7, { min: 0.9, lo: 0.6 }), w, h, 7);
-  setTile('stars-c', flakes(w, h, 10_300, 1.9, { min: 1, lo: 0.7, soft: true }), w, h, 6.5);
+  setTile('stars-a', stars(w, h, 3600, 1.3, { lo: 0.4 }), w, h, 6);
+  setTile('stars-b', stars(w, h, 6400, 1.7, { lo: 0.5 }), w, h, 7);
+  setTile('stars-c', stars(w, h, 12_000, 2, { lo: 0.6, halo: 0.6 }), w, h, 6.5);
   // Snow behind the pages
   setTile('snow-sky', flakes(w, h, 3800, 2.6, { min: 0.9, lo: 0.45, soft: true }), w, h, 16);
   // The sidebar: stars, snow and rain cut to its width (a narrow icon rail or the wide menu)
-  setTile('stars-rail-a', flakes(rw, h, 2400, 1.4, { min: 0.8, lo: 0.65 }), rw, h, 7.5);
-  setTile('stars-rail-b', flakes(rw, h, 3700, 2.2, { min: 1.3, lo: 0.85, soft: true }), rw, h, 9.3);
+  setTile('stars-rail-a', stars(rw, h, 2200, 1.4, { lo: 0.55 }), rw, h, 7.5);
+  setTile('stars-rail-b', stars(rw, h, 4000, 2, { lo: 0.7, halo: 0.6 }), rw, h, 9.3);
   setTile('snow-rail', flakes(rw, h, 1900, 3.4, { min: 1.6, lo: 0.7, soft: true }), rw, h, 30);
   setTile('rain-rail', rain(rw, h, 2700, 0.3, 0.6), rw, h, 333);
 }

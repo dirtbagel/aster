@@ -53,11 +53,13 @@
 .db-btn:active:not(:disabled) { transform: scale(.94); }
 .db-play { width: 40px; height: 40px; background: var(--accent); color: var(--on-accent); }
 .db-play:hover:not(:disabled) { background: var(--accent); filter: brightness(1.08); }
-/* The icons turn into each other. (Before 1.5.2 the pause icon never came back in,
-   so the button was blank while music played.) */
-.db-play svg { grid-area: 1 / 1; transition: transform .38s cubic-bezier(.3,1.45,.5,1), opacity .18s ease; }
-.db-play .i-pause, .playing .db-play .i-play { opacity: 0; transform: scale(.4) rotate(-90deg); }
-.playing .db-play .i-pause { opacity: 1; transform: none; }
+/* The icons roll past each other, as on the Music page. (Before 1.5.2 the pause icon never
+   came back in, so the button was blank while music played.) */
+.db-play svg { grid-area: 1 / 1; transition: transform .42s cubic-bezier(.2,.9,.25,1.12), opacity .2s ease; }
+.db-play .i-pause { opacity: 0; transform: translateY(75%) scale(.6); }
+.playing .db-play .i-play { opacity: 0; transform: translateY(-75%) scale(.6); }
+.db-play .i-play, .playing .db-play .i-pause { opacity: 1; transform: none; transition-delay: .05s; }
+@media (prefers-reduced-motion: reduce) { .db-play svg { transition: none; } }
 
 /* A panel: a small heading, then its reading */
 .db-panel { display: flex; flex-direction: column; gap: 7px; padding: 11px 13px; }

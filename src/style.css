@@ -2482,10 +2482,12 @@ button:disabled, button:disabled:hover { cursor: default; transform: none !impor
 /* Notes: Delete? widens smoothly (motion.js eases the width); its word fades in */
 .nt-del span:not(:empty) { animation: fade-in .2s ease both; }
 
-/* Play: the icons turn into each other, and a ring of the accent colour spreads out on a press */
-.play svg { grid-area: 1 / 1; transition: transform .38s cubic-bezier(.3, 1.45, .5, 1), opacity .18s ease; }
-.play .icon-pause, .play.playing .icon-play { display: block; opacity: 0; transform: scale(.4) rotate(-90deg); }
-.play .icon-play, .play.playing .icon-pause { opacity: 1; transform: none; }
+/* Play: the icons roll past each other like a rocker switch (pause comes up from below as
+   play lifts away, and back the other way), and a ring of the accent colour spreads out on a press */
+.play svg { grid-area: 1 / 1; display: block; transition: transform .42s cubic-bezier(.2, .9, .25, 1.12), opacity .2s ease; }
+.play .icon-pause { opacity: 0; transform: translateY(75%) scale(.6); }
+.play.playing .icon-play { opacity: 0; transform: translateY(-75%) scale(.6); }
+.play .icon-play, .play.playing .icon-pause { opacity: 1; transform: none; transition-delay: .05s; }
 .play::after { content: ''; position: absolute; inset: 0; border-radius: 50%; pointer-events: none; opacity: 0; }
 .play { position: relative; }
 .play.m-burst::after { animation: m-burst .55s ease-out; }
@@ -2534,3 +2536,24 @@ button:disabled, button:disabled:hover { cursor: default; transform: none !impor
 .lp-art.is-icon img.ic-fg { width: 72px; }
 .dull .is-icon img.ic-bk { filter: blur(22px) grayscale(1) brightness(.4); }
 .dull .lg-cover.is-icon, .dull .lp-art.is-icon { background: rgba(255,255,255,0.05); }
+
+/* ---- The narrowest windows (320 px wide, the smallest Aster allows) (1.5.3) ----
+   Shuffle and repeat hung over the column's edges, the moon on World › Sky sat on top of its
+   name, and My page's play button was squeezed into an oval. */
+@container main (max-width: 270px) {
+  .page-music .controls { column-gap: 4px; }
+  .page-music #shuffle, .page-music #repeat { margin: 0; width: 30px; height: 30px; }
+  .page-music .controls .ib:not(.small) { width: 40px; height: 40px; }
+  .page-music .play { width: 52px; height: 52px; }
+}
+@container main (max-width: 440px) {
+  .wd-moon-tile { padding-right: 14px; }
+  .wd-moon { top: 12px; right: 12px; width: 24px; height: 24px; transform: none; }
+}
+#app.bar-mine .controls > * { flex: none; }
+@media (max-width: 400px) {
+  :root { --mp-cover: 96px; }
+  #app.bar-mine .mp-player > .panel { column-gap: 12px; grid-template-rows: auto auto 1fr auto; }
+  #app.bar-mine .np-thumb { grid-row: 1 / span 3; }
+  #app.bar-mine .controls { grid-column: 1 / -1; grid-row: 4; justify-content: center; margin: 6px 0 0; }
+}

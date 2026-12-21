@@ -8,7 +8,7 @@ import { calm, el } from './dom.js';
 const RING_LIFE = 1700; // ms a ring takes to reach its widest and fade
 const RING_GAP = 260;   // ms between rings at the most, so a fast beat doesn't stack them up
 const rings = [];
-let bassAvg = 0, bassLast = 0, ringAt = 0;
+let kickAvg = 0, kickLast = 0, midLast = 0, ringAt = 0;
 let calmLvl = 0;
 
 // The art's rounded corner, re-read now and then (it changes only with the window's size).
@@ -25,6 +25,21 @@ function bassOf(shown) {
   let b = 0;
   for (let i = 0; i < m; i++) b += shown[i];
   return m ? b / m : 0;
+}
+
+// The deep bass only, below about 60 Hz: the levels' first two bands (about 23 and 47 Hz) in
+// full and the third (about 70 Hz) at a third, which is where a kick drum's thump sits.
+// Guitars, bass lines and synths live higher up, so they no longer set off a ring.
+function kickOf(levels) {
+  if (levels.length < 3) return 0;
+  return (levels[0] + levels[1] + levels[2] / 3) / (7 / 3);
+}
+// The average of bands a..b-1.
+function avgOf(levels, a, b) {
+  a = Math.min(a, levels.length); b = Math.min(b, levels.length);
+  let m = 0;
+  for (let i = a; i < b; i++) m += levels[i];
+  return b > a ? m / (b - a) : 0;
 }
 
 // One soft dot per colour, made once and stamped, rather than blurred live every frame.
@@ -55,40 +70,54 @@ export function clearFx() {
 }
 
 // ---------- Rings ----------
-// A new ring starts when the bass jumps above its recent average; each one grows outward
-// from just off the art's edge, its corners rounding into a circle as it goes, and fades.
+// A new ring starts on a kick: the deep bass (kickOf) jumps well above its recent average,
+// and jumps more than the rest of the music does, so a guitar chord or a synth swell that
+// lifts everything at once doesn't count. Each ring grows outward from just off the art's
+// edge, its corners rounding into a circle and its line thinning as it goes, and fades.
 // With reduced motion there is one still ring whose brightness follows the beat instead.
 function ringsFx(g) {
-  const { x0, y0, aw, ah, dpr, vf, out, now, dt, shown, dull, quiet } = g;
-  const bass = bassOf(shown);
+  const { x0, y0, aw, ah, dpr, vf, out, now, dt, shown, raw, dull, quiet } = g;
   const span = Math.min(40, 18 + 20 * vf) * dpr;
   const r0 = artCorner() * dpr;
   const shape = [];
   const list = [];
   if (calm.matches) {
     rings.length = 0;
-    calmLvl += (bass - calmLvl) * Math.min(1, dt / 400);
+    calmLvl += (kickOf(shown) - calmLvl) * Math.min(1, dt / 400);
     const a = Math.round(Math.min(1, calmLvl * 1.6) * 20) / 20;
-    if (a > 0.05) list.push([out + span * 0.4, a * 0.6]);
+    if (a > 0.05) list.push([out + span * 0.4, a * 0.6, 0]);
   } else {
+    // The levels as they arrive, not the eased copy the bars use: a kick is over in a few
+    // frames, and easing smears its attack into everything around it.
+    // kick: the deep bass. mid: the body of the music (about 150 Hz to 1 kHz). deep and upper:
+    // below 60 Hz against about 95 to 165 Hz, where a bass guitar or a synth's low notes sit.
+    const kick = kickOf(raw), mid = avgOf(raw, 8, 20);
+    const deep = avgOf(raw, 0, 2), upper = avgOf(raw, 4, 7);
+    const jump = kick - kickLast, midJump = mid - midLast;
+    kickLast = kick; midLast = mid;
     // A slow average to rise above, so a loud song doesn't fire on every frame.
-    bassAvg += (bass - bassAvg) * Math.min(1, dt / 600);
-    const jump = bass - bassLast;
-    bassLast = bass;
-    if (bass > 0.2 && bass > bassAvg * 1.18 && jump > 0.02 && now - ringAt > RING_GAP && rings.length < 6) {
+    kickAvg += (kick - kickAvg) * Math.min(1, dt / 500);
+    // A kick: the deep bass jumps, jumps more than the rest of the music, and is the loudest part
+    // of the low end. (Tried against made-up kicks, guitars, synth bass, hi-hats and pads:
+    // the old test fired on nearly every guitar strum and synth note; this one almost never does.)
+    if (kick > 0.3 && kick > kickAvg * 1.15 + 0.04 && jump > 0.09 && jump > midJump * 1.5 + 0.02
+        && kick > mid && deep > upper - 0.05
+        && now - ringAt > RING_GAP && rings.length < 6) {
       ringAt = now;
-      rings.push({ born: now, k: Math.min(1, 0.4 + bass) });
+      rings.push({ born: now, k: Math.min(1, 0.45 + kick * 0.7) });
     }
     while (rings.length && now - rings[0].born > RING_LIFE) rings.shift();
     for (const r of rings) {
       const p = (now - r.born) / RING_LIFE;
-      const ease = 1 - Math.pow(1 - p, 2.2);
-      list.push([out + ease * span, r.k * Math.pow(1 - p, 1.5) * 0.75 * Math.min(1, vf + 0.2)]);
+      const ease = 1 - Math.pow(1 - p, 2.6);
+      // Fade in over the first few frames, so a ring grows out of the art rather than popping on.
+      const fadeIn = Math.min(1, p * 9);
+      list.push([out + ease * span, r.k * fadeIn * Math.pow(1 - p, 1.6) * 0.75 * Math.min(1, vf + 0.2), p]);
     }
   }
   for (const [o, a] of list) shape.push(o, a * 40);
   const draw = (ctx) => {
-    for (const [o, a] of list) {
+    for (const [o, a, p] of list) {
       if (a <= 0.01) continue;
       // The corners round out toward a circle as the ring grows.
       const r = Math.min(r0 + o * 1.6, (Math.min(aw, ah) + 2 * o) / 2);
@@ -96,46 +125,57 @@ function ringsFx(g) {
       ctx.roundRect(x0 - o, y0 - o, aw + 2 * o, ah + 2 * o, r);
       // A wide faint stroke under a thin one reads as a soft ring, without a live blur.
       if (!dull && !quiet) {
-        ctx.globalAlpha = a * 0.22;
-        ctx.lineWidth = 9 * dpr;
+        ctx.globalAlpha = a * 0.18;
+        ctx.lineWidth = (7 + 5 * p) * dpr;
         ctx.stroke();
       }
       ctx.globalAlpha = a;
-      ctx.lineWidth = 2 * dpr;
+      ctx.lineWidth = (2.2 - 1.1 * p) * dpr;
       ctx.stroke();
     }
   };
-  return { shape, draw, reach: out + span + 6 * dpr };
+  return { shape, draw, reach: out + span + 8 * dpr };
 }
 
 // ---------- Dust ----------
-// Fine specks scattered in a band around the art. Each drifts slowly upward and sways a little;
-// the beat, smoothed over about half a second, lifts them a little faster and brightens them
-// gently (a soft swell, not a flash). Reduced motion keeps them still.
+// Fine specks scattered in a band around the art. Each drifts slowly upward and a little away
+// from the art, sways, and glimmers softly; the beat, smoothed over about half a second, lifts
+// them a little faster and brightens them gently (a soft swell, not a flash). Specks nearer the
+// edge of the area the visualizer may draw in fade out, so they feather away instead of being
+// cut off by a hard line. Reduced motion keeps them still.
 let specks = [];
 let dustLvl = 0;
+const FEATHER = 22; // css px over which a speck fades out near the edge of the drawing area
 function seed(n) {
-  specks = Array.from({ length: n }, () => ({
-    t: Math.random(),            // where around the art, 0..1 of the way round
-    d: Math.random(),            // how far out, 0..1 of the band
-    lift: Math.random(),         // how far up it has drifted, 0..1 of its climb
-    size: 0.5 + Math.random() * 0.7,
-    speed: 0.6 + Math.random() * 0.8,
-    phase: Math.random() * Math.PI * 2,
-    hue: Math.floor(Math.random() * 4),
-  }));
+  specks = Array.from({ length: n }, () => {
+    const near = Math.random(); // 0 far (small, dim, slow) .. 1 near: a hint of depth
+    return {
+      t: Math.random(),            // where around the art, 0..1 of the way round
+      d: Math.random(),            // how far out, 0..1 of the band
+      lift: Math.random(),         // how far up it has drifted, 0..1 of its climb
+      near,
+      size: 0.45 + near * 0.6 + Math.random() * 0.15,
+      speed: 0.55 + near * 0.6 + Math.random() * 0.3,
+      phase: Math.random() * Math.PI * 2,
+      glim: 0.6 + Math.random() * 0.8, // how fast it glimmers
+      hue: Math.floor(Math.random() * 4),
+    };
+  });
 }
+const smooth = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
 function dustFx(g) {
-  const { x0, y0, aw, ah, dpr, vf, out, now, dt, shown, dull, quiet, cols } = g;
-  const n = quiet ? 36 : 90;
+  const { x0, y0, aw, ah, W, H, dpr, vf, out, now, dt, shown, dull, quiet, cols } = g;
+  const n = quiet ? 40 : 110;
   if (specks.length !== n) seed(n);
   // The beat eases in and out rather than jumping frame to frame.
   dustLvl += (bassOf(shown) - dustLvl) * Math.min(1, dt / 450);
   const bass = dustLvl;
   const band = Math.min(40, 16 + 18 * vf) * dpr;
-  const climb = 28 * dpr;
+  const climb = 26 * dpr;
   const still = calm.matches;
   const per = 2 * (aw + ah);
+  const reach = out + band + climb + 6 * dpr;
+  const feather = FEATHER * dpr;
   const shape = [];
   const pts = [];
   for (const s of specks) {
@@ -144,19 +184,26 @@ function dustFx(g) {
       s.lift += (dt / 1000) * s.speed * (0.03 + bass * 0.1 * vf);
       if (s.lift >= 1) { s.lift -= 1; s.t = Math.random(); s.d = Math.random(); }
     }
-    // A point on the art's outline, pushed out by the speck's distance.
+    // A point on the art's outline, pushed out by the speck's distance (and a little further
+    // as it climbs, so the dust drifts off the art rather than straight up its sides).
     let p = s.t * per, x, y;
-    const o = out + s.d * band;
+    const o = out + (s.d + s.lift * 0.35) * band;
     if (p < aw) { x = x0 + p; y = y0 - o; }
     else if ((p -= aw) < ah) { x = x0 + aw + o; y = y0 + p; }
     else if ((p -= ah) < aw) { x = x0 + aw - p; y = y0 + ah + o; }
     else { p -= aw; x = x0 - o; y = y0 + ah - p; }
     y -= s.lift * climb;
-    if (!still) x += Math.sin(now / 2400 + s.phase) * 3 * dpr;
+    if (!still) x += Math.sin(now / 2600 + s.phase) * 2.5 * dpr;
     // Fade in at the start of the climb and out at the end, so nothing pops.
-    const fade = Math.min(1, s.lift * 5, (1 - s.lift) * 4);
-    const a = Math.round((0.4 + 0.25 * Math.min(1, bass * 1.5)) * fade * Math.min(1, vf + 0.25) * 20) / 20;
-    const size = (s.size + bass * 0.2) * 2.2 * dpr * (dull ? 0.8 : 1);
+    let fade = smooth(Math.min(1, s.lift * 5, (1 - s.lift) * 3.5));
+    // Feather: fade out toward the edge of the area drawn (how far the strips reach around the
+    // art) and toward the edge of the visualizer's box, where it would otherwise be cut off.
+    const away = Math.max(x0 - x, x - (x0 + aw), y0 - y, y - (y0 + ah), 0);
+    fade *= smooth((reach - away) / feather) * smooth(Math.min(x, y, W - x, H - y) / feather);
+    // A slow glimmer, a little stronger on the beat.
+    const glim = still ? 1 : 0.82 + 0.18 * Math.sin(now / 1000 * s.glim + s.phase * 3);
+    const a = Math.round((0.28 + 0.22 * s.near + 0.2 * Math.min(1, bass * 1.5)) * glim * fade * Math.min(1, vf + 0.25) * 24) / 24;
+    const size = (s.size + bass * 0.15) * 2 * dpr * (dull ? 0.8 : 1);
     pts.push([x, y, size, a, cols[s.hue % cols.length]]);
     shape.push(x, y, size, a * 40);
   }
@@ -167,7 +214,7 @@ function dustFx(g) {
       ctx.drawImage(sprite(c, !dull && !quiet), x - size, y - size, size * 2, size * 2);
     }
   };
-  return { shape, draw, reach: out + band + 8 * dpr };
+  return { shape, draw, reach };
 }
 
 /** What a Rings or Dust frame draws: { shape, draw(ctx, x, y, w, h), reach }. */
@@ -178,5 +225,5 @@ export function vizFx(style, g) {
 /** Forget the beat and the rings when the music stops, so nothing replays on resume. */
 export function resetFx() {
   rings.length = 0;
-  bassAvg = 0; bassLast = 0; calmLvl = 0; dustLvl = 0;
+  kickAvg = 0; kickLast = 0; midLast = 0; calmLvl = 0; dustLvl = 0;
 }
