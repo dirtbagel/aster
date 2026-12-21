@@ -8,10 +8,10 @@
 //   during a game: data leaving Aster matters more than a quiet screen.
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
-import { link, linkOff, linkReset, onLink } from './link.js';
+import { errText, link, linkOff, linkReset, onLink } from './link.js';
 import { openSettingsAt } from './settings.js';
 import { el } from './dom.js';
-import { trapTab } from './util.js';
+import { toast, trapTab } from './util.js';
 import { play } from './sounds.js';
 import './link.css';
 
@@ -105,6 +105,10 @@ panel.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropa
 const when = (ms) => new Date(ms).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit', second: '2-digit' });
 let current = null;
 
+// What came of it so far. Windows' own question follows the alert, so this says what it will be about.
+const outcome = (e) => (e.pending ? 'Windows will ask for permission to remove a firewall rule. Choose Yes to remove it.'
+  : e.failed?.length ? e.failed.join(' ') : 'Aster stopped it straight away.');
+
 function showAlert(entry) {
   current = entry;
   let box = document.querySelector('.lk-alert');
@@ -125,7 +129,8 @@ function showAlert(entry) {
   t.id = 'lk-alert-t';
   const q = mk('p', 'lk-alert-q', 'Did you enable local network access?');
   q.id = 'lk-alert-q';
-  const at = mk('p', 'lk-alert-at', `Found ${when(entry.at)}. Aster stopped it straight away.`);
+  const at = mk('p', 'lk-alert-at', `Found ${when(entry.at)}. ${outcome(entry)}`);
+  at.setAttribute('aria-live', 'polite');
   const no = mk('button', 'pill-btn lk-alert-no', 'No, keep it off');
   no.type = 'button';
   const yes = mk('button', 'ghost-btn lk-alert-yes', 'Yes, it was me');
@@ -140,15 +145,27 @@ function showAlert(entry) {
   requestAnimationFrame(() => no.focus());
 }
 
+/** Windows answered (or the rule was removed on a second try): the open alert says so in place. */
+function updateAlert(entry) {
+  if (!current || current.at !== entry.at) return;
+  current = entry;
+  const card = document.querySelector('.lk-alert-card');
+  if (card.querySelector('.lk-alert-l')) details(card);
+  else card.querySelector('.lk-alert-at').textContent = `Found ${when(entry.at)}. ${outcome(entry)}`;
+}
+
 function details(card) {
   const e = current;
-  const t = mk('h2', 'lk-alert-t', 'Kept off');
+  const failed = e.failed ?? [];
+  const t = mk('h2', 'lk-alert-t', e.pending ? 'Waiting for Windows' : failed.length ? 'Not finished yet' : link.on ? 'Stopped' : 'Kept off');
   t.id = 'lk-alert-t';
   const q = mk('p', 'lk-alert-q', `What Aster found, ${when(e.at)}:`);
   q.id = 'lk-alert-q';
   const list = mk('ul', 'lk-alert-l');
   for (const f of e.found) list.append(mk('li', '', f));
   for (const d of e.done) list.append(mk('li', 'done', d));
+  for (const f of failed) list.append(mk('li', 'failed', f));
+  if (e.pending) list.append(mk('li', 'failed', outcome(e)));
   const close = mk('button', 'pill-btn', 'Close');
   close.type = 'button';
   close.onclick = closeAlert;
@@ -157,6 +174,16 @@ function details(card) {
   log.onclick = () => { closeAlert(); openSettingsAt('network', 'Alert log'); };
   const btns = mk('div', 'lk-alert-b');
   btns.append(close, log);
+  if (!e.pending && link.ruleLeft) {
+    const again = mk('button', 'ghost-btn', 'Remove the rule');
+    again.type = 'button';
+    again.onclick = async () => {
+      again.disabled = true; // Windows is asking; the alert updates itself if it went
+      try { await invoke('link_remove_rule'); } catch (err) { toast(errText(err)); }
+      again.disabled = false;
+    };
+    btns.insertBefore(again, log);
+  }
   const note = mk('p', 'lk-alert-at', 'If you didn’t do this, another program on this PC may have started it. A virus scan is a good idea.');
   card.replaceChildren(card.querySelector('.lk-alert-i'), t, q, list, note, btns);
   requestAnimationFrame(() => close.focus());
@@ -176,6 +203,7 @@ export async function initLinkUi() {
   onLink(paint);
   paint();
   await listen('link-alert', (e) => showAlert(e.payload));
+  await listen('link-alert-update', (e) => updateAlert(e.payload));
   // An alert from the start-up check may come before the window was listening.
   const waiting = ((await invoke('link_log').catch(() => [])) ?? []).find((x) => x.kind === 'alert' && !x.answer && Date.now() - x.at < 10 * 60_000);
   if (waiting) showAlert(waiting);

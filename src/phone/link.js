@@ -14,6 +14,7 @@ let nextId = 1;
 let retry = 0;
 let byHand = true; // the first connection, or one a person asked for
 let turnedOff = false; // the PC turned the link off: wait for Try again (or the page coming back)
+let pairWhy = ''; // why this phone has to pair again, kept until the next connection
 const waiting = new Map(); // call id → { resolve, timer }
 
 // A code from the QR code's link (#pair=123456) is used once, then taken out of the address.
@@ -99,6 +100,7 @@ function onText(m) {
     }
     case 'error':
       if (m.code === 'unknown-key') dropKey();
+      if (m.code === 'unknown-key') pairWhy = m.reason || '';
       if (['wrong-code', 'no-code', 'blocked', 'unknown-key'].includes(m.code)) tell('link', { state: 'pair', reason: m.reason });
       else if (m.code === 'not-signed-in') tell('link', { state: 'pair', reason: '' });
       break;
@@ -106,9 +108,8 @@ function onText(m) {
       if (m.reason === 'forgotten' || m.reason === 'reset') dropKey();
       turnedOff = m.reason === 'off';
       ph.signedIn = false;
-      tell('link', m.reason === 'off'
-        ? { state: 'off', reason: 'Aster turned the phone link off.' }
-        : { state: 'pair', reason: 'This phone was disconnected on the PC. Pair it again with a new code.' });
+      if (!turnedOff) pairWhy = 'This phone was disconnected on the PC. Pair it again with a new code.';
+      tell('link', turnedOff ? { state: 'off', reason: 'Aster turned the phone link off.' } : { state: 'pair', reason: pairWhy });
       break;
     default: break;
   }
@@ -120,6 +121,7 @@ export function connect(manual = false) {
   if (ws && ws.readyState <= 1) return;
   byHand = manual || byHand;
   turnedOff = false;
+  pairWhy = '';
   tell('link', { state: 'connecting' });
   ws = new WebSocket(`ws://${location.host}/link`);
   ws.binaryType = 'arraybuffer';
@@ -149,7 +151,7 @@ export function connect(manual = false) {
     if (was || hasKey()) tell('link', { state: 'lost' });
     // Back by itself while the page is open: soon at first, then less often. Not while hidden.
     if (!document.hidden && hasKey()) retry = setTimeout(() => connect(false), Math.min(30_000, 1000 * 2 ** tries++));
-    else if (!hasKey()) tell('link', { state: 'pair', reason: '' });
+    else if (!hasKey()) tell('link', { state: 'pair', reason: pairWhy });
   };
 }
 

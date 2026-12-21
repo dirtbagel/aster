@@ -24,6 +24,19 @@
   transform-origin: top right; animation: pop .18s var(--ease);
 }
 .lk-panel[hidden] { display: none; }
+/* Narrow windows: the clock makes room for the light while the window buttons show (style.css has
+   the rest), and the panel lines up with the bar's edge rather than the light, so it stays inside. */
+@container main (max-width: 440px) {
+  .top-right { position: relative; }
+  .lk-wrap { position: static; }
+  .lk-panel { max-width: calc(100cqw - 28px); }
+  .layout:hover .top-right:has(.lk-wrap:not([hidden])) .clock, .top-right:has(.lk-wrap:not([hidden]) ~ .win-btns:focus-within) .clock { max-width: 0; padding: 0; opacity: 0; }
+}
+/* The narrowest: F11 and Settings › General still do full screen. */
+@container main (max-width: 290px) {
+  .lk-light { min-width: 26px; padding: 0 4px; }
+  .lk-wrap:not([hidden]) ~ .win-btns #full, .layout:hover .lk-light.auto .lk-auto { display: none; }
+}
 .lk-p-head { display: flex; flex-direction: column; gap: 1px; padding: 2px 6px 4px; }
 .lk-p-t { font-weight: 600; font-size: 13.5px; color: var(--text); }
 .lk-p-s { font-size: 12px; color: var(--text-3); }
@@ -36,7 +49,7 @@
 }
 .lk-panel .lk-p-sw:hover { background: rgba(255,255,255,0.08); }
 .lk-panel .lk-p-reset {
-  min-height: 32px; padding: 0 12px; border-radius: 99px; background: rgba(255,255,255,0.12);
+  min-height: 32px; padding: 6px 12px; border-radius: 99px; background: rgba(255,255,255,0.12);
   font-size: 12.5px; font-weight: 600; color: var(--text);
 }
 .lk-panel .lk-p-reset:hover:not(:disabled) { background: rgba(255,255,255,0.2); }
@@ -75,6 +88,7 @@
 .lk-log-t { font-weight: 600; color: var(--text); }
 .lk-k-alert .lk-log-t { color: var(--st-down); }
 .lk-log-l { overflow-wrap: anywhere; }
+.lk-log-f { color: var(--st-offline); }
 
 /* ---- The alert: the whole window, above everything (even a game's quiet screen) ---- */
 .lk-alert {
@@ -94,6 +108,7 @@
 .lk-alert-l { align-self: stretch; margin: 4px 0; padding: 10px 14px 10px 30px; border-radius: 12px; background: rgba(255,255,255,0.06); text-align: left; font-size: 13px; line-height: 1.45; color: rgba(255,255,255,0.88); }
 .lk-alert-l li { overflow-wrap: anywhere; }
 .lk-alert-l li.done { color: #7fe0b5; }
+.lk-alert-l li.failed { color: #ffc36b; }
 .lk-alert-b { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 6px; }
 .lk-alert .pill-btn { background: #fff; color: #111; }
 .lk-alert .ghost-btn { color: rgba(255,255,255,0.86); }

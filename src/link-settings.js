@@ -66,7 +66,7 @@ export function warningBox(onCancel, onInstall) {
 
 function pairRows() {
   if (!link.running) {
-    const text = link.paused ? 'Closed while you play. It opens again when the game ends.' : link.error || (link.busy ? 'Windows is asking for permission…' : 'Starting…');
+    const text = link.paused ? 'Closed while you play. It opens again when the game ends.' : link.error || 'Starting…';
     const r = mk('p', 'set-note', text);
     return [r];
   }
@@ -119,11 +119,22 @@ function logRows() {
   if (!entries.length) return [mk('p', 'set-note', 'Nothing yet. Aster writes here if it finds the phone link running while it’s off, or turns it off by itself.')];
   return entries.slice(0, 10).map((e) => {
     const r = mk('div', `lk-log lk-k-${e.kind}`);
-    r.append(mk('span', 'lk-log-t', `${e.kind === 'alert' ? 'Alert' : 'Note'} · ${when(e.at)}${e.answer ? ` · ${e.answer === 'yes' ? 'You said it was you' : 'Kept off'}` : ''}`));
+    r.append(mk('span', 'lk-log-t', `${e.kind === 'alert' ? 'Alert' : 'Note'} · ${when(e.at)}${e.answer ? ` · ${e.answer === 'yes' ? 'You said it was you' : 'You said to keep it off'}` : ''}`));
     for (const f of [...e.found, ...e.done]) r.append(mk('span', 'lk-log-l', f));
+    for (const f of e.failed ?? []) r.append(mk('span', 'lk-log-l lk-log-f', f));
     return r;
   });
 }
+
+/** Aster's firewall rule, still there with the link off (not while it's being removed right now). */
+function ruleRows() {
+  if (!link.ruleLeft || link.busy) return [];
+  return [row('Firewall rule left behind', 'The phone link is off, but its firewall rule is still there. Remove it to tidy up; Windows asks for permission.',
+    button('Remove', () => invoke('link_remove_rule').then(() => toast('Firewall rule removed.')).catch((e) => toast(errText(e))).finally(refreshLink)))];
+}
+
+/** Forgets a half-answered question (and the risk tick) when Settings is left. */
+export function resetLinkAsk() { asking = ''; ticked = false; }
 
 /** The groups of Settings › Network access. */
 export function linkSettingsGroups(group, { sw, choice }, redraw) {
@@ -144,18 +155,24 @@ export function linkSettingsGroups(group, { sw, choice }, redraw) {
       if (!link.bundled) { const b = r.querySelector('button'); b.disabled = true; b.title = 'This copy of Aster came without Aster Link.'; }
       rows.push(r);
     }
-    return [group('Phone link', rows, 'Off and unable to connect until you install it and switch it on.')];
+    // Something can still be found, or left behind, where Aster Link isn't installed.
+    rows.push(...ruleRows());
+    return [
+      group('Phone link', rows, 'Off and unable to connect until you install it and switch it on.'),
+      ...(entries.length ? [group('Alert log', logRows())] : []),
+    ];
   }
 
   const swRow = sw('Let my phone connect', () => link.on, async (on) => { await switchLink(on); });
   swRow.dataset.desc = 'Starts Aster Link and lets phones on your home network in (private networks only). Windows asks for permission each time, to add or remove its firewall rule.';
   if (link.busy) swRow.disabled = true;
   const rows = [intro, swRow];
-  if (link.on) rows.push(...pairRows());
+  if (link.busy) rows.push(mk('p', 'set-note', 'Windows may ask for permission. This finishes once you answer.'));
+  else if (link.on) rows.push(...pairRows());
   const gameRow = sw('Phone link off while gaming', () => offWhileGaming(), (on) => setPhonePref('linkGameOff', on ? '1' : '0'));
   gameRow.dataset.desc = 'Closes Aster Link while a game runs and opens it again after. Off: phones stay connected and show just the song and controls.';
   rows.push(gameRow);
-  if (link.ruleLeft) rows.push(row('Firewall rule left behind', 'The phone link is off, but Windows kept its firewall rule. Nothing is listening; remove it to tidy up.', button('Remove', () => invoke('link_remove_rule').then(refreshLink).catch((e) => toast(errText(e))))));
+  rows.push(...ruleRows());
 
   const devRows = deviceRows(redraw);
   if (link.running) devRows.push(row('Disconnect all and new codes', 'Every phone is dropped and forgotten, and a new code shows.', button('Disconnect all', () => linkReset())));

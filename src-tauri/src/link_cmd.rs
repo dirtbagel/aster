@@ -11,8 +11,9 @@ use serde_json::{json, Value};
 use tauri::{AppHandle, Manager};
 
 use crate::link::{
-    copy_in, devices, emit_state, exe_path, log, remove_rule, rule_name, save, save_devices, start,
-    state, stop, turn_off, write, Entry, Link, LinkState, PHONE_VIZ,
+    claim, copy_in, devices, edit_log, emit_state, exe_path, log, remove_rule, rule_name, save,
+    save_devices, set_rule_left, shut, start, state, stop, turn_off, Claim, Entry, Link, LinkState,
+    PHONE_VIZ,
 };
 use crate::link_guard as guard;
 
@@ -23,8 +24,15 @@ async fn blocking<T: Send + 'static>(f: impl FnOnce() -> T + Send + 'static) -> 
         .map_err(|_| "That didn't work just now.".to_string())
 }
 
+/// The link is this command's to change until the claim is dropped.
+fn mine(app: &AppHandle) -> Result<Claim, String> {
+    claim(app).ok_or_else(|| "Wait a moment: the phone link is still changing.".into())
+}
+
+/// The page asks for this once its listeners are ready.
 #[tauri::command]
 pub fn link_state(app: AppHandle) -> LinkState {
+    app.state::<Link>().lock().page_ready = true;
     state(&app)
 }
 
@@ -38,12 +46,11 @@ pub async fn link_install(app: AppHandle) -> Result<LinkState, String> {
 
 #[tauri::command]
 pub async fn link_remove(app: AppHandle) -> Result<LinkState, String> {
+    let held = mine(&app)?;
     let a = app.clone();
     blocking(move || -> Result<(), String> {
-        let link = a.state::<Link>();
-        link.lock().saved.on = false;
-        save(&a, &link);
-        stop(&a);
+        let _held = held;
+        shut(&a);
         remove_rule(&a).map_err(|_| "Windows didn't remove the firewall rule, so network access stays installed. Try again.".to_string())?;
         if let Some(dir) = exe_path(&a).and_then(|p| p.parent().map(PathBuf::from)) {
             std::fs::remove_dir_all(&dir).map_err(|_| "Aster couldn't delete Aster Link. Try again in a moment.".to_string())?;
@@ -67,20 +74,17 @@ pub async fn link_switch(
     if window.label() != "main" {
         return Err("The phone link can only be switched in Settings › Network access.".into());
     }
-    let link = app.state::<Link>().inner().clone();
-    {
-        let mut i = link.lock();
-        if i.busy {
-            return Err("Wait a moment: the phone link is still changing.".into());
-        }
-        i.busy = true;
-    }
-    emit_state(&app);
+    let held = mine(&app)?;
     let a = app.clone();
-    let r = blocking(move || if on { switch_on(&a) } else { turn_off(&a) }).await;
-    link.lock().busy = false;
-    emit_state(&app);
-    r??;
+    blocking(move || {
+        let _held = held;
+        if on {
+            switch_on(&a)
+        } else {
+            turn_off(&a)
+        }
+    })
+    .await??;
     Ok(state(&app))
 }
 
@@ -93,7 +97,12 @@ fn switch_on(app: &AppHandle) -> Result<(), String> {
     }
     let name = rule_name(app);
     if guard::rule_present(&name, &exe) == (false, false) {
-        guard::add_rule(&name, &exe).map_err(|e| format!("{e} The phone link stays off."))?;
+        // As in remove_rule: noted first, in case Aster closes between the rule and the switch.
+        set_rule_left(app, true);
+        if let Err(e) = guard::add_rule(&name, &exe) {
+            set_rule_left(app, false);
+            return Err(format!("{e} The phone link stays off."));
+        }
     }
     let link = app.state::<Link>();
     {
@@ -119,8 +128,13 @@ pub async fn link_off(app: AppHandle) -> Result<(), String> {
     if !app.state::<Link>().lock().saved.on {
         return Ok(());
     }
+    let held = mine(&app)?;
     let a = app.clone();
-    blocking(move || turn_off(&a)).await?
+    blocking(move || {
+        let _held = held;
+        turn_off(&a)
+    })
+    .await?
 }
 
 /// Disconnect all and new codes: every phone dropped and its key forgotten, a new code.
@@ -243,16 +257,23 @@ pub fn link_log(app: AppHandle) -> Vec<Entry> {
 
 #[tauri::command]
 pub fn link_answer(app: AppHandle, at: u64, answer: String) {
-    let mut l = log(&app);
-    if let Some(e) = l.iter_mut().find(|e| e.at == at) {
-        e.answer = Some(if answer == "yes" { "yes" } else { "no" }.into());
-    }
-    write(&app, "link-log.json", &l);
+    edit_log(&app, |l| {
+        if let Some(e) = l.iter_mut().find(|e| e.at == at) {
+            e.answer = Some(if answer == "yes" { "yes" } else { "no" }.into());
+        }
+    });
 }
 
 /// Try again to remove a firewall rule left behind.
 #[tauri::command]
 pub async fn link_remove_rule(app: AppHandle) -> Result<(), String> {
+    let held = mine(&app)?;
     let a = app.clone();
-    blocking(move || remove_rule(&a)).await?
+    blocking(move || {
+        let _held = held;
+        remove_rule(&a)?;
+        crate::link_watch::rule_gone(&a);
+        Ok(())
+    })
+    .await?
 }

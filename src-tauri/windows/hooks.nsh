@@ -53,9 +53,11 @@
       aster_no_sensors:
     ${EndIf}
     ; The phone link: the same warning Settings shows, and No unless you choose Yes.
+    ; Not asked where it's already installed: Settings is where to remove it.
+    !insertmacro ASTER_LINK_DIR
     ${If} ${FileExists} "$INSTDIR\link\aster-link.exe.pkg"
+    ${AndIfNot} ${FileExists} "$R9\aster-link.exe"
       MessageBox MB_YESNO|MB_ICONEXCLAMATION|MB_DEFBUTTON2 "Add the phone link (Aster Link)?$\r$\n$\r$\nIt lets Aster show on your phone over your home Wi-Fi. It stays off until you switch it on in Settings › Network access.$\r$\n$\r$\nTurning this on lets data leave Aster to devices on your home network, which carries a security risk.$\r$\n$\r$\nYou use it at your own risk: Aster and its developer are not liable for anything that happens through its use.$\r$\n$\r$\nChoose Yes only if you understand the risk." /SD IDNO IDNO aster_no_link
-        !insertmacro ASTER_LINK_DIR
         CreateDirectory "$R9"
         CopyFiles /SILENT "$INSTDIR\link\aster-link.exe.pkg" "$R9\aster-link.exe"
         FileOpen $0 "$R9\installed.json" w

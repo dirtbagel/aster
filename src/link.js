@@ -43,7 +43,7 @@ export function setPhonePref(key, value) {
 export async function switchLink(on) {
   try {
     set(await invoke('link_switch', { on }));
-    if (on && gaming) gamePause();
+    if (on) gamePause();
   } catch (e) { toast(errText(e)); await refreshLink(); }
 }
 /** Off and Disconnect all, for the top bar panel (the commands go through commands.js). */
@@ -144,9 +144,10 @@ export async function initLink() {
     const now = Boolean(e.payload);
     if (now === gaming) return;
     gaming = now;
-    if (link.on) gamePause();
+    gamePause(); // also while the link is off, so a game that ended isn't remembered as running
   });
   gaming = isGaming();
+  if (gaming) gamePause();
   await initLinkCalls();
   await refreshLink();
 }

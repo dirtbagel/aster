@@ -46,6 +46,22 @@ button:disabled { opacity: 0.3; cursor: default; }
 #close:hover { background: rgba(232, 17, 35, 0.85); }
 #pin[aria-pressed="true"] { color: #fff; background: rgba(255,255,255,0.14); }
 .layout:not(:hover) .win-btn:not([aria-pressed="true"]) { opacity: 0; }
+/* In a narrow window the bar can't hold everything at once, and Close must never leave the window:
+   while the buttons show, the clock makes room, and a pinned window keeps room for just its pin.
+   (link.css makes more room when the phone link's light is there too.) */
+@container main (max-width: 440px) {
+  .clock { overflow: hidden; max-width: 130px; transition: max-width .3s var(--ease), padding .3s var(--ease), opacity .2s; }
+  .layout:hover .ck-ap, .top-right:has(.win-btns:focus-within) .ck-ap { display: none; }
+  .layout:hover .fc-left, .top-right:has(.win-btns:focus-within) .fc-left { display: none; }
+  .layout:not(:hover) .win-btns:has(#pin[aria-pressed="true"]):not(:focus-within):not(:has(#dash-btn[aria-pressed="true"], #full[aria-pressed="true"])) { max-width: 30px; }
+}
+@container main (min-width: 441px) and (max-width: 530px) {
+  .layout:hover .ck-date, .top-right:has(.win-btns:focus-within) .ck-date { display: none; }
+}
+@container main (max-width: 340px) {
+  .layout:hover .clock, .top-right:has(.win-btns:focus-within) .clock { max-width: 0; padding: 0; opacity: 0; }
+}
+@container main (max-width: 290px) { .win-btns { gap: 0; } .win-btn { width: 26px; } }
 
 .source-wrap { position: relative; min-width: 0; }
 .chip {
