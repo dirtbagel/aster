@@ -109,15 +109,17 @@ function ringsFx(g) {
 }
 
 // ---------- Dust ----------
-// Specks scattered in a band around the art. Each drifts slowly upward and sways a little;
-// the beat lifts them faster and makes them glow brighter. Reduced motion keeps them still.
+// Fine specks scattered in a band around the art. Each drifts slowly upward and sways a little;
+// the beat, smoothed over about half a second, lifts them a little faster and brightens them
+// gently (a soft swell, not a flash). Reduced motion keeps them still.
 let specks = [];
+let dustLvl = 0;
 function seed(n) {
   specks = Array.from({ length: n }, () => ({
     t: Math.random(),            // where around the art, 0..1 of the way round
     d: Math.random(),            // how far out, 0..1 of the band
     lift: Math.random(),         // how far up it has drifted, 0..1 of its climb
-    size: 0.6 + Math.random() * 0.9,
+    size: 0.5 + Math.random() * 0.7,
     speed: 0.6 + Math.random() * 0.8,
     phase: Math.random() * Math.PI * 2,
     hue: Math.floor(Math.random() * 4),
@@ -125,9 +127,11 @@ function seed(n) {
 }
 function dustFx(g) {
   const { x0, y0, aw, ah, dpr, vf, out, now, dt, shown, dull, quiet, cols } = g;
-  const n = quiet ? 16 : 32;
+  const n = quiet ? 36 : 90;
   if (specks.length !== n) seed(n);
-  const bass = bassOf(shown);
+  // The beat eases in and out rather than jumping frame to frame.
+  dustLvl += (bassOf(shown) - dustLvl) * Math.min(1, dt / 450);
+  const bass = dustLvl;
   const band = Math.min(40, 16 + 18 * vf) * dpr;
   const climb = 28 * dpr;
   const still = calm.matches;
@@ -136,8 +140,8 @@ function dustFx(g) {
   const pts = [];
   for (const s of specks) {
     if (!still) {
-      // About 30 s for a full climb when it's quiet, a few seconds on a strong beat.
-      s.lift += (dt / 1000) * s.speed * (0.03 + bass * 0.35 * vf);
+      // About 30 s for a full climb when it's quiet, about half that on a strong beat.
+      s.lift += (dt / 1000) * s.speed * (0.03 + bass * 0.1 * vf);
       if (s.lift >= 1) { s.lift -= 1; s.t = Math.random(); s.d = Math.random(); }
     }
     // A point on the art's outline, pushed out by the speck's distance.
@@ -151,8 +155,8 @@ function dustFx(g) {
     if (!still) x += Math.sin(now / 2400 + s.phase) * 3 * dpr;
     // Fade in at the start of the climb and out at the end, so nothing pops.
     const fade = Math.min(1, s.lift * 5, (1 - s.lift) * 4);
-    const a = Math.round((0.25 + 0.75 * Math.min(1, bass * 1.5)) * fade * Math.min(1, vf + 0.25) * 20) / 20;
-    const size = (s.size + bass * 1.4) * 3.4 * dpr * (dull ? 0.7 : 1);
+    const a = Math.round((0.4 + 0.25 * Math.min(1, bass * 1.5)) * fade * Math.min(1, vf + 0.25) * 20) / 20;
+    const size = (s.size + bass * 0.2) * 2.2 * dpr * (dull ? 0.8 : 1);
     pts.push([x, y, size, a, cols[s.hue % cols.length]]);
     shape.push(x, y, size, a * 40);
   }
@@ -174,5 +178,5 @@ export function vizFx(style, g) {
 /** Forget the beat and the rings when the music stops, so nothing replays on resume. */
 export function resetFx() {
   rings.length = 0;
-  bassAvg = 0; bassLast = 0; calmLvl = 0;
+  bassAvg = 0; bassLast = 0; calmLvl = 0; dustLvl = 0;
 }

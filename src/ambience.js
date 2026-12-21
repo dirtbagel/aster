@@ -5,6 +5,7 @@ import { registerExtra, extra } from './extras.js';
 import { weatherCheck, weatherNow, wxOf } from './weather.js';
 import { isGaming } from './launcher.js';
 import { seasonsUpdate } from './seasons.js';
+import { rain, skyTiles } from './sky-tiles.js';
 
 registerExtra({ key: 'livingBg', label: 'Living background', def: true,
   hint: 'The backdrop follows the sky outside: warm at sunrise and sunset, deep blue at night, rain or snow when it is falling' });
@@ -29,25 +30,7 @@ season.className = 'season-fx';
 season.setAttribute('aria-hidden', 'true');
 app.append(season);
 
-// A tile of randomly placed flakes, made once, so falling snow doesn't look like a grid.
-// `min` is the smallest radius and `soft` gives each flake a feathered edge (real
-// snow, rather than dots that read as dust).
-function flakes(w, h, n, max, { min = 0.6, lo = 0.35, soft = false } = {}) {
-  let c = '';
-  for (let i = 0; i < n; i++) {
-    const r = (min + Math.random() * (max - min)).toFixed(2);
-    c += `<circle cx="${(Math.random() * w).toFixed(1)}" cy="${(Math.random() * h).toFixed(1)}" r="${r}" fill="${soft ? 'url(#f)' : '#fff'}" fill-opacity="${(lo + Math.random() * (1 - lo)).toFixed(2)}"/>`;
-  }
-  const defs = soft ? "<defs><radialGradient id='f'><stop offset='0' stop-color='#fff'/><stop offset='.55' stop-color='#fff' stop-opacity='.9'/><stop offset='1' stop-color='#fff' stop-opacity='0'/></radialGradient></defs>" : '';
-  return `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='${w}' height='${h}'>${defs}${c}</svg>`)}")`;
-}
-app.style.setProperty('--snow-rail', flakes(72, 420, 16, 3.4, { min: 1.6, lo: 0.7, soft: true }));
-app.style.setProperty('--snow-sky', flakes(360, 360, 34, 2.6, { min: 0.9, lo: 0.45, soft: true }));
-// Faint stars behind the Music page: a steady field (a), and two sparser tiles (b, c)
-// that twinkle out of step with each other. All three drift very slowly (style.css).
-app.style.setProperty('--stars-a', flakes(420, 420, 42, 1.4, { min: 0.7, lo: 0.5 }));
-app.style.setProperty('--stars-b', flakes(340, 340, 20, 1.7, { min: 0.9, lo: 0.6 }));
-app.style.setProperty('--stars-c', flakes(380, 380, 14, 1.9, { min: 1, lo: 0.7, soft: true }));
+// Faint stars behind the Music page (sky-tiles.js draws them; style.css moves them)
 {
   const stars = document.createElement('div');
   stars.className = 'music-stars';
@@ -56,23 +39,13 @@ app.style.setProperty('--stars-c', flakes(380, 380, 14, 1.9, { min: 1, lo: 0.7, 
   ambient.querySelector('.album-light')?.before(stars);
 }
 // Stars on the sidebar (Extras): the same idea in a narrow strip, behind the icons
-app.style.setProperty('--stars-rail-a', flakes(72, 300, 9, 1.4, { min: 0.8, lo: 0.65 }));
-app.style.setProperty('--stars-rail-b', flakes(72, 260, 5, 2.2, { min: 1.3, lo: 0.85, soft: true }));
 const railStars = document.createElement('div');
 railStars.className = 'rail-stars';
 railStars.setAttribute('aria-hidden', 'true');
 railStars.innerHTML = '<i></i>';
 app.append(railStars);
-// Rain: short slanted streaks, also random within one tile
-function rain(w, h, n, lo, hi) {
-  let c = '';
-  for (let i = 0; i < n; i++) {
-    const x = Math.random() * w, y = Math.random() * h, l = 10 + Math.random() * 16;
-    c += `<path d="M${x.toFixed(1)} ${y.toFixed(1)}l${(-l * 0.22).toFixed(1)} ${l.toFixed(1)}" stroke="#c8d8ff" stroke-linecap="round" stroke-opacity="${(lo + Math.random() * (hi - lo)).toFixed(2)}" stroke-width="1.2"/>`;
-  }
-  return `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='${w}' height='${h}'>${c}</svg>`)}")`;
-}
-app.style.setProperty('--rain-sky', rain(300, 300, 40, 0.15, 0.4));
+// Rain behind the pages: fast enough that a small tile never shows its repeat
+app.style.setProperty('--rain-sky', rain(300, 300, 2250, 0.15, 0.4));
 // Cloud and fog: a wide tile of soft, overlapping puffs (feathered ellipses, no blur filter),
 // drawn once. Clouds are rounder and sit high; fog is long, flat and low.
 function puffs(w, h, n, { rx = [60, 140], ry = [30, 60], y = [0.2, 0.8], lo = 0.35 } = {}) {
@@ -89,7 +62,6 @@ function puffs(w, h, n, { rx = [60, 140], ry = [30, 60], y = [0.2, 0.8], lo = 0.
 }
 app.style.setProperty('--cloud-sky', puffs(900, 260, 7, { rx: [90, 170], ry: [40, 75], y: [0.3, 0.6] }));
 app.style.setProperty('--fog-sky', puffs(1000, 220, 5, { rx: [180, 260], ry: [40, 70], y: [0.45, 0.7], lo: 0.6 }));
-app.style.setProperty('--rain-rail', rain(72, 300, 8, 0.3, 0.6));
 
 const MIN = 60_000;
 // Time of day from today's sunrise and sunset (fixed 6:30 and 18:00 until the forecast arrives)
@@ -139,8 +111,11 @@ export function ambienceUpdate() {
   season.hidden = !railWx;
   seasonsUpdate({ dull: app.classList.contains('dull'), still: gameCalm(), railWx });
   railStars.hidden = !extra('railStars') || quiet;
-  // The sidebar's layers match its width (it widens to a labelled menu in big windows).
-  app.style.setProperty('--rail-w', `${document.getElementById('rail')?.offsetWidth ?? 0}px`);
+  // The sidebar's layers match its width (it widens to a labelled menu in big windows),
+  // and the star, snow and rain tiles are cut to fit it and the window.
+  const railW = document.getElementById('rail')?.offsetWidth ?? 0;
+  app.style.setProperty('--rail-w', `${railW}px`);
+  skyTiles(railW);
 }
 
 /** Whether rain, snow, cloud and fog need the forecast even when no weather is on screen. */

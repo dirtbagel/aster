@@ -18,7 +18,7 @@ A plugin adds cards to Aster, such as a clock, a lyrics view or a scoreboard. An
 ## Where plugins live
 
 ```
-%APPDATA%\com.ambientplayer.app\plugins\<id>\plugin.json
+%APPDATA%\Aster-player\plugins\<id>\plugin.json
 ```
 
 The folder name is the plugin's `id`. Card files sit beside `plugin.json`.

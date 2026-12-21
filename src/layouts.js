@@ -21,6 +21,8 @@ export let layArt = pick('layoutArt', ['s', 'm', 'l'], 'm');
 export let layCtrls = pick('layoutCtrls', ['under', 'beside'], 'under');
 export let layQueue = localStorage.getItem('layoutQueue') !== '0';
 export let idleAfter = Number(pick('idleAfter', ['0', '5', '15', '30'], '0'));
+// Across the room: whether the sidebar fades with the controls (on unless turned off).
+export let roomRail = localStorage.getItem('roomHideRail') !== '0';
 
 const onMusic = () => mode === 1;
 const playing = () => Boolean(snap?.active && snap?.playing);
@@ -33,6 +35,7 @@ function applyLayout() {
   el.app.classList.toggle('lay-beside', custom && layCtrls === 'beside');
   el.app.classList.toggle('lay-under', custom && layCtrls === 'under');
   el.app.classList.toggle('lay-noq', custom && !layQueue);
+  el.app.classList.toggle('room-keep-rail', !roomRail);
   roomCheck();
 }
 
@@ -42,6 +45,7 @@ export function setLayout(key, value) {
   if (key === 'art') { layArt = value; localStorage.setItem('layoutArt', value); }
   if (key === 'ctrls') { layCtrls = value; localStorage.setItem('layoutCtrls', value); }
   if (key === 'queue') { layQueue = value; localStorage.setItem('layoutQueue', value ? '1' : '0'); }
+  if (key === 'roomRail') { roomRail = value; localStorage.setItem('roomHideRail', value ? '1' : '0'); }
   applyLayout();
 }
 
@@ -193,7 +197,7 @@ window.addEventListener('aster:page', () => setTimeout(() => { if (!onMusic()) h
 
 // ---------- Settings rows ----------
 /** The Layout group's rows for Settings › Appearance, built with Settings' own helpers. */
-export function layoutSettingsRows({ choice }) {
+export function layoutSettingsRows({ choice, sw }) {
   const main = choice('Layout', LAYOUT_NAMES, () => layout, (v) => { setLayout('layout', v); showCustom(); });
   main.dataset.desc = 'How the Music page is arranged. Other pages keep the small player.';
   main.classList.add('lay-pick');
@@ -201,12 +205,17 @@ export function layoutSettingsRows({ choice }) {
   const ctrls = choice('Controls', [['under', 'Under the art'], ['beside', 'Beside the art']], () => layCtrls, (v) => setLayout('ctrls', v));
   const queue = choice('Up next', [['1', 'Shown'], ['0', 'Hidden']], () => (layQueue ? '1' : '0'), (v) => setLayout('queue', v === '1'));
   const custom = [art, ctrls, queue];
-  for (const r of custom) r.classList.add('x-sub');
-  function showCustom() { for (const r of custom) r.hidden = layout !== 'custom'; }
+  const rail = sw('Hide the sidebar too', () => roomRail, (v) => setLayout('roomRail', v));
+  rail.dataset.desc = 'The sidebar fades away with the controls while the mouse is still. Turn this off to keep it on screen.';
+  for (const r of [...custom, rail]) r.classList.add('x-sub');
+  function showCustom() {
+    for (const r of custom) r.hidden = layout !== 'custom';
+    rail.hidden = layout !== 'room';
+  }
   showCustom();
   const idleRow = choice('Idle screen', [['0', 'Off'], ['5', '5 min'], ['15', '15 min'], ['30', '30 min']], () => String(idleAfter), (v) => setIdleAfter(v));
   idleRow.dataset.desc = 'After this long with nothing playing on the Music page, a large clock shows over NASA’s picture of the day. Music, a click or a key brings the player back.';
-  return [main, ...custom, idleRow];
+  return [main, ...custom, rail, idleRow];
 }
 
 applyLayout();

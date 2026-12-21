@@ -339,7 +339,7 @@ export function renderSettings() {
     ],
     appearance: [
       group('Look', [themeRow, dullBtn]),
-      group('Layout', layoutSettingsRows({ choice })),
+      group('Layout', layoutSettingsRows({ choice, sw })),
       group('Background colour', [srcRow, presetRow, whenRow, themeHint, ...x('smoothChange')]),
       group('Theme editor', themeEditorRows({ choice })),
       group('Glow', [breathBtn, ...x('beatAura')]),

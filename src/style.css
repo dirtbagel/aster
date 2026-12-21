@@ -1850,15 +1850,15 @@ button:disabled, button:disabled:hover { cursor: default; transform: none !impor
    one tile and repeats (only a transform changes, nothing is repainted) */
 .sky-fall { position: absolute; left: 0; right: 0; top: calc(-1 * var(--tile)); height: calc(100% + var(--tile)); display: none; will-change: transform; }
 .sky-tint[data-wx="rain"] .sky-fall { --tile: 300px; display: block; opacity: .8; background: var(--rain-sky) 0 0 / 300px 300px; animation: sky-fall .9s linear infinite; }
-.sky-tint[data-wx="snow"] .sky-fall { --tile: 360px; display: block; opacity: .6; background: var(--snow-sky) 0 0 / 360px 360px; animation: sky-fall 22s steps(720) infinite; }
+.sky-tint[data-wx="snow"] .sky-fall { --tile: var(--snow-sky-h); display: block; opacity: .6; background: var(--snow-sky) 0 0 / var(--snow-sky-w) var(--snow-sky-h); animation: sky-fall var(--snow-sky-t) steps(var(--snow-sky-n)) infinite; }
 @keyframes sky-fall { from { transform: translateY(0); } to { transform: translateY(var(--tile)); } }
 /* Hidden, or out of sight (covered, locked, displays off: the "unseen" class from main.js): paused. */
 #app:is(.is-hidden, .unseen) .sky-fall, #app:is(.is-hidden, .unseen) .season-fx::before, #app:is(.is-hidden, .unseen) .season-fx::after { animation-play-state: paused; }
 /* With Windows animation effects off, snow and rain still fall (they are opt-in extras), just slower and without sway. */
 @media (prefers-reduced-motion: reduce) {
   .sky-tint[data-wx="rain"] .sky-fall, .season-fx[data-wx="rain"]::after { animation: none; }
-  .sky-tint[data-wx="snow"] .sky-fall { animation-duration: 44s; animation-timing-function: steps(720); }
-  .season-fx[data-wx="snow"]::after { animation: sky-fall 30s linear infinite; }
+  .sky-tint[data-wx="snow"] .sky-fall { animation-duration: calc(var(--snow-sky-t) * 2); }
+  .season-fx[data-wx="snow"]::after { animation: sky-fall calc(var(--snow-rail-t) * 2.1) linear infinite; }
 }
 
 /* The sidebar's own weather: seasonal snow in December (::before), and rain or snow
@@ -1867,9 +1867,9 @@ button:disabled, button:disabled:hover { cursor: default; transform: none !impor
 .season-fx[hidden] { display: none; }
 .season-fx { -webkit-mask-image: linear-gradient(180deg, #000 55%, transparent 98%); mask-image: linear-gradient(180deg, #000 55%, transparent 98%); }
 .season-fx::before, .season-fx::after { content: ''; position: absolute; left: 0; right: 0; top: calc(-1 * var(--tile)); height: calc(100% + var(--tile)); display: none; will-change: transform; }
-.season-fx[data-wx="snow"]::after { --tile: 420px; display: block; opacity: 1;
-  background: var(--snow-rail) 0 0 / 72px 420px; animation: rail-snow 14s linear infinite; }
-.season-fx[data-wx="rain"]::after { --tile: 300px; display: block; opacity: .9; background: var(--rain-rail) 0 0 / 72px 300px; animation: sky-fall .9s linear infinite; }
+.season-fx[data-wx="snow"]::after { --tile: var(--snow-rail-h); display: block; opacity: 1;
+  background: var(--snow-rail) 0 0 / var(--snow-rail-w) var(--snow-rail-h); animation: rail-snow var(--snow-rail-t) linear infinite; }
+.season-fx[data-wx="rain"]::after { --tile: var(--rain-rail-h); display: block; opacity: .9; background: var(--rain-rail) 0 0 / var(--rain-rail-w) var(--rain-rail-h); animation: sky-fall var(--rain-rail-t) linear infinite; }
 /* Falling one tile per loop with a gentle side-to-side sway that ends where it starts */
 @keyframes rail-snow {
   0% { transform: translate(0, 0); }
@@ -1999,19 +1999,20 @@ button:disabled, button:disabled:hover { cursor: default; transform: none !impor
   display: none; transition: opacity .8s ease, display .8s allow-discrete; }
 .page-music .music-stars { display: block; opacity: .85; }
 @starting-style { .page-music .music-stars { opacity: 0; } }
-/* Each layer is one tile larger than the window and drifts exactly one tile per loop,
-   so it repeats seamlessly; only transform and opacity change (nothing repaints).
+/* Each layer is one tile (window-sized, from sky-tiles.js) taller than the window and drifts
+   down exactly one tile per loop, so it repeats seamlessly and never shows the same stars
+   twice at once; only transform and opacity change (nothing repaints).
    The drift is a few pixels a second: noticed when you look for it, never busy.
    It moves in half-pixel steps and the twinkle in small steps about 16 times a second,
    so these window-sized layers are redrawn that often rather than at every screen refresh. */
-.music-stars::before, .music-stars::after, .music-stars i { content: ''; position: absolute; will-change: transform, opacity; }
-.music-stars::before { --tw: 420px; --th: 420px; inset: calc(-1 * var(--th)) 0 0 calc(-1 * var(--tw)); background: var(--stars-a) 0 0 / 420px 420px;
-  animation: star-drift 70s steps(840) infinite; }
-.music-stars::after { --tw: 340px; --th: 340px; inset: calc(-1 * var(--th)) 0 0 calc(-1 * var(--tw)); background: var(--stars-b) 130px 70px / 340px 340px;
-  animation: star-drift 48s steps(680) infinite, star-twinkle 4s infinite alternate; }
-.music-stars i { --tw: 380px; --th: 380px; inset: calc(-1 * var(--th)) 0 0 calc(-1 * var(--tw)); background: var(--stars-c) 60px 200px / 380px 380px;
-  animation: star-drift 55s steps(760) infinite, star-twinkle 3.2s -1.6s infinite alternate-reverse; }
-@keyframes star-drift { from { transform: translate(0, 0); } to { transform: translate(var(--tw), var(--th)); } }
+.music-stars::before, .music-stars::after, .music-stars i { content: ''; position: absolute; left: 0; right: 0; bottom: 0; will-change: transform, opacity; }
+.music-stars::before { --th: var(--stars-a-h); top: calc(-1 * var(--th)); background: var(--stars-a) 0 0 / var(--stars-a-w) var(--stars-a-h);
+  animation: star-drift var(--stars-a-t) steps(var(--stars-a-n)) infinite; }
+.music-stars::after { --th: var(--stars-b-h); top: calc(-1 * var(--th)); background: var(--stars-b) 0 0 / var(--stars-b-w) var(--stars-b-h);
+  animation: star-drift var(--stars-b-t) steps(var(--stars-b-n)) infinite, star-twinkle 4s infinite alternate; }
+.music-stars i { --th: var(--stars-c-h); top: calc(-1 * var(--th)); background: var(--stars-c) 0 0 / var(--stars-c-w) var(--stars-c-h);
+  animation: star-drift var(--stars-c-t) steps(var(--stars-c-n)) infinite, star-twinkle 3.2s -1.6s infinite alternate-reverse; }
+@keyframes star-drift { from { transform: translateY(0); } to { transform: translateY(var(--th)); } }
 /* .3 to 1 on an eased (sine) curve: eight segments of eight small steps each */
 @keyframes star-twinkle {
   0% { opacity: .3; animation-timing-function: steps(8); }
@@ -2035,19 +2036,19 @@ button:disabled, button:disabled:hover { cursor: default; transform: none !impor
   -webkit-mask-image: linear-gradient(180deg, #000 30%, rgba(0,0,0,.5) 75%, transparent 96%); mask-image: linear-gradient(180deg, #000 30%, rgba(0,0,0,.5) 75%, transparent 96%); }
 .rail-stars[hidden] { display: none; }
 .rail-stars::before, .rail-stars i { content: ''; position: absolute; left: 0; right: 0; will-change: transform, opacity; }
-.rail-stars::before { --tile: 300px; top: -300px; bottom: 0; opacity: .9; background: var(--stars-rail-a) 0 0 / 72px 300px;
-  animation: sky-fall 40s linear infinite; }
-.rail-stars i { --tile: 260px; top: -260px; bottom: 0; background: var(--stars-rail-b) 0 0 / 72px 260px;
-  animation: sky-fall 28s linear infinite, rail-twinkle 3.5s ease-in-out infinite alternate; }
+.rail-stars::before { --tile: var(--stars-rail-a-h); top: calc(-1 * var(--tile)); bottom: 0; opacity: .9; background: var(--stars-rail-a) 0 0 / var(--stars-rail-a-w) var(--stars-rail-a-h);
+  animation: sky-fall var(--stars-rail-a-t) linear infinite; }
+.rail-stars i { --tile: var(--stars-rail-b-h); top: calc(-1 * var(--tile)); bottom: 0; background: var(--stars-rail-b) 0 0 / var(--stars-rail-b-w) var(--stars-rail-b-h);
+  animation: sky-fall var(--stars-rail-b-t) linear infinite, rail-twinkle 3.5s ease-in-out infinite alternate; }
 @keyframes rail-twinkle { from { opacity: .35; } to { opacity: 1; } }
 #app:is(.is-hidden, .unseen) .rail-stars::before, #app:is(.is-hidden, .unseen) .rail-stars i { animation-play-state: paused; }
 /* Animation effects off: the stars keep a slow drift but stop twinkling. */
 @media (prefers-reduced-motion: reduce) {
-  .music-stars::before { animation-duration: 140s; }
-  .music-stars::after { animation: star-drift 96s steps(680) infinite; opacity: .7; }
-  .music-stars i { animation: star-drift 110s steps(760) infinite; opacity: .7; }
-  .rail-stars::before { animation-duration: 80s; }
-  .rail-stars i { animation: sky-fall 56s linear infinite; opacity: .7; }
+  .music-stars::before { animation-duration: calc(var(--stars-a-t) * 2); }
+  .music-stars::after { animation: star-drift calc(var(--stars-b-t) * 2) steps(var(--stars-b-n)) infinite; opacity: .7; }
+  .music-stars i { animation: star-drift calc(var(--stars-c-t) * 2) steps(var(--stars-c-n)) infinite; opacity: .7; }
+  .rail-stars::before { animation-duration: calc(var(--stars-rail-a-t) * 2); }
+  .rail-stars i { animation: sky-fall calc(var(--stars-rail-b-t) * 2) linear infinite; opacity: .7; }
 }
 
 /* ---- My page: a soft album wash over the page colour ----
