@@ -6,6 +6,8 @@ import '@fontsource/instrument-sans/500.css';
 import '@fontsource/instrument-sans/600.css';
 import '@fontsource/geist-mono/400.css';
 import './style.css';
+import './sky.css';
+import './look.css';
 import './about.css';
 import './theme-editor.css';
 import './layouts.css';
@@ -55,6 +57,8 @@ import { send, render, showArt, applyPalette, basePalette, choosePalette, vol, s
 import { openSetup } from './spotify.js';
 import { startShortcuts } from './shortcuts.js';
 import { initControl } from './control.js';
+import { initLink } from './link.js';
+import { initLinkUi } from './link-ui.js';
 import { renderSettings, showSetting, mediaKeys, setMediaKeys } from './settings.js';
 import { toggleKeys } from './keys.js';
 import { setFlipped } from './songinfo.js';
@@ -115,6 +119,8 @@ initSearch({
     ['Keyboard shortcuts', 'keys hotkeys', setting('keyboard')],
     ['Global shortcuts', 'hotkeys keys any app play pause next volume', setting('keyboard', 'Global shortcuts')],
     ['Stream Deck and controllers', 'elgato stream deck pair controller', setting('keyboard', 'Stream Deck and other controllers')],
+    ['Phone link', 'phone mobile network access wifi pair qr code aster link remote', setting('network', 'Phone link')],
+    ['Connected devices', 'phone paired forget disconnect devices alert log', setting('network', 'Connected devices')],
     ['Plugins', 'plugin import add remove cards extensions', setting('plugins')],
     ['Import plugin', 'plugin folder zip add', setting('plugins')],
     ['About', 'version credits privacy', setting('about')],
@@ -136,6 +142,8 @@ initSearch({
 if (mediaKeys) setMediaKeys(true);
 startShortcuts();
 initControl().catch(console.error);
+// The phone link (Settings › Network access) and its status light and alert.
+initLink().then(initLinkUi).catch(console.error);
 await initGaming({ repaint: () => applyPalette(basePalette), applyDull, settings: () => { if (page === 'settings') renderSettings(); } });
 await initDashboard({ settings: () => { if (page === 'settings') renderSettings(); } });
 

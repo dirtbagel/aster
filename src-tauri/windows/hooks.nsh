@@ -13,9 +13,29 @@
 ; Uninstalling Aster removes the helper's service (PawnIO stays: other apps may
 ; use it; Windows' Apps settings remove it).
 ;
+; Phone link (1.7): Aster Link (aster-link.exe, src-tauri/link), the small program that lets
+; a phone on the home network show Aster. It's the only part of Aster that listens beyond the
+; PC, so it's optional and off: the installer always carries it as link\aster-link.exe.pkg (a
+; name Windows won't run), and only copies it into Aster's local data folder (link\aster-link.exe)
+; when someone chooses it, here after a fresh install (the answer defaults to No) or later in
+; Settings › Network access. Updates never add it; Aster refreshes the copy at start-up only
+; where it's already there. Installing never turns it on: only the switch in Settings does.
+; Uninstalling removes it, and its firewall rule if one is there (Windows asks first).
+;
 ; Since 1.5.2 Aster keeps its data in folders named Aster-player (src-tauri/src/appdirs.rs)
 ; rather than the app's id, so "Delete the application data" on uninstall removes those
 ; too. Only the everyday Aster: a test build (Aster Sunrise) never touches them.
+
+; Aster Link's folder, into $R9: in Aster-player for the everyday Aster, under the id for a
+; test build. A macro, because BUNDLEID is only defined after this file is included.
+!macro ASTER_LINK_DIR
+  SetShellVarContext current
+  !if "${BUNDLEID}" == "com.ambientplayer.app"
+    StrCpy $R9 "$LOCALAPPDATA\Aster-player\link"
+  !else
+    StrCpy $R9 "$LOCALAPPDATA\${BUNDLEID}\link"
+  !endif
+!macroend
 
 !macro NSIS_HOOK_POSTINSTALL
   ${If} $UpdateMode <> 1
@@ -32,6 +52,17 @@
         ExecShellWait "runas" "$INSTDIR\aster-sensors.exe" "--setup" SW_HIDE
       aster_no_sensors:
     ${EndIf}
+    ; The phone link: the same warning Settings shows, and No unless you choose Yes.
+    ${If} ${FileExists} "$INSTDIR\link\aster-link.exe.pkg"
+      MessageBox MB_YESNO|MB_ICONEXCLAMATION|MB_DEFBUTTON2 "Add the phone link (Aster Link)?$\r$\n$\r$\nIt lets Aster show on your phone over your home Wi-Fi. It stays off until you switch it on in Settings › Network access.$\r$\n$\r$\nTurning this on lets data leave Aster to devices on your home network, which carries a security risk.$\r$\n$\r$\nYou use it at your own risk: Aster and its developer are not liable for anything that happens through its use.$\r$\n$\r$\nChoose Yes only if you understand the risk." /SD IDNO IDNO aster_no_link
+        !insertmacro ASTER_LINK_DIR
+        CreateDirectory "$R9"
+        CopyFiles /SILENT "$INSTDIR\link\aster-link.exe.pkg" "$R9\aster-link.exe"
+        FileOpen $0 "$R9\installed.json" w
+        FileWrite $0 '{"by":"installer"}'
+        FileClose $0
+      aster_no_link:
+    ${EndIf}
   ${EndIf}
 !macroend
 
@@ -45,6 +76,16 @@
     ${IfNot} ${Errors}
     ${AndIf} ${FileExists} "$INSTDIR\aster-sensors.exe"
       ExecShellWait "runas" "$INSTDIR\aster-sensors.exe" "--remove" SW_HIDE
+    ${EndIf}
+    ; The phone link: its firewall rule (only asks Windows if the rule is there), then the program.
+    !insertmacro ASTER_LINK_DIR
+    ${If} ${FileExists} "$R9\aster-link.exe"
+      nsExec::Exec '"$SYSDIR\netsh.exe" advfirewall firewall show rule name="${PRODUCTNAME} Link"'
+      Pop $0
+      ${If} $0 == 0
+        ExecShellWait "runas" "$SYSDIR\netsh.exe" 'advfirewall firewall delete rule name="${PRODUCTNAME} Link"' SW_HIDE
+      ${EndIf}
+      RmDir /r "$R9"
     ${EndIf}
   ${EndIf}
 !macroend

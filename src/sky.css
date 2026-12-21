@@ -1,0 +1,206 @@
+/* The sky behind Aster, shared by the desktop window and the phone page (1.7): the album
+   colours as soft blobs, the album light and its breathing, the living background (the sky
+   outside, rain and snow) and the faint stars on the Music page. style.css has what is only
+   the desktop's (where the light sits on each page, the sidebar's stars and weather).
+   The phone page imports this file too, so both stay the same sky. */
+@property --bg { syntax: '<color>'; inherits: true; initial-value: #141420; }
+@property --c1 { syntax: '<color>'; inherits: true; initial-value: #5b5bd6; }
+@property --c2 { syntax: '<color>'; inherits: true; initial-value: #2b7f9e; }
+@property --c3 { syntax: '<color>'; inherits: true; initial-value: #c48b5a; }
+@property --accent { syntax: '<color>'; inherits: true; initial-value: #ffffff; }
+@property --on-accent { syntax: '<color>'; inherits: true; initial-value: #141420; }
+
+/* ---------- Ambient backdrop ---------- */
+.ambient { position: absolute; inset: 0; pointer-events: none; }
+/* Each blob looks like a circle blurred by 110px, but is drawn as a radial gradient with the
+   same soft edge (a blur's falloff, 2.5 blur-widths either side of the rim), so the GPU never
+   has to blur anything. The drift steps every two seconds (all three together), set from
+   main.js rather than animated here: on a high-refresh screen a smooth drift redrew the blobs,
+   and every glass panel over them, ~170 times a second, and an animation of any kind makes each
+   blob its own layer that gets re-blended under every visualizer frame. Set from script they
+   paint flat with the page, once per step; this soft, a 2-4px step can't be seen. */
+.blob { position: absolute; border-radius: 50%; }
+.blob::before {
+  content: ''; position: absolute; inset: -275px; border-radius: 50%;
+  background: radial-gradient(closest-side,
+    color-mix(in srgb, var(--bc) 100%, transparent) calc(100% - 550px),
+    color-mix(in srgb, var(--bc) 97.7%, transparent) calc(100% - 495px),
+    color-mix(in srgb, var(--bc) 93.3%, transparent) calc(100% - 440px),
+    color-mix(in srgb, var(--bc) 84.1%, transparent) calc(100% - 385px),
+    color-mix(in srgb, var(--bc) 69.1%, transparent) calc(100% - 330px),
+    color-mix(in srgb, var(--bc) 50%, transparent) calc(100% - 275px),
+    color-mix(in srgb, var(--bc) 30.9%, transparent) calc(100% - 220px),
+    color-mix(in srgb, var(--bc) 15.9%, transparent) calc(100% - 165px),
+    color-mix(in srgb, var(--bc) 6.7%, transparent) calc(100% - 110px),
+    color-mix(in srgb, var(--bc) 2.3%, transparent) calc(100% - 55px),
+    color-mix(in srgb, var(--bc) 0%, transparent) calc(100% - 0px));
+}
+.b1 { left: -40%; top: -24%; width: 125%; aspect-ratio: 1; --bc: var(--c1); opacity: 0.78; }
+.b2 { right: -48%; bottom: -26%; width: 130%; aspect-ratio: 1; --bc: var(--c2); opacity: 0.72; }
+.b3 { left: 14%; top: 36%; width: 72%; aspect-ratio: 1; --bc: var(--c3); opacity: 0.32; }
+/* Vignette for depth and text contrast, plus fine grain to stop banding */
+.shade {
+  position: absolute; inset: 0;
+  background:
+    radial-gradient(120% 80% at 50% 35%, rgba(8,8,14,0.12), rgba(8,8,14,0.55)),
+    linear-gradient(180deg, rgba(8,8,14,0.15), rgba(8,8,14,0.35));
+}
+.shade::after {
+  content: ''; position: absolute; inset: 0; opacity: 0.07; mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* ---------- Page colours (design spec, section 3) ---------- */
+.page-bg { position: absolute; inset: 0; opacity: 0; transition: opacity .6s ease; }
+.page-bg::after { content: ''; position: absolute; border-radius: 50%; right: -30%; top: -15%; width: 90%; height: 50%; background: radial-gradient(closest-side, var(--hl), transparent); opacity: var(--hl-o); }
+.pb-weather { background: linear-gradient(180deg, #2a5fae 0%, #1c3f80 40%, #2a1f52 75%, #3a1840 100%); --hl: #4f8fe0; --hl-o: 0.35; }
+.pb-pc { background: linear-gradient(180deg, #0f6a5e 0%, #0d4a50 40%, #1e2a4e 75%, #36183e 100%); --hl: #1fb894; --hl-o: 0.25; }
+.pb-launcher { background: linear-gradient(180deg, #6a1a6a 0%, #4a1658 40%, #2e1450 75%, #3a1430 100%); --hl: #d8409c; --hl-o: 0.3; }
+/* Settings: a quiet slate of its own */
+.pb-notes { background: linear-gradient(180deg, #6a4a14 0%, #4e3416 40%, #2e2240 75%, #3a1838 100%); --hl: #e0a83a; --hl-o: 0.3; }
+.pb-news { background: linear-gradient(180deg, #7a2a1e 0%, #5a1e22 40%, #2e1a40 75%, #3a1430 100%); --hl: #ff6b4a; --hl-o: 0.3; }
+.pb-world { background: linear-gradient(180deg, #1b2a6e 0%, #141c4e 40%, #1a1440 75%, #2e1238 100%); --hl: #7b8cff; --hl-o: 0.3; }
+.pb-mine { background: linear-gradient(180deg, #14504c 0%, #123c44 40%, #1a2440 75%, #2e1238 100%); --hl: #4fd1c5; --hl-o: 0.3; }
+.pb-settings { background: linear-gradient(180deg, #3a4266 0%, #2a3050 40%, #241f44 75%, #2e1838 100%); --hl: #8a93d0; --hl-o: 0.25; }
+.page-weather .pb-weather, .page-pc .pb-pc, .page-launcher .pb-launcher, .page-notes .pb-notes, .page-news .pb-news, .page-world .pb-world, .page-mine .pb-mine, .page-settings .pb-settings { opacity: 1; }
+
+/* ---- My page: a soft album wash over the page colour ----
+   The album's two main colours glow in from the top corners, low enough
+   that cards and text keep the lead. Follows the album as it changes. */
+.pb-mine::before { content: ''; position: absolute; inset: 0; opacity: .28; transition: opacity .6s ease;
+  background:
+    radial-gradient(70% 45% at 10% 8%, var(--c1), transparent 70%),
+    radial-gradient(65% 50% at 95% 35%, var(--c2), transparent 70%),
+    radial-gradient(80% 40% at 40% 75%, color-mix(in srgb, var(--c3) 70%, transparent), transparent 70%); }
+#app:not(.is-playing) .pb-mine::before { opacity: .18; }
+/* Fuller on My page: more album colour across the page. */
+.pb-mine::before { opacity: .42;
+  background:
+    radial-gradient(80% 50% at 12% 10%, var(--c1), transparent 72%),
+    radial-gradient(75% 55% at 95% 40%, var(--c2), transparent 72%),
+    radial-gradient(90% 50% at 35% 85%, color-mix(in srgb, var(--c3) 75%, transparent), transparent 72%),
+    linear-gradient(180deg, color-mix(in srgb, var(--c1) 22%, transparent), color-mix(in srgb, var(--c2) 22%, transparent)); }
+#app:not(.is-playing) .pb-mine::before { opacity: .22; }
+
+/* ---------- The album light ---------- */
+/* Readability: a bright or pale cover's colours are dimmed behind text (main.js sets --dim) */
+.ambient::after { content: ''; position: absolute; inset: 0; background: #000; opacity: var(--dim, 0); transition: opacity 1.6s ease; pointer-events: none; }
+/* A soft oval rising from the bottom, brightest album colour in the middle */
+.album-light {
+  position: absolute; left: -35%; right: -35%; bottom: -24%; height: 48%; border-radius: 50%;
+  background: radial-gradient(closest-side, var(--c3), var(--c3) 14%, color-mix(in srgb, var(--c1) 90%, transparent) 42%, color-mix(in srgb, var(--c2) 55%, transparent) 70%, transparent);
+  opacity: 0; transform-origin: 50% 100%;
+  transition: opacity .6s ease, transform 1.2s cubic-bezier(.2,.7,.2,1);
+}
+/* A brighter core at the centre of the glow (the panel behind it is untouched) */
+.album-light::after { content: ''; position: absolute; left: 30%; right: 30%; top: 22%; bottom: 22%; border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--c3) 55%, #fff), color-mix(in srgb, var(--c3) 70%, transparent) 45%, transparent);
+  mix-blend-mode: screen; }
+
+@media (prefers-reduced-motion: reduce) { .album-light, .ambient::after, .page-bg { transition: none; } }
+
+/* ---- Player aura: the album's colours in layers, a hot core over a wide c1 and c2 rim ---- */
+.album-light {
+  background:
+    radial-gradient(closest-side at 26% 58%, color-mix(in srgb, var(--c1) 70%, transparent), transparent 80%),
+    radial-gradient(closest-side at 76% 60%, color-mix(in srgb, var(--c2) 65%, transparent), transparent 80%),
+    radial-gradient(closest-side, var(--c3), var(--c3) 14%, color-mix(in srgb, var(--c1) 90%, transparent) 42%, color-mix(in srgb, var(--c2) 55%, transparent) 70%, transparent);
+}
+.album-light::after { mix-blend-mode: normal;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--c3) 40%, #fff) 0%, color-mix(in srgb, var(--c3) 80%, transparent) 40%, transparent); }
+/* Polish: the core glows instead of glaring. A light source should read as
+   colour, never as a white-hot bulb, so the white is cut back and the core is
+   spread wider and softer (the way iOS lights a lock screen behind artwork). */
+.album-light::after { left: 24%; right: 24%; top: 18%; bottom: 18%; opacity: .85;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--c3) 78%, #fff) 0%, color-mix(in srgb, var(--c3) 62%, transparent) 38%, color-mix(in srgb, var(--c3) 22%, transparent) 66%, transparent); }
+/* Breathing steps at 20 frames a second instead of the screen's refresh rate */
+/* Eight sine-shaped segments, each stepped about 20 times a second */
+@keyframes breathe-s {
+  0.0% { transform: translateX(0.00%) scale(1.000, 1.000); opacity: 0.850; }
+  12.5% { transform: translateX(0.37%) scale(1.018, 1.029); opacity: 0.872; }
+  25.0% { transform: translateX(1.25%) scale(1.060, 1.100); opacity: 0.925; }
+  37.5% { transform: translateX(2.13%) scale(1.102, 1.171); opacity: 0.978; }
+  50.0% { transform: translateX(2.50%) scale(1.120, 1.200); opacity: 1.000; }
+  62.5% { transform: translateX(2.13%) scale(1.102, 1.171); opacity: 0.978; }
+  75.0% { transform: translateX(1.25%) scale(1.060, 1.100); opacity: 0.925; }
+  87.5% { transform: translateX(0.37%) scale(1.018, 1.029); opacity: 0.872; }
+  100.0% { transform: translateX(0.00%) scale(1.000, 1.000); opacity: 0.850; }
+}
+.breathing .album-light::after { animation: breathe-s 9s steps(23) infinite; }
+
+/* Glow pulses with the music: main.js sets --beat (0 to 1) on the album light */
+.album-light::after { scale: calc(1 + var(--beat, 0) * .18); transition: scale .12s linear; }
+.dull .album-light::after, .gaming .album-light::after { scale: 1; }
+
+/* Living background: a sky-coloured wash over the page colours */
+.sky-tint { position: absolute; inset: 0; overflow: hidden; pointer-events: none; transition: opacity 2s ease; }
+.sky-tint[hidden] { display: none; }
+.sky-tint::before { content: ''; position: absolute; inset: 0; transition: opacity 2s ease; }
+.sky-tint[data-sky="dawn"]::before { background: linear-gradient(180deg, rgba(255,160,90,.30), rgba(255,110,130,.12) 45%, transparent 75%); }
+.sky-tint[data-sky="day"]::before { background: linear-gradient(180deg, rgba(130,190,255,.16), transparent 60%); }
+.sky-tint[data-sky="dusk"]::before { background: linear-gradient(180deg, rgba(255,120,70,.28), rgba(170,70,150,.14) 50%, transparent 80%); }
+.sky-tint[data-sky="night"]::before { background: linear-gradient(180deg, rgba(10,20,80,.42), rgba(8,12,50,.22) 55%, rgba(0,0,20,.1)); }
+.sky-tint[data-wx="grey"]::after { content: ''; position: absolute; inset: 0; background: rgba(120,128,140,.10); }
+.page-music .sky-tint { opacity: .55; }
+/* Rain or snow: one tall layer of random streaks or flakes that slides down exactly
+   one tile and repeats (only a transform changes, nothing is repainted) */
+.sky-fall { position: absolute; left: 0; right: 0; top: calc(-1 * var(--tile)); height: calc(100% + var(--tile)); display: none; will-change: transform; }
+.sky-tint[data-wx="rain"] .sky-fall { --tile: 300px; display: block; opacity: .8; background: var(--rain-sky) 0 0 / 300px 300px; animation: sky-fall .9s linear infinite; }
+.sky-tint[data-wx="snow"] .sky-fall { --tile: var(--snow-sky-h); display: block; opacity: .6; background: var(--snow-sky) 0 0 / var(--snow-sky-w) var(--snow-sky-h); animation: sky-fall var(--snow-sky-t) steps(var(--snow-sky-n)) infinite; }
+@keyframes sky-fall { from { transform: translateY(0); } to { transform: translateY(var(--tile)); } }
+/* Hidden, or out of sight (covered, locked, displays off: the "unseen" class from main.js): paused. */
+#app:is(.is-hidden, .unseen) .sky-fall { animation-play-state: paused; }
+/* With Windows animation effects off, rain stops and snow falls slower. */
+@media (prefers-reduced-motion: reduce) {
+  .sky-tint[data-wx="rain"] .sky-fall { animation: none; }
+  .sky-tint[data-wx="snow"] .sky-fall { animation-duration: calc(var(--snow-sky-t) * 2); }
+}
+
+/* ---- Faint stars on the Music page ----
+   Two static tiles of tiny dots under the album wash, fading out toward the
+   album light. One tile breathes in and out very slowly. Opacity only, so
+   it costs next to nothing; still while gaming, gone in Dull mode. */
+.music-stars { position: absolute; inset: 0; overflow: hidden; opacity: 0; pointer-events: none;
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, rgba(0,0,0,.6) 55%, transparent 85%); mask-image: linear-gradient(180deg, #000 0%, rgba(0,0,0,.6) 55%, transparent 85%);
+  /* Off the Music page the stars leave the page altogether once they have faded out, so their
+     three window-sized layers are freed instead of being kept (and blended) at no opacity. */
+  display: none; transition: opacity .8s ease, display .8s allow-discrete; }
+.page-music .music-stars { display: block; opacity: .85; }
+@starting-style { .page-music .music-stars { opacity: 0; } }
+/* Each layer is one tile (window-sized, from sky-tiles.js) taller than the window and drifts
+   down exactly one tile per loop, so it repeats seamlessly and never shows the same stars
+   twice at once; only transform and opacity change (nothing repaints).
+   The drift is a few pixels a second: noticed when you look for it, never busy.
+   It moves in half-pixel steps and the twinkle in small steps about 16 times a second,
+   so these window-sized layers are redrawn that often rather than at every screen refresh. */
+.music-stars::before, .music-stars::after, .music-stars i { content: ''; position: absolute; left: 0; right: 0; bottom: 0; will-change: transform, opacity; }
+.music-stars::before { --th: var(--stars-a-h); top: calc(-1 * var(--th)); background: var(--stars-a) 0 0 / var(--stars-a-w) var(--stars-a-h);
+  animation: star-drift var(--stars-a-t) steps(var(--stars-a-n)) infinite; }
+.music-stars::after { --th: var(--stars-b-h); top: calc(-1 * var(--th)); background: var(--stars-b) 0 0 / var(--stars-b-w) var(--stars-b-h);
+  animation: star-drift var(--stars-b-t) steps(var(--stars-b-n)) infinite, star-twinkle 4s infinite alternate; }
+.music-stars i { --th: var(--stars-c-h); top: calc(-1 * var(--th)); background: var(--stars-c) 0 0 / var(--stars-c-w) var(--stars-c-h);
+  animation: star-drift var(--stars-c-t) steps(var(--stars-c-n)) infinite, star-twinkle 3.2s -1.6s infinite alternate-reverse; }
+@keyframes star-drift { from { transform: translateY(0); } to { transform: translateY(var(--th)); } }
+/* .3 to 1 on an eased (sine) curve: eight segments of eight small steps each */
+@keyframes star-twinkle {
+  0% { opacity: .3; animation-timing-function: steps(8); }
+  12.5% { opacity: .327; animation-timing-function: steps(8); }
+  25% { opacity: .403; animation-timing-function: steps(8); }
+  37.5% { opacity: .516; animation-timing-function: steps(8); }
+  50% { opacity: .65; animation-timing-function: steps(8); }
+  62.5% { opacity: .784; animation-timing-function: steps(8); }
+  75% { opacity: .897; animation-timing-function: steps(8); }
+  87.5% { opacity: .973; animation-timing-function: steps(8); }
+  100% { opacity: 1; }
+}
+.dull .music-stars { display: none; }
+.gaming .music-stars::before, .gaming .music-stars::after, .gaming .music-stars i,
+#app:is(.is-hidden, .unseen) .music-stars::before, #app:is(.is-hidden, .unseen) .music-stars::after, #app:is(.is-hidden, .unseen) .music-stars i,
+#app:not(.page-music) .music-stars::before, #app:not(.page-music) .music-stars::after, #app:not(.page-music) .music-stars i { animation-play-state: paused; }
+
+/* Animation effects off: the stars keep a slow drift but stop twinkling. */
+@media (prefers-reduced-motion: reduce) {
+  .music-stars::before { animation-duration: calc(var(--stars-a-t) * 2); }
+  .music-stars::after { animation: star-drift calc(var(--stars-b-t) * 2) steps(var(--stars-b-n)) infinite; opacity: .7; }
+  .music-stars i { animation: star-drift calc(var(--stars-c-t) * 2) steps(var(--stars-c-n)) infinite; opacity: .7; }
+}

@@ -198,5 +198,19 @@ open(current);
 
 /** Every note's id, title and text, for search. */
 export const notesList = () => notes.map((n) => ({ id: n.id, title: n.title || 'Untitled', text: [n.text, ...(n.items ?? []).map((i) => i.text ?? '')].join(' ') }));
+/** Every note in full, for the phone link (Notes on the phone). */
+export const notesFull = () => notes.map((n) => ({ id: n.id, title: n.title, text: n.text, items: n.items.map((i) => ({ text: i.text ?? '', done: Boolean(i.done) })), edited: n.edited }));
+/** A note edited on the phone. Returns false if it doesn't exist any more. */
+export function saveNoteFrom(id, { title, text, items }) {
+  const n = notes.find((x) => x.id === id);
+  if (!n) return false;
+  if (typeof title === 'string') n.title = title.slice(0, 60);
+  if (typeof text === 'string') n.text = text.slice(0, 100_000);
+  if (Array.isArray(items)) n.items = items.slice(0, 500).map((i) => ({ text: String(i?.text ?? '').slice(0, 2000), done: Boolean(i?.done) }));
+  n.edited = Date.now();
+  save(true);
+  if (id === current) open(id);
+  return true;
+}
 /** Show one note (the caller switches to the Notes page). */
 export function openNote(id) { if (notes.some((n) => n.id === id)) open(id); }

@@ -51,6 +51,7 @@ jobs:
           workspaces: |
             src-tauri
             src-tauri/helper
+            src-tauri/link
 
       - run: npm ci
 
@@ -71,6 +72,18 @@ jobs:
         run: |
           cargo build --release --locked --manifest-path src-tauri/helper/Cargo.toml
           cp src-tauri/helper/target/release/aster-sensors.exe src-tauri/helper/aster-sensors.exe
+
+      # Aster Link (src-tauri/link): the phone link's own small program, the only
+      # part of Aster that listens beyond this PC. Its tests (pairing, the home-network
+      # filter, the start-up secret, and the check that Aster itself only listens on
+      # 127.0.0.1) run first. The installer carries it under a name Windows won't run;
+      # it's copied into place only when someone installs network access.
+      - name: Test and build Aster Link
+        shell: bash
+        run: |
+          cargo test --locked --manifest-path src-tauri/link/Cargo.toml
+          cargo build --release --locked --manifest-path src-tauri/link/Cargo.toml
+          cp src-tauri/link/target/release/aster-link.exe src-tauri/link/aster-link.exe
 
       # A tag must match the version inside the app. Otherwise copies on the
       # old version would see "v1.2.0 is out", install a build that still

@@ -7,6 +7,13 @@ mod control;
 mod games;
 mod gaming;
 mod info;
+mod link;
+mod link_cmd;
+mod link_events;
+mod link_guard;
+mod link_proc;
+mod link_qr;
+mod link_watch;
 mod media;
 mod net;
 mod news;
@@ -130,6 +137,8 @@ fn main() {
             viz::spawn(app.handle().clone());
             sys::spawn(app.handle().clone());
             gaming::spawn(app.handle().clone());
+            // The phone link: off unless its switch was left on; its watchdog starts here.
+            link::setup(app.handle());
             if let Some(w) = app.get_webview_window("main") {
                 if let Ok(h) = w.hwnd() {
                     seen::spawn(app.handle().clone(), h.0 as isize);
@@ -240,6 +249,22 @@ fn main() {
             control::control_reply,
             control::control_status,
             control::control_cover,
+            link_cmd::link_state,
+            link_cmd::link_install,
+            link_cmd::link_remove,
+            link_cmd::link_switch,
+            link_cmd::link_off,
+            link_cmd::link_reset,
+            link_cmd::link_new_code,
+            link_cmd::link_devices,
+            link_cmd::link_forget,
+            link_cmd::link_reply,
+            link_cmd::link_push,
+            link_cmd::link_gaming,
+            link_cmd::link_pause,
+            link_cmd::link_log,
+            link_cmd::link_answer,
+            link_cmd::link_remove_rule,
             about::about_open
         ])
         .run(context)

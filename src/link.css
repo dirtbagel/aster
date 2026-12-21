@@ -1,0 +1,103 @@
+/* The phone link: the top bar's status light and panel, Settings › Network access, and the alert. */
+
+/* ---- Status light: only while the switch is on ---- */
+.lk-wrap { position: relative; flex: none; display: flex; }
+.lk-wrap[hidden] { display: none; }
+.lk-light {
+  height: 30px; min-width: 30px; padding: 0 7px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; gap: 3px;
+  color: var(--text-2); transition: background .2s, color .2s;
+}
+.lk-light:hover, .lk-light[aria-expanded="true"] { background: rgba(255,255,255,0.14); color: #fff; }
+/* Connected: the phone fills in the accent colour, with the count beside it */
+.lk-light.conn { color: var(--accent); }
+.lk-light.closed { opacity: .55; }
+.lk-count { font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; }
+.lk-count:empty { display: none; }
+.lk-auto { display: none; flex: none; opacity: .85; }
+.lk-light.auto .lk-auto { display: block; }
+
+.lk-panel {
+  position: absolute; top: 36px; right: 0; z-index: 12; width: 250px; max-width: calc(100vw - 24px); padding: 10px;
+  border-radius: 16px; background: var(--popover); border: 1px solid var(--popover-line);
+  box-shadow: 0 24px 60px rgba(0,0,0,0.45);
+  display: flex; flex-direction: column; gap: 6px;
+  transform-origin: top right; animation: pop .18s var(--ease);
+}
+.lk-panel[hidden] { display: none; }
+.lk-p-head { display: flex; flex-direction: column; gap: 1px; padding: 2px 6px 4px; }
+.lk-p-t { font-weight: 600; font-size: 13.5px; color: var(--text); }
+.lk-p-s { font-size: 12px; color: var(--text-3); }
+.lk-p-list { list-style: none; margin: 0; padding: 0 6px; display: flex; flex-direction: column; gap: 3px; font-size: 13px; color: var(--text-2); }
+.lk-p-list li { display: flex; align-items: center; gap: 6px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lk-p-auto { padding: 0 5px; border-radius: 5px; background: rgba(255,255,255,0.12); font-size: 10.5px; color: var(--text-3); }
+.lk-panel .lk-p-sw {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 36px; padding: 0 8px; border-radius: 10px;
+  font-size: 13px; color: var(--text);
+}
+.lk-panel .lk-p-sw:hover { background: rgba(255,255,255,0.08); }
+.lk-panel .lk-p-reset {
+  min-height: 32px; padding: 0 12px; border-radius: 99px; background: rgba(255,255,255,0.12);
+  font-size: 12.5px; font-weight: 600; color: var(--text);
+}
+.lk-panel .lk-p-reset:hover:not(:disabled) { background: rgba(255,255,255,0.2); }
+.lk-panel .lk-p-reset:disabled { opacity: .45; }
+.lk-panel .lk-p-more { align-self: center; min-height: 26px; font-size: 12px; color: var(--text-3); text-decoration: underline; text-underline-offset: 3px; }
+.lk-panel .lk-p-more:hover { color: var(--text); }
+
+/* ---- Settings › Network access ---- */
+.settings .lk-intro { padding-top: 12px; }
+.lk-warn {
+  display: flex; flex-direction: column; gap: 8px; margin: 8px 12px 12px; padding: 14px 16px; border-radius: var(--r-sm);
+  background: rgba(242,163,58,0.12); border: 1px solid rgba(242,163,58,0.45);
+}
+.lk-warn-t { font-size: 13.5px; color: var(--text); }
+.lk-warn-p { margin: 0; font-size: 13px; line-height: 1.45; color: var(--text-2); }
+.lk-tick { display: flex; align-items: center; gap: 9px; padding: 4px 0; font-size: 13px; font-weight: 600; color: var(--text); cursor: pointer; }
+.lk-tick input { width: 17px; height: 17px; margin: 0; accent-color: var(--accent); }
+.lk-warn-b { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+.lk-warn-b .pill-btn:disabled { opacity: .45; cursor: default; transform: none; }
+
+.lk-pair { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 18px; padding: 12px 18px 14px; border-top: 1px solid var(--hairline); }
+.lk-qr { flex: none; width: 132px; height: 132px; border-radius: 10px; overflow: hidden; background: #fff; display: grid; place-items: center; }
+.lk-qr svg { display: block; width: 100%; height: 100%; }
+.lk-qr-none { padding: 10px; font-size: 11.5px; line-height: 1.35; text-align: center; color: #555; }
+.lk-pair-s { flex: 1 1 160px; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.lk-pair-h { font-size: 13.5px; font-weight: 600; color: var(--text); }
+.lk-pair-d { font-size: 12px; line-height: 1.4; color: var(--text-3); }
+.lk-code { margin-top: 2px; font-family: var(--f-mono); font-size: 26px; letter-spacing: .08em; color: var(--text); }
+.lk-left { font-size: 12px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+.lk-url { max-width: 100%; overflow-wrap: anywhere; font-family: var(--f-mono); font-size: 12px; color: var(--text-2); }
+.settings .lk-pair .set-btn { margin-top: 4px; min-height: 30px; padding: 0 14px; border-radius: 99px; background: rgba(255,255,255,0.12); font-size: 12.5px; font-weight: 600; color: var(--text); }
+.settings .lk-pair .set-btn:hover { background: rgba(255,255,255,0.2); }
+.lk-dev.on .set-lab > :first-child::before { content: ''; display: inline-block; width: 7px; height: 7px; margin-right: 7px; border-radius: 50%; background: var(--st-ok); vertical-align: 1px; }
+.lk-log { display: flex; flex-direction: column; gap: 2px; padding: 10px 18px; border-top: 1px solid var(--hairline); font-size: 12.5px; line-height: 1.4; color: var(--text-2); }
+.lk-log:first-child { border-top: 0; }
+.lk-log-t { font-weight: 600; color: var(--text); }
+.lk-k-alert .lk-log-t { color: var(--st-down); }
+.lk-log-l { overflow-wrap: anywhere; }
+
+/* ---- The alert: the whole window, above everything (even a game's quiet screen) ---- */
+.lk-alert {
+  position: absolute; inset: 0; z-index: 90; display: grid; place-items: center; padding: 20px;
+  background: rgba(8,8,12,0.9);
+}
+.lk-alert[hidden] { display: none; }
+.lk-alert-card {
+  width: min(460px, 100%); max-height: 100%; overflow-y: auto; padding: 28px 26px 22px; border-radius: var(--r-lg);
+  background: #1b1b24; border: 1px solid rgba(255,107,107,0.55); box-shadow: 0 30px 80px rgba(0,0,0,0.6);
+  display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center;
+}
+.lk-alert-i { color: #ff6b6b; }
+.lk-alert-t { margin: 0; font-family: var(--f-display); font-weight: 800; font-size: clamp(22px, 6vw, 30px); letter-spacing: -0.02em; line-height: 1.1; color: #fff; }
+.lk-alert-q { margin: 0; font-size: 16px; color: rgba(255,255,255,0.9); }
+.lk-alert-at { margin: 2px 0 6px; font-size: 12.5px; line-height: 1.45; color: rgba(255,255,255,0.6); }
+.lk-alert-l { align-self: stretch; margin: 4px 0; padding: 10px 14px 10px 30px; border-radius: 12px; background: rgba(255,255,255,0.06); text-align: left; font-size: 13px; line-height: 1.45; color: rgba(255,255,255,0.88); }
+.lk-alert-l li { overflow-wrap: anywhere; }
+.lk-alert-l li.done { color: #7fe0b5; }
+.lk-alert-b { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 6px; }
+.lk-alert .pill-btn { background: #fff; color: #111; }
+.lk-alert .ghost-btn { color: rgba(255,255,255,0.86); }
+
+@media (prefers-reduced-motion: reduce) {
+  .lk-panel { animation: none; }
+}

@@ -11,3 +11,8 @@ src-tauri/pawnio/PawnIO_setup.exe
 # The sensor helper: built by build.yml before the installer
 src-tauri/helper/target/
 src-tauri/helper/aster-sensors.exe
+# Aster Link (the phone link): built by build.yml before the installer
+src-tauri/link/target/
+src-tauri/link/aster-link.exe
+# The phone page, built by "npm run build" beside dist/
+dist-phone/

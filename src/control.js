@@ -32,7 +32,7 @@ function pushStatus(s) {
 }
 
 // A 288 x 288 PNG of the cover, cropped square: sharp on a key, even on the larger Stream Deck models.
-function shrink(dataUrl) {
+export function shrink(dataUrl) {
   return new Promise((resolve) => {
     const img = new Image();
     img.onload = () => {

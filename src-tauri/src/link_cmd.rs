@@ -1,0 +1,258 @@
+//! The phone link's commands for the page (Settings › Network access, the top
+//! bar's link light and the command layer). link.rs has the link itself.
+//! `link_switch` is the only one that can turn the link on, and only the switch
+//! in Settings calls it; everything else can only turn it off or disconnect.
+
+use std::path::PathBuf;
+use std::sync::atomic::Ordering;
+
+use serde::Serialize;
+use serde_json::{json, Value};
+use tauri::{AppHandle, Manager};
+
+use crate::link::{
+    copy_in, devices, emit_state, exe_path, log, remove_rule, rule_name, save, save_devices, start,
+    state, stop, turn_off, write, Entry, Link, LinkState, PHONE_VIZ,
+};
+use crate::link_guard as guard;
+
+/// Runs blocking work (Windows may be asking for permission) off the window's thread.
+async fn blocking<T: Send + 'static>(f: impl FnOnce() -> T + Send + 'static) -> Result<T, String> {
+    tauri::async_runtime::spawn_blocking(f)
+        .await
+        .map_err(|_| "That didn't work just now.".to_string())
+}
+
+#[tauri::command]
+pub fn link_state(app: AppHandle) -> LinkState {
+    state(&app)
+}
+
+#[tauri::command]
+pub async fn link_install(app: AppHandle) -> Result<LinkState, String> {
+    let a = app.clone();
+    blocking(move || copy_in(&a)).await??;
+    emit_state(&app);
+    Ok(state(&app))
+}
+
+#[tauri::command]
+pub async fn link_remove(app: AppHandle) -> Result<LinkState, String> {
+    let a = app.clone();
+    blocking(move || -> Result<(), String> {
+        let link = a.state::<Link>();
+        link.lock().saved.on = false;
+        save(&a, &link);
+        stop(&a);
+        remove_rule(&a).map_err(|_| "Windows didn't remove the firewall rule, so network access stays installed. Try again.".to_string())?;
+        if let Some(dir) = exe_path(&a).and_then(|p| p.parent().map(PathBuf::from)) {
+            std::fs::remove_dir_all(&dir).map_err(|_| "Aster couldn't delete Aster Link. Try again in a moment.".to_string())?;
+        }
+        save_devices(&a, &[]);
+        Ok(())
+    })
+    .await??;
+    emit_state(&app);
+    Ok(state(&app))
+}
+
+/// The switch in Settings › Network access. The only way to turn the link on.
+#[tauri::command]
+pub async fn link_switch(
+    app: AppHandle,
+    window: tauri::WebviewWindow,
+    on: bool,
+) -> Result<LinkState, String> {
+    // Only Aster's own main window (its Settings) may flip it.
+    if window.label() != "main" {
+        return Err("The phone link can only be switched in Settings › Network access.".into());
+    }
+    let link = app.state::<Link>().inner().clone();
+    {
+        let mut i = link.lock();
+        if i.busy {
+            return Err("Wait a moment: the phone link is still changing.".into());
+        }
+        i.busy = true;
+    }
+    emit_state(&app);
+    let a = app.clone();
+    let r = blocking(move || if on { switch_on(&a) } else { turn_off(&a) }).await;
+    link.lock().busy = false;
+    emit_state(&app);
+    r??;
+    Ok(state(&app))
+}
+
+fn switch_on(app: &AppHandle) -> Result<(), String> {
+    let exe = exe_path(app)
+        .filter(|p| p.is_file())
+        .ok_or("Install network access first.")?;
+    if guard::on_public_network() {
+        return Err("This PC is on a public network, so the phone link stays off. Make the network Private in Windows' settings if it's your home.".into());
+    }
+    let name = rule_name(app);
+    if guard::rule_present(&name, &exe) == (false, false) {
+        guard::add_rule(&name, &exe).map_err(|e| format!("{e} The phone link stays off."))?;
+    }
+    let link = app.state::<Link>();
+    {
+        let mut i = link.lock();
+        i.saved.on = true;
+        i.saved.rule_left = false;
+        i.crashes = 0;
+    }
+    save(app, &link);
+    let paused = link.lock().paused;
+    if !paused {
+        if let Err(e) = start(app) {
+            let _ = turn_off(app);
+            return Err(e);
+        }
+    }
+    Ok(())
+}
+
+/// Off, from a command (keys, Stream Deck, plugins, the phone) or the top bar.
+#[tauri::command]
+pub async fn link_off(app: AppHandle) -> Result<(), String> {
+    if !app.state::<Link>().lock().saved.on {
+        return Ok(());
+    }
+    let a = app.clone();
+    blocking(move || turn_off(&a)).await?
+}
+
+/// Disconnect all and new codes: every phone dropped and its key forgotten, a new code.
+#[tauri::command]
+pub fn link_reset(app: AppHandle) {
+    save_devices(&app, &[]);
+    let link = app.state::<Link>();
+    link.send(&json!({ "t": "reset" }));
+    link.send(&json!({ "t": "code" }));
+    link.lock().online.clear();
+    emit_state(&app);
+}
+
+#[tauri::command]
+pub fn link_new_code(app: AppHandle) -> Result<(), String> {
+    if !app.state::<Link>().send(&json!({ "t": "code" })) {
+        return Err("Turn the phone link on first.".into());
+    }
+    Ok(())
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DeviceOut {
+    id: String,
+    name: String,
+    paired_at: u64,
+    last_seen: u64,
+    auto: bool,
+    online: bool,
+}
+
+#[tauri::command]
+pub fn link_devices(app: AppHandle) -> Vec<DeviceOut> {
+    let online: Vec<String> = app
+        .state::<Link>()
+        .lock()
+        .online
+        .values()
+        .map(|o| o.id.clone())
+        .collect();
+    devices(&app)
+        .into_iter()
+        .map(|d| DeviceOut {
+            online: online.contains(&d.id),
+            id: d.id,
+            name: d.name,
+            paired_at: d.paired_at,
+            last_seen: d.last_seen,
+            auto: d.auto,
+        })
+        .collect()
+}
+
+/// Forget one phone: its key stops working at once.
+#[tauri::command]
+pub fn link_forget(app: AppHandle, id: String) {
+    let mut list = devices(&app);
+    list.retain(|d| d.id != id);
+    save_devices(&app, &list);
+    let link = app.state::<Link>();
+    link.send(&json!({ "t": "forget", "id": id }));
+    link.lock().online.retain(|_, o| o.id != id);
+    emit_state(&app);
+}
+
+#[tauri::command]
+pub fn link_reply(app: AppHandle, req: String, result: Value) {
+    let mut msg =
+        json!({ "t": "reply", "req": req, "ok": result.get("ok") == Some(&Value::Bool(true)) });
+    for k in ["reason", "data"] {
+        if let Some(x) = result.get(k) {
+            msg[k] = x.clone();
+        }
+    }
+    app.state::<Link>().send(&msg);
+}
+
+/// Status, cover, look or a notice for phones that want it.
+#[tauri::command]
+pub fn link_push(app: AppHandle, topic: String, msg: Value) {
+    app.state::<Link>()
+        .send(&json!({ "t": "push", "topic": topic, "msg": msg }));
+}
+
+#[tauri::command]
+pub fn link_gaming(app: AppHandle, on: bool) {
+    let link = app.state::<Link>();
+    let want = {
+        let mut i = link.lock();
+        i.gaming = on;
+        i.want_viz
+    };
+    PHONE_VIZ.store(want && !on, Ordering::Relaxed);
+    link.send(&json!({ "t": "gaming", "on": on }));
+}
+
+/// "Phone link off while gaming": closes Aster Link for a game, opens it after.
+#[tauri::command]
+pub fn link_pause(app: AppHandle, paused: bool) -> Result<(), String> {
+    let link = app.state::<Link>();
+    let on = {
+        let mut i = link.lock();
+        i.paused = paused;
+        i.saved.on
+    };
+    if paused {
+        stop(&app);
+    } else if on {
+        start(&app)?;
+        emit_state(&app);
+    }
+    Ok(())
+}
+
+#[tauri::command]
+pub fn link_log(app: AppHandle) -> Vec<Entry> {
+    log(&app)
+}
+
+#[tauri::command]
+pub fn link_answer(app: AppHandle, at: u64, answer: String) {
+    let mut l = log(&app);
+    if let Some(e) = l.iter_mut().find(|e| e.at == at) {
+        e.answer = Some(if answer == "yes" { "yes" } else { "no" }.into());
+    }
+    write(&app, "link-log.json", &l);
+}
+
+/// Try again to remove a firewall rule left behind.
+#[tauri::command]
+pub async fn link_remove_rule(app: AppHandle) -> Result<(), String> {
+    let a = app.clone();
+    blocking(move || remove_rule(&a)).await?
+}

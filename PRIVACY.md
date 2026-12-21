@@ -1,6 +1,6 @@
 # Aster privacy policy
 
-Last updated: 19 December 2026
+Last updated: 21 December 2026
 
 Aster is a now-playing and desktop companion app for Windows. This policy says
 what it keeps, what it sends and to whom. In short: Aster has no account, no
@@ -26,6 +26,8 @@ server of its own and no tracking. What you put in it stays on your PC.
   tool can send commands and read what's playing. The connection never leaves
   your PC. Paired controllers are kept as a hashed token in
   %APPDATA%\Aster-player\controllers.json; Remove deletes one.
+
+- Phone link (off, and not even installed, by default): see "Aster on your phone" below.
 
 Aster's developer receives none of this. Aster has no analytics, crash
 reporting, advertising or usage tracking of any kind.
@@ -66,12 +68,49 @@ service handles requests under its own privacy policy.
 - Plugins (only ones you add and turn on yourself): a plugin can ask Aster to fetch web pages, but only from the hosts its plugin.json lists, shown in Settings › Plugins. Those sites see your IP address and the address requested. A plugin that can read what's playing or the weather can use that in its requests. Aster never downloads plugins or sends anything about them.
 - Links you click (a story, a credit, a store page) open in your own browser.
 
+## Aster on your phone (the phone link)
+
+The phone link shows Aster on your own phone over your home network. It is a
+separate small program, Aster Link, that is only on your PC if you install it
+(Settings › Network access, or the installer's question, which defaults to No),
+and only runs while you have switched it on in Settings. While it's off, nothing
+listens and nothing can connect: no program runs, no port is open and there is
+no firewall rule.
+
+- What it sends: only to phones you paired, and only on your home network
+  (private addresses; anything else is refused unread). It sends what Aster shows:
+  the song playing, its cover, the visualizer's levels, Aster's colours and look
+  (with your clock face and the order of your My page cards), small notices (the
+  sleep timer ended, a game recap is ready, the PC is running hot), and, when the
+  phone asks, what the PC already has for Up next, Weather, News (headlines and
+  summaries, no pictures or links), World, PC stats, the Launcher's game names
+  and your Notes. It never sends file paths,
+  your Spotify sign-in, or anything to a server or the internet; phones fetch
+  nothing online through it.
+- What it keeps: each paired phone's name, when it was last seen, and a hash of
+  its pairing key, in %APPDATA%\Aster-player\link-devices.json. The key itself
+  is only on the phone. Forget (or "Disconnect all and new codes") shuts a phone
+  out at once. The alert log is kept in link-log.json beside it.
+- The firewall rule Aster adds allows only Aster Link, only on private networks,
+  only from your local subnet and only on its own ports. The link turns itself
+  off on a Public network.
+- Remove network access (Settings › Network access) deletes Aster Link, its
+  firewall rule and every pairing; uninstalling Aster does too.
+
+## At your own risk
+
+Connecting features, meaning controllers, Stream Deck and other plugins, and the
+phone link, are used at your own risk. Aster and its developer are not liable for
+anything that happens when using them. Turning on the phone link lets data leave
+Aster to devices on your home network, which carries a security risk.
+
 ## Your choices
 
 - Most features can be turned off in Settings; then their data isn't fetched.
 - You can disconnect Spotify at any time in Settings.
 - Uninstalling Aster from Windows Settings removes the app; tick "Delete the
   application data" in the uninstaller to remove your settings and notes too.
+- The phone link can be switched off, or removed, in Settings > Network access.
 - The PC sensors add-on can be removed in Settings > PC stats. Uninstalling
   Aster removes its sensor service; PawnIO stays (other apps may use it) and can
   be removed from Windows Settings > Apps.

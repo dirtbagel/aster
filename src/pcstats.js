@@ -172,9 +172,13 @@ export function sysShownWhen(fn) { shown = fn; }
 let onScreen = () => false;
 export function sysHistoryWhen(fn) { onScreen = fn; }
 
+// A phone showing PC stats (link-calls.js) keeps the readings coming while Aster is out of sight.
+let also = () => false;
+export function sysAlsoWhen(fn) { also = fn; }
+
 let sysOn = false, histOn = false;
 export function sysUpdate() {
-  const want = shown() && !document.hidden;
+  const want = (shown() && !document.hidden) || also();
   const keep = !want && onScreen() && !document.hidden && !isGaming();
   if (keep !== histOn) {
     histOn = keep;

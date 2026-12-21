@@ -183,6 +183,7 @@ function finish(s) {
   const ms = (s.endedMs || Date.now()) - s.startedMs;
   if (!extra('gameRecap') || ms < Number(extra('recapMin')) * 60_000) return;
   showRecap({ ...s, endedMs: s.endedMs || Date.now() });
+  window.dispatchEvent(new CustomEvent('aster:recap', { detail: { name: s.name, played: span(ms) } })); // a phone on the link shows a notice
 }
 
 const span = (ms) => {

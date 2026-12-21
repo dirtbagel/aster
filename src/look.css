@@ -1,0 +1,61 @@
+/* Aster's look, shared by the desktop window and the phone page (1.7): the type, the surfaces
+   cards sit on (dark, light and Dull mode; the theme editor's glass, corners and
+   own accent, the shape scale) and Dull mode's plain colours. */
+:root {
+  --col: 700px;                 /* content column on wide windows */
+  --ease: cubic-bezier(.2, .7, .2, 1);
+  --text-2: rgba(255,255,255,0.86);
+  --text-3: rgba(255,255,255,0.72);
+  --f-display: 'Bricolage Grotesque', sans-serif;
+  --f-text: 'Instrument Sans', system-ui, sans-serif;
+  --f-mono: 'Geist Mono', ui-monospace, monospace;
+}
+
+:root { --pt: #ffffff; /* the page's own tint, set per page below */ }
+#app {
+  --surface: rgba(10,10,16,0.42);
+  --surface-line: rgba(255,255,255,0.06);
+  --surface-hover: rgba(255,255,255,0.05);   /* laid over the surface */
+  --inset: rgba(255,255,255,0.04);           /* rows and tiles inside a surface */
+  --hairline: rgba(255,255,255,0.07);        /* dividers between rows */
+  --popover: rgba(14,14,20,0.94);
+  --popover-line: rgba(255,255,255,0.14);
+  --label-mix: 55%;                          /* page colour in card labels */
+}
+#app.theme-light {
+  --surface: color-mix(in srgb, var(--pt) 12%, rgba(255,255,255,0.08));
+  --surface-line: rgba(255,255,255,0.12);
+  --inset: rgba(255,255,255,0.06);
+  --popover: rgba(58,62,80,0.96);
+  --label-mix: 22%;
+}
+#app.dull { --surface: #1a1a20; --surface-line: rgba(255,255,255,0.06); }
+#app.dull.theme-light { --surface: #2c2c33; --surface-line: rgba(255,255,255,0.1); --inset: rgba(255,255,255,0.06); --popover: rgba(52,52,60,0.97); }
+#app.dull:not(.theme-light) { --popover: rgba(18,18,22,0.96); }
+.page-weather { --pt: #4f8fe0; } .page-pc { --pt: #1fb894; } .page-launcher { --pt: #d8409c; }
+.page-notes { --pt: #e0a83a; } .page-news { --pt: #ff6b4a; } .page-world { --pt: #7b8cff; }
+.page-mine { --pt: #4fd1c5; } .page-settings { --pt: #8a93d0; }
+
+#app.dull { --accent: #e9e9ee !important; --on-accent: #111116 !important; --c1: #2a2a32 !important; --c2: #24242c !important; --c3: #30303a !important;
+  --pt: #9a9aa6; background-color: #0f0f13; transition: none; }
+.dull .blob, .dull .page-bg, .dull .album-light, .dull .shade::after, .dull .ambient::after { display: none; }
+.dull .shade { background: none; }
+
+/* Shape scale (style.css explains it): 24 for big surfaces, 18 for cards, 12 for rows. */
+:root { --r-lg: 24px; --r-md: 18px; --r-sm: 12px; }
+
+/* Theme editor (1.4) choices, as classes on #app (theme-editor.js). */
+/* Your own accent also shows in Dull mode, which otherwise forces a plain grey one. */
+#app.dull.my-accent { --accent: var(--my-accent) !important; --on-accent: var(--my-on-accent) !important; }
+
+/* Glass: how much of the colours behind show through cards and panels. Dull mode's
+   surfaces are solid, so the choice has no effect there. Normal is the #app value at the top. */
+#app.glass-clear:not(.dull) { --surface: rgba(10,10,16,0.24); }
+#app.glass-frosted:not(.dull) { --surface: rgba(10,10,16,0.64); --surface-line: rgba(255,255,255,0.08); }
+#app.theme-light.glass-clear:not(.dull) { --surface: color-mix(in srgb, var(--pt) 9%, rgba(255,255,255,0.03)); }
+#app.theme-light.glass-frosted:not(.dull) { --surface: color-mix(in srgb, var(--pt) 14%, rgba(255,255,255,0.17)); --surface-line: rgba(255,255,255,0.16); }
+
+/* Corners: the shape scale above. Round is the usual 24 / 18 / 12. */
+#app.corners-soft { --r-lg: 16px; --r-md: 12px; --r-sm: 8px; }
+#app.corners-square { --r-lg: 6px; --r-md: 4px; --r-sm: 3px; }
+
