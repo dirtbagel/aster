@@ -10,9 +10,9 @@ server of its own and no tracking. What you put in it stays on your PC.
 
 - Your settings, notes, checklists, pinned apps, My page layout, news sources and
   dashboard choices. They are kept in Aster's own folders under your Windows
-  user account (%APPDATA% and %LOCALAPPDATA%\com.ambientplayer.app).
+  user account (%APPDATA% and %LOCALAPPDATA%\Aster-player).
 - If you connect Spotify, its sign-in (access and refresh tokens) is kept in
-  %APPDATA%\com.ambientplayer.app\spotify.json. "Disconnect Spotify account" in
+  %APPDATA%\Aster-player\spotify.json. "Disconnect Spotify account" in
   Settings deletes it.
 - The game tracker, play times, listening history and PC stats are worked out
   and kept on your PC. Aster never reads your clipboard.
@@ -25,7 +25,7 @@ server of its own and no tracking. What you put in it stays on your PC.
   Aster", Aster listens on this PC only (127.0.0.1) so a Stream Deck plugin or similar
   tool can send commands and read what's playing. The connection never leaves
   your PC. Paired controllers are kept as a hashed token in
-  %APPDATA%\com.ambientplayer.app\controllers.json; Remove deletes one.
+  %APPDATA%\Aster-player\controllers.json; Remove deletes one.
 
 Aster's developer receives none of this. Aster has no analytics, crash
 reporting, advertising or usage tracking of any kind.

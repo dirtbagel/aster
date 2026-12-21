@@ -31,17 +31,17 @@ function pushStatus(s) {
   invoke('control_status', { status: s }).catch(console.error);
 }
 
-// A 144 x 144 PNG of the cover, cropped square, small enough for a key.
+// A 288 x 288 PNG of the cover, cropped square: sharp on a key, even on the larger Stream Deck models.
 function shrink(dataUrl) {
   return new Promise((resolve) => {
     const img = new Image();
     img.onload = () => {
       const c = document.createElement('canvas');
-      c.width = 144;
-      c.height = 144;
+      c.width = 288;
+      c.height = 288;
       const side = Math.min(img.naturalWidth, img.naturalHeight);
       if (!side) { resolve(''); return; }
-      c.getContext('2d').drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, 144, 144);
+      c.getContext('2d').drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, 288, 288);
       resolve(c.toDataURL('image/png'));
     };
     img.onerror = () => resolve('');

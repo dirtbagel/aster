@@ -14,27 +14,6 @@ It reads and controls playback through Windows' media controls (the same feed as
 volume flyout), so it works with Spotify, browsers (YouTube Music, SoundCloud…),
 Apple Music, Media Player and most other apps, with no accounts or sign-in.
 
-## Screenshots
-
-<table>
-  <tr>
-    <td><a href="docs/screenshots/aster-01-now-playing.jpg"><img src="docs/screenshots/aster-01-now-playing.jpg" alt="Now playing"></a></td>
-    <td><a href="docs/screenshots/aster-02-themes-blue.jpg"><img src="docs/screenshots/aster-02-themes-blue.jpg" alt="A theme picked from the cover art"></a></td>
-  </tr>
-  <tr>
-    <td><a href="docs/screenshots/aster-04-weather.jpg"><img src="docs/screenshots/aster-04-weather.jpg" alt="Weather"></a></td>
-    <td><a href="docs/screenshots/aster-05-pc-stats.jpg"><img src="docs/screenshots/aster-05-pc-stats.jpg" alt="PC stats"></a></td>
-  </tr>
-  <tr>
-    <td><a href="docs/screenshots/aster-06-launcher.jpg"><img src="docs/screenshots/aster-06-launcher.jpg" alt="Game launcher"></a></td>
-    <td><a href="docs/screenshots/aster-07-news.jpg"><img src="docs/screenshots/aster-07-news.jpg" alt="News"></a></td>
-  </tr>
-  <tr>
-    <td><a href="docs/screenshots/aster-08-world-planes.jpg"><img src="docs/screenshots/aster-08-world-planes.jpg" alt="Planes overhead on the World page"></a></td>
-    <td><a href="docs/screenshots/aster-09-my-page.jpg"><img src="docs/screenshots/aster-09-my-page.jpg" alt="My page"></a></td>
-  </tr>
-</table>
-
 ## What's new in 1.2
 
 - **A new look.** The rail, cards, player bar and menus share one surface, with a Dark and
@@ -174,7 +153,7 @@ adds it to one of your playlists (your own and collaborative ones).
 It uses Authorization Code with PKCE (no client secret) with playback-state,
 library and playlist scopes. Accounts connected before like/playlist support are
 asked to approve the extra access once, the first time either button is used. Tokens are kept in
-`%APPDATA%\com.ambientplayer.app\spotify.json`; "Disconnect Spotify account" in the
+`%APPDATA%\Aster-player\spotify.json`; "Disconnect Spotify account" in the
 Settings page deletes them. The queue refreshes on each track change and every 30 s.
 Other apps show "Not available".
 
@@ -219,7 +198,7 @@ Each of these can be turned off under Settings › Extras.
   - **Big art**: the cover as large as the window allows, with a smaller player beside or under it.
   - **Minimal**: just the cover and the song. The seek bar, the buttons and the volume appear when the pointer is over the player or you move to it with the keyboard.
   - **Strip**: one slim row with a small cover, the song and the buttons, for short or very wide windows. Up next is hidden.
-  - **Across the room**: a very large cover and title for reading from a distance. The buttons and the side menu fade away after about three seconds with the mouse still, and come back when it moves or you press a key.
+  - **Across the room**: a very large cover and title for reading from a distance. The buttons and the side menu (with its stars, snow and seasonal touches) fade away after about three seconds with the mouse still, and come back when it moves or you press a key. Turn off **Hide the sidebar too** (under the layouts, shown when Across the room is picked) to keep the side menu on screen while the buttons fade.
   - **Custom**: pick the art size (Small, Medium or Large), the controls under or beside the art, and Up next shown or hidden. Beside the art needs a window wider than it is tall; in a narrow one the controls go under the art.
   - Every layout follows the window as you resize it. With Windows' animation effects off, things show and hide without fading. The dashboard follows Minimal and Across the room too: its buttons and progress line show only under the pointer.
 - **Idle screen** (Settings › Appearance › Layout, off by default): after 5, 15 or 30 minutes with nothing playing on the Music page, a large clock and the date fill the window over NASA's picture of the day (credited small at the bottom). If the picture can't be loaded, the usual background shows instead. Music starting, a click or any key brings the player back. The clock changes once a minute, and the idle screen never shows while a game runs or while Aster is hidden or covered. In Dull mode the clock has no coloured glow.
@@ -227,7 +206,7 @@ Each of these can be turned off under Settings › Extras.
 ## Song info, visualizer, window
 
 - **Song info:** click the album art (or press I) and it turns over to show the song's BPM, key (with its Camelot code), release date, length and track number, how energetic, danceable, bright and acoustic it is, the writing, production and engineering credits, and the label line. Click the card or the ↺ button to turn it back. BPM, key and feel come from ReccoBeats and need Spotify connected; credits come from MusicBrainz and work for any app, though not every song has them listed. These are looked up only while the card is turned over.
-- **Visualizer:** bars of light around the art move with the music, in the album's colour. It hears only the app the player is showing (Spotify, a browser…), not other sounds, calls or games. It listens only while music is playing and the window is visible, and nothing is recorded. In Settings you can switch it off, pick **Bars**, **Wave** (a smooth line around the art), **Rings** (soft rings that pulse out from the cover with the beat) or **Dust** (slow specks around the cover that the beat lifts and brightens), and turn **Gradient colours** on or off: on, it uses several colours from the album art and slowly rotates them around the art; off, just the accent colour.
+- **Visualizer:** bars of light around the art move with the music, in the album's colour. It hears only the app the player is showing (Spotify, a browser…), not other sounds, calls or games. It listens only while music is playing and the window is visible, and nothing is recorded. In Settings you can switch it off, pick **Bars**, **Wave** (a smooth line around the art), **Rings** (soft rings that pulse out from the cover with the beat) or **Dust** (fine specks drifting around the cover that the beat gently lifts and brightens), and turn **Gradient colours** on or off: on, it uses several colours from the album art and slowly rotates them around the art; off, just the accent colour.
 - **Keep on top:** the pin button keeps the player above other windows. If Windows takes "on top" away (some programs and full-screen apps do), Aster puts it back within a second, but never in front of a full-screen game or app.
 - **Lock position and size** (Settings): the window can't be dragged or resized, so it stays put on your second screen.
 - **Open at login** (Settings): the installed app turns this on the first time it runs. The player reopens on the same screen, at the same place and size, as when you closed it.
@@ -268,7 +247,11 @@ the Music item shows a dot.
 
 Settings › Keyboard › **Global shortcuts** lets you give play or pause, next, previous, volume, mute, like, show or hide and the sleep timer (15, 30 or 60 minutes, end of song, cancel) their own keys, which work from any app. Pick a row, press the keys (Ctrl, Alt, Shift or Win plus a key; F13 to F24 work alone) and Esc cancels. They are off until you set them, and let go while a game is in front so the game keeps its keys.
 
-**Stream Deck and other controllers** (same page) is off by default. Turn it on to let a controller on this PC run Aster's commands and see what's playing. Pair each one with a code from Aster. The connection never leaves your PC. Along with what's playing, controllers and plugins that can read it also see this week's minutes of music (`listenWeekMinutes`), your top artist this week (`topArtistWeek`) and minutes of play time (`playWeekMinutes`); they are 0 or empty when the history is off. **Stream Deck guide** explains how plugin makers connect.
+**Stream Deck and other controllers** (same page) is off by default. Turn it on to let a controller on this PC run Aster's commands and see what's playing. Pair each one with a code from Aster. The connection never leaves your PC. Along with what's playing, controllers and plugins that can read it also see this week's minutes of music (`listenWeekMinutes`), your top artist this week (`topArtistWeek`) and minutes of play time (`playWeekMinutes`); they are 0 or empty when the history is off. **Stream Deck guide** explains how plugin makers connect. The album cover sent to controllers is 288 × 288, sharp on any key.
+
+## Where Aster keeps your things
+
+Settings, notes and history live in two folders under your Windows account: `%APPDATA%\Aster-player` and `%LOCALAPPDATA%\Aster-player`. Before 1.5.2 they were called `com.ambientplayer.app`; the first time 1.5.2 or newer starts, it moves them over to the new names, so nothing is lost. Uninstalling with **Delete the application data** ticked removes both.
 
 ## Plugins
 
@@ -310,6 +293,7 @@ The player is meant to sit on a second screen all day, so it avoids redrawing wh
 - The stars, snow, rain and seasonal touches pause along with everything else when no one can see the player (covered, locked or displays off), not only when it's minimised.
 - The slow, window-sized effects move in small steps rather than at every screen refresh: the Music page's stars drift in half-pixel steps and twinkle about 16 times a second, and snow on the backdrop falls in half-pixel steps. Each step is too small to see, but the window is redrawn far less often (especially on 120 and 144 Hz screens). Rain and the sidebar's particles stay fully smooth.
 - The Music page's stars leave the page once they have faded out, so they hold no memory and cost nothing on the other pages.
+- The stars, snow and rain are drawn once as a picture cut to the size of the window (and of the side menu), so the same stars never repeat side by side, even in full screen. The picture is redrawn only when the window's size changes by a step of 256 pixels.
 - The weather is only redrawn when a new forecast arrives; the checks in between (once a minute) only update the "Updated … ago" line.
 - The game check (every 5 seconds) remembers where each running program lives, so it only looks up programs that started since the last check.
 - The PC stats history that fills in while you're on other pages reads the graphics card every 4 seconds instead of every 2 (that reading lists every program's use of the card, the costliest one Aster makes). The PC stats page itself still reads it every other second.

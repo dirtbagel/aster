@@ -1,5 +1,5 @@
 /* Dashboard mode (dash.html): the player and the panels you pick, on a dark
-   panel with the album's glow in the corner. Three layouts (dashcfg.js):
+   panel, with the album's glow behind the cover. Three layouts (dashcfg.js):
    compact 720×210 (player and 2 panels), wide 960×230 (player and 3), and two
    rows 960×440 (a tall player and 6). Nothing animates but the glow's colour. */
 .db {
@@ -8,9 +8,7 @@
   --on-accent: #141420; --panel: rgba(10,10,16,.38);
   transition: --c1 1.5s ease, --c2 1.5s ease, --c3 1.5s ease, --accent 1.2s ease;
 }
-.db-glow { position: absolute; left: -60px; bottom: -120px; width: 460px; height: 280px; border-radius: 50%; pointer-events: none; opacity: .55;
-  background: radial-gradient(closest-side, color-mix(in srgb, var(--c3) 75%, transparent), color-mix(in srgb, var(--c1) 35%, transparent) 60%, transparent); }
-.db > :not(.db-glow) { position: relative; }
+.db > * { position: relative; }
 
 /* Top bar: the name to drag by, then keep on top, choose, back, close */
 .db-bar { flex: none; height: 30px; display: flex; align-items: center; gap: 2px; padding: 0 6px; }
@@ -26,12 +24,20 @@
 .db[data-layout="two"] .db-grid { grid-template-columns: 240px repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); }
 
 .db-player, .db-panel { min-width: 0; min-height: 0; overflow: hidden; border-radius: 14px; background: var(--panel); }
-.db-player { display: flex; gap: 14px; padding: 12px; }
-.db[data-layout="two"] .db-player { grid-row: span 2; flex-direction: column; }
-.db-cover { flex: none; align-self: center; width: 104px; height: 104px; border-radius: 10px; overflow: hidden; background: rgba(255,255,255,.08);
-  box-shadow: 0 8px 22px rgba(0,0,0,.4), 0 0 26px -4px color-mix(in srgb, var(--c3) 60%, transparent); }
-.db[data-layout="wide"] .db-cover { width: 118px; height: 118px; }
-.db[data-layout="two"] .db-cover { width: 180px; height: 180px; }
+.db-player { --cv: 104px; position: relative; isolation: isolate; display: flex; gap: 14px; padding: 12px; }
+.db[data-layout="wide"] .db-player { --cv: 118px; }
+.db[data-layout="two"] .db-player { --cv: 180px; grid-row: span 2; flex-direction: column; }
+/* The album's glow: a soft round light centred on the cover, inside the music card
+   (so the card's rounded edge trims it, rather than it spilling out at the window's corner). */
+.db-player::before { content: ''; position: absolute; z-index: -1; pointer-events: none; border-radius: 50%; opacity: .75;
+  width: calc(var(--cv) * 2.2); height: calc(var(--cv) * 2.2);
+  left: calc(12px + var(--cv) / 2 - var(--cv) * 1.1); top: calc(50% - var(--cv) * 1.1);
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--c3) 55%, transparent), color-mix(in srgb, var(--c1) 22%, transparent) 60%, transparent);
+  transition: opacity .4s ease; }
+.db[data-layout="two"] .db-player::before { left: calc(50% - var(--cv) * 1.1); top: calc(12px + var(--cv) / 2 - var(--cv) * 1.1); }
+.db:not(.has-art) .db-player::before { opacity: .35; }
+.db-cover { flex: none; align-self: center; width: var(--cv); height: var(--cv); border-radius: 10px; overflow: hidden; background: rgba(255,255,255,.08);
+  box-shadow: 0 6px 16px rgba(0,0,0,.35); }
 .db-cover img { width: 100%; height: 100%; object-fit: cover; display: block; opacity: 0; transition: opacity .4s ease; pointer-events: none; }
 .has-art .db-cover img { opacity: 1; }
 .db-song { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 6px; }
@@ -47,10 +53,11 @@
 .db-btn:active:not(:disabled) { transform: scale(.94); }
 .db-play { width: 40px; height: 40px; background: var(--accent); color: var(--on-accent); }
 .db-play:hover:not(:disabled) { background: var(--accent); filter: brightness(1.08); }
-/* The icons turn into each other */
+/* The icons turn into each other. (Before 1.5.2 the pause icon never came back in,
+   so the button was blank while music played.) */
 .db-play svg { grid-area: 1 / 1; transition: transform .38s cubic-bezier(.3,1.45,.5,1), opacity .18s ease; }
 .db-play .i-pause, .playing .db-play .i-play { opacity: 0; transform: scale(.4) rotate(-90deg); }
-.playing .db-play .i-pause { display: block; }
+.playing .db-play .i-pause { opacity: 1; transform: none; }
 
 /* A panel: a small heading, then its reading */
 .db-panel { display: flex; flex-direction: column; gap: 7px; padding: 11px 13px; }
@@ -109,7 +116,7 @@
 
 /* Dull mode: flat and grey; a game: nothing moves */
 .db.dull { --c1: #2a2a32 !important; --c2: #24242c !important; --c3: #30303a !important; --accent: #e9e9ee !important; --on-accent: #111116 !important; background: #121216; }
-.db.dull .db-glow { display: none; }
+.db.dull .db-player::before { display: none; }
 .db.dull .db-cover { box-shadow: none; }
 /* Motion (1.2): panels rise in when they're made (opening, or a new set), a new
    layout cross-fades in, the sheet fades, and chips and buttons spring when pressed. */

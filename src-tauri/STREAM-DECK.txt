@@ -30,7 +30,9 @@ sends one "command" message.
 CONNECTING
 1. Find the port. Aster uses the first free port from 39217 to 39226 and writes
    it to this file while controllers are switched on:
-       %APPDATA%\com.ambientplayer.app\control-port.txt
+       %APPDATA%\Aster-player\control-port.txt
+   (Aster 1.5.1 and earlier wrote it to %APPDATA%\com.ambientplayer.app\
+   instead; check both if your plugin should work with older copies.)
    The file is removed when the switch is turned off. If it isn't there, try
    ports 39217 to 39226 in order.
 2. Open a WebSocket to  ws://127.0.0.1:<port>
@@ -98,7 +100,7 @@ Get now-playing updates:
    "playWeekMinutes" (minutes of games played). They are 0 or "" when the
    person keeps no listening history or play time, and they ride along with
    the next status message rather than sending one of their own. "cover" is
-   a small (144x144) picture of the album, ready for a key image.
+   a 288x288 picture of the album, ready for a key image.
    Stop with  {"type":"unsubscribe"}
 
 Errors:

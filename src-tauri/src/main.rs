@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod about;
+mod appdirs;
 mod apps;
 mod control;
 mod games;
@@ -89,6 +90,9 @@ fn autostart_set(on: bool, app: tauri::AppHandle) -> Result<bool, String> {
 }
 
 fn main() {
+    let mut context = tauri::generate_context!();
+    // Settings and data live in folders named Aster-player (moved over from the old names once).
+    appdirs::setup(context.config_mut(), MAIN_ID);
     tauri::Builder::default()
         .plugin(tauri_plugin_autostart::init(
             tauri_plugin_autostart::MacosLauncher::LaunchAgent,
@@ -237,6 +241,6 @@ fn main() {
             control::control_cover,
             about::about_open
         ])
-        .run(tauri::generate_context!())
+        .run(context)
         .expect("error while running Aster");
 }

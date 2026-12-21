@@ -12,6 +12,10 @@
 ;
 ; Uninstalling Aster removes the helper's service (PawnIO stays: other apps may
 ; use it; Windows' Apps settings remove it).
+;
+; Since 1.5.2 Aster keeps its data in folders named Aster-player (src-tauri/src/appdirs.rs)
+; rather than the app's id, so "Delete the application data" on uninstall removes those
+; too. Only the everyday Aster: a test build (Aster Sunrise) never touches them.
 
 !macro NSIS_HOOK_POSTINSTALL
   ${If} $UpdateMode <> 1
@@ -43,4 +47,15 @@
       ExecShellWait "runas" "$INSTDIR\aster-sensors.exe" "--remove" SW_HIDE
     ${EndIf}
   ${EndIf}
+!macroend
+
+!macro NSIS_HOOK_POSTUNINSTALL
+  !if "${BUNDLEID}" == "com.ambientplayer.app"
+    ${If} $DeleteAppDataCheckboxState = 1
+    ${AndIf} $UpdateMode <> 1
+      SetShellVarContext current
+      RmDir /r "$APPDATA\Aster-player"
+      RmDir /r "$LOCALAPPDATA\Aster-player"
+    ${EndIf}
+  !endif
 !macroend
