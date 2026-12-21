@@ -19,6 +19,7 @@ import { dailyCardHtml } from './daily.js';
 import { skyCardHtml } from './sky-alerts.js';
 import { fillPluginCard, isPluginCard, pluginWantsWeather, syncPluginCards } from './plugin-cards.js';
 import './plugins.css';
+import { clockCard, openDeskClock } from './desk-clock.js';
 import { clock, day, daylight, issPass, moonName, moonSvg, nextFullMoon, until, worldGet, worldPlace, km, ago } from './world.js';
 
 // Every card: which page it comes from, its name, whether it spans both columns.
@@ -44,6 +45,8 @@ const CARDS = {
   'day-today': { page: 'weather', group: 'Today', name: 'Morning card', wide: true, async: () => dailyCardHtml(head) },
   'music-heat': { page: 'music', group: 'Music', name: 'Listening heat map', wide: true, async: async () => head('When you listen', 'Music') + heatHtml() },
   'music-recap': { page: 'music', group: 'Music', name: 'Listening recap', wide: true, async: async () => recapHtml() },
+  // A live clock that draws itself (desk-clock.js); a click opens the desk clock.
+  clock: { page: 'music', group: 'Today', name: 'Clock', mount: clockCard, open: openDeskClock },
 };
 const DEFAULT = ['wx-now', 'pc-rings', 'world-moon', 'world-launch', 'news-top', 'note', 'game-last'];
 
@@ -257,6 +260,7 @@ function fillCard(el, id) {
   const picker = `<span class="mp-sizes" role="radiogroup" aria-label="Size of ${esc(CARDS[id].name)}">${SIZES.map(([k, n]) => `<button type="button" class="mp-sz" role="radio" aria-checked="${k === sz}" data-size="${k}" title="${n}">${k}</button>`).join('')}</span>`;
   const tools = editing ? `<div class="mp-tools">${picker}<span class="mp-grip" aria-hidden="true">⋮⋮</span><button type="button" class="mp-x" aria-label="Remove ${esc(CARDS[id].name)}" title="Remove">×</button></div>` : '';
   if (plug) return fillPluginCard(el, id, sz, tools);
+  if (CARDS[id].mount) return CARDS[id].mount(el, tools);
   if (id.startsWith('world-') || CARDS[id].async) {
     if (!el.innerHTML) el.innerHTML = head(CARDS[id].name, '') + wait();
     (CARDS[id].async ?? worldHtml)(id).then((h) => { if (el.isConnected && el.dataset.card === id) { el.innerHTML = tools + h; } })
@@ -363,13 +367,14 @@ grid.addEventListener('click', (e) => {
   if (e.target.closest('.mp-play')) { const g = gameNow().g; if (g) launch(g); return; }
   const story = e.target.closest('[data-i]');
   if (story) { const st = newsState().stories[Number(story.dataset.i)]; if (st) openStory(st); return; }
-  go(CARDS[id].page);
+  if (CARDS[id].open) CARDS[id].open(); else go(CARDS[id].page);
 });
 grid.addEventListener('keydown', (e) => {
   if (editing || (e.key !== 'Enter' && e.key !== ' ') || !e.target.classList?.contains('mp-card')) return;
   e.preventDefault();
   e.stopPropagation();
-  go(CARDS[e.target.dataset.card].page);
+  const c = CARDS[e.target.dataset.card];
+  if (c.open) c.open(); else go(c.page);
 });
 // Drag a card (any part of it while editing) to move it. SortableJS with its
 // pointer-based fallback: it doesn't rely on the WebView's HTML drag and drop,

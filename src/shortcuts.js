@@ -10,7 +10,7 @@ import './plugins.css';
 const ACTIONS = [
   ['play-pause', 'Play or pause'], ['next', 'Next song'], ['previous', 'Previous song'],
   ['volume-up', 'Volume up'], ['volume-down', 'Volume down'], ['mute', 'Mute'],
-  ['like', 'Like song'], ['show-hide', 'Show or hide Aster'],
+  ['like', 'Like song'], ['show-hide', 'Show or hide Aster'], ['desk-clock', 'Show desk clock'],
   ['sleep-15', 'Sleep timer: 15 minutes'], ['sleep-30', 'Sleep timer: 30 minutes'], ['sleep-60', 'Sleep timer: 60 minutes'],
   ['sleep-end-of-song', 'Sleep timer: end of song'], ['sleep-cancel', 'Cancel the sleep timer'],
 ];

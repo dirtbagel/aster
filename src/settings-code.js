@@ -25,7 +25,7 @@ const MAX_VALUE = 4096;          // longer values are caches or pictures, not se
 // Never in a code, by group:
 const DENY = new Set([
   // Private: your notes, which note is open, and what you listen to and play.
-  'notes', 'noteOpen', 'listenLog', 'listenSongs', 'playLog', 'lastGame', 'moods', 'notGames',
+  'notes', 'noteOpen', 'listenLog', 'listenSongs', 'playLog', 'lastGame', 'moods', 'notGames', 'songMoods',
   // Tied to this PC: pinned programs on the Launcher, and the Stream Deck / plugin connection.
   'launch', 'controlOn',
   // Where windows sit, and where you were in the app.
@@ -59,6 +59,9 @@ const NAMES = {
   autoUpdate: 'Update automatically', worldView: 'World view', [WEATHER]: 'Weather place',
   layout: 'Layout', layoutArt: 'Art size', layoutCtrls: 'Controls', layoutQueue: 'Up next', idleAfter: 'Idle screen',
   accentMode: 'Accent', accentMine: 'Accent colour', glass: 'Glass', corners: 'Corners', textSize: 'Text size',
+  clockFace: 'Clock face', clockHours: 'Clock hours', clockDate: 'Clock date', clockSecs: 'Clock seconds',
+  clockSmooth: 'Smooth seconds hand', clockSong: 'Song under the clock', clockBg: 'Clock background',
+  deskWx: 'Weather under the desk clock', deskSong: 'Song under the desk clock',
 };
 const spell = (key) => {
   const words = key.replace(/([a-z0-9])([A-Z])/g, '$1 $2').toLowerCase();

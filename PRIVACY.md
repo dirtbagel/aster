@@ -46,6 +46,9 @@ service handles requests under its own privacy policy.
   service. You can turn that off in Windows, or pick a city instead.
 - Song info and covers (MusicBrainz, Cover Art Archive, ReccoBeats): the title,
   artist and album of the song playing, to find credits, a cover, tempo and key.
+- Song mood (ReccoBeats, only while Song mood is on and Spotify is connected): the
+  Spotify id of the song playing, once per song, for its energy, mood and tempo.
+  Without Spotify, Song mood sends nothing; it guesses from what the visualizer hears.
 - Spotify (only if you connect it, through your own Spotify developer app): your
   queue, the song playing, and Liked Songs and playlists when you use the heart
   or add-to-playlist buttons.

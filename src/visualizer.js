@@ -6,6 +6,7 @@ import './songinfo.js'; // runs before this module (load order: see main.js)
 import { VIZ_LEVELS, breathOn, dull, mode, seen, setVizIntensityState, setVizOnState, snap, vizGradient, vizIntensity, vizOn, vizStyle } from './state.js';
 import { el } from './dom.js';
 import { clearFx, resetFx, vizFx } from './viz-fx.js';
+import { moodListen } from './song-mood.js';
 
 // ---------- Visualizer ----------
 // Bars of light (or a wave, rings or dust: see viz-fx.js) around the album art that move
@@ -56,8 +57,11 @@ export function setVizOn(on) {
   localStorage.setItem('viz', on ? '1' : '0');
   vizUpdate();
 }
+// The desk clock covers the player, so nothing under it is drawn or listened for.
+const covered = () => el.app.classList.contains('idle-on');
+window.addEventListener('aster:idle', () => vizUpdate());
 export function vizUpdate() {
-  const want = vizOn && Boolean(snap?.playing) && !document.hidden && seen && mode === 1;
+  const want = vizOn && Boolean(snap?.playing) && !document.hidden && seen && mode === 1 && !covered();
   if (want !== vizRunning) {
     vizRunning = want;
     invoke('viz_enable', { on: want }).catch(console.error);
@@ -67,12 +71,13 @@ export function vizUpdate() {
   el.app.dataset.vizInt = vizIntensity;
   // Breathing light: only while music plays and Aster can be seen, and never
   // while a game is running, so it costs nothing then.
-  const breathe = breathOn && !dull && Boolean(snap?.playing) && !document.hidden && seen && !isGaming();
+  const breathe = breathOn && !dull && Boolean(snap?.playing) && !document.hidden && seen && !isGaming() && !covered();
   if (el.app.classList.contains('breathing') !== breathe) el.app.classList.toggle('breathing', breathe);
   vizNext();
 }
 export function vizFrame(levels) {
   if (!vizRunning) return;
+  moodListen(levels); // Song mood's guess for songs Spotify can't describe (song-mood.js)
   if (levels.length !== vizTarget.length) vizTarget = new Float32Array(levels.length);
   for (let i = 0; i < levels.length; i++) vizTarget[i] = levels[i] / 255;
   vizNext();

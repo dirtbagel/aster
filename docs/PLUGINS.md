@@ -101,6 +101,7 @@ Each command returns success, or a plain sentence saying why it didn't run (for 
 | `sleep-end-of-song` | none | Pauses the music when this song ends. |
 | `sleep-cancel` | none | Stops the sleep timer. |
 | `show-hide` | `state`: `show`, `hide` or `toggle` (default) | Shows Aster, or hides it by minimising. |
+| `desk-clock` | `state`: `show` (default), `hide` or `toggle` | Brings Aster forward with the desk clock filling the window, or closes it. Refused while a game is running. |
 
 Numbers outside their range are brought back into range. Unknown commands and values are refused.
 

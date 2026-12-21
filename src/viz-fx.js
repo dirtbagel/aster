@@ -4,6 +4,7 @@
 // what to draw. Each style returns the numbers it draws (`shape`) so an unchanged frame is
 // skipped, and draws only small sprites and plain strokes (no live blur), so a frame stays cheap.
 import { calm, el } from './dom.js';
+import { moodMoves, moodTint } from './sky-mood.js';
 
 const RING_LIFE = 1700; // ms a ring takes to reach its widest and fade
 const RING_GAP = 260;   // ms between rings at the most, so a fast beat doesn't stack them up
@@ -163,12 +164,45 @@ function seed(n) {
   });
 }
 const smooth = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
+// Song mood (sky-mood.js) shapes the dust: a calm song drifts slowly with soft swells and long
+// fades and fewer bright specks; a lively one rises quicker, lifts sharply on the beat and
+// sparkles more. In the middle (or with Song mood off) it is exactly as before.
+function dustMood() {
+  const m = moodMoves();
+  const l = m ? m.live : 0.5;
+  const lo = Math.min(1, l * 2), hi = Math.max(0, l * 2 - 1); // 0..1 toward calm's middle, middle..lively
+  const mix = (calmV, midV, livelyV) => (l < 0.5 ? calmV + (midV - calmV) * lo : midV + (livelyV - midV) * hi);
+  return { speed: mix(0.6, 1, 1.5), swell: mix(760, 450, 230), glim: mix(0.1, 0.18, 0.3), beat: mix(0.12, 0.2, 0.32), fadeIn: mix(2.6, 5, 6), fadeOut: mix(1.8, 3.5, 4.5), bright: mix(0.15, 0.22, 0.26) };
+}
+// Each colour nudged toward the mood's warm or cool tint (cached: the colours change slowly).
+let tinted = { key: '', list: [] };
+function tintCols(cols) {
+  const t = moodTint();
+  if (!t.amt) return cols;
+  const key = `${cols.join()}|${t.color}|${t.amt}`;
+  if (tinted.key !== key) tinted = { key, list: cols.map((c) => mixHex(c, t.color, t.amt)) };
+  return tinted.list;
+}
+function rgbOf(c) {
+  const h = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(c.trim());
+  if (h) { const x = h[1].length === 3 ? h[1].replace(/./g, '$&$&') : h[1]; return [0, 2, 4].map((i) => parseInt(x.slice(i, i + 2), 16)); }
+  const r = /^rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)/i.exec(c.trim());
+  return r ? [Number(r[1]), Number(r[2]), Number(r[3])] : null;
+}
+function mixHex(a, b, k) {
+  const x = rgbOf(a), y = rgbOf(b);
+  if (!x || !y) return a;
+  return `rgb(${x.map((v, i) => Math.round(v + (y[i] - v) * k)).join(',')})`;
+}
+
 function dustFx(g) {
-  const { x0, y0, aw, ah, W, H, dpr, vf, out, now, dt, shown, dull, quiet, cols } = g;
+  const { x0, y0, aw, ah, W, H, dpr, vf, out, now, dt, shown, dull, quiet } = g;
+  const cols = dull ? g.cols : tintCols(g.cols);
+  const md = dustMood();
   const n = quiet ? 40 : 110;
   if (specks.length !== n) seed(n);
   // The beat eases in and out rather than jumping frame to frame.
-  dustLvl += (bassOf(shown) - dustLvl) * Math.min(1, dt / 450);
+  dustLvl += (bassOf(shown) - dustLvl) * Math.min(1, dt / md.swell);
   const bass = dustLvl;
   const band = Math.min(40, 16 + 18 * vf) * dpr;
   const climb = 26 * dpr;
@@ -181,7 +215,7 @@ function dustFx(g) {
   for (const s of specks) {
     if (!still) {
       // About 30 s for a full climb when it's quiet, about half that on a strong beat.
-      s.lift += (dt / 1000) * s.speed * (0.03 + bass * 0.1 * vf);
+      s.lift += (dt / 1000) * s.speed * md.speed * (0.03 + bass * 0.1 * vf);
       if (s.lift >= 1) { s.lift -= 1; s.t = Math.random(); s.d = Math.random(); }
     }
     // A point on the art's outline, pushed out by the speck's distance (and a little further
@@ -195,14 +229,14 @@ function dustFx(g) {
     y -= s.lift * climb;
     if (!still) x += Math.sin(now / 2600 + s.phase) * 2.5 * dpr;
     // Fade in at the start of the climb and out at the end, so nothing pops.
-    let fade = smooth(Math.min(1, s.lift * 5, (1 - s.lift) * 3.5));
+    let fade = smooth(Math.min(1, s.lift * md.fadeIn, (1 - s.lift) * md.fadeOut));
     // Feather: fade out toward the edge of the area drawn (how far the strips reach around the
     // art) and toward the edge of the visualizer's box, where it would otherwise be cut off.
     const away = Math.max(x0 - x, x - (x0 + aw), y0 - y, y - (y0 + ah), 0);
     fade *= smooth((reach - away) / feather) * smooth(Math.min(x, y, W - x, H - y) / feather);
     // A slow glimmer, a little stronger on the beat.
-    const glim = still ? 1 : 0.82 + 0.18 * Math.sin(now / 1000 * s.glim + s.phase * 3);
-    const a = Math.round((0.28 + 0.22 * s.near + 0.2 * Math.min(1, bass * 1.5)) * glim * fade * Math.min(1, vf + 0.25) * 24) / 24;
+    const glim = still ? 1 : 1 - md.glim + md.glim * Math.sin(now / 1000 * s.glim + s.phase * 3);
+    const a = Math.round((0.28 + md.bright * s.near + md.beat * Math.min(1, bass * 1.5)) * glim * fade * Math.min(1, vf + 0.25) * 24) / 24;
     const size = (s.size + bass * 0.15) * 2 * dpr * (dull ? 0.8 : 1);
     pts.push([x, y, size, a, cols[s.hue % cols.length]]);
     shape.push(x, y, size, a * 40);

@@ -26,7 +26,7 @@ redistribution, and add it here and to the credits list in Settings › About (`
 | Meteor showers | Built-in table of peak dates | Facts, no outside source | – |
 | Song credits | [MusicBrainz](https://musicbrainz.org) | Core data CC0; 1 request/s | "MusicBrainz" |
 | Album covers for players other than Spotify | [Cover Art Archive](https://coverartarchive.org), found through a MusicBrainz search by album and artist | Free, no key. Each cover belongs to its rights holder, as with the covers Windows and Spotify supply | "Cover Art Archive" |
-| BPM and key | [ReccoBeats](https://reccobeats.com) | **No written terms found** | "ReccoBeats" |
+| BPM and key (Song info), energy, mood and tempo (Song mood) | [ReccoBeats](https://reccobeats.com) | **No written terms found** | "ReccoBeats" |
 | News | Feeds the user picks. Defaults: NASA (public domain), The Conversation (CC BY-ND; headline, summary and link only, unchanged) | Each story belongs to its publisher | Source name on every story |
 | Spotify | Spotify Web API with the user's own Client ID | Spotify Developer Terms apply to each user's own app | – |
 | CPU temperature and power (optional add-on) | [PawnIO](https://pawnio.eu) setup 2.2.0 and its IntelMSR and AMDFamily17 modules 0.2.11, bundled with the installer | The setup may be redistributed unmodified; the modules are LGPL 2.1 (COPYING.modules beside them). Runs on the PC; nothing sent | "PawnIO" in Settings › About |

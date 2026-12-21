@@ -139,7 +139,7 @@
   #app.page-music:is(.lay-minimal, .lay-room) :is(.rail, .rail-stars, .season-fx, .ssn-rail, .seek-wrap, .controls, .volume, .track-actions) { transition: none; }
 }
 
-/* ---------- Idle screen ---------- */
+/* ---------- Idle screen: the desk clock (idle.js, clock.css) ---------- */
 /* Over the whole window, under the night dimming (#app::after) and the morning card. */
 .idle {
   position: absolute; inset: 0; z-index: 44; overflow: hidden; cursor: default;
@@ -148,30 +148,30 @@
 }
 .idle[hidden] { display: none; }
 .idle.on { opacity: 1; }
-.idle-pic { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 1.2s ease; }
-.idle.has-pic .idle-pic { opacity: 1; }
+.idle-pic, .idle-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 1.2s ease; }
+/* The blurred cover is drawn small once and stretched (a still picture, no live blur);
+   a little oversized so its soft edges stay off screen. */
+.idle-art { inset: -6%; width: 112%; height: 112%; }
+.idle.has-pic .idle-pic, .idle.has-art .idle-art { opacity: 1; }
 .idle-shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,0.15), rgba(0,0,0,0.55)); }
-.idle-clock { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; color: #fff; }
-.idle-time {
-  font-family: var(--f-display); font-weight: 700; letter-spacing: -0.03em; line-height: 1;
-  font-size: clamp(56px, 16vmin, 220px); font-variant-numeric: tabular-nums;
-  text-shadow: 0 4px 30px rgba(0,0,0,0.45), 0 0 80px color-mix(in srgb, var(--c1) 55%, transparent);
-}
-.idle-date { font-size: clamp(16px, 3vmin, 32px); font-weight: 500; color: rgba(255,255,255,0.85); text-shadow: 0 2px 14px rgba(0,0,0,0.5); }
+.idle[data-bg="album"] .idle-shade { background: linear-gradient(180deg, rgba(0,0,0,0.3), rgba(0,0,0,0.6)); }
+.idle[data-bg="plain"] .idle-shade { background: linear-gradient(180deg, transparent, rgba(0,0,0,0.3)); }
+.idle-ck { position: absolute; inset: max(28px, 5vmin) max(20px, 4vmin) max(40px, 7vmin); }
 .idle-credit {
   position: absolute; left: 20px; right: 20px; bottom: 14px; margin: 0;
   display: flex; gap: 8px; font-size: 11.5px; color: rgba(255,255,255,0.6);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
+.idle-credit[hidden] { display: none; }
 .idle-title { overflow: hidden; text-overflow: ellipsis; }
 .idle-title:not(:empty)::before { content: '· '; }
-/* Once it has faded in, the player under it is hidden, so a missing picture
-   leaves just the ambient background and nothing under it is drawn. */
-#app.idle-on > .shell { visibility: hidden; transition: visibility 0s .8s; }
-/* Dull mode: no colourful glow, just the shadow that keeps it readable */
-.dull .idle-time { text-shadow: 0 4px 30px rgba(0,0,0,0.45); }
+/* Once it has faded in, the player under it is hidden (and the sidebar's stars and seasonal
+   touches with it), so only the backdrop shows and nothing under it is drawn. */
+#app.idle-on > :is(.shell, .rail-stars, .season-fx, .ssn-rail) { visibility: hidden; transition: visibility 0s .8s; }
+/* Dull mode: the cover without its colour */
+.dull .idle-art { filter: grayscale(1) brightness(.8); }
 @media (prefers-reduced-motion: reduce) {
-  .idle, .idle-pic, #app.idle-on > .shell { transition: none; }
+  .idle, .idle-pic, .idle-art, #app.idle-on > :is(.shell, .rail-stars, .season-fx, .ssn-rail) { transition: none; }
 }
 
 /* ---------- Settings: six layouts need the whole row ---------- */
