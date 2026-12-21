@@ -12,6 +12,7 @@ import './about.css';
 import './theme-editor.css';
 import './layouts.css';
 import './effects.css';
+import './night.css';
 import './sleep.css';
 import './native.js';
 import { marquee } from './marquee.js';

@@ -5,6 +5,7 @@
 // skipped, and draws only small sprites and plain strokes (no live blur), so a frame stays cheap.
 import { calm, el } from './dom.js';
 import { moodMoves, moodTint } from './sky-mood.js';
+import { resetSkyFx, skyFx } from './viz-sky.js';
 
 const RING_LIFE = 1700; // ms a ring takes to reach its widest and fade
 const RING_GAP = 260;   // ms between rings at the most, so a fast beat doesn't stack them up
@@ -45,7 +46,7 @@ function avgOf(levels, a, b) {
 
 // One soft dot per colour, made once and stamped, rather than blurred live every frame.
 const sprites = new Map();
-function sprite(color, soft) {
+export function sprite(color, soft) {
   const key = `${color}|${soft}`;
   let s = sprites.get(key);
   if (!s) {
@@ -176,7 +177,7 @@ function dustMood() {
 }
 // Each colour nudged toward the mood's warm or cool tint (cached: the colours change slowly).
 let tinted = { key: '', list: [] };
-function tintCols(cols) {
+export function tintCols(cols) {
   const t = moodTint();
   if (!t.amt) return cols;
   const key = `${cols.join()}|${t.color}|${t.amt}`;
@@ -251,8 +252,11 @@ function dustFx(g) {
   return { shape, draw, reach };
 }
 
-/** What a Rings or Dust frame draws: { shape, draw(ctx, x, y, w, h), reach }. */
+/** The styles drawn here or in viz-sky.js (Bars and Wave are the caller's own). */
+export const FX_STYLES = ['rings', 'dust', 'aurora', 'constellation'];
+/** What a Rings, Dust, Aurora or Constellation frame draws: { shape, draw(ctx, x, y, w, h), reach }. */
 export function vizFx(style, g) {
+  if (style === 'aurora' || style === 'constellation') return skyFx(style, g);
   return style === 'rings' ? ringsFx(g) : dustFx(g);
 }
 
@@ -260,4 +264,5 @@ export function vizFx(style, g) {
 export function resetFx() {
   rings.length = 0;
   kickAvg = 0; kickLast = 0; midLast = 0; calmLvl = 0; dustLvl = 0;
+  resetSkyFx();
 }

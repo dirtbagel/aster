@@ -16,6 +16,9 @@ import * as sat from 'satellite.js';
 import { emptyState, esc, setText } from './util.js';
 import { ensurePlace } from './weather.js';
 import { moonSvg } from './moon-svg.js';
+import { skyViewStars } from './sky-real.js';
+import { eclipseNow } from './sky-night.js';
+import { extra } from './extras.js';
 
 const VIEWS = ['sky', 'earth', 'window', 'launches', 'overhead'];
 const TTL = { quakes: 10, storms: 30, iotd: 360, launches: 60, iss: 720, planes: 1.5 }; // minutes
@@ -195,7 +198,7 @@ async function renderSky() {
   body.innerHTML = `
     <div class="wd-sky" style="background: ${sky}">
       <svg role="img" aria-label="The sky from where you are, facing south" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">
-        ${starsSvg(sun.altitude < -12 * Math.PI / 180 ? 1 : dark ? 0.6 : sun.altitude < 0 ? 0.25 : 0)}
+        ${(extra('realStars') ? (o) => skyViewStars(now, lat, lon, skyXY, o) : starsSvg)(sun.altitude < -12 * Math.PI / 180 ? 1 : dark ? 0.6 : sun.altitude < 0 ? 0.25 : 0)}
         <path d="M20 ${HOR} Q${W / 2} ${-HOR + 48} ${W - 20} ${HOR}" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="1.5" stroke-dasharray="4 6"/>
         <path d="M0 ${HOR} H${W}" stroke="rgba(255,255,255,0.4)"/>
         ${parts.join('')}
@@ -207,6 +210,7 @@ async function renderSky() {
       ${pass ? tile('Space station', clock(pass.start), `${Math.max(1, Math.round((pass.end - pass.start) / 60_000))} min, up to ${Math.round(pass.peak)}° high${pass.dark ? ', in the dark' : ', in daylight'}`) : tile('Space station', iss.err ? 'Unavailable' : 'No pass soon', iss.err ? iss.err : 'None above 10° in the next day')}
       ${tile(...nextSun)}
       ${tile('Next full moon', day(nextFullMoon(now)), '')}
+      ${((e) => (e ? tile('Eclipse', e.title, e.when) : ''))(eclipseNow(now))}
     </div>
     ${daylight(now, times)}
     <span class="wd-s wd-credit">Space station orbit: CelesTrak</span>`;

@@ -1,10 +1,10 @@
-// The visualizer around the cover on the phone: Bars, Wave, Rings or Dust, whichever the PC
+// The visualizer around the cover on the phone: Bars, Wave, Rings, Dust, Aurora or Constellation, whichever the PC
 // uses, drawn from the levels the PC streams (about 30 a second; the phone listens to nothing).
-// Rings and Dust are the desktop's own (viz-fx.js); Bars and Wave are drawn here, in one canvas
+// Rings, Dust, Aurora and Constellation are the desktop's own (viz-fx.js, viz-sky.js); Bars and Wave are drawn here, in one canvas
 // around the cover. Frames go at the PC's frame rate for phones, a frame that would move nothing
 // by half a pixel is skipped, and nothing is drawn while the page is hidden, the effects are off
 // or the music stops.
-import { clearFx, resetFx, vizFx } from '../viz-fx.js';
+import { FX_STYLES, clearFx, resetFx, vizFx } from '../viz-fx.js';
 import { dull, fps, on, ph, phoneFx } from './state.js';
 import { wantViz } from './link.js';
 
@@ -161,7 +161,7 @@ function draw(h, show, now, dt) {
   const W = Math.round(box.width * dpr), H = Math.round(box.height * dpr);
   if (c.width !== W || c.height !== H) { c.width = W; c.height = H; drawn.set(c, null); }
   const vf = LEVELS[ph.look?.viz?.int] ?? 1;
-  const style = ['bars', 'wave', 'rings', 'dust'].includes(ph.look?.viz?.style) ? ph.look.viz.style : 'bars';
+  const style = ['bars', 'wave', ...FX_STYLES].includes(ph.look?.viz?.style) ? ph.look.viz.style : 'bars';
   const n = shown.length;
   const g = {
     x0: (art.left - box.left) * dpr, y0: (art.top - box.top) * dpr, aw: art.width * dpr, ah: art.height * dpr,
@@ -170,14 +170,14 @@ function draw(h, show, now, dt) {
   };
   const level = (pos) => { const v = bandAt(shown, 2 + Math.abs(pos - 0.5) * 2 * (n - 8)); return v < 0.16 ? 0 : Math.pow((v - 0.16) / 0.84, 1.4); };
   let r;
-  if (style === 'rings' || style === 'dust') {
+  if (FX_STYLES.includes(style)) {
     const cols = dull() ? ['#e8e8ee'] : ph.look?.viz?.grad === false ? [colours()[0] || '#fff'] : colours();
     r = vizFx(style, { ...g, cols });
   } else r = style === 'wave' ? wave(g) : bars(g, level);
   // Skip a frame nobody could see: nothing moved by more than half a pixel.
   const prev = drawn.get(c);
   const key = `${W}x${H}|${style}|${colours().join()}|${dull()}`;
-  if (prev && prev.key === key && prev.shape.length === r.shape.length && (style === 'dust' || ph.look?.viz?.grad === false || dull())) {
+  if (prev && prev.key === key && prev.shape.length === r.shape.length && (style !== 'bars' && style !== 'wave' && style !== 'rings' || ph.look?.viz?.grad === false || dull())) {
     let d = 0;
     for (let i = 0; i < r.shape.length; i++) d = Math.max(d, Math.abs(prev.shape[i] - r.shape[i]));
     if (d < 0.5 * dpr) return;

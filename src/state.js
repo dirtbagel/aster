@@ -8,7 +8,7 @@ export let flipped = false;                                     // album art tur
 export let locked = localStorage.getItem('locked') === '1';     // window can't be moved or resized
 export let vizOn = localStorage.getItem('viz') !== '0';         // visualizer around the art
 export let breathOn = localStorage.getItem('breath') !== '0';   // the player's glow breathes while music plays
-export const VIZ_STYLES = ['bars', 'wave', 'rings', 'dust'];
+export const VIZ_STYLES = ['bars', 'wave', 'rings', 'dust', 'aurora', 'constellation'];
 export let vizStyle = VIZ_STYLES.includes(localStorage.getItem('vizStyle')) ? localStorage.getItem('vizStyle') : 'bars';
 export let vizGradient = localStorage.getItem('vizGrad') !== '0'; // colours from the art, rotating
 export const VIZ_LEVELS = { subtle: 0.6, normal: 1, bold: 1.5 };

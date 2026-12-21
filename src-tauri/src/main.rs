@@ -226,6 +226,7 @@ fn main() {
             world::world_get,
             world::world_image,
             sky::sky_kp,
+            sky::sky_kp_now,
             sky::sky_routes,
             apps::weather,
             apps::weather_place,

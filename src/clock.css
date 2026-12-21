@@ -95,7 +95,8 @@
 
 /* ---------- Words ---------- */
 .wd-lines { display: flex; flex-direction: column; align-items: center; line-height: 1.02; max-width: 94cqw; }
-.wd-l { font-weight: 400; letter-spacing: -0.025em; font-size: min(11cqw, 17cqh); color: rgba(255,255,255,.9); text-shadow: 0 3px 24px rgba(0,0,0,.4); }
+/* Scoped to the face: World's tiles use .wd-l for their small labels too. */
+.wd-lines .wd-l { font-weight: 400; letter-spacing: -0.025em; font-size: min(11cqw, 17cqh); color: rgba(255,255,255,.9); text-shadow: 0 3px 24px rgba(0,0,0,.4); }
 .wd-hour { font-weight: 600; color: var(--dk-tint); text-shadow: 0 3px 24px rgba(0,0,0,.4), 0 0 60px var(--dk-glow); }
 
 /* ---------- Dull mode: no coloured glow on any face ---------- */

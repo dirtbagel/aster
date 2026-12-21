@@ -51,13 +51,13 @@ export function nextShower(lat, from = new Date()) {
 
 // ---------- Aurora ----------
 // Geomagnetic latitude from a tilted-dipole model (pole near 80.8° N, 72.8° W).
-function magLat(lat, lon) {
+export function magLat(lat, lon) {
   const rad = Math.PI / 180, pl = 80.8 * rad, pn = -72.8 * rad;
   return Math.asin(Math.sin(lat * rad) * Math.sin(pl) + Math.cos(lat * rad) * Math.cos(pl) * Math.cos(lon * rad - pn)) / rad;
 }
 // Roughly how far from the pole an aurora can be seen low in the sky at a given
 // Kp (NOAA's G-scale guidance: Kp 5 reaches about 53°, Kp 7 about 47°, Kp 9 about 42°).
-const reachAt = (kp) => 66.5 - 2.75 * kp;
+export const reachAt = (kp) => 66.5 - 2.75 * kp;
 
 let kp = readJson('kpCache'); // { at, rows: [{ t, kp }] }
 let kpBusy = false;

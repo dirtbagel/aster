@@ -5,11 +5,11 @@ import { isGaming } from './launcher.js';
 import './songinfo.js'; // runs before this module (load order: see main.js)
 import { VIZ_LEVELS, breathOn, dull, mode, seen, setVizIntensityState, setVizOnState, snap, vizGradient, vizIntensity, vizOn, vizStyle } from './state.js';
 import { el } from './dom.js';
-import { clearFx, resetFx, vizFx } from './viz-fx.js';
+import { FX_STYLES, clearFx, resetFx, vizFx } from './viz-fx.js';
 import { moodListen } from './song-mood.js';
 
 // ---------- Visualizer ----------
-// Bars of light (or a wave, rings or dust: see viz-fx.js) around the album art that move
+// Bars of light (or a wave, rings, dust, an aurora or a constellation: see viz-fx.js and viz-sky.js) around the album art that move
 // with whatever your speakers play. The app listens only while music plays and the window is visible.
 // Four thin canvases around the art rather than one big one: the window only
 // redraws what changed, so a ring of strips costs far less than the whole area.
@@ -229,7 +229,7 @@ function vizDraw() {
   const maxLen = Math.min(20, Math.max(10, a.width * 0.05)) * dpr * vf;
   const out = 6 * dpr; // start just outside the art's edge
   const wave = vizStyle === 'wave';
-  const fx = vizStyle === 'rings' || vizStyle === 'dust';
+  const fx = FX_STYLES.includes(vizStyle);
   const blur = (wave ? 24 : 14) * dpr;
   // Bass in the middle of each edge, treble toward the corners.
   const level = (pos) => {
@@ -241,7 +241,7 @@ function vizDraw() {
   // points or bars themselves, kept for the trail.
   let draw, shape, item, fxReach = 0;
   if (fx) {
-    // Rings or Dust (viz-fx.js). Dull mode draws them in plain white, without the soft halo.
+    // Rings, Dust, Aurora or Constellation (viz-fx.js, viz-sky.js). Dull mode draws them in plain white, without the soft halo.
     const cols = dull ? ['#e8e8ee'] : vizGradient ? vizPalette() : [vizPalette()[0] || '#fff'];
     ({ shape, draw, reach: fxReach } = vizFx(vizStyle, { x0, y0, aw, ah, W, H, dpr, vf, out, now, dt, shown: vizShown, raw: vizTarget, dull, quiet: isGaming(), cols }));
   } else if (wave) {
@@ -404,7 +404,7 @@ function vizDraw() {
     ctx.globalAlpha = 1;
     p.drawn = true;
   });
-  if (!fx) vizTrail.unshift({ shape, item }); // Rings and Dust leave no trail
+  if (!fx) vizTrail.unshift({ shape, item }); // the softer styles leave no trail
   vizTrail.length = Math.min(vizTrail.length, TRAIL_ALPHA.length);
   vizNext();
 }

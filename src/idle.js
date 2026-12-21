@@ -10,6 +10,7 @@ import { isGaming } from './launcher.js';
 import { spacePicture } from './world.js';
 import { weatherNow, wxPlace } from './weather.js';
 import { clockPrefs, createClock, refreshClocks } from './clock-faces.js';
+import { eclipseNote } from './sky-night.js';
 
 export let idleAfter = (() => { const v = Number(localStorage.getItem('idleAfter')); return [5, 15, 30].includes(v) ? v : 0; })();
 
@@ -48,7 +49,7 @@ export function songLine() {
 }
 let clock = null;
 const mountClock = () => {
-  clock = createClock(idle.querySelector('.idle-ck'), { size: 'full', lines: () => [songLine()], sun: sunToday, still: isGaming });
+  clock = createClock(idle.querySelector('.idle-ck'), { size: 'full', lines: () => [songLine(), eclipseNote()], sun: sunToday, still: isGaming });
 };
 
 let quietSince = Date.now();

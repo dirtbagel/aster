@@ -40,6 +40,7 @@ import { sleepSettingsRow } from './sleep.js';
 import { wakeSettingsRows } from './wake.js';
 import { linkSettingsGroups } from './link-settings.js';
 import { onLink } from './link.js';
+import { livePreviewRows } from './sky-preview.js';
 
 // ---------- Categories ----------
 // Three blocks in the list: how Aster looks and behaves, its features, then
@@ -176,10 +177,11 @@ export function renderSettings() {
   const breathBtn = sw('Breathing light', () => breathOn, (on) => { setBreathOnState(on); localStorage.setItem('breath', on ? '1' : '0'); vizUpdate(); });
   desc(breathBtn, 'The glow behind the player slowly breathes while music plays.');
   const gradBtn = sw('Gradient colours', () => vizGradient, (on) => { setVizGradientState(on); localStorage.setItem('vizGrad', on ? '1' : '0'); });
-  // Bars, Wave, Rings or Dust
-  const styleBtn = choice('Visualizer style', [['bars', 'Bars'], ['wave', 'Wave'], ['rings', 'Rings'], ['dust', 'Dust']], () => vizStyle,
+  // Bars, Wave, Rings, Dust, Aurora or Constellation
+  const styleBtn = choice('Visualizer style', [['bars', 'Bars'], ['wave', 'Wave'], ['rings', 'Rings'], ['dust', 'Dust'], ['aurora', 'Aurora'], ['constellation', 'Constellation']], () => vizStyle,
     (v) => { setVizStyleState(v); localStorage.setItem('vizStyle', v); });
-  desc(styleBtn, 'Rings pulse out from the cover with the beat; Dust is slow specks the beat lifts.');
+  styleBtn.classList.add('lay-pick', 'viz-pick'); // the label on its own line, the six styles in rows under it
+  desc(styleBtn, 'Rings pulse out from the cover with the beat; Dust is slow specks the beat lifts; Aurora is a soft ribbon of light that rises with louder parts; Constellation joins points of light on the beat.');
   // Subtle / Normal / Bold
   const intRow = document.createElement('div');
   intRow.className = 'choice-row';
@@ -370,6 +372,7 @@ export function renderSettings() {
       group('Sounds', x('sounds', 'soundVol', 'welcomeSound')),
     ],
     appearance: [
+      group('', livePreviewRows({ sw })),
       group('Look', [themeRow, dullBtn]),
       group('Layout', layoutSettingsRows({ choice, sw })),
       group('Clock', clockSettingsRows({ choice, sw })),
@@ -377,7 +380,7 @@ export function renderSettings() {
       group('Theme editor', themeEditorRows({ choice })),
       group('Glow', [breathBtn, ...x('beatAura')]),
       group('Night', [dimBtn, hoursRow]),
-      group('Effects', x('livingBg', 'livingWx', 'livingCloud', 'railStars', 'coverMotion', 'songMood')),
+      group('Effects', x('livingBg', 'livingWx', 'livingCloud', 'skyDay', 'skyWind', 'skyStorm', 'skyFrost', 'railStars', 'realStars', 'realMoon', 'meteorNights', 'auroraSky', 'eclipseMarks', 'coverMotion', 'songMood')),
       seasonsG,
     ],
     sidebar: sidebarGroups(group, sw),
@@ -638,7 +641,8 @@ const CREDITS = [
   ['Space photo', 'NASA', 'nasa'],
   ['Earthquakes', 'USGS', 'usgs'],
   ['Storms', 'National Hurricane Center', 'nhc'],
-  ['Aurora forecast', 'NOAA Space Weather Prediction Center', 'swpc'],
+  ['Aurora forecast and K index', 'NOAA Space Weather Prediction Center', 'swpc'],
+  ['Star positions', 'Yale Bright Star Catalogue (public domain)', 'bsc'],
   ['Launches', 'The Space Devs', 'll2'],
   ['Space station', 'CelesTrak', 'celestrak'],
   ['Planes and routes', '© adsb.lol, ODbL', 'adsblol'],

@@ -51,13 +51,14 @@ function stars(w, h, per, max, { lo = 0.45, halo = 0.45 } = {}) {
   return svg(w, h, c, defs);
 }
 
-// Rain: short slanted streaks, also random within one tile
-export function rain(w, h, per, lo, hi) {
+// Rain: short slanted streaks, also random within one tile (`slant` across per pixel down;
+// 0 for upright streaks, which the wind then tips by turning the whole layer)
+export function rain(w, h, per, lo, hi, slant = 0.22) {
   const n = Math.max(3, Math.round((w * h) / per));
   let c = '';
   for (let i = 0; i < n; i++) {
     const x = Math.random() * w, y = Math.random() * h, l = 10 + Math.random() * 16;
-    c += `<path d="M${x.toFixed(1)} ${y.toFixed(1)}l${(-l * 0.22).toFixed(1)} ${l.toFixed(1)}" stroke="#c8d8ff" stroke-linecap="round" stroke-opacity="${(lo + Math.random() * (hi - lo)).toFixed(2)}" stroke-width="1.2"/>`;
+    c += `<path d="M${x.toFixed(1)} ${y.toFixed(1)}l${(-l * slant).toFixed(1)} ${l.toFixed(1)}" stroke="#c8d8ff" stroke-linecap="round" stroke-opacity="${(lo + Math.random() * (hi - lo)).toFixed(2)}" stroke-width="1.2"/>`;
   }
   return svg(w, h, c);
 }

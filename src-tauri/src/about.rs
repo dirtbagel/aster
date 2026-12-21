@@ -46,6 +46,7 @@ pub fn about_open(app: tauri::AppHandle, what: String) -> Result<(), String> {
             "ll2" => "https://thespacedevs.com",
             "celestrak" => "https://celestrak.org",
             "swpc" => "https://www.swpc.noaa.gov",
+            "bsc" => "https://heasarc.gsfc.nasa.gov/W3Browse/star-catalog/bsc5p.html",
             "adsblol" => "https://www.adsb.lol",
             "vrs" => "https://github.com/vradarserver/standing-data",
             "osm" => "https://www.openstreetmap.org/copyright",
