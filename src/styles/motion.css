@@ -136,3 +136,13 @@
   #app.bar-mine .np-thumb { grid-row: 1 / span 3; }
   #app.bar-mine .controls { grid-column: 1 / -1; grid-row: 4; justify-content: center; margin: 6px 0 0; }
 }
+@container main (max-width: 330px) {
+  /* My page: the heart sits at the end of the row of buttons, not on top of Next (the docked player shows only the heart too) */
+  #app.bar-mine .controls { justify-content: flex-start; }
+  #app.bar-mine .track-actions { grid-column: 1 / -1; grid-row: 4; align-self: center; justify-self: end; margin: 6px 0 0; }
+  #app.bar-mine #add { display: none; }
+  .wx-day { gap: 8px; }
+  .wx-day .wx-range { display: none; }
+  .wx-day .wx-dname { flex: 0 0 68px; }
+  .wx-day .wx-lo { flex: 1; }
+}

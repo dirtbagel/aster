@@ -310,7 +310,7 @@
 /* ---- Logo: the equalizer A made of light. Warm white when idle, the album's colours while playing ---- */
 .rail-mark { --lg-t1: #ffd9c2; --lg-t2: #fff0e4; --lg-glow: #ffb48a; }
 #app.is-playing .rail-mark { --lg-t1: var(--c1); --lg-t2: var(--c3); --lg-glow: var(--c2); }
-.dull .rail-mark { --lg-t1: #c8c8d0; --lg-t2: #e6e6ea; --lg-glow: #8a8a94; }
+#app.dull .rail-mark { --lg-t1: #c8c8d0; --lg-t2: #e6e6ea; --lg-glow: #8a8a94; }
 .rm-a { display: inline-grid; place-items: center; width: 34px; height: 34px; }
 .lg-mark, .lg-word { display: block; height: 30px; overflow: visible; }
 .lg-mark { width: 30px; }
