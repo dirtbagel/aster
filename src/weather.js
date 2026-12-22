@@ -69,8 +69,12 @@ function fromMet(met, lat, lon) {
   // Day by day in your time zone: highs, lows, the midday sky, the most rain chance
   const daily = { time: [], weather_code: [], temperature_2m_max: [], temperature_2m_min: [], precipitation_probability_max: [], precipitation_sum: [], sunrise: [], sunset: [] };
   const byDay = new Map();
+  // The forecast can start an hour back, so just after midnight that hour would pass for today.
+  // (No later than the last hour there is, so a PC clock set wrong still gets a day.)
+  const today = localDay(new Date(Math.min(now, ts.at(-1).t.getTime())));
   for (const e of ts) {
     const k = localDay(e.t);
+    if (k < today) continue;
     if (!byDay.has(k)) byDay.set(k, []);
     byDay.get(k).push(e);
   }
@@ -145,7 +149,8 @@ export async function weatherCheck(force = false) {
   if (!shown() || wxBusy) return;
   // Still fresh: only the "Updated … ago" line can have changed (the page and everything that
   // follows the forecast are redrawn only when a new one arrives or a fetch fails).
-  if (!force && wx && Date.now() - wxAt < wxEvery()) return renderStatus();
+  const newDay = wx && localDay(new Date(wxAt)) !== localDay(new Date());
+  if (!force && wx && !newDay && Date.now() - wxAt < wxEvery()) return renderStatus();
   // After a failure, wait a couple of minutes before asking again (Try again asks at once).
   if (!force && wxError && Date.now() - wxTried < 2 * 60_000) return;
   wxBusy = true;
