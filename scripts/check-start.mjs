@@ -31,7 +31,8 @@ async function open(name, url, label, size = { width: 1100, height: 800 }) {
   const page = await context.newPage();
   page.setDefaultTimeout(5000);
   page.on('pageerror', (e) => problems.push(`${name}: ${e.stack ?? e}`));
-  await page.goto(url);
+  // The browser's very first page can take a while on a busy build machine.
+  await page.goto(url, { timeout: 30000 });
   await page.waitForTimeout(1500);
   return page;
 }
