@@ -35,7 +35,7 @@ export function render(s) {
   el.sourceName.textContent = has ? s.activeName : (s.sources ?? []).length ? 'Choose a source' : 'Nothing playing';
 
   const title = has && s.title ? s.title : 'Nothing playing';
-  const artist = has ? s.artist || s.activeName : 'Play something in any music app';
+  const artist = has ? s.artist || s.activeName : 'Play something in any app';
   const album = has && s.album && s.album !== s.title ? s.album : '';
   if (el.title.textContent !== title) {
     // Re-trigger the small fade-up on track change.
@@ -46,6 +46,7 @@ export function render(s) {
   el.title.textContent = title;
   el.title.title = title;
   el.artist.textContent = artist;
+  el.artist.classList.toggle('mq-never', !has); // a hint, not a name: it needn't scroll
   el.album.textContent = album;
   el.album.hidden = !album;
   el.app.classList.toggle('is-playing', Boolean(has && s.playing));

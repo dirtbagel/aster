@@ -85,6 +85,14 @@ jobs:
           cargo build --release --locked --manifest-path src-tauri/link/Cargo.toml
           cp src-tauri/link/target/release/aster-link.exe src-tauri/link/aster-link.exe
 
+      # Opens the built pages in Edge and walks through them (scripts/check-start.mjs), so a
+      # mistake that stops Aster from starting fails here.
+      - name: Check that Aster starts
+        shell: bash
+        run: |
+          npm run build
+          npm run check
+
       # A tag must match the version inside the app. Otherwise copies on the
       # old version would see "v1.2.0 is out", install a build that still
       # calls itself the old version, and update again every time they start.

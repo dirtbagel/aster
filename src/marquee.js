@@ -12,7 +12,7 @@ function fit(el) {
   // Measure the plain text first
   if (inner) { el.classList.remove('mq-on'); }
   const over = el.scrollWidth - el.clientWidth;
-  if (over <= 2 || calm.matches || !el.offsetParent) {
+  if (over <= 2 || calm.matches || !el.offsetParent || el.classList.contains('mq-never')) {
     if (inner) el.textContent = text; // unwrap
     el.classList.remove('mq-on');
     return;

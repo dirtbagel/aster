@@ -29,6 +29,7 @@ async function open(name, url, label, size = { width: 1100, height: 800 }) {
   await context.addInitScript(`window.__label = ${JSON.stringify(label)};`);
   if (label) await context.addInitScript({ path: join(root, 'scripts/fake-tauri.js') });
   const page = await context.newPage();
+  page.setDefaultTimeout(5000);
   page.on('pageerror', (e) => problems.push(`${name}: ${e.stack ?? e}`));
   await page.goto(url);
   await page.waitForTimeout(1500);
@@ -41,36 +42,40 @@ const SONG = {
   canPlayPause: true, canNext: true, canPrev: true, canSeek: true, canShuffle: true, canRepeat: true, shuffle: false, repeat: 'none', trackKey: 'a',
 };
 
-// ---------- The main window ----------
-const main = await open('Main window', `${app.url}/index.html`, 'main');
-await main.evaluate((s) => window.__emit('media', { ...s, updatedAtMs: Date.now() }), SONG);
-expect(await main.locator('#title').textContent() === SONG.title, 'The song playing does not show');
-const pages = await main.locator('#rail [data-page]').evaluateAll((all) => all.map((b) => b.dataset.page));
-expect(pages.length === 9, `The sidebar has ${pages.length} pages, not 9`);
-for (const p of pages) {
-  await main.evaluate((id) => document.querySelector(`#rail [data-page="${id}"]`).click(), p);
-  await main.waitForTimeout(250);
-  expect(await main.evaluate((id) => document.getElementById('app').classList.contains(`page-${id}`), p), `The ${p} page does not open`);
-}
-// Every Settings category, then search, which builds them all
-for (const c of await main.locator('.set-cat').allTextContents()) {
-  await main.locator('.set-cat', { hasText: c }).first().click();
-  const shown = await main.locator('.set-pane:not([hidden]) .set-group').count();
-  expect(shown > 0, `Settings › ${c} is empty`);
-  expect(await main.locator('.set-pane').count() === 1, `Settings › ${c} built other categories too`);
-}
-await main.locator('.set-search input').fill('rain');
-expect(await main.locator('.set-pane:not([hidden]) .set-card > :not(.set-miss):not([hidden])').count() > 0, 'Searching Settings for "rain" finds nothing');
-expect(!(await main.locator('.set-gt').allTextContents()).includes('More'), 'A setting has no place in set-panes.js and landed under General › More');
+async function walk() {
+  // ---------- The main window ----------
+  const main = await open('Main window', `${app.url}/index.html`, 'main');
+  await main.evaluate((s) => window.__emit('media', { ...s, updatedAtMs: Date.now() }), SONG);
+  expect(await main.locator('#title').textContent() === SONG.title, 'The song playing does not show');
+  const pages = await main.locator('#rail [data-page]').evaluateAll((all) => all.map((b) => b.dataset.page));
+  expect(pages.length === 9, `The sidebar has ${pages.length} pages, not 9`);
+  for (const p of pages) {
+    await main.evaluate((id) => document.querySelector(`#rail [data-page="${id}"]`).click(), p);
+    await main.waitForTimeout(250);
+    expect(await main.evaluate((id) => document.getElementById('app').classList.contains(`page-${id}`), p), `The ${p} page does not open`);
+  }
+  // Every Settings category, then search, which builds them all
+  for (const c of await main.locator('.set-cat').allTextContents()) {
+    await main.locator('.set-cat', { hasText: c }).first().click();
+    const shown = await main.locator('.set-pane:not([hidden]) .set-group').count();
+    expect(shown > 0, `Settings › ${c} is empty`);
+    expect(await main.locator('.set-pane').count() === 1, `Settings › ${c} built other categories too`);
+  }
+  await main.locator('.set-search input').fill('rain');
+  expect(await main.locator('.set-pane:not([hidden]) .set-card > :not(.set-miss):not([hidden])').count() > 0, 'Searching Settings for "rain" finds nothing');
+  expect(!(await main.locator('.set-gt').allTextContents()).includes('More'), 'A setting has no place in set-panes.js and landed under General › More');
 
-// ---------- The other windows, and the phone ----------
-const dash = await open('Dashboard', `${app.url}/dash.html`, 'dash', { width: 900, height: 260 });
-await dash.evaluate((s) => window.__emit('media', { ...s, updatedAtMs: Date.now() }), SONG);
-await dash.waitForTimeout(400);
-expect((await dash.locator('body').innerText()).includes(SONG.title), 'The dashboard does not show the song');
-await open('Overlay ticker', `${app.url}/ticker.html`, 'ticker', { width: 600, height: 60 });
-const mobile = await open('Phone page', `${phone.url}/phone.html`, '', { width: 390, height: 844 });
-expect((await mobile.locator('body').innerText()).trim().length > 0, 'The phone page is blank');
+  // ---------- The other windows, and the phone ----------
+  const dash = await open('Dashboard', `${app.url}/dash.html`, 'dash', { width: 900, height: 260 });
+  await dash.evaluate((s) => window.__emit('media', { ...s, updatedAtMs: Date.now() }), SONG);
+  await dash.waitForTimeout(400);
+  expect((await dash.locator('body').innerText()).includes(SONG.title), 'The dashboard does not show the song');
+  await open('Overlay ticker', `${app.url}/ticker.html`, 'ticker', { width: 600, height: 60 });
+  const mobile = await open('Phone page', `${phone.url}/phone.html`, '', { width: 390, height: 844 });
+  expect((await mobile.locator('body').innerText()).trim().length > 0, 'The phone page is blank');
+}
+// A page that never started leaves nothing to click; what went wrong is already in the list.
+await walk().catch((e) => problems.push(`Stopped: ${e.message.split('\n')[0]}`));
 
 await browser.close();
 app.close();
