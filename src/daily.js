@@ -5,10 +5,9 @@
 // other pages don't already fetch and keep.
 
 import SunCalc from 'suncalc';
-import { invoke } from '@tauri-apps/api/core';
 import { esc, trapTab } from './util.js';
 import { ensurePlace, iconFor, rainToday, weatherCheck, weatherNow, wxOf, wxSvg } from './weather.js';
-import { worldGet } from './world.js';
+import { spacePicture } from './world.js';
 import { isGaming } from './launcher.js';
 import { firstSong, dayKey } from './listening.js';
 import { pref } from './notice.js';
@@ -37,18 +36,8 @@ function diffText(s) {
   return `${s >= 0 ? '+' : '−'}${m ? `${m} min ${a % 60} s` : `${a} s`} vs yesterday`;
 }
 
-// The day's picture, downloaded once.
-let pic = { key: null, p: null };
-async function photo() {
-  const a = await worldGet('iotd').catch(() => null);
-  const d = a?.data;
-  const src = d?.media_type === 'image' ? d.url : d?.thumbnail_url;
-  if (!d?.title || !src) return null;
-  if (pic.key !== src) pic = { key: src, p: invoke('world_image', { url: src }).catch(() => null) };
-  const url = await pic.p;
-  if (!url) pic.key = null;
-  return url ? { url, title: d.title } : null;
-}
+// The day's picture; world.js keeps it once downloaded.
+const photo = () => spacePicture().catch(() => null);
 
 function rainWords(d) {
   const { chance, amount } = rainToday(d);

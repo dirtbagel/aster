@@ -47,7 +47,7 @@ function get(kind) {
 async function fetchKind(kind, key, c) {
   try {
     const data = kind === 'iotd'
-      ? iotdItem(await invoke('news_fetch', { url: 'https://www.nasa.gov/feeds/iotd-feed/' }))
+      ? iotdItems(await invoke('news_fetch', { url: 'https://www.nasa.gov/feeds/iotd-feed/' }))
       : await invoke('world_get', { what: kind, lat: place?.lat ?? 0, lon: place?.lon ?? 0 }); // space pictures need no place
     cache[key] = { at: Date.now(), data };
     if (KEEP.includes(key)) {
@@ -261,11 +261,10 @@ async function renderEarth() {
 // NASA's Image of the Day feed (www.nasa.gov). NASA's own pictures are free
 // to use with credit. (The Astronomy Picture of the Day was dropped: many of
 // its pictures belong to their photographers.)
-function iotdItem(feed) {
-  const it = feed?.stories?.[0];
-  return it ? { title: it.title, explanation: it.summary, url: it.image, media_type: it.image ? 'image' : 'other', date: it.publishedMs ? day(it.publishedMs) : '' } : null;
+function iotdItems(feed) {
+  return (feed?.stories ?? []).filter((it) => it.title && it.image).slice(0, 3)
+    .map((it) => ({ title: it.title, explanation: it.summary, url: it.image, date: it.publishedMs ? day(it.publishedMs) : '' }));
 }
-const WINDOW_SOURCES = [['iotd', 'NASA image of the day']];
 
 // Pictures, kept once downloaded; a failed one is tried again next time.
 const pics = new Map();
@@ -279,31 +278,31 @@ function picOf(src) {
   }
   return pics.get(src);
 }
-const picSrc = (d) => (d?.media_type === 'image' ? d.url : d?.thumbnail_url) || null;
+// The newest picture that arrives. Now and then one is too big for NASA's server to shrink, or
+// for Aster to keep; the one from the day before is shown then, under its own title and date.
+async function latestPicture() {
+  const { data, err } = await get('iotd');
+  let why = err ?? 'No picture today.';
+  for (const d of data ?? []) {
+    const r = await picOf(d.url);
+    if (r.url) return { ...d, src: r.url };
+    why = r.err;
+  }
+  return { err: why };
+}
 
 async function renderWindow() {
-  body.innerHTML = note('Loading the picture…');
-  let err = 'No picture today.';
-  for (const [kind, label] of WINDOW_SOURCES) {
-    const a = await get(kind);
-    if (view !== 'window') return;
-    const d = a.data;
-    const src = picSrc(d);
-    if (!d?.title || !src) { err = a.err ?? err; continue; }
-    const r = await picOf(src);
-    if (view !== 'window') return;
-    if (!r.url) { err = r.err; continue; }
-    body.innerHTML = `
+  if (!body.querySelector('.wd-apod')) body.innerHTML = note('Loading the picture…');
+  const d = await latestPicture();
+  if (view !== 'window') return;
+  body.innerHTML = d.src ? `
       <section class="wd-card wd-apod">
-        <div class="wd-pic" aria-hidden="true"><img alt="" src="${esc(r.url)}"></div>
-        <span class="wd-s">${esc(label)}${d.date ? ` · ${esc(d.date)}` : ''}</span>
+        <div class="wd-pic" aria-hidden="true"><img alt="" src="${esc(d.src)}"></div>
+        <span class="wd-s">NASA image of the day${d.date ? ` · ${esc(d.date)}` : ''}</span>
         <span class="wd-title">${esc(d.title)}</span>
         <p class="wd-expl">${esc(d.explanation ?? '')}</p>
         <span class="wd-s wd-credit">Image: NASA</span>
-      </section>`;
-    return;
-  }
-  body.innerHTML = note(err);
+      </section>` : note(d.err);
 }
 
 // ---------- Launches ----------
@@ -419,15 +418,10 @@ export async function worldGet(kind) {
   return get(kind);
 }
 export const worldPlace = () => place;
-/** Today's space picture as { title, url (a data URL), key } or null: NASA's image of the day, else APOD. */
+/** The newest space picture as { title, url (a data URL), key }, or null: NASA's image of the day. */
 export async function spacePicture() {
-  for (const [kind] of WINDOW_SOURCES) {
-    const src = picSrc((await get(kind)).data);
-    if (!src) continue;
-    const r = await picOf(src);
-    if (r.url) return { title: (await get(kind)).data.title || 'Space photo of the day', url: r.url, key: src };
-  }
-  return null;
+  const d = await latestPicture();
+  return d.src ? { title: d.title, url: d.src, key: d.url } : null;
 }
 export { moonName, moonSvg, nextFullMoon, issPass, until, clock, day, km, ago };
 
@@ -463,7 +457,7 @@ export function worldShown() {
     // Fetch the other views in the background so switching to them is quick.
     if (!place) return;
     for (const k of ['quakes', 'storms', 'iotd', 'launches', 'iss']) get(k).then((c) => {
-      if (k === 'iotd' && picSrc(c.data)) picOf(picSrc(c.data));
+      if (k === 'iotd' && c.data?.length) picOf(c.data[0].url);
     });
   });
 }

@@ -2,7 +2,7 @@
   "name": "aster",
   "private": true,
   "license": "MIT",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -13,8 +13,8 @@
   "dependencies": {
     "@fontsource/bricolage-grotesque": "^5.3.1",
     "@fontsource/geist-mono": "^5.3.1",
+    "@fontsource/ibm-plex-sans": "^5.3.1",
     "@fontsource/instrument-sans": "^5.3.1",
-    "@fontsource/saira-semi-condensed": "^5.3.1",
     "@tauri-apps/api": "^2.13.0",
     "@tauri-apps/plugin-dialog": "^2.9.0",
     "@tauri-apps/plugin-global-shortcut": "^2.4.1",

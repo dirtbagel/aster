@@ -1,0 +1,54 @@
+/* How the machine moves (2.0.1): keys latch, switches slam home, pictures tune in and pages are
+   drawn a line at a time. Nothing here loops, and retro-motion.js does what needs script. Reduced
+   motion and a running game switch it all off at the end. */
+.st-retro { --turn: linear(0, .015 8%, .1 20%, .5 45%, .88 64%, 1.018 78%, .996 90%, 1); --slam: cubic-bezier(.6, 0, 1, .6); }
+
+/* ---- keys ---- */
+/* Play is a deck's key: it stays down while the music runs and springs up when it stops */
+.st-retro :is(.controls .play, .db-play) { transition: translate .14s cubic-bezier(.3, 1.7, .5, 1), box-shadow .1s, filter .15s; }
+.st-retro :is(.controls .play.playing, .db.playing .db-play):not(:disabled) {
+  translate: 0 2px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 2px 0 var(--edge2), 0 3px 5px -2px var(--lo) !important;
+}
+.st-retro :is(.controls .play.playing, .db.playing .db-play):active:not(:disabled) { translate: 0 4px; }
+.st-retro #app .play:hover:not(:disabled) { transform: none; }
+.st-retro .play svg { transition: transform .13s steps(3), opacity 0s .06s; }
+.st-retro .play::after { display: none; }
+/* Switches and sliding choices speed up and stop dead */
+.st-retro .switch::after { transition: transform .12s var(--slam); }
+.st-retro :is([aria-checked], [role="switch"]):active > .switch::after, .st-retro :is([aria-checked], [role="switch"]):active > :not(.switch) > .switch::after { width: 18px; }
+.st-retro [aria-checked="true"]:active > .switch::after, .st-retro [aria-checked="true"]:active > :not(.switch) > .switch::after { transform: translateX(18px); }
+.st-retro .m-gliding > :is(.on, [aria-checked="true"]) { background: none !important; box-shadow: none !important; }
+
+/* ---- the set turns over in one piece, and settles with a small knock ---- */
+.st-retro .page-music :is(.art, .info, .set-frame) { transition: transform .8s var(--turn); }
+.st-retro .page-music.flipped .set-frame { transform: rotateY(-180deg); }
+
+/* ---- words and pictures ---- */
+.st-retro .art img, .st-retro .art img.art-prev { transition: none; }
+.st-retro .art img.art-prev { display: none; }
+.st-retro .meta.swap { animation: none; }
+.st-retro .meta.swap h1 { animation: rt-type .55s steps(16) backwards; }
+.st-retro .meta.swap .sub { animation: rt-type .3s steps(10) .4s backwards; }
+@keyframes rt-type { from { clip-path: inset(-20px 100% -20px -20px); } to { clip-path: inset(-20px -20px -20px -20px); } }
+
+/* ---- pages, cards and lists are drawn from the top down ---- */
+.st-retro #app.pg-enter .pages .pg { animation: none; }
+.st-retro #app.pg-enter :is(.mp-grid > *, .pc-rings > *, .pg-pc > *, .nw-list > *, .settings > *, .wx-stats > *) {
+  animation-name: rt-draw; animation-duration: .24s; animation-timing-function: steps(7); animation-fill-mode: backwards;
+}
+.st-retro .settings.set-switch :is(.set-dhead, .set-pane > *) { animation-name: rt-draw; animation-duration: .24s; animation-timing-function: steps(7); }
+@keyframes rt-draw { from { clip-path: inset(-20px -20px 100% -20px); } to { clip-path: inset(-20px -20px -20px -20px); } }
+.st-retro .menu { animation: none; }
+.st-retro .toast { transition: opacity .12s steps(3), transform .18s steps(4); }
+
+/* the outline that runs from a button to what it opens (retro-motion.js) */
+.rt-zoom { position: fixed; z-index: 90; left: 0; top: 0; pointer-events: none; border: 1px solid var(--ink); border-radius: 3px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .st-retro :is(.controls .play, .db-play, .switch::after, .play svg, .toast), .st-retro .page-music :is(.art, .info, .set-frame) { transition: none; }
+  .st-retro .switch::after { transition: none; }
+  .st-retro .meta.swap :is(h1, .sub), .st-retro #app.pg-enter *, .st-retro .settings.set-switch * { animation: none !important; }
+}
+.st-retro #app.gaming :is(.play, .switch::after, .play svg, .toast, .art, .info, .set-frame) { transition: none; }
+.st-retro #app.gaming .switch::after { transition: none; }
+.st-retro #app.gaming :is(.meta.swap h1, .meta.swap .sub), .st-retro #app.gaming.pg-enter *, .st-retro #app.gaming .settings.set-switch * { animation: none !important; }

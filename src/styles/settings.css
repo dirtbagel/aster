@@ -79,7 +79,8 @@
   .settings[data-view="detail"]:not(.searching) .set-side { display: none; }
   .settings.searching .set-cats { display: none; }
   .settings.searching .set-side { grid-row: 1; margin-bottom: 14px; }
-  .settings .set-back { display: flex; width: 44px; min-height: 44px; margin-left: -8px; outline-offset: -3px; }
+  .settings .set-back { display: flex; width: 44px; min-height: 44px; margin-left: 4px; }
+  .set-dhead { min-height: 52px; } /* room for the arrow's focus ring, which the page would cut off */
   .set-chev { display: block; }
   .settings .set-cat[aria-current] { background: none; font-weight: 500; }
   .set-arrows { display: none; }

@@ -47,7 +47,7 @@ const denied = (key) => DENY.has(key) || DENY_LIKE.some((r) => r.test(key));
 
 // Friendly names for the change list; keys not named here are spelled out from their name.
 const NAMES = {
-  style: 'Style', retroColours: 'Retromorphism colours', theme: 'Light or dark', dull: 'Dull mode', dullGaming: 'Dull mode while gaming', breath: 'Breathing light',
+  style: 'Style', retroTheme: 'Retromorphism colours', retroAccent: 'Retromorphism main colour', retroColours: 'Retromorphism colours you changed', theme: 'Light or dark', dull: 'Dull mode', dullGaming: 'Dull mode while gaming', breath: 'Breathing light',
   viz: 'Visualizer', vizStyle: 'Visualizer style', vizGrad: 'Visualizer colours', vizInt: 'Visualizer strength',
   nightDim: 'Dim at night', nightFrom: 'Dim from', nightTo: 'Dim until',
   themePreset: 'Theme', themeSrc: 'Theme colours from', themeWhen: 'When the theme shows', themeMine: 'Your themes',

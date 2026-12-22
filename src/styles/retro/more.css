@@ -113,6 +113,5 @@
 .st-retro .db:not([data-layout="two"]) :is(.db-clock, .db-wx .db-big) { font-size: 40px; }
 .st-retro :is(.sr-in, .set-search input):focus-visible { outline: 0 !important; }
 .st-retro .set-search:focus-within { box-shadow: inset 0 2px 4px var(--lo), 0 0 0 3px var(--acc2); }
-.st-retro .page-music .art-wrap:has(.flipped)::after { display: none; }
-.st-retro .settings .set-back { border-radius: 9px; outline-offset: -3px !important; }
+.st-retro .settings .set-back { border-radius: 9px; outline-offset: 0 !important; }
 .st-retro .wx-24c span:is(.lo, .hi) { color: var(--lcdink); }

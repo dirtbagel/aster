@@ -2,6 +2,10 @@
 
 /* the Music page: the level meter goes first, then the title and the keys get smaller */
 .st-retro .page-music .panel { container: xp / inline-size; }
+@container xp (max-width: 580px) { /* a slimmer meter leaves the artist and album room */
+  .page-music .xmeter { width: 97px; gap: 3px; margin-right: 6px; }
+  .page-music .xmeter i { width: 7px; }
+}
 @container xp (max-width: 470px) {
   .st-retro .page-music .xmeter { display: none; }
   .st-retro .page-music .controls { display: grid; grid-template-columns: .8fr 1fr 1.5fr 1fr .8fr; column-gap: 7px; }
@@ -31,7 +35,7 @@
 .st-retro #app.page-music.lay-strip .controls .ib { width: 46px; height: 44px; }
 .st-retro #app.page-music.lay-strip .controls .ib.small { width: 40px; }
 .st-retro #app.page-music.lay-strip .play { width: 68px; height: 44px; }
-.st-retro #app.page-music.lay-strip .art-wrap::after { display: none; }
+.st-retro #app.page-music.lay-strip .set-frame { display: none; }
 .st-retro #app.page-music.lay-strip .art { width: calc(min(100cqw, 100cqh) - 20px); box-shadow: 0 0 0 9px var(--bezel), 0 0 0 10px var(--edge); }
 @container main (max-width: 860px) {
   .st-retro #app.page-music.lay-strip .panel { grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: none; grid-template-areas: "meta meta" "seek seek" "ctrls vol"; }
@@ -127,4 +131,10 @@
   .st-retro #app.bar-rail .seek-wrap { padding: 2px 10px 8px; }
   .st-retro #app.bar-rail .controls { margin: 8px 0 4px !important; }
   .st-retro #app.bar-rail .controls .ib, .st-retro #app.bar-rail .play { height: 36px; }
+}
+
+/* the narrowest windows: the choices share the row evenly, and the source is just its lamp and arrow */
+@container main (max-width: 280px) {
+  .st-retro .settings .seg :is(button, span) { padding-inline: 4px; font-size: 12px; }
+  .st-retro .chip #source-name { display: none; }
 }

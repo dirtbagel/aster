@@ -1,31 +1,39 @@
-// Retromorphism's own colours (Settings › Appearance › Retromorphism colours). Out of the box they
-// live in styles/retro/tokens.css. Each colour you change is worked out here into every shade
-// that style draws with it, and set on <html>, over the stylesheet's.
+// Retromorphism's colours (Settings › Appearance › Retromorphism colours). Out of the box they
+// live in styles/retro/tokens.css. A ready-made set, or one worked out from your main colour
+// (retro-themes.js), is laid over those, and any single colour you change goes on top. Each is
+// worked out here into every shade the style draws with it, and set on <html>.
 //
 // Whatever is picked, words stay readable: a colour used for text or small icons is moved
 // lighter or darker until it stands out enough from the plastic or the screen behind it, and
 // the symbol on a coloured key is dark or white, whichever reads better.
 import { contrast } from './color.js';
+import { MINE, fromLch, themeColours, themeId } from './retro-themes.js';
 
 export const HEX = /^#[0-9a-f]{6}$/i;
 const STORE = 'retroColours';
 
 /** The colours you can change: [key, name, the default in Dark, the default in Light]. */
 export const RETRO = [
-  ['keys', 'Main keys and lights', '#ff7a2f', '#f0692a'],
-  ['screen', 'Screens', '#ffb43c', '#b3c4a2'],
+  ['keys', 'Main keys and lights', '#ff7a2f', '#e8602a'],
+  ['screen', 'Screens', '#ffb43c', '#b9c795'],
   ['s1', 'First stripe', '#2f9c95', '#2f9c95'],
   ['s2', 'Second stripe', '#e9b53a', '#e9b53a'],
   ['s3', 'Third stripe', '#f07c2c', '#f07c2c'],
   ['s4', 'Fourth stripe', '#d6423a', '#d6423a'],
 ];
 
-// What text can sit on (tokens.css): the plastic, the wells pressed into it, and the keys.
+// What text can sit on: the ground, the cards, the wells pressed into them and the two halves of
+// a key, as [lightness, strength], the same numbers as in tokens.css. A set's tint colours them.
 const PLASTIC = {
-  dark: ['#26272a', '#313337', '#1f2022', '#43464c', '#363840'],
-  light: ['#d5d6d1', '#e7e8e3', '#cbccc6', '#fafaf6', '#e6e7e1'],
+  dark: { hue: 265, of: [[0.272, 0.005], [0.322, 0.007], [0.245, 0.003], [0.393, 0.009], [0.345, 0.011]] },
+  light: { hue: 86, of: [[0.875, 0.034], [0.932, 0.026], [0.845, 0.037], [0.975, 0.014], [0.918, 0.027]] },
+};
+const plastic = (theme, { hue, tint = 1 }) => {
+  const p = PLASTIC[theme === 'light' ? 'light' : 'dark'];
+  return p.of.map(([l, c]) => fromLch(l, c * tint, hue ?? p.hue));
 };
 
+/** The colours you changed one by one. */
 export function retroColours() {
   let v = null;
   try { v = JSON.parse(localStorage.getItem(STORE)); } catch { /* the defaults */ }
@@ -34,6 +42,11 @@ export function retroColours() {
 export function saveRetroColours(v) {
   if (Object.keys(v).length) localStorage.setItem(STORE, JSON.stringify(v)); else localStorage.removeItem(STORE);
 }
+
+/** Everything in use: the set, with your own changes over it. */
+export const coloursNow = (theme) => ({ ...themeColours(themeId(), theme === 'light'), ...retroColours() });
+/** Whether the keys' colour is one you chose yourself, which Dull mode then leaves alone. */
+export const ownKeys = () => themeId() === MINE || Boolean(retroColours().keys);
 
 const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 const hex = (c) => `#${c.map((v) => Math.round(Math.min(255, Math.max(0, v))).toString(16).padStart(2, '0')).join('')}`;
@@ -56,11 +69,12 @@ export function readable(c, on, to, ratio = 4.5) {
 export function retroVars(picked, theme) {
   const light = theme === 'light';
   const end = light ? '#000000' : '#ffffff';
-  const out = {};
+  const out = {}, body = plastic(theme, picked);
+  if (picked.hue != null) { out['--bh'] = picked.hue.toFixed(1); out['--bt'] = picked.tint.toFixed(2); }
   if (picked.keys) {
     const c = picked.keys, top = mix(c, '#ffffff', 0.16); // a key is a little paler along its top
     out['--acc'] = c;
-    out['--acc2'] = readable(c, PLASTIC[light ? 'light' : 'dark'], end);
+    out['--acc2'] = readable(c, body, end);
     out['--onacc'] = worst('#ffffff', [c, top]) > worst('#15130f', [c, top]) ? '#ffffff' : '#15130f';
   }
   if (picked.screen) {
@@ -82,4 +96,4 @@ export function retroVars(picked, theme) {
 }
 
 /** Whether the main colour is so close to the plastic that a key or light hardly shows. */
-export const keysFaint = (c, theme) => contrast(c, PLASTIC[theme === 'light' ? 'light' : 'dark'][1]) < 1.6;
+export const keysFaint = (theme) => { const c = coloursNow(theme); return Boolean(c.keys) && contrast(c.keys, plastic(theme, c)[1]) < 1.6; };
