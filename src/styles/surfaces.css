@@ -217,7 +217,7 @@ h1, .wx-temp, .mp-t { font-feature-settings: 'ss01'; }
 .empty-i circle[stroke-dasharray] { transform-origin: 12px 12px; animation: spin 2.4s linear infinite; }
 .empty-t { font-family: var(--f-display); font-weight: 700; font-size: 17px; letter-spacing: -0.01em; }
 .empty-h { max-width: 340px; font-size: 13px; line-height: 1.45; color: var(--text-3); }
-.empty-b { margin-top: 10px; height: 34px; padding: 0 16px; border-radius: 99px; font-size: 13px; font-weight: 600; background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.14); transition: background .2s, transform .18s var(--ease); }
+.empty-b { flex: none; margin-top: 10px; height: 34px; padding: 0 16px; border-radius: 99px; font-size: 13px; font-weight: 600; background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.14); transition: background .2s, transform .18s var(--ease); }
 .empty-b:hover { background: rgba(255,255,255,0.2); }
 .empty-b:active { transform: scale(.95); }
 @keyframes spin { to { transform: rotate(360deg); } }

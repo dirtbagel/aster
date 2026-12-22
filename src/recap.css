@@ -34,5 +34,6 @@
 /* The Games heading: the count, then the order switch at the end */
 .lp-head:has(.pt-sort) { justify-content: flex-start; flex-wrap: wrap; align-items: center; }
 .pt-sort { margin-left: auto; }
+@container main (max-width: 330px) { .pt-sort { display: flex; flex: 1 1 100%; margin-left: 0; } .pt-sort .lr-b { flex: 1 1 auto; padding-inline: 2px; font-size: 11px; } }
 
 @media (prefers-reduced-motion: reduce) { .lr-b { transition: none; } }

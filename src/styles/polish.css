@@ -345,6 +345,6 @@
 .wx-pill svg { opacity: .7; }
 @container main (max-width: 520px) { .wx-pill span { display: none; } }
 /* Empty state: the button and when Aster last tried, side by side */
-.empty-row { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
+.empty-row { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 12px; margin-top: 10px; }
 .empty-row .empty-b { margin-top: 0; }
 .empty-when { font-size: 12px; color: var(--text-3); }

@@ -23,7 +23,7 @@
 
 .set-detail { min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; padding: 4px 4px 8px 0; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,0.2) transparent; }
 .set-dhead { display: flex; align-items: center; gap: 6px; min-height: 40px; }
-.set-dt { display: flex; align-items: center; gap: 10px; margin: 0; font-family: var(--f-display); font-weight: 700; font-size: 22px; letter-spacing: -0.02em; }
+.set-dt { display: flex; align-items: center; gap: 10px; min-width: 0; margin: 0; font-family: var(--f-display); font-weight: 700; font-size: 22px; letter-spacing: -0.02em; }
 .set-dt .set-tile { width: 32px; height: 32px; border-radius: 9px; }
 .settings .set-back { display: none; flex: none; width: 34px; min-height: 34px; padding: 0; justify-content: center; border-radius: 50%; }
 .set-pane { display: flex; flex-direction: column; gap: 18px; }
@@ -271,20 +271,25 @@
   .settings *, .settings { animation: none !important; transition: none !important; }
 }
 #app.gaming .settings, #app.gaming .settings * { animation: none !important; transition: none !important; }
-/* A narrow window: choices go under their label and share the row's width, so they never run past
-   its edge. Four or more do this first, the rest in a very narrow one (rows with a layout of their
-   own are left to it). */
-@container main (max-width: 440px) {
-  .settings .choice-row:not(.lay-pick, .ck-wrap):has(> .seg > :nth-child(4)) { flex-wrap: wrap; row-gap: 8px; padding-block: 10px; }
-  .settings .choice-row:not(.lay-pick, .ck-wrap):has(> .seg > :nth-child(4)) > .set-lab { flex: 1 1 100%; }
-  .settings .choice-row:not(.lay-pick, .ck-wrap) > .seg:has(> :nth-child(4)) { display: flex; flex: 1 1 100%; min-width: 0; }
-  .settings .choice-row:not(.lay-pick, .ck-wrap) > .seg:has(> :nth-child(4)) button { flex: 1 1 auto; min-width: 0; padding-inline: 4px; text-align: center; justify-content: center; }
+/* A narrow group (a small window, or two groups side by side in a big one): choices go under their
+   label and share the row's width, so they neither run past its edge nor squeeze the words. Four or
+   more do this first, the rest in a very narrow one (rows with a layout of their own are left to it). */
+.set-group { container: group / inline-size; }
+@container group (max-width: 480px) {
+  .settings .choice-row:not(.lay-pick):has(> .seg > :nth-child(4)) { flex-wrap: wrap; row-gap: 8px; padding-block: 10px; }
+  .settings .choice-row:not(.lay-pick):has(> .seg > :nth-child(4)) > .set-lab { flex: 1 1 100%; }
+  .settings .choice-row:not(.lay-pick) > .seg:has(> :nth-child(4)) { display: flex; flex: 1 1 100%; min-width: 0; }
+  .settings .choice-row:not(.lay-pick) > .seg:has(> :nth-child(4)) button { flex: 1 1 auto; min-width: 0; padding-inline: 4px; text-align: center; justify-content: center; }
 }
-@container main (max-width: 330px) {
-  .settings .choice-row:not(.lay-pick, .ck-wrap):has(> .seg) { flex-wrap: wrap; row-gap: 8px; padding-block: 10px; }
-  .settings .choice-row:not(.lay-pick, .ck-wrap):has(> .seg) > .set-lab { flex: 1 1 100%; }
-  .settings .choice-row:not(.lay-pick, .ck-wrap) > .seg { display: flex; flex: 1 1 100%; min-width: 0; }
-  .settings .choice-row:not(.lay-pick, .ck-wrap) > .seg button { flex: 1 1 auto; min-width: 0; padding-inline: 4px; text-align: center; justify-content: center; }
+@container group (max-width: 300px) {
+  .settings .set-page .set-key { display: none; }
+  .settings .seg:has(> :nth-child(5)) { flex-wrap: wrap; border-radius: 14px; }
+  .settings .set-action { flex-wrap: wrap; row-gap: 6px; padding-block: 10px; }
+  .settings .set-action > .set-lab { flex: 1 1 100%; }
+  .settings .choice-row:not(.lay-pick):has(> .seg) { flex-wrap: wrap; row-gap: 8px; padding-block: 10px; }
+  .settings .choice-row:not(.lay-pick):has(> .seg) > .set-lab { flex: 1 1 100%; }
+  .settings .choice-row:not(.lay-pick) > .seg { display: flex; flex: 1 1 100%; min-width: 0; }
+  .settings .choice-row:not(.lay-pick) > .seg button { flex: 1 1 auto; min-width: 0; padding-inline: 4px; text-align: center; justify-content: center; }
 }
 /* A narrow window: the Sunrise date picker goes under its label instead of squeezing it */
 @container main (max-width: 640px) {
@@ -292,4 +297,5 @@
   .settings .choice-row:has(> .ssn-prev) > .set-lab { flex: 1 1 100%; }
   .ssn-prev { margin-left: auto; }
 }
+@container main (max-width: 330px) { .set-dt { font-size: 19px; } }
 .mp-card:is(.sz-S, .sz-T) .mp-name { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
