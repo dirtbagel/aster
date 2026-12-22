@@ -268,16 +268,19 @@ pub async fn dash_open(
     Ok(())
 }
 
-/// Close the dashboard. With `show_main`, the main window comes back.
-#[tauri::command]
-pub async fn dash_close(app: AppHandle, show_main: bool) {
-    if show_main {
-        if let Some(m) = app.get_webview_window("main") {
-            let _ = m.show();
-            let _ = m.unminimize();
-            let _ = m.set_focus();
-        }
+/// Bring the main window back to the front.
+pub fn show_main(app: &AppHandle) {
+    if let Some(m) = app.get_webview_window("main") {
+        let _ = m.show();
+        let _ = m.unminimize();
+        let _ = m.set_focus();
     }
+}
+
+/// Close the dashboard and bring the main window back.
+#[tauri::command]
+pub async fn dash_close(app: AppHandle) {
+    show_main(&app);
     // Closing it stops its readings and tells the main window (main.rs).
     if let Some(w) = app.get_webview_window("dash") {
         let _ = w.close();
@@ -290,12 +293,6 @@ pub async fn dash_size(app: AppHandle, w: f64, h: f64) {
     if let Some(d) = app.get_webview_window("dash") {
         let _ = d.set_size(tauri::LogicalSize::new(w, h));
     }
-}
-
-/// Close Aster from the dashboard (the main window may be hidden).
-#[tauri::command]
-pub fn app_quit(app: AppHandle) {
-    app.exit(0);
 }
 
 // ---------- Overlay ticker ----------

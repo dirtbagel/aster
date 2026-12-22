@@ -2,7 +2,8 @@
 // only with transform/opacity, re-checked once a minute, and switched off while
 // gaming (unless 'Keep effects during games' is on), in Dull mode, or when the window is hidden.
 import { registerExtra, extra } from './extras.js';
-import { weatherCheck, weatherNow, wxOf } from './weather.js';
+import { skyWeather, weatherCheck, weatherNow, wxOf } from './weather.js';
+import { showAllWeather } from './debug.js';
 import { isGaming } from './launcher.js';
 import { seasonsUpdate } from './seasons.js';
 import { rain, skyTiles } from './sky-tiles.js';
@@ -50,7 +51,7 @@ railStars.setAttribute('aria-hidden', 'true');
 railStars.innerHTML = '<i></i>';
 app.append(railStars);
 // Rain behind the pages: fast enough that a small tile never shows its repeat
-app.style.setProperty('--rain-sky', rain(300, 300, 2250, 0.15, 0.4));
+app.style.setProperty('--rain-sky', rain(420, 420, 1700, 0.16, 0.65));
 // Cloud and fog: a wide tile of soft, overlapping puffs (feathered ellipses, no blur filter),
 // drawn once. Clouds are rounder and sit high; fog is long, flat and low.
 function puffs(w, h, n, { rx = [60, 140], ry = [30, 60], y = [0.2, 0.8], lo = 0.35 } = {}) {
@@ -80,7 +81,7 @@ function phase(now) {
   return n > rise && n < set ? 'day' : 'night';
 }
 function falling() {
-  const c = weatherNow().wx?.current?.weather_code;
+  const c = skyWeather()?.weather_code;
   if (c == null) return '';
   const k = wxOf(c)[2];
   return k === 'rain' || k === 'storm' ? 'rain' : k === 'snow' ? 'snow' : k === 'cloud' || k === 'fog' ? 'grey' : '';
@@ -88,7 +89,7 @@ function falling() {
 
 // Cloud and fog (effects.css): 'cloud' when it's overcast, 'partly' for a lighter sky, 'fog' for mist.
 function cover() {
-  const c = weatherNow().wx?.current?.weather_code;
+  const c = skyWeather()?.weather_code;
   if (c == null) return '';
   const k = wxOf(c)[2];
   return k === 'cloud' || k === 'fog' || k === 'partly' ? k : '';
@@ -101,7 +102,9 @@ export function ambienceUpdate() {
   const now = new Date();
   app.classList.toggle('gaming', gameCalm());
   const quiet = gameCalm() || app.classList.contains('dull');
-  const on = extra('livingBg') && !quiet;
+  // A test sky (Settings › Debug) shows its effects even where their own switches are off.
+  const wants = (key) => extra(key) || showAllWeather();
+  const on = wants('livingBg') && !quiet;
   sky.hidden = !on;
   const place = skyPlace();
   // The sidebar's layers match its width (it widens to a labelled menu in big windows).
@@ -111,14 +114,14 @@ export function ambienceUpdate() {
   if (on) {
     // Real-time sky (sky-day.js) sets the colours itself and still names the phase for the clouds.
     sky.dataset.sky = real ? applySkyLook(sky, skyLook(now, place.lat, place.lon)) : phase(now);
-    sky.dataset.wx = extra('livingWx') ? falling() : '';
-    sky.dataset.cloud = extra('livingCloud') ? cover() : '';
+    sky.dataset.wx = wants('livingWx') ? falling() : '';
+    sky.dataset.cloud = wants('livingCloud') ? cover() : '';
   }
-  skyWxUpdate({ on, sky, rail: season, railW, fall: on && extra('livingWx') ? falling() : '', lat: place?.lat ?? null });
+  skyWxUpdate({ on, sky, rail: season, railW, fall: on && wants('livingWx') ? falling() : '', lat: place?.lat ?? null });
   skyNightUpdate({ quiet });
   // Rain or snow falling outside also comes down the sidebar, which sits over the backdrop,
   // in place of the season's own particles.
-  const wx = on && extra('livingWx') ? falling() : '';
+  const wx = on && wants('livingWx') ? falling() : '';
   const railWx = wx === 'rain' || wx === 'snow' ? wx : '';
   season.dataset.wx = railWx;
   season.hidden = !railWx;
@@ -138,6 +141,7 @@ setInterval(() => { if (!document.hidden) ambienceUpdate(); }, MIN);
 window.addEventListener('aster:extras', () => { ambienceUpdate(); weatherCheck(); });
 window.addEventListener('aster:weather', ambienceUpdate); // the forecast arrived or changed
 window.addEventListener('aster:game', ambienceUpdate);
+window.addEventListener('aster:debug', (e) => { if (!e.detail?.wx) ambienceUpdate(); }); // the test moon; a test sky arrives as weather
 // Resizing fires many times a frame: re-check once per frame at most.
 let resizeQueued = false;
 window.addEventListener('resize', () => {

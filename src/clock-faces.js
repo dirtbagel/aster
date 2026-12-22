@@ -78,24 +78,27 @@ const shortTime = (d, p) => d.toLocaleTimeString([], { hour: 'numeric', minute: 
 // Each face builds its parts once and returns draw(now, prefs, first): `first` is true when it
 // has just been built or come back into view, so nothing folds or sweeps into place.
 function minimalFace(box) {
-  const row = mk('div', 'dk-row');
-  const hm = mk('span', 'dk-hm'), sec = mk('span', 'dk-sec'), ap = mk('span', 'dk-ap');
-  row.append(hm, sec, ap);
+  // AM or PM and the seconds stand beside the time without taking room, so the time itself is centred.
+  const row = mk('div', 'dk-row mn-row');
+  const hm = mk('span', 'dk-hm'), side = mk('span', 'mn-side'), sec = mk('span', 'dk-sec'), ap = mk('span', 'dk-ap');
+  side.append(ap, sec);
+  row.append(hm, side);
   box.append(row);
   return (d, p) => {
     const t = parts(d, p);
     set(hm, `${t.h}:${t.m}`);
     sec.hidden = !p.secs;
-    if (p.secs) set(sec, `:${t.s}`);
+    if (p.secs) set(sec, t.s);
     set(ap, t.ap);
   };
 }
 
 // A split-flap card: the new top half and old bottom half sit still while two flaps fold
-// over them (the old top falls, then the new bottom lands), then the card settles.
+// over them (the old top falls, then the new bottom lands). A shadow deepens on a flap as it turns
+// away from the light and lifts as it lands.
 function flipCard() {
   const c = mk('span', 'fl-card');
-  const half = (cls) => { const s = mk('span', cls); s.append(mk('b')); return s; };
+  const half = (cls) => { const s = mk('span', cls); s.append(mk('b'), mk('i')); return s; };
   const top = half('fl-h fl-top'), bot = half('fl-h fl-bot'), fallT = half('fl-h fl-top fl-flap'), fallB = half('fl-h fl-bot fl-flap');
   fallT.hidden = fallB.hidden = true;
   c.append(top, bot, fallT, fallB);
@@ -114,9 +117,11 @@ function flipCard() {
       fallT.hidden = fallB.hidden = false;
       // 'both': the landing flap has to stand on edge while it waits for the first one to fall.
       // Left to lie flat, it would show the new number before the card had turned.
-      const ease = { duration: 260, fill: 'both' };
-      fallT.animate([{ transform: 'rotateX(0deg)' }, { transform: 'rotateX(-90deg)' }], { ...ease, easing: 'ease-in' });
-      const land = fallB.animate([{ transform: 'rotateX(90deg)' }, { transform: 'rotateX(0deg)' }], { ...ease, delay: 260, easing: 'cubic-bezier(.3,1.4,.6,1)' });
+      const ease = { duration: 300, fill: 'both' };
+      fallT.animate([{ transform: 'rotateX(0deg)' }, { transform: 'rotateX(-90deg)' }], { ...ease, easing: 'cubic-bezier(.5,0,.9,.6)' });
+      fallT.lastChild.animate([{ opacity: 0 }, { opacity: 1 }], { ...ease, easing: 'ease-in' });
+      fallB.lastChild.animate([{ opacity: 1 }, { opacity: 0 }], { ...ease, delay: 300, easing: 'ease-out' });
+      const land = fallB.animate([{ transform: 'rotateX(90deg)' }, { transform: 'rotateX(0deg)' }], { ...ease, duration: 380, delay: 300, easing: 'cubic-bezier(.2,1.15,.5,1)' });
       land.onfinish = () => { write(bot, v); fallT.hidden = fallB.hidden = true; land.cancel(); };
     },
   };
@@ -126,7 +131,8 @@ function flipFace(box) {
   const hh = flipCard(), mm = flipCard(), ss = flipCard();
   const ap = mk('span', 'dk-ap fl-ap');
   ss.el.classList.add('fl-s');
-  row.append(hh.el, mm.el, ss.el, ap);
+  hh.el.append(ap); // small, in the corner of the hour, as on a real flip clock
+  row.append(hh.el, mm.el, ss.el);
   box.append(row);
   return (d, p, first, still) => {
     const t = parts(d, p);
@@ -141,22 +147,29 @@ function flipFace(box) {
 
 function analogueFace(box) {
   const s = svgEl('svg', { viewBox: '-100 -100 200 200', class: 'an-svg', 'aria-hidden': 'true' });
-  s.append(svgEl('circle', { r: '96', class: 'an-glow' }), svgEl('circle', { r: '92', class: 'an-face' }));
+  s.append(svgEl('circle', { r: '94', class: 'an-face' }));
   for (let i = 0; i < 60; i++) {
     const big = i % 5 === 0;
-    s.append(svgEl('line', { x1: '0', y1: big ? '-84' : '-87', x2: '0', y2: '-90', class: big ? 'an-tick big' : 'an-tick', transform: `rotate(${i * 6})` }));
+    s.append(svgEl('line', { x1: '0', y1: big ? '-81' : '-86.5', x2: '0', y2: '-88', class: big ? 'an-tick big' : 'an-tick', transform: `rotate(${i * 6})` }));
   }
   const hand = (cls, len, tail) => { const g = svgEl('g', { class: `an-hand ${cls}` }); g.append(svgEl('line', { x1: '0', y1: String(tail), x2: '0', y2: String(-len) })); s.append(g); return g; };
-  const hr = hand('an-h', 50, 8), mn = hand('an-m', 76, 10), sc = hand('an-s', 82, 16);
-  sc.append(svgEl('circle', { r: '3.2' }));
-  s.append(svgEl('circle', { r: '4', class: 'an-pin' }));
+  const hr = hand('an-h', 48, 0), mn = hand('an-m', 74, 0);
+  s.append(svgEl('circle', { r: '4.6', class: 'an-pin' }));
+  const sc = hand('an-s', 80, 16);
+  sc.append(svgEl('circle', { r: '2.6' }));
   box.append(s);
   const turn = (g, deg) => { const v = `rotate(${deg.toFixed(2)}deg)`; if (g.style.transform !== v) g.style.transform = v; };
+  // The hour and minute hands glide to their next place, always the short way round.
+  const glide = (g, deg, now) => {
+    g._a = g._a == null || now ? deg : g._a + ((((deg - g._a) % 360) + 540) % 360) - 180;
+    g.classList.toggle('glide', !now);
+    turn(g, g._a);
+  };
   let sweep = null;
   return (d, p, first, still) => {
     const h = d.getHours() % 12, m = d.getMinutes(), sec = d.getSeconds();
-    turn(hr, h * 30 + m * 0.5);
-    turn(mn, m * 6); // steps once a minute
+    glide(hr, h * 30 + m * 0.5, first || still);
+    glide(mn, m * 6, first || still); // moves once a minute
     sc.style.display = p.secs ? '' : 'none';
     if (p.secs && p.smooth && !still) {
       // The smooth hand turns by itself once a minute (an animation the graphics card runs, nothing
@@ -177,8 +190,8 @@ function orbitFace(box, sun) {
   const s = svgEl('svg', { viewBox: '-100 -100 200 200', class: 'or-svg', 'aria-hidden': 'true' });
   const R = 78;
   s.append(svgEl('circle', { r: String(R), class: 'or-ring' }));
-  const day = svgEl('path', { class: 'or-day' });
-  s.append(day);
+  const glow = svgEl('path', { class: 'or-day-glow' }), day = svgEl('path', { class: 'or-day' });
+  s.append(glow, day);
   for (let i = 0; i < 24; i++) {
     const big = i % 6 === 0;
     s.append(svgEl('line', { x1: '0', y1: String(-R - (big ? 7 : 4)), x2: '0', y2: String(-R - 1.5), class: big ? 'or-tick big' : 'or-tick', transform: `rotate(${i * 15 + 180})` }));
@@ -190,13 +203,14 @@ function orbitFace(box, sun) {
     return [hr, t];
   });
   const body = svgEl('g', { class: 'or-body' });
-  body.append(svgEl('circle', { r: '13', class: 'or-halo' }), svgEl('circle', { r: '6.5', class: 'or-dot' }));
+  body.append(svgEl('circle', { r: '19', class: 'or-halo far' }), svgEl('circle', { r: '12', class: 'or-halo' }), svgEl('circle', { r: '6', class: 'or-dot' }));
   s.append(body);
   const mid = mk('div', 'or-mid');
   const time = mk('span', 'dk-hm or-time'), sec = mk('span', 'dk-sec or-sec'), ap = mk('span', 'dk-ap'), note = mk('span', 'or-note');
-  const tl = mk('div', 'dk-row');
-  tl.append(time, sec, ap);
-  mid.append(tl, note);
+  // The seconds and AM or PM sit under the time, so the longest time still fits inside the ring.
+  const under = mk('div', 'dk-row or-under');
+  under.append(sec, ap);
+  mid.append(time, under, note);
   box.append(s, mid);
   const at = (date) => ((date.getHours() * 60 + date.getMinutes()) / 1440) * 360 + 180;
   const pt = (deg) => { const a = (deg * Math.PI) / 180; return [Math.sin(a) * R, -Math.cos(a) * R]; };
@@ -205,7 +219,8 @@ function orbitFace(box, sun) {
     const t = parts(d, p);
     set(time, `${t.h}:${t.m}`);
     sec.hidden = !p.secs;
-    if (p.secs) set(sec, `:${t.s}`);
+    under.hidden = !p.secs && !t.ap;
+    if (p.secs) set(sec, t.s);
     set(ap, t.ap);
     for (const [hr, el] of labels) set(el, p.hours === '12' ? ['12a', '6a', '12p', '6p'][hr / 6] : pad(hr));
     const { rise, set: down } = sun();
@@ -214,7 +229,9 @@ function orbitFace(box, sun) {
       arcKey = key;
       const a0 = at(rise), a1 = at(down) + (at(down) < at(rise) ? 360 : 0);
       const [x0, y0] = pt(a0), [x1, y1] = pt(a1);
-      day.setAttribute('d', `M${x0.toFixed(2)} ${y0.toFixed(2)}A${R} ${R} 0 ${a1 - a0 > 180 ? 1 : 0} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`);
+      const arc = `M${x0.toFixed(2)} ${y0.toFixed(2)}A${R} ${R} 0 ${a1 - a0 > 180 ? 1 : 0} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`;
+      day.setAttribute('d', arc);
+      glow.setAttribute('d', arc);
     }
     const daytime = d >= rise && d < down;
     body.classList.toggle('night', !daytime);
@@ -230,13 +247,20 @@ function wordsFace(box) {
   const w = mk('div', 'wd-lines');
   box.append(w);
   let last = '';
-  return (d) => {
+  return (d, p, first, still) => {
     const lines = timeWords(d);
     const key = lines.map(([t]) => t).join(' ');
     if (key === last) return;
     last = key;
-    w.replaceChildren(...lines.map(([t, hour]) => mk('span', hour ? 'wd-l wd-hour' : 'wd-l', t)));
+    const write = () => w.replaceChildren(...lines.map(([t, hour]) => mk('span', hour ? 'wd-l wd-hour' : 'wd-l', t)));
     w.setAttribute('aria-label', key);
+    if (first || still || !w.firstChild) { write(); return; }
+    // The old words fade away, then the new ones come up in their place.
+    w.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 350, easing: 'ease-in' }).onfinish = () => {
+      if (last !== key) return;
+      write();
+      w.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 600, easing: 'ease-out' });
+    };
   };
 }
 

@@ -25,7 +25,7 @@ export async function toggleDash(on = !open) {
       feed();
     } catch (e) { toast(`Dashboard: ${e}`); }
   } else {
-    await invoke('dash_close', { showMain: true }).catch(console.error);
+    await invoke('dash_close').catch(console.error);
   }
   sync();
 }

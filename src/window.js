@@ -112,7 +112,7 @@ const updateClock = () => {
   ampm.textContent = ap;
   ckTime.replaceChildren(hm, ...(ap ? [' ', ampm] : []));
   ckDate.textContent = now.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
-  el.clock.setAttribute('aria-label', `${timeFmt.format(now)}, ${now.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' })}`);
+  el.clock.setAttribute('aria-label', `${timeFmt.format(now)}, ${now.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' })}. Open the desk clock`);
 };
 // Tick on the minute, so the clock never runs up to a few seconds behind.
 (function clockLoop() {
@@ -122,7 +122,7 @@ const updateClock = () => {
 
 // ---------- Lock position ----------
 // Locked, the window can't be dragged or resized, so it stays put on the second screen.
-// "deep": a press anywhere in the top bar or the rail drags, even on the clock or
+// "deep": a press anywhere in the top bar or the rail drags, even on a label or
 // the empty space around things (a bare attribute only counts a press on the
 // element itself, so dragging seemed to fail at random). Buttons still click.
 export function applyDrag() {

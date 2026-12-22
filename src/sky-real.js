@@ -79,10 +79,12 @@ export function backdropSky(date, lat, lon, w, h) {
     for (let i = 0; i < pairs.length; i += 2) {
       const a = pts[pairs[i]], b = pts[pairs[i + 1]];
       if (!a || !b || (!inside(a) && !inside(b)) || across(list[pairs[i]], list[pairs[i + 1]], facing(lat))) continue;
-      lines += `M${a[0].toFixed(1)} ${a[1].toFixed(1)}L${b[0].toFixed(1)} ${b[1].toFixed(1)}`;
+      // Each line stops just short of its stars, so they stay clean points of light.
+      const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy), g = Math.min(6, l * 0.2) / (l || 1);
+      lines += `M${(a[0] + dx * g).toFixed(1)} ${(a[1] + dy * g).toFixed(1)}L${(b[0] - dx * g).toFixed(1)} ${(b[1] - dy * g).toFixed(1)}`;
     }
   }
-  let steady = lines ? `<path d="${lines}" stroke="#c8d6ff" stroke-opacity=".16" stroke-width=".8" stroke-linecap="round" fill="none"/>` : '';
+  let steady = lines ? `<path d="${lines}" stroke="#cfdcff" stroke-opacity=".24" stroke-width=".7" stroke-linecap="round" fill="none"/>` : '';
   let twinkle = '';
   list.forEach((s, i) => {
     if (!inside(pts[i])) return;

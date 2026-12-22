@@ -15,6 +15,7 @@ import { moodListen } from './song-mood.js';
 // redraws what changed, so a ring of strips costs far less than the whole area.
 const vizParts = [...el.viz.querySelectorAll('canvas')].map((c) => ({ c, ctx: c.getContext('2d'), x: -1, y: -1, drawn: false }));
 const vizCtx = vizParts[0].ctx;
+const nameRange = document.createRange(); // measures the song's name as written, not its whole line
 let vizTarget = new Float32Array(40);
 const vizShown = new Float32Array(40);
 const waveShown = new Float32Array(40); // slower copy for the calm wave
@@ -247,8 +248,13 @@ function vizDraw() {
   let draw, shape, item, fxReach = 0;
   if (fx) {
     // Rings, Dust, Aurora or Constellation (viz-fx.js, viz-sky.js). Dull mode draws them in plain white, without the soft halo.
+    // The song's name, where it sits near the art: the softer styles fade out before reaching it.
+    const m = el.meta.getBoundingClientRect();
+    nameRange.selectNodeContents(el.title);
+    const words = [nameRange, el.artist, el.album].map((n) => n.getBoundingClientRect()).filter((r) => r.width);
+    const avoid = m.height && words.length ? [(Math.min(...words.map((r) => r.left)) - box.left) * dpr, (m.top - box.top) * dpr, (Math.min(m.right, Math.max(...words.map((r) => r.right))) - box.left) * dpr, (m.bottom - box.top) * dpr] : null;
     const cols = dull ? ['#e8e8ee'] : vizGradient ? vizPalette() : [vizPalette()[0] || '#fff'];
-    ({ shape, draw, reach: fxReach } = vizFx(vizStyle, { x0, y0, aw, ah, W, H, dpr, vf, out, now, dt, shown: vizShown, raw: vizTarget, dull, quiet: isGaming(), cols }));
+    ({ shape, draw, reach: fxReach } = vizFx(vizStyle, { x0, y0, aw, ah, W, H, dpr, vf, out, now, dt, shown: vizShown, raw: vizTarget, dull, quiet: isGaming(), cols, avoid }));
   } else if (wave) {
     // One smooth line around the art that swells with the music.
     const pts = [];

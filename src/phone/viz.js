@@ -172,7 +172,10 @@ function draw(h, show, now, dt) {
   let r;
   if (FX_STYLES.includes(style)) {
     const cols = dull() ? ['#e8e8ee'] : ph.look?.viz?.grad === false ? [colours()[0] || '#fff'] : colours();
-    r = vizFx(style, { ...g, cols });
+    // Clear of the song's name, as on the PC. Full-screen views keep it elsewhere.
+    const m = c.closest('.mu')?.querySelector('.mu-meta')?.getBoundingClientRect();
+    const avoid = m?.width ? [(m.left - box.left) * dpr, (m.top - box.top) * dpr, (m.right - box.left) * dpr, (m.bottom - box.top) * dpr] : null;
+    r = vizFx(style, { ...g, cols, avoid });
   } else r = style === 'wave' ? wave(g) : bars(g, level);
   // Skip a frame nobody could see: nothing moved by more than half a pixel.
   const prev = drawn.get(c);

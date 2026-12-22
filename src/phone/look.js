@@ -14,7 +14,7 @@ const sky = app.querySelector('.sky-tint');
 const KEEP = /^(theme-light|dull|my-accent|glass-(clear|frosted)|corners-(square|soft)|pal-ease)$/;
 let shownClasses = [];
 
-app.style.setProperty('--rain-sky', rain(300, 300, 2250, 0.15, 0.4));
+app.style.setProperty('--rain-sky', rain(420, 420, 1700, 0.16, 0.65));
 
 function applyLook(l) {
   if (!l) return;

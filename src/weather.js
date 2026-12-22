@@ -7,6 +7,7 @@ import SunCalc from 'suncalc';
 import { emptyState, esc, loadingState, readJson } from './util.js';
 import { isGaming } from './launcher.js';
 import { iconFor, wxOf, wxSvg } from './wx-icons.js';
+import { testingWeather, withTestWeather } from './debug.js';
 // "Try again" on the error card
 document.addEventListener('click', (e) => { if (e.target.closest('[data-act="wx-retry"]')) weatherCheck(true); });
 
@@ -104,7 +105,11 @@ export function fromMet(met, lat, lon) {
 export let wxPlace = readJson('wxPlace'); // { name, lat, lon, auto }
 let wx = null;                      // last forecast
 export { iconFor, wxOf, wxSvg };
-export const weatherNow = () => ({ wx, place: wxPlace, err: wxError, at: wxAt, tried: wxTried, kind: wxKind() });
+// What the app shows: the real forecast, or the same one under a test sky (Settings › Debug).
+const shownWx = () => (wx && testingWeather() ? { ...wx, current: withTestWeather(wx.current) } : wx);
+export const weatherNow = () => ({ wx: shownWx(), place: wxPlace, err: wxError, at: wxAt, tried: wxTried, kind: wxKind() });
+/** The weather right now for the backdrop: a test sky works even before a forecast has arrived. */
+export const skyWeather = () => (testingWeather() ? withTestWeather(wx?.current ?? {}) : wx?.current ?? null);
 let wxAt = 0;      // when the forecast on screen arrived
 let wxTried = 0;   // when Aster last asked for one
 let wxError = null;
@@ -122,6 +127,7 @@ const ago = (t) => {
 };
 /** One line saying how fresh the weather is, for the Weather page and My page. */
 export function wxStatus() {
+  if (testingWeather()) return { kind: 'ok', text: 'Test weather · Settings › Debug' };
   if (!wxError) return { kind: 'ok', text: `Updated ${ago(wxAt)}${isGaming() ? ' · every 30 min while you play' : ''}` };
   const why = wxKind() === 'offline' ? 'Offline' : wxKind() === 'setup' ? 'No place set' : "Can't reach MET Norway";
   return { kind: wxKind(), text: wx ? `${why} · from ${new Date(wxAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` : why };
@@ -189,7 +195,7 @@ function renderWeather() {
         : loadingState('weather', 'Getting the weather…');
       continue;
     }
-    const c = wx.current, d = wx.daily, h = wx.hourly;
+    const { current: c, daily: d, hourly: h } = shownWx();
     const [, text] = wxOf(c.weather_code);
     const place = esc(wxPlace?.name ?? '');
     // Now, then the next five hours
@@ -199,7 +205,7 @@ function renderWeather() {
     for (let i = start; i < start + 6 && i < h.time.length; i++) {
       const label = i === start ? 'Now' : new Date(h.time[i]).toLocaleTimeString([], { hour: 'numeric' });
       const temp = i === start ? c.temperature_2m : h.temperature_2m[i];
-      hours.push(`<div class="wx-tile"><span class="wx-lbl">${esc(label)}</span>${wxSvg(iconFor(h.weather_code[i], h.is_day?.[i] ?? 1), 20)}<span class="wx-t">${r(temp)}°</span></div>`);
+      hours.push(`<div class="wx-tile"><span class="wx-lbl">${esc(label)}</span>${wxSvg(iconFor(i === start && testingWeather() ? c.weather_code : h.weather_code[i], h.is_day?.[i] ?? 1), 20)}<span class="wx-t">${r(temp)}°</span></div>`);
     }
     // Tomorrow and the four days after, on one shared scale
     const days = [];
@@ -275,6 +281,13 @@ function renderStatus() {
     if (t && t.textContent !== st.text) t.textContent = st.text;
   }
 }
+
+// A test sky picked or cleared in Settings › Debug: everything that follows the weather looks again.
+window.addEventListener('aster:debug', (e) => {
+  if (!e.detail?.wx) return;
+  if (wx) renderWeather();
+  window.dispatchEvent(new Event('aster:weather'));
+});
 
 /** Where you are, as the Weather page knows it (from Windows' location service until you pick a place). */
 export async function ensurePlace() {

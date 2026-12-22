@@ -6,7 +6,7 @@
 // - Otherwise: a rougher guess from what the visualizer already hears over the first
 //   18 seconds of listening (how often the kick drum hits, how loud, how much treble).
 //   Nothing extra is recorded: it reads the visualizer's levels, only while it's listening.
-// The value eases over about 8 seconds when the song changes and holds still while paused.
+// The value eases over about 14 seconds when the song changes and holds still while paused.
 // Results are kept per song on this PC (localStorage, the last 400 songs), so a song heard
 // before sets its mood at once.
 import { invoke } from '@tauri-apps/api/core';
@@ -56,7 +56,7 @@ export function moodNow() {
 }
 
 // ---------- Easing ----------
-// About 8 seconds to settle (three time constants of 2.7 s), stepped four times a second and
+// About 14 seconds to settle (three time constants of 4.5 s), stepped four times a second and
 // only while it still has a way to go and the music is playing.
 let stepTimer = 0;
 let stepAt = 0;
@@ -70,7 +70,7 @@ function step() {
   const dt = Math.min(1000, now - stepAt);
   stepAt = now;
   if (!snap?.playing || document.hidden) return; // held still while paused; picked up again by 'aster:media'
-  const k = 1 - Math.exp(-dt / 2700);
+  const k = 1 - Math.exp(-dt / 4500);
   cur = { live: cur.live + (target.live - cur.live) * k, bright: cur.bright + (target.bright - cur.bright) * k };
   const left = Math.abs(target.live - cur.live) + Math.abs(target.bright - cur.bright);
   if (left < 0.004) cur = { ...target };

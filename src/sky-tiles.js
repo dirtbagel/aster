@@ -15,10 +15,12 @@ function flakes(w, h, per, max, { min = 0.6, lo = 0.35, soft = false } = {}) {
   const n = Math.max(3, Math.round((w * h) / per));
   let c = '';
   for (let i = 0; i < n; i++) {
-    const r = (min + Math.random() * (max - min)).toFixed(2);
-    c += `<circle cx="${(Math.random() * w).toFixed(1)}" cy="${(Math.random() * h).toFixed(1)}" r="${r}" fill="${soft ? 'url(#f)' : '#fff'}" fill-opacity="${(lo + Math.random() * (1 - lo)).toFixed(2)}"/>`;
+    const r = (min + Math.pow(Math.random(), 1.6) * (max - min)).toFixed(2); // most small and far, a few near
+    // Wholly inside the tile, so none is cut in half where two tiles meet.
+    const at = (size) => (Number(r) + Math.random() * Math.max(0, size - 2 * r)).toFixed(1);
+    c += `<circle cx="${at(w)}" cy="${at(h)}" r="${r}" fill="${soft ? 'url(#f)' : '#fff'}" fill-opacity="${(lo + Math.random() * (1 - lo)).toFixed(2)}"/>`;
   }
-  const defs = soft ? "<defs><radialGradient id='f'><stop offset='0' stop-color='#fff'/><stop offset='.55' stop-color='#fff' stop-opacity='.9'/><stop offset='1' stop-color='#fff' stop-opacity='0'/></radialGradient></defs>" : '';
+  const defs = soft ? "<defs><radialGradient id='f'><stop offset='0' stop-color='#fff'/><stop offset='.4' stop-color='#fff' stop-opacity='.85'/><stop offset='1' stop-color='#fff' stop-opacity='0'/></radialGradient></defs>" : '';
   return svg(w, h, c, defs);
 }
 
@@ -51,16 +53,21 @@ function stars(w, h, per, max, { lo = 0.45, halo = 0.45 } = {}) {
   return svg(w, h, c, defs);
 }
 
-// Rain: short slanted streaks, also random within one tile (`slant` across per pixel down;
-// 0 for upright streaks, which the wind then tips by turning the whole layer)
+// Rain: fine streaks that fade in from the top to a brighter tip, a few near and longer, most far
+// and faint (`slant` across per pixel down; 0 for upright streaks, which the wind then tips by
+// turning the whole layer). One that crosses the tile's lower edge is drawn at the top too, so no
+// streak is ever cut short where two tiles meet.
 export function rain(w, h, per, lo, hi, slant = 0.22) {
   const n = Math.max(3, Math.round((w * h) / per));
+  const turn = ((Math.atan(slant) * 180) / Math.PI).toFixed(1);
   let c = '';
   for (let i = 0; i < n; i++) {
-    const x = Math.random() * w, y = Math.random() * h, l = 10 + Math.random() * 16;
-    c += `<path d="M${x.toFixed(1)} ${y.toFixed(1)}l${(-l * slant).toFixed(1)} ${l.toFixed(1)}" stroke="#c8d8ff" stroke-linecap="round" stroke-opacity="${(lo + Math.random() * (hi - lo)).toFixed(2)}" stroke-width="1.2"/>`;
+    const near = Math.pow(Math.random(), 1.8); // 0 far .. 1 near
+    const x = Math.random() * w, y = Math.random() * h, l = 9 + near * 15 + Math.random() * 4;
+    const drop = (at) => `<rect width="${(0.7 + near * 0.5).toFixed(2)}" height="${l.toFixed(1)}" rx=".5" fill="url(#r)" fill-opacity="${(lo + near * (hi - lo)).toFixed(2)}" transform="translate(${x.toFixed(1)} ${at.toFixed(1)}) rotate(${turn})"/>`;
+    c += drop(y) + (y + l > h ? drop(y - h) : '');
   }
-  return svg(w, h, c);
+  return svg(w, h, c, "<defs><linearGradient id='r' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#c8d8ff' stop-opacity='0'/><stop offset='.7' stop-color='#d3e0ff' stop-opacity='.75'/><stop offset='1' stop-color='#eaf1ff'/></linearGradient></defs>");
 }
 
 /** Sets one tile: its picture, size, and a loop time that keeps the same speed (pixels a second) at any size. */
@@ -91,11 +98,11 @@ export function skyTiles(railW) {
   setTile('stars-b', stars(w, h, 6400, 1.7, { lo: 0.5 }), w, h, 7);
   setTile('stars-c', stars(w, h, 12_000, 2, { lo: 0.6, halo: 0.6 }), w, h, 6.5);
   // Snow behind the pages
-  setTile('snow-sky', flakes(w, h, 3800, 2.6, { min: 0.9, lo: 0.45, soft: true }), w, h, 16);
+  setTile('snow-sky', flakes(w, h, 3200, 3.2, { min: 1, lo: 0.4, soft: true }), w, h, 16);
   // The sidebar: stars, snow and rain cut to its width (a narrow icon rail or the wide menu)
   setTile('stars-rail-a', stars(rw, h, 2200, 1.4, { lo: 0.55 }), rw, h, 7.5);
   setTile('stars-rail-b', stars(rw, h, 4000, 2, { lo: 0.7, halo: 0.6 }), rw, h, 9.3);
-  setTile('snow-rail', flakes(rw, h, 1900, 3.4, { min: 1.6, lo: 0.7, soft: true }), rw, h, 30);
-  setTile('rain-rail', rain(rw, h, 2700, 0.3, 0.6), rw, h, 333);
-  app.style.setProperty('--rain-rail-up', rain(rw, h, 2700, 0.3, 0.6, 0)); // upright, for the wind to tip
+  setTile('snow-rail', flakes(rw, h, 1800, 3.8, { min: 1.4, lo: 0.55, soft: true }), rw, h, 30);
+  setTile('rain-rail', rain(rw, h, 2100, 0.25, 0.75), rw, h, 333);
+  app.style.setProperty('--rain-rail-up', rain(rw, h, 2100, 0.25, 0.75, 0)); // upright, for the wind to tip
 }

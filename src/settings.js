@@ -41,6 +41,8 @@ import { wakeSettingsRows } from './wake.js';
 import { linkSettingsGroups, resetLinkAsk } from './link-settings.js';
 import { onLink } from './link.js';
 import { livePreviewRows } from './sky-preview.js';
+import { debugGroups } from './debug-settings.js';
+import './star-pause.js';
 
 // ---------- Categories ----------
 // Three blocks in the list: how Aster looks and behaves, its features, then
@@ -59,6 +61,7 @@ const CATS = [
   { id: 'keyboard', name: 'Keyboard', tile: '#6b6b78', icon: '<rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6.5 10h.01M10 10h.01M14 10h.01M17.5 10h.01M7.5 14h9"/>' },
   { id: 'plugins', name: 'Plugins', tile: '#9b7bd8', icon: '<path d="M9 3v4M15 3v4M6 7h12v4a6 6 0 0 1-12 0zM12 17v4"/>' },
   { id: 'network', name: 'Network access', tile: '#3a8fb7', icon: '<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>' },
+  { id: 'debug', name: 'Debug', tile: '#5f6b7a', icon: '<path d="M9 3h6M10 3v6l-5 8.6A2.3 2.3 0 0 0 7 21h10a2.3 2.3 0 0 0 2-3.4L14 9V3M7.5 15h9"/>' },
   { id: 'about', name: 'About', tile: '#ff9a6b', gap: true, icon: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>' },
 ];
 const PAGE_NAMES = { music: 'Music', weather: 'Weather', pc: 'PC stats', launcher: 'Launcher', notes: 'Notes', news: 'News', world: 'World', mine: 'My page' };
@@ -181,7 +184,7 @@ export function renderSettings() {
   const styleBtn = choice('Visualizer style', [['bars', 'Bars'], ['wave', 'Wave'], ['rings', 'Rings'], ['dust', 'Dust'], ['aurora', 'Aurora'], ['constellation', 'Constellation']], () => vizStyle,
     (v) => { setVizStyleState(v); localStorage.setItem('vizStyle', v); });
   styleBtn.classList.add('lay-pick', 'viz-pick'); // the label on its own line, the six styles in rows under it
-  desc(styleBtn, 'Rings pulse out from the cover with the beat; Dust is slow specks the beat lifts; Aurora is a soft ribbon of light that rises with louder parts; Constellation joins points of light on the beat.');
+  desc(styleBtn, 'Rings pulse out from the cover with the beat; Dust is drifting grains that glint now and then; Aurora is a slow curtain of light under faint stars; Constellation is a field of floating stars that joins up with the bass.');
   // Subtle / Normal / Bold
   const intRow = document.createElement('div');
   intRow.className = 'choice-row';
@@ -380,7 +383,7 @@ export function renderSettings() {
       group('Theme editor', themeEditorRows({ choice })),
       group('Glow', [breathBtn, ...x('beatAura')]),
       group('Night', [dimBtn, hoursRow]),
-      group('Effects', x('livingBg', 'livingWx', 'livingCloud', 'skyDay', 'skyWind', 'skyStorm', 'skyFrost', 'railStars', 'realStars', 'realMoon', 'meteorNights', 'auroraSky', 'eclipseMarks', 'coverMotion', 'songMood')),
+      group('Effects', x('livingBg', 'livingWx', 'livingCloud', 'skyDay', 'skyWind', 'skyStorm', 'skyFrost', 'railStars', 'starsPause', 'realStars', 'realMoon', 'meteorNights', 'auroraSky', 'eclipseMarks', 'coverMotion', 'songMood')),
       seasonsG,
     ],
     sidebar: sidebarGroups(group, sw),
@@ -413,6 +416,7 @@ export function renderSettings() {
     ],
     plugins: pluginsGroups(group, redrawIfShown),
     network: linkSettingsGroups(group, { sw, choice }, () => { if (cat === 'network') redrawIfShown(); }),
+    debug: debugGroups(group, { sw, choice, action }, renderSettings),
     about: aboutGroups(group, sw, signal),
   };
   if (xs.size) panes.general.push(group('More', [...xs.values()]));

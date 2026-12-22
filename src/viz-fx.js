@@ -9,6 +9,7 @@ import { resetSkyFx, skyFx } from './viz-sky.js';
 
 const RING_LIFE = 1700; // ms a ring takes to reach its widest and fade
 const RING_GAP = 260;   // ms between rings at the most, so a fast beat doesn't stack them up
+const RING_SOFT = [[13, 0.07], [8, 0.1], [4, 0.16]]; // each glow stroke's width (css px) and strength
 const rings = [];
 let kickAvg = 0, kickLast = 0, midLast = 0, ringAt = 0;
 let calmLvl = 0;
@@ -50,7 +51,7 @@ export function sprite(color, soft) {
   const key = `${color}|${soft}`;
   let s = sprites.get(key);
   if (!s) {
-    if (sprites.size > 12) clearFx();
+    if (sprites.size > 16) clearFx();
     const c = new OffscreenCanvas(32, 32);
     const x = c.getContext('2d');
     const g = x.createRadialGradient(16, 16, 0, 16, 16, 16);
@@ -63,6 +64,40 @@ export function sprite(color, soft) {
     sprites.set(key, s);
   }
   return s;
+}
+
+// A small star-shaped glint: two thin crossed rays that fade towards their tips, over a soft core.
+export function glint() {
+  let s = sprites.get('glint');
+  if (!s) {
+    const c = new OffscreenCanvas(64, 64);
+    const x = c.getContext('2d');
+    const blob = (sx, sy, a) => {
+      const g = x.createRadialGradient(0, 0, 0, 0, 0, 32);
+      g.addColorStop(0, `rgba(255,255,255,${a})`);
+      g.addColorStop(0.3, `rgba(255,255,255,${a * 0.4})`);
+      g.addColorStop(1, 'rgba(255,255,255,0)');
+      x.setTransform(sx, 0, 0, sy, 32, 32);
+      x.fillStyle = g;
+      x.fillRect(-32, -32, 64, 64);
+    };
+    blob(1, 0.045, 0.95);
+    blob(0.045, 1, 0.95);
+    blob(0.3, 0.3, 0.7);
+    s = c.transferToImageBitmap();
+    sprites.set('glint', s);
+  }
+  return s;
+}
+
+/**
+ * How clear a point is of the song's name (`avoid`: left, top, right, bottom on the canvas), 0 to 1,
+ * so nothing is drawn over the words. Everything is clear where the caller gives no `avoid`.
+ */
+export function clearOf(avoid, x, y, soft) {
+  if (!avoid) return 1;
+  const d = Math.max(avoid[0] - x, x - avoid[2], avoid[1] - y, y - avoid[3]);
+  return smooth(d / soft);
 }
 
 /** Let go of the cached sprites (the music stopped or the colours changed a lot). */
@@ -125,14 +160,16 @@ function ringsFx(g) {
       const r = Math.min(r0 + o * 1.6, (Math.min(aw, ah) + 2 * o) / 2);
       ctx.beginPath();
       ctx.roundRect(x0 - o, y0 - o, aw + 2 * o, ah + 2 * o, r);
-      // A wide faint stroke under a thin one reads as a soft ring, without a live blur.
+      // Wide faint strokes under a thin one read as a soft ring of light, without a live blur.
       if (!dull && !quiet) {
-        ctx.globalAlpha = a * 0.18;
-        ctx.lineWidth = (7 + 5 * p) * dpr;
-        ctx.stroke();
+        for (const [w, o] of RING_SOFT) {
+          ctx.globalAlpha = a * o;
+          ctx.lineWidth = (w + w * 0.7 * p) * dpr;
+          ctx.stroke();
+        }
       }
-      ctx.globalAlpha = a;
-      ctx.lineWidth = (2.2 - 1.1 * p) * dpr;
+      ctx.globalAlpha = a * (dull || quiet ? 1 : 0.7);
+      ctx.lineWidth = (1.7 - 0.9 * p) * dpr;
       ctx.stroke();
     }
   };
@@ -140,27 +177,32 @@ function ringsFx(g) {
 }
 
 // ---------- Dust ----------
-// Fine specks scattered in a band around the art. Each drifts slowly upward and a little away
-// from the art, sways, and glimmers softly; the beat, smoothed over about half a second, lifts
-// them a little faster and brightens them gently (a soft swell, not a flash). Specks nearer the
-// edge of the area the visualizer may draw in fade out, so they feather away instead of being
-// cut off by a hard line. Reduced motion keeps them still.
+// Fine grains scattered in a band around the art, like dust in a beam of light. Each drifts slowly
+// upward and a little away from the art, sways, and glimmers softly; the beat, smoothed over about
+// half a second, lifts them a little faster and brightens them gently (a soft swell, not a flash).
+// About one in seven is a flake that now and then turns and catches the light: it flares into a
+// small glint and settles again, more often when the music is bright. Grains nearer the edge of the
+// area the visualizer may draw in fade out, so they feather away instead of being cut off by a hard
+// line. Reduced motion keeps them still.
 let specks = [];
 let dustLvl = 0;
 const FEATHER = 22; // css px over which a speck fades out near the edge of the drawing area
+const GLINT_MS = 900; // how long a flake's flare lasts
 function seed(n) {
-  specks = Array.from({ length: n }, () => {
-    const near = Math.random(); // 0 far (small, dim, slow) .. 1 near: a hint of depth
+  specks = Array.from({ length: n }, (_, i) => {
+    const near = Math.pow(Math.random(), 1.5); // 0 far (small, dim, slow) .. 1 near: a hint of depth
     return {
       t: Math.random(),            // where around the art, 0..1 of the way round
-      d: Math.random(),            // how far out, 0..1 of the band
+      d: Math.pow(Math.random(), 1.3), // how far out, 0..1 of the band: thicker near the art
       lift: Math.random(),         // how far up it has drifted, 0..1 of its climb
       near,
-      size: 0.45 + near * 0.6 + Math.random() * 0.15,
+      size: 0.72 + near * 0.95 + Math.random() * 0.2,
       speed: 0.55 + near * 0.6 + Math.random() * 0.3,
       phase: Math.random() * Math.PI * 2,
       glim: 0.6 + Math.random() * 0.8, // how fast it glimmers
       hue: Math.floor(Math.random() * 4),
+      flake: i % 7 === 0,          // one that can glint
+      flare: -1e9,                 // when it last did
     };
   });
 }
@@ -177,6 +219,14 @@ function dustMood() {
 }
 // Each colour nudged toward the mood's warm or cool tint (cached: the colours change slowly).
 let tinted = { key: '', list: [] };
+let paled = { key: '', list: [] };
+// Each colour part of the way to white: dust is lit by the album's light, and a dark cover's own
+// colours would leave it all but invisible on the dark backdrop.
+export function paleCols(cols, k = 0.45) {
+  const key = `${cols.join()}|${k}`;
+  if (paled.key !== key) paled = { key, list: cols.map((c) => mixHex(c, '#ffffff', k)) };
+  return paled.list;
+}
 export function tintCols(cols) {
   const t = moodTint();
   if (!t.amt) return cols;
@@ -197,22 +247,27 @@ function mixHex(a, b, k) {
 }
 
 function dustFx(g) {
-  const { x0, y0, aw, ah, W, H, dpr, vf, out, now, dt, shown, dull, quiet } = g;
-  const cols = dull ? g.cols : tintCols(g.cols);
+  const { x0, y0, aw, ah, W, H, dpr, vf, out, now, dt, shown, dull, quiet, avoid } = g;
+  const cols = dull ? g.cols : paleCols(tintCols(g.cols));
   const md = dustMood();
-  const n = quiet ? 40 : 110;
+  const per = 2 * (aw + ah);
+  // About one grain for every 6 px round the art, in steps of 40 so resizing doesn't reshuffle them all.
+  const n = quiet ? 60 : Math.min(280, Math.max(120, Math.round(per / dpr / 6 / 40) * 40));
   if (specks.length !== n) seed(n);
   // The beat eases in and out rather than jumping frame to frame.
   dustLvl += (bassOf(shown) - dustLvl) * Math.min(1, dt / md.swell);
   const bass = dustLvl;
-  const band = Math.min(40, 16 + 18 * vf) * dpr;
+  const band = Math.min(52, 22 + 22 * vf) * dpr;
   const climb = 26 * dpr;
   const still = calm.matches;
-  const per = 2 * (aw + ah);
   const reach = out + band + climb + 6 * dpr;
   const feather = FEATHER * dpr;
   const shape = [];
-  const pts = [];
+  const pts = [], glints = [];
+  // How likely a flake is to catch the light this frame: about one flare a second in all when the
+  // music is quiet, four or five when its top end is bright.
+  const top = avgOf(shown, 20, 34);
+  const chance = (dt / 1000) * (1 + 5 * Math.min(1, top * 1.6)) * (md.bright / 0.22) / Math.max(1, n / 7);
   for (const s of specks) {
     if (!still) {
       // About 30 s for a full climb when it's quiet, about half that on a strong beat.
@@ -234,15 +289,28 @@ function dustFx(g) {
     // Feather: fade out toward the edge of the area drawn (how far the strips reach around the
     // art) and toward the edge of the visualizer's box, where it would otherwise be cut off.
     const away = Math.max(x0 - x, x - (x0 + aw), y0 - y, y - (y0 + ah), 0);
-    fade *= smooth((reach - away) / feather) * smooth(Math.min(x, y, W - x, H - y) / feather);
+    fade *= smooth((reach - away) / feather) * smooth(Math.min(x, y, W - x, H - y) / feather) * clearOf(avoid, x, y, 16 * dpr);
     // A slow glimmer, a little stronger on the beat.
     const glim = still ? 1 : 1 - md.glim + md.glim * Math.sin(now / 1000 * s.glim + s.phase * 3);
-    const a = Math.round((0.28 + md.bright * s.near + md.beat * Math.min(1, bass * 1.5)) * glim * fade * Math.min(1, vf + 0.25) * 24) / 24;
+    const a = Math.round((0.46 + md.bright * 1.5 * s.near + md.beat * Math.min(1, bass * 1.5)) * glim * fade * Math.min(1, vf + 0.25) * 24) / 24;
     const size = (s.size + bass * 0.15) * 2 * dpr * (dull ? 0.8 : 1);
     pts.push([x, y, size, a, cols[s.hue % cols.length]]);
     shape.push(x, y, size, a * 40);
+    if (!s.flake || still) continue;
+    if (!quiet && now - s.flare > GLINT_MS * 3 && Math.random() < chance) s.flare = now;
+    const q = (now - s.flare) / GLINT_MS;
+    if (q >= 1) { shape.push(0); continue; }
+    // Up quickly, down slowly, never brighter than its surroundings allow.
+    const f = (q < 0.25 ? smooth(q / 0.25) : smooth((1 - q) / 0.75)) * fade * Math.min(1, vf + 0.25);
+    glints.push([x, y, (3.2 + 3.6 * s.near) * dpr * (0.7 + 0.3 * f), f * 0.85]);
+    shape.push(f * 40);
   }
   const draw = (ctx, sx, sy, sw, sh) => {
+    for (const [x, y, size, a] of glints) {
+      if (a <= 0.02 || x + size < sx || x - size > sx + sw || y + size < sy || y - size > sy + sh) continue;
+      ctx.globalAlpha = a;
+      ctx.drawImage(glint(), x - size, y - size, size * 2, size * 2);
+    }
     for (const [x, y, size, a, c] of pts) {
       if (a <= 0 || x + size < sx || x - size > sx + sw || y + size < sy || y - size > sy + sh) continue;
       ctx.globalAlpha = a;

@@ -144,6 +144,7 @@ export function applyPalette(p) {
   for (const k of ['bg', 'c1', 'c2', 'c3', 'accent']) el.app.style.setProperty(`--${k}`, p[k]);
   el.app.style.setProperty('--on-accent', p.onAccent);
   el.app.style.setProperty('--dim', String(p.dim ?? 0));
+  window.dispatchEvent(new CustomEvent('aster:palette', { detail: p })); // the dashboard paints itself to match (gaming.js)
 }
 
 // The colours come from the album, or from a game cover or today's space photo

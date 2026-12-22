@@ -15,19 +15,24 @@
 .dk-hm {
   font-family: var(--f-display, 'Bricolage Grotesque', sans-serif); font-weight: 700; letter-spacing: -0.03em; line-height: 1;
   font-variant-numeric: tabular-nums; font-size: min(24cqw, 44cqh);
-  text-shadow: 0 4px 30px rgba(0,0,0,0.45), 0 0 80px var(--dk-glow);
+  text-shadow: 0 2px 24px rgba(0,0,0,0.35), 0 0 90px var(--dk-glow);
 }
 .dk-sec { font-family: var(--f-display, 'Bricolage Grotesque', sans-serif); font-weight: 600; font-variant-numeric: tabular-nums; font-size: min(8cqw, 15cqh); color: rgba(255,255,255,.7); }
 .dk-sec[hidden] { display: none; }
 .dk-ap { font-weight: 600; font-size: min(4.6cqw, 8cqh); color: rgba(255,255,255,.75); letter-spacing: .02em; }
 .dk-ap:empty { display: none; }
+/* Minimal: the time is centred, and what goes with it stands to its right without moving it */
+.mn-row { position: relative; }
+.mn-side { position: absolute; left: 100%; bottom: min(2.6cqw, 4.8cqh); /* on the time's own line */ display: flex; flex-direction: column; align-items: flex-start; gap: min(.6cqw, 1.2cqh); margin-left: min(1.6cqw, 3cqh); line-height: 1; }
+.dk[data-face="minimal"] .dk-sec { font-size: min(6.4cqw, 11.7cqh); line-height: .95; }
+.dk[data-face="minimal"] .dk-ap { font-size: min(4.2cqw, 7.7cqh); }
 .dk-date { font-weight: 500; font-size: max(11px, min(3.6cqw, 6.5cqh)); color: rgba(255,255,255,.85); text-shadow: 0 2px 14px rgba(0,0,0,.5); }
 .dk-date[hidden], .dk-lines[hidden] { display: none; }
 .dk-lines { display: flex; flex-direction: column; align-items: center; gap: 2px; max-width: 86cqw; }
 .dk-line { max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: max(11px, min(2.4cqw, 4.6cqh)); color: rgba(255,255,255,.62); text-shadow: 0 1px 10px rgba(0,0,0,.5); }
 
 /* ---------- Flip: split-flap cards ---------- */
-.fl-row { align-items: center; gap: min(2cqw, 3cqh); }
+.fl-row { align-items: center; margin-bottom: min(1.4cqw, 2.4cqh); gap: min(2cqw, 3cqh); }
 .fl-card {
   --fl-h: 1.12em; position: relative; display: block; flex: none; perspective: 5em;
   font-family: var(--f-display, 'Bricolage Grotesque', sans-serif); font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -0.02em;
@@ -49,59 +54,71 @@
 /* The hinge: a thin dark line where the halves meet */
 .fl-bot { box-shadow: inset 0 1px 0 rgba(0,0,0,.55); }
 .fl-flap { z-index: 2; }
-.fl-ap { align-self: flex-end; margin-bottom: .2em; }
+.fl-h i { position: absolute; inset: 0; opacity: 0; }
+.fl-top i { background: linear-gradient(180deg, rgba(0,0,0,.1), rgba(0,0,0,.6)); }
+.fl-bot i { background: linear-gradient(180deg, rgba(0,0,0,.6), rgba(0,0,0,.15)); }
+.fl-card .fl-ap { position: absolute; z-index: 3; left: .75em; bottom: .5em; font-family: var(--f-text, 'Instrument Sans', sans-serif); font-size: .11em; line-height: 1; letter-spacing: .04em; }
 .dull .fl-top { background: linear-gradient(180deg, #2c2c34, #25252c); }
 .dull .fl-bot { background: linear-gradient(180deg, #1f1f25, #26262d); }
 
 /* ---------- Analogue ---------- */
 .an-svg, .or-svg { display: block; width: min(62cqh, 80cqw); height: min(62cqh, 80cqw); overflow: visible; }
 .or-svg { width: min(58cqh, 72cqw); height: min(58cqh, 72cqw); }
-.an-glow { fill: none; stroke: color-mix(in srgb, var(--accent, #fff) 35%, transparent); stroke-width: 6; opacity: .35; }
-.an-face { fill: rgba(10,10,18,.34); stroke: color-mix(in srgb, var(--c1, #5b5bd6) 40%, rgba(255,255,255,.4)); stroke-width: 1.2; }
-.an-tick { stroke: rgba(255,255,255,.35); stroke-width: 1; stroke-linecap: round; }
-.an-tick.big { stroke: rgba(255,255,255,.85); stroke-width: 2.4; }
+/* A soft light behind the dial, in the album's colour */
+.dk:is([data-face="analogue"], [data-face="orbit"]) .dk-face::before { content: ''; position: absolute; inset: -16%; z-index: -1; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--c1, #5b5bd6) 42%, transparent) 55%, color-mix(in srgb, var(--c1, #5b5bd6) 16%, transparent) 76%, transparent); opacity: .7; }
+.dk[data-face="orbit"] .dk-face::before { inset: -8%; opacity: .45; }
+.an-face { fill: rgba(10,10,18,.42); stroke: rgba(255,255,255,.16); stroke-width: .8; }
+.an-tick { stroke: rgba(255,255,255,.26); stroke-width: .8; stroke-linecap: round; }
+.an-tick.big { stroke: rgba(255,255,255,.8); stroke-width: 1.8; }
 .an-hand { transform-origin: 0 0; }
+.an-hand.glide { transition: transform .7s cubic-bezier(.3,0,.2,1); }
 .an-hand line { stroke-linecap: round; }
-.an-h line { stroke: #fff; stroke-width: 5.5; }
-.an-m line { stroke: #fff; stroke-width: 3.4; }
-.an-s line { stroke: var(--dk-tint); stroke-width: 1.4; }
+.an-h line { stroke: #fff; stroke-width: 5; }
+.an-m line { stroke: #fff; stroke-width: 3; }
+.an-s line { stroke: var(--dk-tint); stroke-width: 1.2; }
 .an-s circle { fill: var(--dk-tint); }
-.an-pin { fill: #fff; stroke: rgba(0,0,0,.35); stroke-width: 1; }
+.an-pin { fill: #fff; }
 .dk[data-face="analogue"] .dk-face, .dk[data-face="orbit"] .dk-face { flex: 0 1 auto; filter: drop-shadow(0 6px 24px rgba(0,0,0,.35)); }
-.dull .an-glow { display: none; }
-.dull .an-face { stroke: rgba(255,255,255,.35); }
+.dull .dk .dk-face::before { display: none; }
+.dull .an-face { stroke: rgba(255,255,255,.22); }
 .dull .an-s line { stroke: #e8e8ee; }
 .dull .an-s circle { fill: #e8e8ee; }
 
 /* ---------- Orbit ---------- */
-.or-ring { fill: rgba(10,10,18,.28); stroke: rgba(255,255,255,.16); stroke-width: 2.5; }
-.or-day { fill: none; stroke: color-mix(in srgb, var(--c3, #c48b5a) 35%, #ffd98a); stroke-width: 3.5; stroke-linecap: round; opacity: .9; }
-.or-tick { stroke: rgba(255,255,255,.3); stroke-width: 1; stroke-linecap: round; }
-.or-tick.big { stroke: rgba(255,255,255,.7); stroke-width: 1.8; }
+.or-ring { fill: rgba(10,10,18,.28); stroke: rgba(255,255,255,.13); stroke-width: 2; }
+.or-day { fill: none; stroke: color-mix(in srgb, var(--c3, #c48b5a) 35%, #ffd98a); stroke-width: 2.8; stroke-linecap: round; opacity: .95; }
+.or-day-glow { fill: none; stroke: color-mix(in srgb, var(--c3, #c48b5a) 35%, #ffd98a); stroke-width: 9; stroke-linecap: round; opacity: .14; }
+.or-tick { stroke: rgba(255,255,255,.24); stroke-width: .8; stroke-linecap: round; }
+.or-tick.big { stroke: rgba(255,255,255,.65); stroke-width: 1.4; }
 .or-lab { fill: rgba(255,255,255,.6); font-size: 8.5px; font-weight: 600; text-anchor: middle; font-family: var(--f-text, 'Instrument Sans', sans-serif); }
 .or-body { transition: none; }
-.or-halo { fill: color-mix(in srgb, #ffd36a 40%, transparent); opacity: .55; }
-.or-dot { fill: #ffd36a; stroke: #fff6d8; stroke-width: 1.2; }
+.or-halo { fill: color-mix(in srgb, #ffd36a 40%, transparent); opacity: .36; }
+.or-halo.far { opacity: .16; }
+.or-dot { fill: #ffdc8a; }
 .or-body.night .or-halo { fill: rgba(210,220,255,.3); }
-.or-body.night .or-dot { fill: #e8e2c4; stroke: #fff; }
+.or-body.night .or-dot { fill: #f1eee0; }
 .or-mid .dk-ap { font-size: min(2.8cqw, 4.5cqh); }
-.or-mid { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .3em; pointer-events: none; }
-.dk .or-time { font-size: min(7cqw, 10.5cqh); text-shadow: 0 2px 18px rgba(0,0,0,.45); }
-.dk .or-sec { font-size: min(3.6cqw, 6cqh); }
+.or-mid { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: min(.7cqw, 1.2cqh); pointer-events: none; }
+.or-under { gap: .4em; line-height: 1; }
+.or-under[hidden] { display: none; }
+.dk .or-time { font-size: min(10cqw, 14cqh); text-shadow: 0 2px 18px rgba(0,0,0,.45); }
+.dk .or-sec { font-size: min(3.4cqw, 5cqh); }
 .or-note { font-size: max(10px, min(2.4cqw, 4cqh)); color: rgba(255,255,255,.7); font-weight: 500; }
 .dull .or-day { stroke: rgba(255,255,255,.55); }
+.dull .or-day-glow { display: none; }
 .dull .or-halo { display: none; }
 .dull .or-dot { fill: #e8e8ee; stroke: none; }
 
 /* ---------- Words ---------- */
-.wd-lines { display: flex; flex-direction: column; align-items: center; line-height: 1.02; max-width: 94cqw; }
+.wd-lines { display: flex; flex-direction: column; align-items: center; line-height: 1.1; max-width: 94cqw; }
 /* Scoped to the face: World's tiles use .wd-l for their small labels too. */
-.wd-lines .wd-l { font-weight: 400; letter-spacing: -0.025em; font-size: min(11cqw, 17cqh); color: rgba(255,255,255,.9); text-shadow: 0 3px 24px rgba(0,0,0,.4); }
+.wd-lines .wd-l { font-weight: 400; letter-spacing: -0.025em; font-size: min(11cqw, 16cqh); color: rgba(255,255,255,.9); text-shadow: 0 3px 24px rgba(0,0,0,.4); }
 .wd-lines .wd-hour { font-weight: 600; color: var(--dk-tint); text-shadow: 0 3px 24px rgba(0,0,0,.4), 0 0 60px var(--dk-glow); }
 
 /* ---------- Dull mode: no coloured glow on any face ---------- */
 .dull .dk { --dk-glow: transparent; --dk-tint: #fff; }
-.dull .dk-hm { text-shadow: 0 4px 30px rgba(0,0,0,0.45); }
+.dull .dk-hm { text-shadow: 0 2px 24px rgba(0,0,0,0.35); }
 
 /* ---------- Sizes ---------- */
 /* Previews and cards: smaller lines, no song or weather */
@@ -111,10 +128,11 @@
 .dk-tile .an-svg, .dk-tile .or-svg { width: min(90cqh, 90cqw); height: min(90cqh, 90cqw); }
 .dk-tile .fl-card { font-size: min(22cqw, 44cqh); filter: none; }
 .dk-tile .fl-s { font-size: min(10cqw, 20cqh); }
-.dk-tile .dk-ap { font-size: min(7cqw, 13cqh); }
+.dk-tile .dk-ap, .dk-tile[data-face="minimal"] .dk-ap { font-size: min(7cqw, 13cqh); }
+.dk-tile.dk .dk-face::before { inset: -6%; }
 .dk-tile .or-note { display: none; }
-.dk-tile .or-time { font-size: min(11cqw, 17cqh); }
-.dk-tile .or-sec, .dk-tile .fl-ap { display: none; }
+.dk-tile .or-time { font-size: min(14cqw, 21cqh); }
+.dk-tile .or-under, .dk-tile .fl-ap { display: none; }
 .dk-card .dk-lines { display: none; }
 .dk-card .dk-date { font-size: max(11px, min(5cqw, 8cqh)); }
 .dk-card .an-svg, .dk-card .or-svg { width: min(72cqh, 86cqw); height: min(72cqh, 86cqw); }
@@ -145,7 +163,7 @@
 .ck-tile.on .ck-name { color: var(--text, #fff); font-weight: 600; }
 .dull .ck-screen { background: #1a1a20; }
 .dull .ck-tile.on .ck-screen { box-shadow: none; }
-@media (prefers-reduced-motion: reduce) { .ck-screen { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .ck-screen, .an-hand.glide { transition: none; } }
 .dk-card .dk-hm { font-size: min(24cqw, 50cqh); }
 .dk-card .fl-card { font-size: min(19cqw, 44cqh); }
 .dk-card .wd-l { font-size: min(11cqw, 19cqh); }

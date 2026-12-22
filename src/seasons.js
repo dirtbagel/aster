@@ -4,7 +4,7 @@
 // Everything is plain CSS layers moved only by transform and opacity. 'Seasonal touches'
 // turns all of it off, the day's figures included.
 import { registerExtra, extra } from './extras.js';
-import { weatherNow, wxOf } from './weather.js';
+import { skyWeather, weatherNow, wxOf } from './weather.js';
 import { appName } from './state.js';
 
 registerExtra({ key: 'seasonal', label: 'Seasonal touches', def: true,
@@ -71,7 +71,7 @@ function isNight(now, previewing) {
 }
 // Clear enough to see stars or fireflies (no forecast counts as clear)
 function isClear() {
-  const c = weatherNow().wx?.current?.weather_code;
+  const c = skyWeather()?.weather_code;
   if (c == null) return true;
   return !['rain', 'storm', 'snow', 'cloud', 'fog'].includes(wxOf(c)[2]);
 }
