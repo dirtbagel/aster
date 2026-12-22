@@ -1,8 +1,8 @@
 //! Gaming extras: the PC dashboard and overlay ticker windows, and CPU and GPU
-//! temperatures for the ticker and the game recap.
+//! temperatures for the ticker and the phone link's hot PC notice.
 //!
 //! - Temperatures are read every 3 seconds, and only while the page asks for them
-//!   (`temps_enable`: while a game runs or the ticker shows). Nothing runs otherwise.
+//!   (`temps_enable`: while the ticker shows, or during a game with the phone link on). Nothing runs otherwise.
 //!   - GPU: the adapter's performance data from the graphics kernel
 //!     (D3DKMTQueryAdapterInfo, KMTQAITYPE_ADAPTERPERFDATA), the same reading Task
 //!     Manager shows as "GPU temperature". Works with any vendor on Windows 10 2004

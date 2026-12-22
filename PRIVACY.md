@@ -81,7 +81,7 @@ no firewall rule.
   (private addresses; anything else is refused unread). It sends what Aster shows:
   the song playing, its cover, the visualizer's levels, Aster's colours and look
   (with your clock face and the order of your My page cards), small notices (the
-  sleep timer ended, a game recap is ready, the PC is running hot), and, when the
+  sleep timer ended, the PC is running hot), and, when the
   phone asks, what the PC already has for Up next, Weather, News (headlines and
   summaries, no pictures or links), World, PC stats, the Launcher's game names
   and your Notes. It never sends file paths,

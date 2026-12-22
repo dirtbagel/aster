@@ -3,7 +3,7 @@
 // (src-tauri/link/src/proto.rs and src-tauri/src/link_events.rs); this file only runs them.
 // Phones never fetch anything themselves: when a phone shows PC stats, the PC reads its sensors
 // for it, and the World views come from the PC's own (cached) sources.
-// The small notices a phone shows (the sleep timer ended, a game recap, a hot PC) are pushed from here too.
+// The small notices a phone shows (the sleep timer ended, a hot PC) are pushed from here too.
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { nowPlaying, runCommand } from './commands.js';
@@ -103,8 +103,7 @@ function checkHot(cpu, gpu) {
 /** Called once at start (link.js). */
 export async function initLinkCalls() {
   await listen('sys', (e) => { lastSys = e.payload; checkHot(e.payload?.sensors?.cpuTemp, e.payload?.sensors?.gpuTemp); });
-  // Temperatures are also read during a game (for the recap and the overlay ticker).
+  // Temperatures are also read during a game (gaming.js turns that on while the link is on).
   await listen('temps', (e) => checkHot(e.payload?.cpu, e.payload?.gpu));
   window.addEventListener('aster:sleep-done', () => notice('sleep', 'Sleep timer finished', ['The music is paused. Good night.']));
-  window.addEventListener('aster:recap', (e) => notice('recap', 'Your game recap is ready', [e.detail?.name ? `${e.detail.name} · ${e.detail.played}` : 'See it on the PC.']));
 }

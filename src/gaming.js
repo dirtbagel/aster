@@ -1,28 +1,22 @@
 // Gaming extras, run from the main window:
 // - The dashboard's player (dash.html; dashboard.js opens it) gets the song, cover and look from here.
-// - Game recap: a card after a game closes, with time played, peak CPU and GPU
-//   temperatures and the songs heard.
 // - Overlay ticker: a thin see-through bar (ticker.html) over borderless games,
 //   with the song, CPU and GPU heat and the time.
 // - Auto-moods: a colour and a Dull mode choice per game, applied while it runs.
 // Everything here waits on events (no polling), and temperatures are only read
-// while a game runs or the ticker shows (gaming.rs).
+// while the ticker shows, or during a game with the phone link on (gaming.rs).
 
 import { invoke } from '@tauri-apps/api/core';
 import { emitTo, listen } from '@tauri-apps/api/event';
 import { paletteFromImage } from './color.js';
 import { coverFor, gameNow, isGaming } from './launcher.js';
 import { extra, registerExtra } from './extras.js';
-import { esc, readJson, toast } from './util.js';
+import { readJson, toast } from './util.js';
 import './gaming.css';
 
 // ---------- Settings: switches live in Settings › Gaming (extras.js) ----------
 registerExtra({ key: 'miniHideMain', label: 'Dashboard hides the main window', def: true,
   hint: 'While the dashboard is open (press M), the main window steps aside' });
-registerExtra({ key: 'gameRecap', label: 'Recap after a game', def: true,
-  hint: 'When a game closes: time played, peak temperatures and the songs you heard' });
-registerExtra({ key: 'recapMin', label: 'Recap only after', parent: 'gameRecap', def: 10,
-  choices: [[0, 'Any'], [10, '10 min'], [30, '30 min']] });
 registerExtra({ key: 'ticker', label: 'Overlay ticker', def: false,
   hint: 'A thin see-through bar over borderless and windowed games: the song, CPU and GPU heat and the time. Clicks pass through it.' });
 registerExtra({ key: 'tickerWhen', label: 'Show it', parent: 'ticker', def: 'game', choices: [['game', 'While gaming'], ['always', 'Always']] });
@@ -141,32 +135,20 @@ export function lookChanged(dull) {
 const overlays = new Set(); // windows that said hello
 function sendAll(ev, payload) { for (const w of overlays) emitTo(w, ev, payload).catch(() => {}); }
 
-// ---------- Game sessions and the recap ----------
-let session = null; // { name, startedMs, endedMs, songs: Map, peakCpu, peakGpu }
-let endTimer = 0;
-const GRACE_MS = 60_000; // a full-screen game alt-tabbed out of drops off the tracker for a moment
+// ---------- Games starting and ending ----------
+let playing = false;
 
 function onGame(g) {
-  clearTimeout(endTimer);
+  playing = Boolean(g);
   if (g) {
-    const k = keyOf(g.name);
-    if (session && keyOf(session.name) !== k) finish(session); // another game took over
-    if (!session || keyOf(session.name) !== k) {
-      session = { name: g.name, startedMs: g.startedMs, endedMs: 0, songs: new Map(), peakCpu: null, peakGpu: null };
-      if (snap?.playing) addSong(snap);
-    }
-    session.endedMs = 0;
     // Remember every game seen, so Settings can give it a mood.
+    const k = keyOf(g.name);
     const m = moods[k] ?? { name: g.name, color: 'album', dull: 'default' };
     m.seen = Date.now();
     moods[k] = m;
     const keep = Object.entries(moods).sort((a, b) => (b[1].seen ?? 0) - (a[1].seen ?? 0)).slice(0, 24);
     moods = Object.fromEntries(keep);
     saveMoods();
-  } else if (session) {
-    session.endedMs = Date.now();
-    const s = session;
-    endTimer = setTimeout(() => { if (session === s) { session = null; finish(s); wantTemps(); } }, GRACE_MS);
   }
   wantTemps();
 }
@@ -180,68 +162,12 @@ function afterGame() {
   sendAll('overlay-look', look());
 }
 
-function addSong(s) {
-  if (!session || !s?.title || session.endedMs) return;
-  const k = `${s.title}|${s.artist ?? ''}`;
-  if (!session.songs.has(k)) session.songs.set(k, { title: s.title, artist: s.artist ?? '' });
-}
-
-function finish(s) {
-  const ms = (s.endedMs || Date.now()) - s.startedMs;
-  if (!extra('gameRecap') || ms < Number(extra('recapMin')) * 60_000) return;
-  showRecap({ ...s, endedMs: s.endedMs || Date.now() });
-  window.dispatchEvent(new CustomEvent('aster:recap', { detail: { name: s.name, played: span(ms) } })); // a phone on the link shows a notice
-}
-
-const span = (ms) => {
-  const mins = Math.max(0, Math.round(ms / 60_000));
-  const h = Math.floor(mins / 60);
-  return h ? `${h}h ${String(mins % 60).padStart(2, '0')}m` : `${mins} min`;
-};
-const clock = (ms) => new Date(ms).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-const deg = (v) => (v == null ? '–' : `${Math.round(v)}°`);
-
-let recapEl = null;
-function showRecap(s) {
-  recapEl?.remove();
-  const songs = [...s.songs.values()];
-  const shown = songs.slice(-5).reverse();
-  const w = document.createElement('div');
-  w.className = 'keys-ov recap';
-  w.setAttribute('role', 'dialog');
-  w.setAttribute('aria-label', `Recap: ${s.name}`);
-  const tile = (label, value, sub = '') => `<div class="rc-tile"><span class="rc-l">${label}</span><span class="rc-v">${value}</span>${sub ? `<span class="rc-s">${sub}</span>` : ''}</div>`;
-  const noTemp = s.peakCpu == null && s.peakGpu == null;
-  w.innerHTML = `<div class="keys-card rc-card">
-    <div class="rc-top"><span class="rc-cover"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9h12a4 4 0 0 1 4 4v1a3 3 0 0 1-5.3 1.9L15 14H9l-1.7 1.9A3 3 0 0 1 2 14v-1a4 4 0 0 1 4-4z"/><path d="M7 12v2M6 13h2M16.5 12.5h.01M18 14h.01"/></svg></span><div><span class="rc-kicker">Session recap</span><h2 class="rc-name">${esc(s.name)}</h2>
-    <span class="rc-when">${clock(s.startedMs)} to ${clock(s.endedMs)}</span></div></div>
-    <div class="rc-tiles">${tile('Time played', span(s.endedMs - s.startedMs))}${tile('CPU peak', deg(s.peakCpu), s.peakCpu == null ? 'not reported' : '')}${tile('GPU peak', deg(s.peakGpu), s.peakGpu == null ? 'not reported' : '')}</div>
-    <div class="rc-songs"><span class="rc-l">${songs.length ? `${songs.length} song${songs.length === 1 ? '' : 's'} heard` : 'No music this session'}</span>
-    ${shown.map((x) => `<div class="rc-song"><span class="rc-t">${esc(x.title)}</span><span class="rc-a">${esc(x.artist)}</span></div>`).join('')}
-    ${songs.length > shown.length ? `<span class="rc-more">and ${songs.length - shown.length} more</span>` : ''}</div>
-    ${noTemp ? '<p class="rc-note">This PC didn\'t report temperatures during the session.</p>' : ''}
-    <div class="wel-actions"><button type="button" class="pill-btn rc-done">Done</button></div>
-  </div>`;
-  const done = () => { w.remove(); if (recapEl === w) recapEl = null; };
-  w.querySelector('.rc-done').onclick = done;
-  w.addEventListener('click', (e) => { if (e.target === w) done(); });
-  w.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); done(); } });
-  document.getElementById('app').append(w);
-  recapEl = w;
-  // The game's cover, when Aster knows the game.
-  const { g } = gameNow();
-  if (g && keyOf(g.name) === keyOf(s.name)) coverFor(g).then((c) => {
-    if (!c) return;
-    const img = document.createElement('img');
-    img.src = c.url; img.alt = '';
-    w.querySelector('.rc-cover')?.replaceChildren(img);
-  }).catch(() => {});
-}
-
 // ---------- Temperatures ----------
 let tempsOn = null;
+let linked = false; // main.js says when the phone link is on: a phone is told when the PC runs hot
+export function linkChanged(on) { linked = on; wantTemps(); }
 function wantTemps() {
-  const on = Boolean((session && !session.endedMs && extra('gameRecap')) || tickerShown);
+  const on = Boolean(tickerShown || (playing && linked));
   if (on === tempsOn) return;
   tempsOn = on;
   invoke('temps_enable', { on }).catch(console.error);
@@ -331,19 +257,9 @@ export function moodsCard(card) {
 // ---------- Start ----------
 export async function initGaming(h) {
   hooks = { ...hooks, ...h };
-  await listen('media', (e) => {
-    const prev = snap;
-    snap = e.payload;
-    if (snap?.playing && (snap.title !== prev?.title || snap.artist !== prev?.artist || !prev?.playing)) addSong(snap);
-  });
+  await listen('media', (e) => { snap = e.payload; });
   await listen('art', (e) => { art = e.payload; });
-  await listen('temps', (e) => {
-    temps = e.payload ?? { cpu: null, gpu: null };
-    if (session && !session.endedMs) {
-      if (temps.cpu != null) session.peakCpu = Math.max(session.peakCpu ?? 0, temps.cpu);
-      if (temps.gpu != null) session.peakGpu = Math.max(session.peakGpu ?? 0, temps.gpu);
-    }
-  });
+  await listen('temps', (e) => { temps = e.payload ?? { cpu: null, gpu: null }; });
   await listen('game', (e) => onGame(e.payload));
   window.addEventListener('aster:game', afterGame);
   // The dashboard and ticker ask for the current state when they open.
@@ -358,7 +274,6 @@ export async function initGaming(h) {
     const k = e.detail?.key ?? '';
     if (k === 'ticker' || k === 'tickerWhen') tickerCheck();
     else if (/^ticker(Edge|Side|Size)$/.test(k)) tickerCheck(true);
-    else if (k === 'gameRecap') wantTemps();
     else if (k === 'autoMoods' || k === 'moodGlow') {
       hooks.repaint(); hooks.applyDull();
       document.querySelector('.sc-mood')?.toggleAttribute('hidden', !extra('autoMoods'));

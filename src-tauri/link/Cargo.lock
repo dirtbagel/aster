@@ -4,7 +4,7 @@ version = 4
 
 [[package]]
 name = "aster-link"
-version = "1.8.3"
+version = "1.8.4"
 dependencies = [
  "futures-util",
  "getrandom 0.2.17",

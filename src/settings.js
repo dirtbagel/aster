@@ -397,7 +397,7 @@ export function renderSettings() {
     ],
     focus: [group('Focus timer', focusSettingsRows({ sw, choice }))],
     gaming: [
-      group('While you play', [dullGameBtn, ...x('gameEffects', 'gameRecap', 'recapMin', 'autoMoods', 'moodGlow')]),
+      group('While you play', [dullGameBtn, ...x('gameEffects', 'autoMoods', 'moodGlow')]),
       group('Overlay ticker', x('ticker', 'tickerWhen', 'tickerEdge', 'tickerSide', 'tickerSize', 'tickerBg', 'tickerSong', 'tickerTemps', 'tickerClock')),
       moods,
       group('Play time', [...x('playOn'), clearPlay], 'Kept only on this PC. The Games page can sort by it, and My page and the dashboard have a Play time card.'),
