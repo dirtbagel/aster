@@ -1891,8 +1891,6 @@ button:disabled, button:disabled:hover { cursor: default; transform: none !impor
 .lg-s2 { stop-color: var(--lg-t2); transition: stop-color 1.5s ease; }
 .lg-s3 { stop-color: #fffdf9; }
 .lg-halo { fill: var(--lg-glow); opacity: .55; transition: fill 1.5s ease; }
-.lg-sheen { fill: #fff; opacity: .7; }
-.lg-tips { fill: #fff; opacity: .85; }
 .lg-floor { fill: #fff; opacity: .3; }
 .dull .lg-halo { opacity: .25; }
 @media (min-width: 900px) { .rm-a { width: 30px; height: 32px; } .lg-mark { width: 30px; height: 30px; } }
