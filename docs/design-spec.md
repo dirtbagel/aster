@@ -1,8 +1,8 @@
 # Aster design spec
 
-A now-playing window for your second screen, wrapped in light from the album art. This is Aster's design spec: how the window looks and behaves, written from the code as it stood at v1.1.7 plus the decisions for 1.2. Every later change is designed against it, and a change that departs from it updates this file in the same pull request.
+A now-playing window for your second screen, wrapped in light from the album art. This is Aster's design spec: how the window looks and behaves, kept in step with the code. Every later change is designed against it, and a change that departs from it updates this file in the same pull request.
 
-The values live in `src/style.css` (the Surfaces and Status sections); the table at the end lists them in one place.
+The colours live in `src/look.css`, how each piece uses them in `src/styles/surfaces.css` and `src/styles/polish.css` (Status); the table at the end lists them in one place.
 
 ## Content fundamentals
 
@@ -35,25 +35,14 @@ The values live in `src/style.css` (the Surfaces and Status sections); the table
 
 Rules:
 
-1. **The rail and the cards always match.** That is the theme setting (Settings › Look › Theme in Phase 1; it moves to Settings › Appearance in Phase 2):
+1. **The rail and the cards always match.** That is the theme setting (Settings › Appearance › Theme):
     - **Dark**: the cards take the rail's dark glass, `rgba(10,10,16,0.42)`.
     - **Light**: the rail takes the cards' light tinted glass, white at 8% with the page colour mixed in at 12%. Text stays white; card labels use the page colour mixed 22% with white so they keep 4.5:1.
     Either way the page backdrop gradients stay as they are.
 2. **No card on a card.** Something inside a card or a page surface is an inset (`surface-2`) or a row with dividers, never a second tinted card.
 3. **One value per layer per theme.** A page never chooses its own card alpha.
-4. **Cards have no drop shadow ** in 1.2, only the `rail-line` hairline; depth comes from the layer order. Only popovers and the art carry a shadow.
+4. **Cards have no drop shadow**, only the `rail-line` hairline; depth comes from the layer order. Only popovers and the art carry a shadow.
 5. **Dull mode** works with either theme and keeps the same layers: it drops the tints, the backdrop and the glow, swaps the page colours to `#9a9aa6`, and the shared surface becomes flat grey (`#1a1a20` dark, `#2c2c33` light).
-
-### What changed in 1.2
-
-Up to 1.1.7 Aster had no theme setting, and its surfaces didn't agree: on Weather, for example, the cards are a light blue tint while the rail beside them is dark. 1.2 adds a Dark and a Light theme in which the rail and cards always match. What was inconsistent:
-
-- `style.css` sets card backgrounds three times over: `--card` (a dark gradient), then `--tile` (a tinted white), then separate Dull overrides at two alphas (0.035 and 0.04).
-- The rail is `rgba(0,0,0,0.18)` while cards are a tinted white, so in Dull mode the rail reads lighter than the cards and in Colour darker.
-- Page glass differs page by page: Weather `rgba(111,179,255,0.16)`, Launcher white at 0.09, Settings white at 0.08, others none.
-- Menus and popovers use four alphas (0.6, 0.82, 0.9, 0.94) depending on where they open.
-
-1.2 replaces all of these with the table above and removes the earlier layers rather than adding a fourth.
 
 ### Type
 
@@ -64,7 +53,7 @@ Up to 1.1.7 Aster had no theme setting, and its surfaces didn't agree: on Weathe
 
 ### The clock
 
-The clock sits at the right of the top bar, before the window buttons. In 1.2 it is set in `clock` style (Bricolage Grotesque 600, 22px, tabular figures, `-0.02em`) in `text-1`, with the day and date beside it in `caption` at `text-3` (Windows' short date, e.g. "Fri, Dec 18"). It follows the Windows 12 or 24 hour setting, never shows seconds, and the date drops out first when the top bar is narrow (under 440px). It is part of the drag region.
+The clock sits at the right of the top bar, before the window buttons. It is set in `clock` style (Bricolage Grotesque 600, 22px, tabular figures, `-0.02em`) in `text-1`, with the day and date beside it in `caption` at `text-3` (Windows' short date, e.g. "Fri, Dec 18"). It follows the Windows 12 or 24 hour setting, never shows seconds, and the date drops out first when the top bar is narrow (under 440px). It is part of the drag region.
 
 ### Status: when a service isn't available
 
@@ -89,7 +78,7 @@ Inline SVG, 24px grid, stroke 2 (1.75 in settings headers), round caps and joins
 
 - Easing `cubic-bezier(.2,.7,.2,1)`. Hover 200ms, state changes 350ms, page colour 600ms, album colour cross-fade 1.5s.
 - Only `transform` and `opacity` animate. The backdrop drifts in 2-second steps set from script, never a continuous animation.
-- **Quiet**: while a game or full-screen app runs (unless Settings › Extras › Keep effects during games is on), in Dull mode and while the window is hidden or covered, stars, snow, rain, the moving backdrop and the breathing light stop.
+- **Quiet**: while a game or full-screen app runs (unless Settings › Gaming › Keep effects during games is on), in Dull mode and while the window is hidden or covered, stars, snow, rain, the moving backdrop and the breathing light stop.
 - With Windows animation effects off, stars and snow keep a slow drift; twinkle, sway and the breathing light stop.
 
 ## Values

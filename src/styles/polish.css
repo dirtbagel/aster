@@ -264,7 +264,7 @@
 .nw-thumb.has-img .nw-mono { display: none; }
 
 
-/* Stars on the sidebar (Settings › Extras): behind its icons, fading out towards
+/* Stars on the sidebar (Settings › Appearance › Stars and sky): behind its icons, fading out towards
    Settings at the bottom; a steady layer drifting down and a twinkling one. */
 .rail-stars { position: fixed; left: 0; top: 0; bottom: 0; width: var(--rail-w, 72px); overflow: hidden; pointer-events: none; z-index: 2;
   -webkit-mask-image: linear-gradient(180deg, #000 30%, rgba(0,0,0,.5) 75%, transparent 96%); mask-image: linear-gradient(180deg, #000 30%, rgba(0,0,0,.5) 75%, transparent 96%); }

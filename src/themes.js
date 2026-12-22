@@ -1,7 +1,7 @@
 // Themes from art: the window can take its colours from the game you're
 // playing (or played last), from today's space photo, or from a preset
 // (built in, or an album's colours you saved), instead of only the album
-// cover. Settings › Look › "Colours from".
+// cover. Settings › Appearance › Background colour.
 //
 // Each picture's palette is worked out once and kept (localStorage), so a
 // theme costs one small image read the first time and nothing after.

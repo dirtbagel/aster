@@ -146,7 +146,7 @@ function heatGrid(weeks = pref('heatWeeks', 4)) {
 
 /** The heat map: 7 rows of 24 cells, darker to brighter with more listening. */
 export function heatHtml(weeks = pref('heatWeeks', 4)) {
-  if (!listenOn()) return '<p class="mp-wait">Listening history is off (Settings › Listening).</p>';
+  if (!listenOn()) return '<p class="mp-wait">Listening history is off (Settings › Today and listening).</p>';
   const { grid, total } = heatGrid(weeks);
   if (total < 60) return '<p class="mp-wait">Play some music and your listening pattern shows up here.</p>';
   let max = 0, top = null;

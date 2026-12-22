@@ -145,7 +145,7 @@ export function applyPalette(p) {
 }
 
 // The colours come from the album, or from a game cover or today's space photo
-// (Settings › Look › Colours from), which can take over only while nothing plays.
+// (Settings › Appearance › Background colour), which can take over only while nothing plays.
 let albumPalette = null; // the current cover's palette, or null
 setAlbumColours(() => albumPalette); // for saving the album's colours as a preset
 let paletteSeq = 0;
@@ -324,7 +324,7 @@ el.volume.addEventListener('wheel', (e) => {
   e.stopPropagation();
   setVolume(Math.round(vol.level * 100) + (e.deltaY < 0 ? 2 : -2));
 }, { passive: false });
-// Scroll anywhere on the player (or the cover) to change the volume (Settings › Playback).
+// Scroll anywhere on the player (or the cover) to change the volume (Settings › General › Playback).
 export let wheelVol = localStorage.getItem('wheelVol') !== '0';
 export function setWheelVolState(v) { wheelVol = v; }
 function playerWheel(e) {

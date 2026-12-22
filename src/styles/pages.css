@@ -1,6 +1,6 @@
 /* Weather, PC stats, Launcher, Notes, News, World and My page. main.js loads these files in order, and later ones win. */
 
-/* ---------- Weather page (step 4) ---------- */
+/* ---------- Weather page ---------- */
 .page-weather .pg-weather { display: flex; flex-direction: column; justify-content: center; flex: 1 0 auto; padding: 0; overflow: visible; }
 .wx-page { display: flex; flex-direction: column; gap: 16px; }
 .wx-credit { font-size: 10px; color: var(--text-3); align-self: flex-end; }
@@ -33,7 +33,7 @@
   .wx-page { gap: 12px; }
 }
 
-/* ---------- PC stats page (step 5) ---------- */
+/* ---------- PC stats page ---------- */
 .page-pc .pg-pc { display: flex; flex-direction: column; justify-content: flex-start; gap: 14px; flex: 1 0 auto; }
 .pc-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .pc-title { margin: 0; font-family: var(--f-display); font-weight: 800; font-size: 32px; letter-spacing: -0.02em; line-height: 1.1; }
@@ -72,7 +72,7 @@
   .page-pc .pg-pc { gap: 12px; }
 }
 
-/* ---------- Launcher page (step 6) ---------- */
+/* ---------- Launcher page ---------- */
 .lp-title { margin: 0; font-family: var(--f-display); font-weight: 800; font-size: 32px; letter-spacing: -0.02em; line-height: 1.1; }
 /* The game you're playing, or played last: the biggest card on the page */
 .lp-hero { position: relative; display: flex; align-items: flex-end; gap: 12px; min-height: 184px; padding: 18px; border-radius: 18px; overflow: hidden;
@@ -121,7 +121,7 @@
   .lp-play { height: 40px; padding: 0 16px; }
 }
 
-/* ---------- Notes page (step 8) ---------- */
+/* ---------- Notes page ---------- */
 .page-notes .pg-notes { flex: 1 0 auto; }
 .nt-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .nt-saved { font-size: 14px; color: var(--text-2); }
@@ -163,7 +163,7 @@
 .th-add[hidden] { display: none; }
 .nt-foot { margin-top: auto; display: flex; justify-content: space-between; font-size: 13px; color: var(--text-3); }
 
-/* ---------- News page (step 8) ---------- */
+/* ---------- News page ---------- */
 .nw-head-r { display: flex; align-items: center; gap: 4px; }
 .nw-chip.on { background: rgba(255,122,92,0.34); }
 .nw-src-btn { border-style: dashed; border-color: rgba(255,255,255,0.3); background: transparent; }
@@ -201,7 +201,7 @@
 .nw-h { font-size: 16px; font-weight: 600; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 @container main (max-width: 440px) { .nw-art { height: 130px; } .nw-thumb { width: 56px; height: 56px; } .nw-h { font-size: 15px; } }
 
-/* ---------- World page (step 8) ---------- */
+/* ---------- World page ---------- */
 .wd-seg { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; border-radius: 14px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.12); }
 .wd-seg button { flex: 1 0 auto; padding: 0 8px; height: 36px; border-radius: 10px; font-size: 13px; font-weight: 500; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .wd-seg button:hover { background: rgba(255,255,255,0.08); }
@@ -243,7 +243,7 @@
 .wd-pic { display: grid; place-items: center; }
 .wd-map { filter: invert(1) hue-rotate(200deg) brightness(0.75) contrast(0.9) saturate(0.6); }
 
-/* ---------- My page (step 9) ---------- */
+/* ---------- My page ---------- */
 :root { --mp-cover: 196px; }
 @media (max-width: 600px) { :root { --mp-cover: 132px; } }
 .mp-edit { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px; border-radius: 99px; font-size: 14px; font-weight: 500;
