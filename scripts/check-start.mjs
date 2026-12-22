@@ -24,9 +24,9 @@ const expect = (ok, what) => { if (!ok) problems.push(what); };
 const browser = await chromium.launch(process.env.CHECK_BROWSER ? { executablePath: process.env.CHECK_BROWSER } : { channel: 'msedge' });
 const app = await serve('dist'), phone = await serve('dist-phone');
 
-async function open(name, url, label, size = { width: 1100, height: 800 }) {
+async function open(name, url, label, size = { width: 1100, height: 800 }, saved = {}) {
   const context = await browser.newContext({ viewport: size });
-  await context.addInitScript(`window.__label = ${JSON.stringify(label)};`);
+  await context.addInitScript(`window.__label = ${JSON.stringify(label)}; for (const [k, v] of Object.entries(${JSON.stringify(saved)})) localStorage.setItem(k, v);`);
   if (label) await context.addInitScript({ path: join(root, 'scripts/fake-tauri.js') });
   const page = await context.newPage();
   page.setDefaultTimeout(5000);
@@ -43,9 +43,8 @@ const SONG = {
   canPlayPause: true, canNext: true, canPrev: true, canSeek: true, canShuffle: true, canRepeat: true, shuffle: false, repeat: 'none', trackKey: 'a',
 };
 
-async function walk() {
-  // ---------- The main window ----------
-  const main = await open('Main window', `${app.url}/index.html`, 'main');
+async function walkMain(name, saved = {}) {
+  const main = await open(name, `${app.url}/index.html`, 'main', undefined, saved);
   await main.evaluate((s) => window.__emit('media', { ...s, updatedAtMs: Date.now() }), SONG);
   expect(await main.locator('#title').textContent() === SONG.title, 'The song playing does not show');
   const pages = await main.locator('#rail [data-page]').evaluateAll((all) => all.map((b) => b.dataset.page));
@@ -65,6 +64,17 @@ async function walk() {
   await main.locator('.set-search input').fill('rain');
   expect(await main.locator('.set-pane:not([hidden]) .set-card > :not(.set-miss):not([hidden])').count() > 0, 'Searching Settings for "rain" finds nothing');
   expect(!(await main.locator('.set-gt').allTextContents()).includes('More'), 'A setting has no place in set-panes.js and landed under General › More');
+  // A narrow window after a search: a category still has its way back, and it stays put while you scroll
+  await main.setViewportSize({ width: 637, height: 700 });
+  await main.locator('.rail-mark').click();
+  await main.locator('.set-detail').evaluate((d) => d.scrollTo(0, 9999));
+  await main.locator('.set-back').click();
+  expect(await main.locator('.set-cats').isVisible(), 'Settings has no way back to its list in a narrow window');
+}
+
+async function walk() {
+  await walkMain('Main window');
+  await walkMain('Main window, Retromorphism', { style: 'retro' });
 
   // ---------- The other windows, and the phone ----------
   const dash = await open('Dashboard', `${app.url}/dash.html`, 'dash', { width: 900, height: 260 });

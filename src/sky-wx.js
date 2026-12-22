@@ -1,8 +1,8 @@
 // Weather that moves (1.8, under Living background in Settings › Appearance › Background and weather, all off
 // at first). Nothing new is fetched: MET Norway's forecast already carries the wind.
 // - With the wind: rain and snow, behind the pages and down the sidebar, fall at the slant the
-//   real wind gives them (direction and speed), and the clouds and fog drift the way it blows, faster in a strong wind.
-// - Storm glow: during thunder the clouds glow softly from inside now and then. A slow swell
+//   real wind gives them (direction and speed).
+// - Storm glow: during thunder the sky glows softly now and then. A slow swell
 //   and fade over seconds, never a flash.
 // - Frost: below freezing, faint frost grows in from the window's corners, more the colder it
 //   is, and melts away when it warms up.
@@ -14,9 +14,9 @@ import { showAllWeather } from './debug.js';
 import { rain } from './sky-tiles.js';
 
 registerExtra({ key: 'skyWind', label: 'Weather moves with the wind', def: false, parent: 'livingBg',
-  hint: 'Rain and snow slant with the real wind where you are, and the clouds drift the way it blows' });
+  hint: 'Rain and snow slant with the real wind where you are' });
 registerExtra({ key: 'skyStorm', label: 'Storm glow', def: false, parent: 'livingBg',
-  hint: 'During thunder the clouds glow softly from within now and then. A slow, gentle glow, never a flash' });
+  hint: 'During thunder the sky glows softly now and then. A slow, gentle glow, never a flash' });
 registerExtra({ key: 'skyFrost', label: 'Frost', def: false, parent: 'livingBg',
   hint: 'Below freezing, faint frost creeps in from the corners of the window, and melts when it warms up' });
 
@@ -107,10 +107,6 @@ export function skyWxUpdate({ on, sky, rail, railW, fall, lat }) {
     const tilt = fall === 'snow' ? clamp(Math.atan(across / 1.5) / RAD, -45, 45) : clamp(Math.atan(across / 7) / RAD, -35, 35);
     slant(sky, window.innerWidth, window.innerHeight, -tilt);
     slant(rail, railW, window.innerHeight, -tilt);
-    const speed = Math.abs(across);
-    sky.style.setProperty('--cloud-dir', across > 0 ? 'reverse' : 'normal');
-    // In steps of half a minute, so a small change in the wind doesn't restart the drift every check.
-    sky.style.setProperty('--cloud-t', `${Math.round(clamp(1000 / Math.max(1, speed), 90, 420) / 30) * 30}s`);
   }
   // Storm glow
   const k = c?.weather_code == null ? '' : wxOf(c.weather_code)[2];

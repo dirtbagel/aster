@@ -5,6 +5,8 @@ import { isGaming } from './launcher.js';
 import './songinfo.js'; // runs before this module (load order: see main.js)
 import { VIZ_LEVELS, breathOn, dull, mode, seen, setVizIntensityState, setVizOnState, snap, vizGradient, vizIntensity, vizOn, vizStyle } from './state.js';
 import { calm, el } from './dom.js';
+import { isCore } from './style.js';
+import { meterFrame, meterRest, meterShow } from './retro-meter.js';
 import { FX_STYLES, resetFx, vizFx } from './viz-fx.js';
 import { clearFx } from './viz-paint.js';
 import { moodListen } from './song-mood.js';
@@ -71,18 +73,21 @@ export function vizUpdate() {
   if (want !== vizRunning) {
     vizRunning = want;
     invoke('viz_enable', { on: want }).catch(console.error);
-    if (!want) vizTarget.fill(0);
+    if (!want) { vizTarget.fill(0); meterRest(); }
   }
+  meterShow(!isCore() && vizOn);
   el.app.classList.toggle('viz-on', vizOn);
   el.app.dataset.vizInt = vizIntensity;
   // Breathing light: only while music plays and Aster can be seen, and never
   // while a game is running, so it costs nothing then.
-  const breathe = breathOn && !dull && Boolean(snap?.playing) && !document.hidden && seen && !isGaming() && !covered();
+  const breathe = breathOn && !dull && Boolean(snap?.playing) && !document.hidden && seen && !isGaming() && !covered() && isCore();
   if (el.app.classList.contains('breathing') !== breathe) el.app.classList.toggle('breathing', breathe);
-  vizNext();
+  if (isCore()) vizNext();
 }
+window.addEventListener('aster:style', () => vizUpdate());
 export function vizFrame(levels) {
   if (!vizRunning) return;
+  if (!isCore()) { meterFrame(levels.map((v) => v / 255), isGaming()); return; } // another style has a meter, not a visualizer
   moodListen(levels); // Song mood's guess for songs Spotify can't describe (song-mood.js)
   if (levels.length !== vizTarget.length) vizTarget = new Float32Array(levels.length);
   for (let i = 0; i < levels.length; i++) vizTarget[i] = levels[i] / 255;

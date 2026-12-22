@@ -31,6 +31,8 @@ import { sleepSettingsRow } from './sleep.js';
 import { moodForget } from './song-mood.js';
 import { disconnectSpotify, openSetup } from './spotify.js';
 import { breathOn, dull, dullGaming, locked, nightDim, nightFrom, nightTo, setBreathOnState, setDullGamingState, setNightFromState, setNightToState, setVizGradientState, setVizStyleState, spotify, theme, vizGradient, vizIntensity, vizOn, vizStyle } from './state.js';
+import { isCore } from './style.js';
+import { retroColourRows, styleRow } from './style-settings.js';
 import { themeEditorRows } from './theme-editor.js';
 import { themeSettingsRows } from './themes.js';
 import { esc, toast } from './util.js';
@@ -49,10 +51,9 @@ const EXTRAS = {
   sounds: ['sounds', 'soundVol', 'welcomeSound'],
   colour: ['smoothChange'],
   glow: ['beatAura'],
-  weatherSky: ['livingBg', 'livingWx', 'livingCloud', 'skyDay', 'skyWind', 'skyStorm', 'skyFrost'],
+  weatherSky: ['livingBg', 'livingWx', 'skyDay', 'skyWind', 'skyStorm', 'skyFrost'],
   stars: ['railStars', 'starsPause', 'realStars', 'realMoon', 'meteorNights', 'auroraSky', 'eclipseMarks'],
   music: ['coverMotion', 'songMood'],
-  seasons: ['seasonal', 'seasonRail', 'seasonParticles', 'seasonMain'],
   morning: ['dailyOn', 'dailyHour'],
   sky: ['ovOn', 'ovRadius', 'skyOn', 'skyStation', 'skyMeteors', 'skyAurora', 'alertsGaming'],
   listening: ['listenOn', 'heatWeeks'],
@@ -115,17 +116,27 @@ function nightRows() {
 }
 
 function appearance(ctx) {
-  const themeRow = desc(choice('Theme', [['dark', 'Dark'], ['light', 'Light']], () => theme, (t) => setTheme(t)), 'Either way the sidebar and the cards match.');
-  const dullBtn = desc(sw('Dull mode', () => dull, (on) => { setDull(on); ctx.dullChanged(); }), 'No page colours, no album wash and no glow. Press D.');
+  const core = isCore();
+  const themeRow = desc(choice('Theme', [['dark', 'Dark'], ['light', 'Light']], () => theme, (t) => { setTheme(t); if (!core) ctx.redraw(); }), core ? 'Either way the sidebar and the cards match.' : 'Dark plastic with glowing screens, or pale plastic with lit ones.');
+  const dullBtn = desc(sw('Dull mode', () => dull, (on) => { setDull(on); ctx.dullChanged(); }), core ? 'No page colours, no album wash and no glow. Press D.' : 'The lights go off: dim screens, plain keys and stripes, and no glow. Press D.');
+  const look = group('Look', [styleRow(ui, ctx.redraw), themeRow, dullBtn]);
+  // The sky, the album's light and the colours from the cover are Aster Core's own.
+  if (!core) {
+    return [
+      look,
+      group('Retromorphism colours', retroColourRows(ui, ctx.redraw)),
+      group('Layout', layoutSettingsRows(ui)),
+      group('Clock', clockSettingsRows(ui)),
+      group('Text', themeEditorRows(ui)),
+      group('Night', nightRows()),
+    ];
+  }
   const breath = desc(sw('Breathing light', () => breathOn, (on) => { setBreathOnState(on); save('breath', on); vizUpdate(); }), 'The glow behind the player slowly breathes while music plays.');
   const [source, preset, when, hint] = themeSettingsRows({ choice });
-  // The main switch turns every seasonal touch off, the day's figures included.
-  const seasons = group('Seasons', extras(ctx, 'seasons'));
-  // Neither has anything to show in Dull mode.
-  ctx.onDull(() => { breath.hidden = dull; seasons.hidden = dull; });
+  ctx.onDull(() => { breath.hidden = dull; }); // nothing to show in Dull mode
   return [
+    look,
     group('', livePreviewRows({ sw })),
-    group('Look', [themeRow, dullBtn]),
     group('Layout', layoutSettingsRows(ui)),
     group('Clock', clockSettingsRows(ui)),
     group('Background colour', [source, preset, when, hint, ...extras(ctx, 'colour')]),
@@ -135,12 +146,12 @@ function appearance(ctx) {
     group('Background and weather', extras(ctx, 'weatherSky')),
     group('Stars and sky', extras(ctx, 'stars')),
     group('Music', extras(ctx, 'music')),
-    seasons,
   ];
 }
 
 // ---------- Visualizer ----------
 function visualizer() {
+  if (!isCore()) return [group('Level meter', [desc(sw('Level meter', () => vizOn, (on) => setVizOn(on)), 'Ten columns of lights on the main screen that move with the music. The other visualizers belong to Aster Core.')])];
   const style = choice('Visualizer style', [['bars', 'Bars'], ['wave', 'Wave'], ['rings', 'Rings'], ['dust', 'Dust'], ['aurora', 'Aurora'], ['constellation', 'Constellation']], () => vizStyle,
     (v) => { setVizStyleState(v); localStorage.setItem('vizStyle', v); });
   style.classList.add('lay-pick', 'viz-pick'); // the label on its own line, the six styles in rows under it

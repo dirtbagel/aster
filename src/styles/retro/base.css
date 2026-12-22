@@ -1,0 +1,64 @@
+/* What any style needs (2.0): Aster's own rules, pointed at the style's tokens (tokens.css). */
+/* The sky, the weather, the album's light, the stars and the visualizers belong to Aster Core. */
+.st :is(.ambient, .rail-fall, .rail-stars, #viz) { display: none !important; }
+.st #app, .st .db {
+  --text-1: var(--ink); --text-2: var(--ink2); --text-3: var(--ink3); --text: var(--ink); --surface: var(--card); --surface-line: var(--line);
+  --hairline: var(--line); --inset: var(--well); --accent: var(--acc) !important; --on-accent: var(--onacc) !important; --panel: var(--card);
+  color: var(--ink); background: var(--ground);
+}
+.st #app {
+  --lg-t1: var(--logo1, var(--acc)) !important; --lg-t2: var(--logo2, var(--acc)) !important; --lg-glow: transparent !important;
+  --f-mono: var(--f-num, var(--f-text));
+}
+.st body { background: transparent; font-family: var(--f-text); color: var(--ink); }
+.st .lg-s1 { stop-color: var(--logo1, var(--acc)); }
+.st .lg-s2 { stop-color: var(--logo2, var(--acc)); }
+.st .lg-s3 { stop-color: var(--logo3, var(--ink)); }
+.st .rail { background: var(--rail); border-color: var(--line); }
+.st .rail-item { color: var(--ink2); }
+.st .rail-item.on, .st .rail-item[data-page="music"].on { color: var(--ink); background: var(--onbg, var(--well)); }
+.st .rail-item.on svg { color: var(--acc); filter: none; }
+.st .rail-ind { background: var(--acc); box-shadow: none; }
+.st .chip { background: var(--card); border-color: var(--line); color: var(--ink2); }
+.st .is-playing .dot, .st .is-playing .dot::after { background: var(--acc); }
+.st :is(.ib, h1, .vol-btn:hover) { color: var(--ink); }
+.st .ib.small { color: var(--ink2); }
+.st .ib.small.on { color: var(--acc2, var(--acc)); }
+.st .track-actions .ib.small { background: var(--well); box-shadow: inset 0 0 0 1px var(--line); }
+.st #like.liked { color: var(--acc2, var(--acc)); background: var(--well); }
+.st #app .play svg, .st .db-play { fill: var(--onacc); color: var(--onacc); }
+.st #app .seek::-webkit-slider-runnable-track { background: linear-gradient(90deg, var(--fillc, var(--acc)) var(--p, 0%), var(--track) var(--p, 0%)); }
+.st .queue, .st .mp-card { background: var(--card); border: 1px solid var(--line); }
+.st :is(.mp-t, .queue-head > :first-child) { color: var(--lab, var(--ink2)) !important; }
+.st .mp-edit { background: var(--card); border-color: var(--line); color: var(--ink); }
+.st .mp-play { background: var(--acc); color: var(--onacc); }
+.st .ring { background: conic-gradient(from 225deg, var(--acc) 0 calc(var(--fill) * 0.75%), var(--track) 0 75%, transparent 0) !important; }
+.st .dial-t { background: var(--well); color: var(--ink2); }
+.st :is(.t-ok, .db-dk b.t-ok) { color: var(--ink2); }
+.st .mp-card .wx-icon { color: var(--wx, var(--acc)); }
+.st .mp-box { border-color: var(--acc2, var(--acc)); }
+.st .mp-check.done .mp-box { background: var(--acc2, var(--acc)); }
+.st :is(.mp-check.done) { opacity: .7; }
+
+/* dashboard */
+.st .db { border-color: var(--line); background: var(--ground); font-family: var(--f-text); }
+.st .db :is(.db-title, .db-big, .db-ring span) { font-family: var(--f-display); }
+.st .db :is(.db-player, .db-panel) { background: var(--card); border: 1px solid var(--line); }
+.st .db-player::before { display: none; }
+.st .db :is(.db-name, .db-artist, .db-h, .db-sub, .db-dk, .db-row span, .db-hours > div) { color: var(--ink2); }
+.st .db :is(.db-hours b, .db-row b, .db-title) { color: var(--ink); }
+.st .db-wbtn { color: var(--ink2); }
+.st .db-wbtn[aria-pressed="true"] { background: var(--ink); color: var(--card0, #fff); }
+.st .db-row { border-color: var(--line); }
+.st .db-prog { background: var(--track); }
+.st .db-prog i { background: var(--fillc, var(--acc)); }
+.st .db-ring { --c: var(--acc); background: conic-gradient(from 225deg, var(--acc) 0 var(--deg), var(--track) var(--deg) 270deg, transparent 270deg); }
+.st .db-ring::before { background: var(--card0, var(--card)); }
+.st .wx-icon, .st .wx-pict { color: var(--wx, var(--acc)); }
+.st.light .wx-pict { filter: brightness(.72) saturate(1.5) contrast(1.15); }
+.st #title, .st #title .link, .st h1 { text-decoration: none !important; }
+.st :is(.pg-title, .lp-title, .wx-temp, .mp-big, .mp-big2, .mp-name, .mp-hl, .mp-v, h1, .ck-time) { font-family: var(--f-display); }
+
+/* glows, frames and paint may run past the column edge (the real build would pad the scroller instead) */
+.st .page-mine :is(.pages, .pg-mine, .mp-player, .panel, .content), .st.page-mine .pages { overflow: visible !important; }
+.st #app.page-mine :is(.pages, .pg-mine, .mp-player, .panel) { overflow: visible !important; }

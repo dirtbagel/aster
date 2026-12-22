@@ -44,7 +44,6 @@ export function fx() {
   if (living) {
     sky.dataset.sky = /^(dawn|day|dusk|night)$/.test(l.sky.phase) ? l.sky.phase : '';
     sky.dataset.wx = /^(rain|snow|grey)$/.test(l.sky.wx) && effectsOn() ? l.sky.wx : '';
-    sky.dataset.cloud = /^(cloud|partly|fog)$/.test(l.sky.cloud) && effectsOn() ? l.sky.cloud : '';
   }
   // The breathing light, the beat on the glow: only while music plays, the effects are on and the page shows.
   app.classList.toggle('breathing', moving && l?.breath !== false && !l?.dull && Boolean(ph.status?.playing));

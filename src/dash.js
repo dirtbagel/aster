@@ -9,6 +9,7 @@
 // Cheap by design: panels redraw when their readings change, the clock and the
 // timer once a second, and nothing moves while a game runs.
 
+import { fitTitle, styleDull } from './style.js';
 import '@fontsource/bricolage-grotesque/700.css';
 import '@fontsource/instrument-sans/400.css';
 import '@fontsource/instrument-sans/500.css';
@@ -52,6 +53,7 @@ function render(s) {
   snap = s;
   const has = Boolean(s?.active && s.title);
   setText($('db-title'), has ? s.title : 'Nothing playing');
+  fitTitle($('db-title'), $('db-title').textContent, 13);
   setText($('db-artist'), has ? s.artist || s.activeName || '' : '');
   root.classList.toggle('playing', Boolean(has && s.playing));
   desk.refresh();
@@ -76,6 +78,7 @@ async function showArt(a) {
 }
 function setLook(l) {
   root.classList.toggle('dull', Boolean(l?.dull));
+  styleDull(Boolean(l?.dull));
   setPluginLook({ dull: Boolean(l?.dull) });
   mood = l?.mood ?? null;
   shared = l?.palette ?? null;

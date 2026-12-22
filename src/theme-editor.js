@@ -11,6 +11,7 @@ import { getCurrentWebview } from '@tauri-apps/api/webview';
 import { contrast } from './color.js';
 import { el } from './dom.js';
 import { dull } from './state.js';
+import { isCore } from './style.js';
 
 const HEX = /^#[0-9a-f]{6}$/i;
 const ZOOM = { small: 0.9, normal: 1, large: 1.12 };
@@ -50,10 +51,10 @@ const repaint = () => { for (const fn of repaints) fn(); };
 
 // Dull mode keeps its plain grey accent unless you picked one (theme-editor.css).
 function applyLook() {
-  const app = el.app;
-  for (const g of ['clear', 'frosted']) app.classList.toggle(`glass-${g}`, glass === g);
-  for (const c of ['square', 'soft']) app.classList.toggle(`corners-${c}`, corners === c);
-  app.classList.toggle('my-accent', accentMode === 'mine');
+  const app = el.app, core = isCore(); // another style has surfaces and an accent of its own
+  for (const g of ['clear', 'frosted']) app.classList.toggle(`glass-${g}`, core && glass === g);
+  for (const c of ['square', 'soft']) app.classList.toggle(`corners-${c}`, core && corners === c);
+  app.classList.toggle('my-accent', core && accentMode === 'mine');
   if (accentMode === 'mine') {
     app.style.setProperty('--my-accent', accentMine);
     app.style.setProperty('--my-on-accent', onAccentFor(accentMine));
@@ -74,6 +75,10 @@ function applyZoom() {
 
 applyLook();
 applyZoom();
+window.addEventListener('aster:style', applyLook);
+
+/** The classes your choices here put on Aster Core, which is what the phone page always shows. */
+export const coreClasses = () => [accentMode === 'mine' && 'my-accent', glass !== 'normal' && `glass-${glass}`, corners !== 'round' && `corners-${corners}`].filter(Boolean);
 window.addEventListener('aster:dull', showWarn);
 
 /** Settings rows for the Theme editor group. */
@@ -131,5 +136,6 @@ export function themeEditorRows({ choice }) {
   });
   textRow.dataset.desc = 'Makes everything in the main window a little smaller or bigger.';
 
-  return [accentRow, colourRow, warnEl, glassRow, cornersRow, textRow];
+  // Another style brings its own colours, surfaces and corners; only the text size is left to choose.
+  return isCore() ? [accentRow, colourRow, warnEl, glassRow, cornersRow, textRow] : [textRow];
 }

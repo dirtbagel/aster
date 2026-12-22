@@ -62,7 +62,7 @@
 /* Slide-in notices (src/notice.js): flat dark cards at the top right */
 .al-stack { position: absolute; z-index: 40; top: 48px; right: 16px; display: flex; flex-direction: column; gap: 10px; width: min(330px, calc(100% - 32px)); pointer-events: none; }
 .al-card { --ac: #7b8cff; pointer-events: auto; display: flex; flex-direction: column; gap: 3px; padding: 12px 14px 12px; border-radius: 18px; cursor: pointer;
-  background: rgba(18,16,26,0.94); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.06), 0 14px 34px rgba(0,0,0,0.38);
+  background: var(--pop, rgba(18,16,26,0.94)); box-shadow: inset 0 0 0 1px rgb(var(--w) / 0.06), 0 14px 34px rgba(0,0,0,0.38);
   background-image: linear-gradient(180deg, color-mix(in srgb, var(--ac) 14%, transparent), transparent 70%);
   opacity: 0; transform: translateX(18px); transition: opacity .28s ease, transform .32s var(--ease); }
 .al-card.in { opacity: 1; transform: none; }
@@ -71,7 +71,7 @@
 .al-h { display: flex; align-items: center; gap: 7px; color: var(--ac); font-size: 12px; font-weight: 600; letter-spacing: 0.02em; }
 .al-l { flex: 1; }
 .al-x { width: 28px; height: 28px; margin: -6px -6px -6px 0; border-radius: 99px; font-size: 18px; line-height: 1; color: var(--text-3); }
-.al-x:hover { background: rgba(255,255,255,0.1); color: #fff; }
+.al-x:hover { background: rgb(var(--w) / 0.1); color: rgb(var(--w)); }
 .al-t { font-family: var(--f-display); font-weight: 700; font-size: 17px; line-height: 1.25; }
 .al-s { font-size: 13px; color: var(--text-2); }
 .al-c { font-size: 11px; color: var(--text-3); margin-top: 2px; }
@@ -82,21 +82,21 @@
   background: rgba(8,6,12,0.55); opacity: 0; transition: opacity .25s ease; }
 .dy-layer.in { opacity: 1; }
 .dy-card { position: relative; display: flex; flex-direction: column; gap: 10px; width: min(440px, 100%); max-height: 100%; overflow: auto;
-  padding: 22px 22px 16px; border-radius: 24px; background: #17131f; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.06), 0 24px 60px rgba(0,0,0,0.5);
+  padding: 22px 22px 16px; border-radius: 24px; background: var(--pop, #17131f); box-shadow: inset 0 0 0 1px rgb(var(--w) / 0.06), 0 24px 60px rgba(0,0,0,0.5);
   background-image: linear-gradient(180deg, rgba(242,163,58,0.16), transparent 45%); transform: translateY(10px); transition: transform .35s var(--ease); }
 .dy-layer.in .dy-card { transform: none; }
 .dy-x { position: absolute; top: 12px; right: 12px; width: 36px; height: 36px; border-radius: 99px; font-size: 20px; color: var(--text-3); }
-.dy-x:hover { background: rgba(255,255,255,0.1); color: #fff; }
+.dy-x:hover { background: rgb(var(--w) / 0.1); color: rgb(var(--w)); }
 .dy-date { font-size: 12px; font-weight: 600; color: #f2a33a; letter-spacing: 0.02em; }
 .dy-hello { margin: -4px 0 4px; font-family: var(--f-display); font-weight: 800; font-size: 32px; line-height: 1.1; }
 .dy-body { display: flex; flex-direction: column; gap: 8px; }
 .dy-wx { display: flex; align-items: center; gap: 12px; }
 .dy-wx .wx-icon { color: #ffd36b; flex: none; }
 .dy-temp { font-family: var(--f-display); font-weight: 700; font-size: 48px; line-height: 1; font-variant-numeric: tabular-nums; }
-.dy-row { display: flex; align-items: baseline; gap: 12px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.07); }
+.dy-row { display: flex; align-items: baseline; gap: 12px; padding-top: 8px; border-top: 1px solid rgb(var(--w) / 0.07); }
 .dy-k { flex: none; width: 76px; font-size: 12px; font-weight: 600; color: var(--text-3); }
 .dy-v { min-width: 0; font-size: 14px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
-.dy-pic { position: relative; overflow: hidden; border-radius: 16px; aspect-ratio: 16 / 9; background: rgba(255,255,255,0.05); }
+.dy-pic { position: relative; overflow: hidden; border-radius: 16px; aspect-ratio: 16 / 9; background: rgb(var(--w) / 0.05); }
 .dy-pic[hidden] { display: none; }
 .dy-pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .dy-cap { position: absolute; left: 0; right: 0; bottom: 0; padding: 18px 12px 9px; font-size: 12.5px; font-weight: 600;
@@ -108,7 +108,7 @@
 /* Listening heat map (src/listening.js): 7 days by 24 hours */
 .hm { display: grid; grid-template-columns: 30px repeat(24, minmax(0, 1fr)); gap: 2px; align-items: center; }
 .hm-day { font-size: 11px; color: var(--text-3); }
-.hm-c { display: block; height: 12px; border-radius: 3px; background: rgba(255,255,255,0.05); }
+.hm-c { display: block; height: 12px; border-radius: 3px; background: rgb(var(--w) / 0.05); }
 .hm-1 { background: color-mix(in srgb, var(--pt) 28%, transparent); }
 .hm-2 { background: color-mix(in srgb, var(--pt) 50%, transparent); }
 .hm-3 { background: color-mix(in srgb, var(--pt) 74%, transparent); }
@@ -130,15 +130,15 @@
 
 /* The album light, the living background and the Music page's stars are in sky.css (shared with the phone page). */
 
-/* The sidebar's own weather: seasonal snow in December (::before), and rain or snow
-   when it is falling outside (::after), since the sidebar covers the backdrop's. */
-.season-fx { position: fixed; left: 0; top: 0; bottom: 0; width: var(--rail-w, 72px); overflow: hidden; pointer-events: none; z-index: 2; }
-.season-fx[hidden] { display: none; }
-.season-fx { -webkit-mask-image: linear-gradient(180deg, #000 55%, transparent 98%); mask-image: linear-gradient(180deg, #000 55%, transparent 98%); }
-.season-fx::before, .season-fx::after { content: ''; position: absolute; left: 0; right: 0; top: calc(-1 * var(--tile)); height: calc(100% + var(--tile)); display: none; will-change: transform; }
-.season-fx[data-wx="snow"]::after { --tile: var(--snow-rail-h); display: block; opacity: 1;
+/* The sidebar's own weather: rain or snow when it is falling outside, since the sidebar
+   covers the backdrop's. */
+.rail-fall { position: fixed; left: 0; top: 0; bottom: 0; width: var(--rail-w, 72px); overflow: hidden; pointer-events: none; z-index: 2; }
+.rail-fall[hidden] { display: none; }
+.rail-fall { -webkit-mask-image: linear-gradient(180deg, #000 55%, transparent 98%); mask-image: linear-gradient(180deg, #000 55%, transparent 98%); }
+.rail-fall::after { content: ''; position: absolute; left: 0; right: 0; top: calc(-1 * var(--tile)); height: calc(100% + var(--tile)); display: none; will-change: transform; }
+.rail-fall[data-wx="snow"]::after { --tile: var(--snow-rail-h); display: block; opacity: 1;
   background: var(--snow-rail) 0 0 / var(--snow-rail-w) var(--snow-rail-h); animation: rail-snow var(--snow-rail-t) linear infinite; }
-.season-fx[data-wx="rain"]::after { --tile: var(--rain-rail-h); display: block; opacity: .9; background: var(--rain-rail) 0 0 / var(--rain-rail-w) var(--rain-rail-h); animation: sky-fall var(--rain-rail-t) linear infinite; }
+.rail-fall[data-wx="rain"]::after { --tile: var(--rain-rail-h); display: block; opacity: .9; background: var(--rain-rail) 0 0 / var(--rain-rail-w) var(--rain-rail-h); animation: sky-fall var(--rain-rail-t) linear infinite; }
 /* Falling one tile per loop with a gentle side-to-side sway that ends where it starts */
 @keyframes rail-snow {
   0% { transform: translate(0, 0); }
@@ -148,10 +148,10 @@
   100% { transform: translate(0, var(--tile)); }
 }
 /* These come after the rules above so that they win. Hidden or out of sight: the sidebar's weather pauses too. Animation effects off: rain stops, snow slows. */
-#app:is(.is-hidden, .unseen) .season-fx::before, #app:is(.is-hidden, .unseen) .season-fx::after { animation-play-state: paused; }
+#app:is(.is-hidden, .unseen) .rail-fall::after { animation-play-state: paused; }
 @media (prefers-reduced-motion: reduce) {
-  .season-fx[data-wx="rain"]::after { animation: none; }
-  .season-fx[data-wx="snow"]::after { animation: sky-fall calc(var(--snow-rail-t) * 2.1) linear infinite; }
+  .rail-fall[data-wx="rain"]::after { animation: none; }
+  .rail-fall[data-wx="snow"]::after { animation: sky-fall calc(var(--snow-rail-t) * 2.1) linear infinite; }
 }
 
 /* Games without a tall cover: a wide picture sits centred on a blurred copy of itself */
@@ -169,8 +169,8 @@
    Soft shapes in the layout of what's coming, with one slow shimmer
    sweeping across them. No shimmer while gaming or with animations off. */
 .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.sk-bar, .sk-block { display: block; border-radius: 8px; background: rgba(255,255,255,0.08);
-  background-image: linear-gradient(100deg, transparent 30%, rgba(255,255,255,0.09) 50%, transparent 70%);
+.sk-bar, .sk-block { display: block; border-radius: 8px; background: rgb(var(--w) / 0.08);
+  background-image: linear-gradient(100deg, transparent 30%, rgb(var(--w) / 0.09) 50%, transparent 70%);
   background-size: 300% 100%; background-attachment: fixed; animation: sk-shine 1.8s ease-in-out infinite; }
 .sk-bar { height: 12px; border-radius: 99px; }
 .sk-bar.sk-small { height: 10px; opacity: .7; }
@@ -209,7 +209,7 @@
 .page-music .art {
   box-shadow: 0 30px 120px -10px color-mix(in srgb, var(--c3) 55%, transparent), 0 0 60px color-mix(in srgb, var(--c1) 60%, transparent);
 }
-.art::after { box-shadow: inset 0 0 0 1px rgba(255,255,255,0.08); }
+.art::after { box-shadow: inset 0 0 0 1px rgb(var(--w) / 0.08); }
 
 /* Sentence case everywhere: small labels are semibold and coloured, never
    spaced-out capitals (spec 4 and 10). */
@@ -233,8 +233,8 @@
    apart. */
 .rail-item.on, .rail-item[data-page="music"].on { box-shadow: none; }
 .nt-tab, .nt-tab.on { border-color: transparent; }
-.nt-add, .nw-src-btn { border-style: solid; border-color: transparent; background: rgba(255,255,255,0.06); color: var(--text-2); }
-.nt-add:hover, .nw-src-btn:hover { background: rgba(255,255,255,0.12); color: #fff; }
+.nt-add, .nw-src-btn { border-style: solid; border-color: transparent; background: rgb(var(--w) / 0.06); color: var(--text-2); }
+.nt-add:hover, .nw-src-btn:hover { background: rgb(var(--w) / 0.12); color: rgb(var(--w)); }
 .empty { border: 0; }
 .wd-seg, .wd-sky, .mp-edit { border-color: transparent; }
 
@@ -256,11 +256,11 @@
 /* The seek and volume bars are thin: give the pointer a taller target. */
 .seek { height: 24px; margin-block: -5px; }
 /* Dialogs sit on a solid tonal surface: the page title showed through the old glass. */
-.setup .setup-card.glass { background: rgb(22,22,30); border-color: rgba(255,255,255,0.1); backdrop-filter: none; box-shadow: 0 30px 80px rgba(0,0,0,0.6); }
+.setup .setup-card.glass { background: rgb(22,22,30); border-color: rgb(var(--w) / 0.1); backdrop-filter: none; box-shadow: 0 30px 80px rgba(0,0,0,0.6); }
 
 /* News rows without a picture show the source's initial in the square */
 .nw-thumb { display: grid; place-items: center; }
-.nw-mono { font-family: var(--f-display); font-weight: 800; font-size: 24px; color: rgba(255,255,255,0.4); }
+.nw-mono { font-family: var(--f-display); font-weight: 800; font-size: 24px; color: rgb(var(--w) / 0.4); }
 .nw-thumb.has-img .nw-mono { display: none; }
 
 
@@ -302,7 +302,7 @@
 /* ---- My page: less glow around the player, more album colour across the page ---- */
 #app.page-mine .album-light { opacity: .45; }
 #app.page-mine .album-light::before { opacity: .35; }
-#app.bar-mine .np-thumb { box-shadow: 0 0 0 1px rgba(255,255,255,0.12), 0 18px 44px -8px color-mix(in srgb, var(--c3) 28%, transparent); }
+#app.bar-mine .np-thumb { box-shadow: 0 0 0 1px rgb(var(--w) / 0.12), 0 18px 44px -8px color-mix(in srgb, var(--c3) 28%, transparent); }
 
 /* No dot beside the logo */
 .rail-mark::before { display: none !important; }
@@ -319,7 +319,7 @@
 .lg-s2 { stop-color: var(--lg-t2); transition: stop-color 1.5s ease; }
 .lg-s3 { stop-color: #fffdf9; }
 .lg-halo { fill: var(--lg-glow); opacity: .55; transition: fill 1.5s ease; }
-.lg-floor { fill: #fff; opacity: .3; }
+.lg-floor { fill: rgb(var(--w)); opacity: .3; }
 .dull .lg-halo { opacity: .25; }
 @media (min-width: 900px) { .rm-a { width: 30px; height: 32px; } .lg-mark { width: 30px; height: 30px; } }
 
@@ -327,21 +327,21 @@
    A 7px dot and a short label, never colour alone. Offline is amber, a service
    that isn't answering is red, something to set up is grey, and fresh data is green.
    Old data stays on screen, dimmed to 60%, with the time it is from. */
-:root { --st-offline: #f2a33a; --st-down: #ff6b6b; --st-ok: #3ddc97; --st-setup: rgba(255,255,255,0.3); }
+:root { --st-offline: #f2a33a; --st-down: #ff6b6b; --st-ok: #3ddc97; --st-setup: rgb(var(--w) / 0.3); }
 .st-line { display: flex; align-items: center; gap: 7px; margin-top: 8px; min-height: 26px; font-size: 12px; color: var(--text-2); }
 .st-line > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .st-line i, .wx-pill i { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--st-setup); }
 .st-offline i { background: var(--st-offline); }
 .st-down i { background: var(--st-down); }
 .st-ok i { background: var(--st-ok); }
-.st-btn { flex: none; margin-left: auto; height: 26px; padding: 0 12px; border-radius: 99px; background: rgba(255,255,255,0.14); font-size: 12px; font-weight: 600; transition: background .2s; }
-.st-btn:hover { background: rgba(255,255,255,0.22); }
+.st-btn { flex: none; margin-left: auto; height: 26px; padding: 0 12px; border-radius: 99px; background: rgb(var(--w) / 0.14); font-size: 12px; font-weight: 600; transition: background .2s; }
+.st-btn:hover { background: rgb(var(--w) / 0.22); }
 .st-stale, .wx-page.st-stale > :not(.wx-head), .wx-page.st-stale .wx-hero { opacity: .6; }
 /* Weather: how fresh it is, in a pill that updates on click */
 .wx-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .wx-pill { flex: none; display: inline-flex; align-items: center; gap: 8px; height: 30px; padding: 0 12px; border-radius: 99px;
   background: var(--surface); border: 1px solid var(--surface-line); font-size: 12px; color: var(--text-2); transition: background .2s, color .2s; }
-.wx-pill:hover { color: #fff; background: linear-gradient(var(--surface-hover), var(--surface-hover)), var(--surface); }
+.wx-pill:hover { color: rgb(var(--w)); background: linear-gradient(var(--surface-hover), var(--surface-hover)), var(--surface); }
 .wx-pill svg { opacity: .7; }
 @container main (max-width: 520px) { .wx-pill span { display: none; } }
 /* Empty state: the button and when Aster last tried, side by side */

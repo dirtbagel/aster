@@ -115,7 +115,7 @@ function renderSettings() {
     b.style.setProperty('--tile', c.tile);
     b.innerHTML = `<span class="set-tile">${svg(c.icon, 14)}</span><span class="set-cat-n">${esc(c.name)}</span>${svg('<path d="M9 6l6 6-6 6"/>', 14).replace('<svg', '<svg class="set-chev"')}`;
     if (c.id === cat) b.setAttribute('aria-current', 'true');
-    b.onclick = () => { cat = c.id; localStorage.setItem('setCat', cat); narrowView = 'detail'; query = ''; renderSettings(); play('tap'); el.settings.querySelector('.set-detail')?.scrollTo(0, 0); };
+    b.onclick = () => { cat = c.id; localStorage.setItem('setCat', cat); narrowView = 'detail'; query = ''; renderSettings(); play('tap'); step('.set-back'); };
     list.append(b);
   }
   side.append(search, list);
@@ -129,14 +129,13 @@ function renderSettings() {
   back.className = 'set-back';
   back.setAttribute('aria-label', 'All settings');
   back.innerHTML = svg('<path d="M15 6l-6 6 6 6"/>', 18);
-  back.onclick = () => { narrowView = 'list'; renderSettings(); };
+  back.onclick = () => { narrowView = 'list'; renderSettings(); step('.set-cat[aria-current]'); };
   const cur = CATS.find((c) => c.id === cat);
   const h = document.createElement('h3');
   h.className = 'set-dt';
   h.style.setProperty('--tile', cur.tile);
   h.innerHTML = `<span class="set-tile">${svg(cur.icon, 16)}</span>${esc(cur.name)}`;
   head.append(back, h);
-  detail.append(head);
   // One category's groups, built the first time they're needed and kept in the list's order.
   const panes = new Map();
   const pane = (c) => {
@@ -185,11 +184,17 @@ function renderSettings() {
     none.hidden = !q || any;
     for (const b of list.children) b.classList.toggle('dim', Boolean(q));
   };
-  input.oninput = () => { query = input.value; if (query) narrowView = 'detail'; filter(); el.settings.dataset.view = query ? 'detail' : narrowView; };
+  // In a narrow window the matches take the list's place, and clearing the box brings the list back.
+  const showView = () => { el.settings.dataset.view = query.trim() ? 'detail' : narrowView; };
+  input.oninput = () => { query = input.value; narrowView = 'list'; filter(); showView(); };
   input.onkeydown = (e) => { e.stopPropagation(); if (e.key === 'Escape') { input.value = ''; input.oninput(); } };
 
-  el.settings.replaceChildren(side, detail);
-  el.settings.dataset.view = narrowView;
+  // The name and its back arrow sit above the part that scrolls, so the way back is always there.
+  el.settings.replaceChildren(side, head, detail);
+  showView();
+  // Also after a search: its look hides the back arrow, and used to stay on when a match, a
+  // shortcut or the logo opened a category (2.0).
+  el.settings.classList.toggle('searching', Boolean(query.trim()));
   if (query) { filter(); requestAnimationFrame(() => input.focus()); }
   // A new category (or the list/category step in a narrow window) slides its groups in.
   // A redraw of the same view stays still. Rows that appear later (a switch's sub-rows,
@@ -201,6 +206,11 @@ function renderSettings() {
   requestAnimationFrame(() => requestAnimationFrame(() => el.settings.classList.add('settled')));
 }
 let shownView = null;
+// In a narrow window the list and a category swap places, so the keyboard's place goes along.
+function step(to) {
+  const b = el.settings.querySelector(to);
+  if (b?.offsetParent) b.focus({ preventScroll: true });
+}
 
 // Right-click the sidebar (not the player docked in it) to arrange it.
 el.rail.addEventListener('contextmenu', (e) => {

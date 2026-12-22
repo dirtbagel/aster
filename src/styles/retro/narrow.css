@@ -1,0 +1,115 @@
+/* Narrow windows and the other Music layouts. */
+
+/* the Music page: the level meter goes first, then the title and the keys get smaller */
+.st-retro .page-music .panel { container: xp / inline-size; }
+@container xp (max-width: 470px) {
+  .st-retro .page-music .xmeter { display: none; }
+  .st-retro .page-music .controls { display: grid; grid-template-columns: .8fr 1fr 1.5fr 1fr .8fr; column-gap: 7px; }
+  .st-retro #app.page-music .controls :is(.ib, .play) { width: auto; min-width: 0; height: 46px; justify-self: stretch; }
+}
+@container xp (max-width: 420px) {
+  .st-retro .page-music h1 { font-size: 40px !important; }
+  .st-retro .page-music .meta-row { padding: 16px 16px 8px; }
+  .st-retro .page-music .seek-wrap { padding: 8px 16px 12px; }
+}
+@container xp (max-width: 330px) {
+  .st-retro .page-music h1 { font-size: 30px !important; }
+  .st-retro .page-music h1.t-long { font-size: 20px !important; font-family: var(--f-dots) !important; -webkit-line-clamp: 2; }
+  .st-retro .page-music #add { display: none; }
+  .st-retro .page-music .controls { column-gap: 5px; }
+  .st-retro .page-music .track-actions .ib.small { width: 34px; }
+}
+
+/* Strip: title and seek bar make one screen, the keys and the volume stand beside it */
+.st-retro #app.page-music.lay-strip .panel { container: none; grid-template-rows: auto auto; grid-template-areas: "meta ctrls vol" "seek ctrls vol"; row-gap: 0; }
+.st-retro #app.page-music.lay-strip .meta-row { padding: 12px 14px 4px; }
+.st-retro #app.page-music.lay-strip .seek-wrap { padding: 4px 14px 10px; }
+.st-retro #app.page-music.lay-strip h1 { font-size: 30px !important; margin: 0; }
+.st-retro #app.page-music.lay-strip h1.t-long { font-size: 20px !important; font-family: var(--f-dots) !important; }
+.st-retro #app.page-music.lay-strip .xmeter { display: none; }
+.st-retro #app.page-music.lay-strip .controls { gap: 6px; margin: 0 !important; }
+.st-retro #app.page-music.lay-strip .controls .ib { width: 46px; height: 44px; }
+.st-retro #app.page-music.lay-strip .controls .ib.small { width: 40px; }
+.st-retro #app.page-music.lay-strip .play { width: 68px; height: 44px; }
+.st-retro #app.page-music.lay-strip .art-wrap::after { display: none; }
+.st-retro #app.page-music.lay-strip .art { width: calc(min(100cqw, 100cqh) - 20px); box-shadow: 0 0 0 9px var(--bezel), 0 0 0 10px var(--edge); }
+@container main (max-width: 860px) {
+  .st-retro #app.page-music.lay-strip .panel { grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: none; grid-template-areas: "meta meta" "seek seek" "ctrls vol"; }
+  .st-retro #app.page-music.lay-strip :is(.controls, .volume) { margin: 12px 0 0 !important; }
+}
+
+/* Across the room: read from further off */
+.st-retro #app.page-music.lay-room h1 { font-size: round(down, clamp(40px, 6cqw, 90px), 10px) !important; }
+.st-retro #app.page-music.lay-room h1.t-long { font-size: round(down, clamp(30px, 4cqw, 60px), 10px) !important; }
+.st-retro #app.page-music.lay-room .xmeter { display: none; }
+
+/* Minimal and Across the room hide the seek bar while the mouse is away: the title's half of the
+   screen gets its own bottom corners then */
+.st-retro #app.page-music.lay-minimal .panel:not(:hover, :has(:focus-visible)) .meta-row,
+.st-retro #app.page-music.lay-room.room-still .panel:not(:has(:focus-visible)) .meta-row { border-radius: 12px; padding-bottom: 18px; }
+.st-retro #app.page-music.lay-big .play { width: 120px; height: 52px; }
+
+/* My page */
+@container main (max-width: 620px) {
+  .st-retro #app.bar-mine .mp-player > .panel { grid-template-columns: 112px minmax(0, 1fr); column-gap: 12px; }
+  .st-retro #app.bar-mine .np-thumb { width: 96px; height: 96px; }
+  .st-retro #app.bar-mine .meta { padding: 12px 52px 4px 14px; align-self: stretch; }
+  .st-retro #app.bar-mine h1 { font-size: 30px; }
+  .st-retro #app.bar-mine h1.t-long { font-size: 20px; font-family: var(--f-dots) !important; }
+  .st-retro #app.bar-mine .seek-wrap { grid-column: 2; padding: 4px 14px 10px; }
+  .st-retro #app.bar-mine .track-actions { grid-column: 2; grid-row: 1; margin: 0 8px 0 0; align-self: center; }
+  .st-retro #app.bar-mine #add { display: none; }
+  .st-retro #app.bar-mine .controls {
+    grid-column: 1 / -1; grid-row: 4; display: grid; grid-template-columns: 1fr 1.5fr 1fr; width: 100%; gap: 7px; margin: 12px 0 4px !important;
+  }
+  .st-retro #app.bar-mine .controls .ib, .st-retro #app.bar-mine .play { width: auto; min-width: 0; height: 44px; }
+  .st-retro #app.bar-mine .volume { grid-column: 1 / -1; grid-row: 5; width: 100%; }
+}
+@container main (max-width: 400px) {
+  .st-retro #app.bar-mine h1 { font-size: 20px; font-family: var(--f-dots) !important; }
+}
+@container main (max-width: 300px) {
+  .st-retro #app.bar-mine .mp-player > .panel { grid-template-columns: 76px minmax(0, 1fr); column-gap: 10px; }
+  .st-retro #app.bar-mine .np-thumb { width: 62px; height: 62px; margin: 7px; }
+  .st-retro #app.bar-mine .meta { padding-right: 14px; }
+  .st-retro #app.bar-mine .track-actions { grid-column: 1 / -1; grid-row: 4; margin: 8px 0 0; }
+  .st-retro #app.bar-mine .track-actions .ib.small { color: var(--ink) !important; }
+  .st-retro #app.bar-mine .controls { width: calc(100% - 48px); }
+}
+
+/* the player along the bottom, on every other page: the whole bar is a screen */
+.st-retro #app.bar-bottom > .panel {
+  border-top: 1px solid var(--edge); gap: 10px;
+  background: linear-gradient(180deg, rgba(0, 0, 0, .3), transparent 8px), var(--lcd); color: var(--lcdink);
+}
+.st-retro #app.bar-bottom .np-thumb { border-radius: 5px !important; box-shadow: 0 0 0 1px rgba(0, 0, 0, .5) !important; }
+.st-retro #app.bar-bottom h1 { font-size: 20px; font-family: var(--f-dots) !important; }
+.st-retro #app.bar-bottom #artist { font-size: 14px; }
+.st-retro #app.bar-bottom .seek-wrap { background: none; border-radius: 0; padding: 0; box-shadow: none; }
+.st-retro #app.bar-bottom #seek { width: 100%; }
+.st-retro #app.bar-bottom #seek::-webkit-slider-runnable-track { height: 5px; background: linear-gradient(90deg, var(--lcdink) var(--p, 0%), var(--track) var(--p, 0%)); }
+.st-retro #app.bar-bottom .controls { gap: 7px; margin: 0 0 3px !important; }
+.st-retro #app.bar-bottom .controls .ib { width: 46px; height: 42px; }
+.st-retro #app.bar-bottom .play { width: 62px; height: 42px; margin: 0; }
+@media (max-width: 360px) {
+  .st-retro #app.bar-bottom > .panel { gap: 6px; padding: 0 8px; }
+  .st-retro #app.bar-bottom .np-thumb { display: none; }
+  .st-retro #app.bar-bottom .play { width: 52px; }
+  .st-retro #app.bar-bottom .controls .ib:not(.play) { width: 40px; }
+}
+
+.st-retro .wx-big { white-space: nowrap; }
+@container main (max-width: 420px) { .st-retro .wx-big { font-size: 70px !important; } }
+@container main (max-width: 300px) { .st-retro .wx-big { font-size: 50px !important; } .st-retro .wx-hero { flex-wrap: wrap; } }
+
+/* a short window: the menu closes up so the player's keys under it stay in view */
+@media (max-height: 740px) {
+  .st-retro .rail-mark { margin-bottom: 18px; padding-bottom: 6px; }
+  .st-retro .rail-mark::after { bottom: -10px; height: 12px; }
+  .st-retro .rail-item { margin-bottom: 0; }
+  .st-retro #app.bar-rail .rail > .panel { margin: 4px -4px 0; }
+  .st-retro #app.bar-rail .meta-row { padding: 8px 10px 4px; }
+  .st-retro #app.bar-rail .seek-wrap { padding: 2px 10px 8px; }
+  .st-retro #app.bar-rail .controls { margin: 8px 0 4px !important; }
+  .st-retro #app.bar-rail .controls .ib, .st-retro #app.bar-rail .play { height: 36px; }
+}

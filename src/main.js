@@ -1,4 +1,5 @@
 import { started } from './saved.js'; // first: it checks what is saved before anything reads it
+import './style.js'; // the style's sheet, asked for as early as possible
 import '@fontsource/bricolage-grotesque/600.css';
 import '@fontsource/bricolage-grotesque/700.css';
 import '@fontsource/bricolage-grotesque/800.css';
@@ -73,6 +74,7 @@ import { mediaKeys, setMediaKeys } from './media-keys.js';
 import { toggleKeys } from './keys.js';
 import { setFlipped } from './songinfo.js';
 import { vizUpdate, vizFrame } from './visualizer.js';
+import { isCore } from './style.js';
 import { applyDull, applyDrag, setLocked, setAutostartState } from './window.js';
 import { runAndTell } from './commands.js';
 import { setPage, railBtns } from './pages.js';
@@ -103,6 +105,7 @@ initSearch({
     ['Media keys', 'keyboard play pause next previous', setting('general', 'Playback')],
     ['Scroll for volume', 'wheel mouse volume', setting('general', 'Playback')],
     ['Soft sounds', 'ui sound clicks chime volume', setting('general', 'Sounds')],
+    ['Style', 'retromorphism retro aster core look skin design', setting('appearance', 'Look')],
     ['Theme', 'dark light look', setting('appearance', 'Look')],
     ['Dull mode', 'quiet plain grey look colours', setting('appearance', 'Look')],
     ['Background colours', 'theme album game cover space photo nasa preset', setting('appearance', 'Background colour')],
@@ -110,12 +113,11 @@ initSearch({
     ['Dim at night', 'night dark hours brightness', setting('appearance', 'Night')],
     ['Clock', 'desk clock idle screen face flip analogue orbit words 12 24 hour seconds date', setting('appearance', 'Clock')],
     ['Song mood', 'mood energy lively calm tempo stars dust aura speed', setting('appearance', 'Music')],
-    ['Living background', 'effects rain snow cloud fog wind storm frost real-time sky', setting('appearance', 'Background and weather')],
+    ['Living background', 'effects rain snow wind storm frost real-time sky', setting('appearance', 'Background and weather')],
     ['Stars and sky', 'effects constellations moon meteor aurora eclipse', setting('appearance', 'Stars and sky')],
     ['Cover motion', 'effects album cover drift zoom', setting('appearance', 'Music')],
     ['Stars when paused', 'stars slow stop still pause', setting('appearance', 'Stars and sky')],
     ['Debug', 'test weather moon phase rain snow storm fog try sky', setting('debug')],
-    ['Seasons', 'seasonal touches season holiday christmas easter snow leaves aura', setting('appearance', 'Seasons')],
     ['Sidebar', 'pages order hide reorder menu', setting('sidebar')],
     ['Visualizer', 'bars wave intensity gradient', setting('visualizer')],
     ['Weather place', 'city location', setting('weather')],
@@ -171,7 +173,7 @@ await safeListen('volume', (e) => volumeIs(e.payload));
 invoke('volume_set', {}).catch(console.error);
 await safeListen('viz', (e) => vizFrame(e.payload));
 // Out of sight (covered, locked, displays off): the visualizer and readings stop, and the
-// 'unseen' class pauses the CSS effects (stars, snow, rain, seasonal touches) until it's back.
+// 'unseen' class pauses the CSS effects (stars, snow, rain) until it's back.
 await safeListen('seen', (e) => { setSeenState(e.payload); el.app.classList.toggle('unseen', !e.payload); vizUpdate(); sysUpdate(); if (e.payload) tick(); });
 await safeListen('sys', (e) => showSys(e.payload));
 await safeListen('sys_point', (e) => sysPoint(e.payload));
@@ -223,7 +225,7 @@ const DRIFT = [
 const DRIFT_STEP_S = 2;
 let driftT = 0;
 function driftStep() {
-  if (document.hidden || !seen || calm.matches || dull || gameCalm()) return;
+  if (document.hidden || !seen || calm.matches || dull || gameCalm() || !isCore()) return;
   driftT += DRIFT_STEP_S;
   for (const d of DRIFT) {
     const steps = d.half / DRIFT_STEP_S, k = Math.floor(driftT / DRIFT_STEP_S) % (2 * steps);

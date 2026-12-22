@@ -2,7 +2,6 @@
 // and what it keeps.
 import appIcon from '../src-tauri/icons/128x128.png';
 import { invoke } from '@tauri-apps/api/core';
-import { seasonPreview, seasonPreviewAllowed, setSeasonPreview } from './seasons.js';
 import { group, sw } from './set-ui.js';
 import { settingsCodeGroup } from './settings-code.js';
 import { APP_VERSION, appName } from './state.js';
@@ -130,31 +129,5 @@ export function aboutGroups({ signal }) {
   const creditsG = group('Where the data comes from', [credits, pawn]);
   creditsG.classList.add('set-about-g');
   const out = [head, group('Updates', [auto]), settingsCodeGroup(group, sw), creditsG, privacyG];
-  if (seasonPreviewAllowed()) out.splice(2, 0, seasonPreviewGroup());
   return out;
-}
-
-// Sunrise builds only: pretend it's another date and time, to check every season's touches.
-// Kept until Aster closes (sessionStorage), and never shown in everyday Aster.
-function seasonPreviewGroup() {
-  const row = document.createElement('div');
-  row.className = 'choice-row set-action';
-  row.dataset.desc = 'Shows the seasonal touches for any date and time. Only in Sunrise; forgotten when Aster closes.';
-  row.append(Object.assign(document.createElement('span'), { textContent: 'Preview a date' }));
-  const wrap = document.createElement('span');
-  wrap.className = 'ssn-prev';
-  const input = document.createElement('input');
-  input.type = 'datetime-local';
-  input.className = 'set-input';
-  input.setAttribute('aria-label', 'Date and time to preview');
-  input.value = seasonPreview();
-  input.onchange = () => setSeasonPreview(input.value);
-  const clear = document.createElement('button');
-  clear.type = 'button';
-  clear.className = 'set-btn';
-  clear.textContent = 'Today';
-  clear.onclick = () => { input.value = ''; setSeasonPreview(''); };
-  wrap.append(input, clear);
-  row.append(wrap);
-  return group('Seasons preview', [row]);
 }

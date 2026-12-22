@@ -4,6 +4,19 @@ A now-playing window for your second screen, wrapped in light from the album art
 
 The colours live in `src/look.css`, how each piece uses them in `src/styles/surfaces.css` and `src/styles/polish.css` (Status); the table at the end lists them in one place.
 
+## Styles
+
+Settings › Appearance › Style picks what Aster is made of. Every style shares one layout: the same pages, controls and order, in Dark and Light. Everything below describes **Aster Core**, the default.
+
+**Retromorphism** (2.0) is a second set of rules over the same pages, in `src/styles/retro/`, loaded only while it is on.
+
+- Three materials, one rule each: **plastic** holds things (rail, cards), **screens** show live readings (the song, time, weather, PC), **keys** are for pressing. A thing never mixes two.
+- Type: Saira Semi Condensed, and Aster's own dot type for readings on a screen, at multiples of 10px so the dots stay even. A title the dot type has no letters for is set in Saira.
+- Colours are the tokens in `tokens.css`: `--acc` for the main keys and lights, `--lcd` and `--lcdink` for the screens, four for the stripes. Those are the ones people can change (`src/retro-colours.js`), and that file keeps text readable whatever is picked.
+- No sky, weather, album glow or visualizers. The level meter beside the title stands in for them.
+- Dull mode turns the lights off: grey screens, no glow, grey stripes.
+- Aster Core's own rules write white as `rgb(var(--w) / alpha)`, so another style can swap it. New rules should too.
+
 ## Content fundamentals
 
 - **Voice.** Plain, short and calm, like a friend telling you what's on. "Nothing playing", "Weather isn't available right now", "Aster tries again by itself every few minutes."

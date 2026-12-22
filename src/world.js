@@ -389,7 +389,7 @@ async function renderOverhead() {
   const dots = planes.map((s) => {
     const dx = (s.lon - lon) * Math.cos(lat * Math.PI / 180) * 111.32, dy = (s.lat - lat) * 110.57;
     const x = 120 + (dx / 100) * R, y = 120 - (dy / 100) * R;
-    return `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${s.track})"><path d="M0 -6 L4 5 L0 3 L-4 5 Z" fill="#b8cfff"/></g>`;
+    return `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${s.track})"><path d="M0 -6 L4 5 L0 3 L-4 5 Z" style="fill:var(--plane, #b8cfff)"/></g>`;
   });
   const rows = planes.slice(0, 8).map((s) => `<div class="wd-row"><span class="wd-rt"><span class="wd-rh">${esc(s.call)}</span><span class="wd-s">${esc(s.from ?? '')}</span></span><span class="wd-when"><span class="wd-v2">${s.ft != null ? `${s.ft.toLocaleString()} ft` : '–'}</span><span class="wd-s">${Math.round(s.d * 0.621)} mi away${s.mph != null ? ` · ${s.mph} mph` : ''}</span></span></div>`);
   body.innerHTML = `
@@ -398,9 +398,9 @@ async function renderOverhead() {
         <defs><clipPath id="wd-clip"><circle cx="120" cy="120" r="${R}"/></clipPath></defs>
         <circle cx="120" cy="120" r="${R}" fill="rgba(140,156,255,0.08)"/>
         <g class="wd-map" clip-path="url(#wd-clip)"></g>
-        <circle cx="120" cy="120" r="${R}" fill="rgba(20,28,78,0.25)" stroke="rgba(255,255,255,0.25)"/>
-        <circle cx="120" cy="120" r="${R / 2}" fill="none" stroke="rgba(255,255,255,0.12)"/>
-        <circle cx="120" cy="120" r="3" fill="#fff"/>
+        <circle cx="120" cy="120" r="${R}" fill="rgba(20,28,78,0.25)" style="stroke:rgb(var(--w) / .25)"/>
+        <circle cx="120" cy="120" r="${R / 2}" fill="none" style="stroke:rgb(var(--w) / .12)"/>
+        <circle cx="120" cy="120" r="3" style="fill:rgb(var(--w))"/>
         <text x="120" y="10" text-anchor="middle" class="wd-svg-t">N</text>
         ${dots.join('')}
       </svg>

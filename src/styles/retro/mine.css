@@ -1,0 +1,48 @@
+/* ---- My page ---- */
+.st-retro .np-thumb { box-shadow: 0 0 0 8px var(--bezel), 0 -1px 0 8px var(--bezhi) !important; }
+.st-retro #app.bar-mine .np-thumb { margin: 8px; width: 180px; height: 180px; border-radius: 8px !important; grid-row: 1/span 3; }
+.st-retro #app.bar-mine .mp-player > .panel { grid-template-columns: 196px minmax(0, 1fr) auto; grid-template-rows: auto 1fr auto; row-gap: 0; column-gap: 20px; }
+.st-retro #app.bar-mine .meta {
+  border-radius: 12px 12px 0 0; padding: 16px 100px 6px 18px; background-image: linear-gradient(180deg, rgba(0, 0, 0, .3), transparent 8px);
+}
+.st-retro #app.bar-mine h1 { font-size: 40px; }
+.st-retro #app.bar-mine #artist { font-size: 15px; }
+.st-retro #app.bar-mine .seek-wrap { margin: 0; border-radius: 0 0 12px 12px; padding: 6px 18px 12px; justify-content: center; box-shadow: 0 1px 0 var(--hi); }
+.st-retro #app.bar-mine .track-actions { grid-column: 3; grid-row: 1; align-self: center; justify-self: end; margin: 0 10px 0 0; z-index: 1; }
+.st-retro #app.bar-mine .controls { grid-row: 3; gap: 7px; margin: 14px 0 4px !important; }
+.st-retro #app.bar-mine .controls .ib { width: 48px; height: 42px; }
+.st-retro #app.bar-mine .play { width: 72px; height: 42px; margin: 0; }
+.st-retro #app.bar-mine .volume { grid-column: 3; grid-row: 3; align-self: center; width: 158px; margin: 10px 0 0; }
+.st-retro .mp-edit { height: 34px; }
+.st-retro .mp-card { gap: 9px; }
+.st-retro .mp-card[data-card="wx-now"] .mp-row { padding: 14px 12px; flex: 1; }
+.st-retro .mp-card[data-card="wx-now"] .mp-big { font-size: 40px; }
+.st-retro .mp-card[data-card="world-launch"] .mp-big2 { flex: 1; font-size: 20px; line-height: 1.3 !important; padding: 12px; align-content: center; text-wrap: balance; }
+.st-retro .mp-card[data-card="world-moon"] .mp-row { flex: 1; padding: 10px 12px; }
+.st-retro .mp-card[data-card="world-moon"] :is(.mp-name, .mp-big2, .mp-s, b, strong) { color: var(--lcdink) !important; }
+.st-retro .mp-cells { flex: 1; align-items: center; padding: 4px 6px; }
+.st-retro .mp-cells .mp-cell { gap: 7px; }
+.st-retro .mp-cells .mp-s { color: var(--lcdink2); font-weight: 500; }
+.st-retro .mp-cells .mp-v { font-size: 20px; }
+.st-retro .mp-name { font-weight: 600; }
+.st-retro .q-thumb, .st-retro .mp-thumb { border-radius: 6px; }
+.st-retro .mp-card:is([data-card="game-last"], [data-card="news-top"]) > .mp-row, .st-retro .mp-card .mp-game { flex: 1; align-items: center; }
+.st-retro .mp-game .mp-cover { width: 60px; height: 82px; border-radius: 6px; box-shadow: 0 0 0 1px var(--edge); }
+.st-retro .mp-check { font-size: 15px; }
+.st-retro .mp-checks { gap: 9px; flex: 1; justify-content: center; }
+.st-retro .mp-box { border-radius: 3px; }
+.st-retro .lp-title { font-weight: 700; letter-spacing: -.02em; }
+
+/* ---- the player in the sidebar, on every other page ---- */
+.st-retro #app.bar-rail .rail > .panel { background: none; border: 0; padding: 0; margin: 8px -4px 4px; row-gap: 0; }
+.st-retro #app.bar-rail .meta-row {
+  border-radius: 10px 10px 0 0; padding: 12px 12px 6px; gap: 12px; align-items: center;
+  background-image: linear-gradient(180deg, rgba(0, 0, 0, .3), transparent 8px);
+}
+.st-retro #app.bar-rail .np-thumb { width: 44px; height: 44px; border-radius: 5px !important; box-shadow: 0 0 0 1px rgba(0, 0, 0, .5) !important; }
+.st-retro #app.bar-rail h1 { font-size: 20px; font-family: var(--f-dots) !important; }
+.st-retro #app.bar-rail #artist { font-size: 13.5px; }
+.st-retro #app.bar-rail .track-actions { display: none; }
+.st-retro #app.bar-rail .seek-wrap { border-radius: 0 0 10px 10px; padding: 4px 12px 10px; box-shadow: 0 1px 0 var(--hi); }
+.st-retro #app.bar-rail .controls { margin: 12px 0 6px !important; gap: 7px; display: grid; grid-template-columns: 1fr 1.5fr 1fr; }
+.st-retro #app.bar-rail .controls .ib, .st-retro #app.bar-rail .play { width: auto; height: 40px; margin: 0; }

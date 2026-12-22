@@ -31,6 +31,7 @@ const RULES = {
   themeMine: list((t) => (obj(t) && str(t.id) && str(t.name) && ['bg', 'c1', 'c2', 'c3', 'accent'].every((k) => HEX.test(t[k])) ? { ...t, onAccent: HEX.test(t.onAccent) ? t.onAccent : t.bg } : null)),
   wxPlace: (v) => (obj(v) && num(v.lat) && num(v.lon) ? { ...v, name: text(v.name) } : null),
   launch: list((a) => (obj(a) && str(a.path) ? { ...a, name: text(a.name) || a.path, icon: text(a.icon) || null } : null)),
+  retroColours: (v) => entries(v, (c) => HEX.test(c)),
   moods: (v) => entries(v, (m) => obj(m) && str(m.name)),
   focus: (v) => (obj(v) && num(v.total) && v.total > 0 && (num(v.end) || num(v.left)) ? v : null),
   notes: list((n) => (obj(n) ? {
