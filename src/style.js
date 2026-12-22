@@ -5,7 +5,7 @@
 // The main window and the dashboard both load this. The main window changes the style, and
 // the dashboard hears about it through the store the two share. <html> carries the classes the
 // sheets are written against: 'st st-retro' with 'dark' or 'light', and 'st-dull' in Dull mode.
-import { retroColours, retroVars } from './retro-colours.js';
+import { coloursNow, ownKeys, retroVars } from './retro-colours.js';
 import retroSheet from './styles/retro/index.css?url';
 
 const SHEETS = { retro: retroSheet };
@@ -24,10 +24,9 @@ let shown = [];   // the variables set on <html> for picked colours
 
 function paintColours() {
   for (const k of shown) root.style.removeProperty(k);
-  const vars = style === 'retro' ? retroVars(retroColours(), themeNow()) : {};
+  const vars = style === 'retro' ? retroVars(coloursNow(themeNow()), themeNow()) : {};
   shown = Object.keys(vars);
   for (const [k, v] of Object.entries(vars)) root.style.setProperty(k, v);
-  return vars;
 }
 
 function apply() {
@@ -42,7 +41,8 @@ function apply() {
   root.classList.toggle('st', !isCore());
   for (const k of Object.keys(SHEETS)) root.classList.toggle(`st-${k}`, style === k);
   for (const t of ['dark', 'light']) root.classList.toggle(t, !isCore() && themeNow() === t);
-  root.classList.toggle('my-keys', '--acc' in paintColours());
+  paintColours();
+  root.classList.toggle('my-keys', style === 'retro' && ownKeys());
 }
 const tell = () => window.dispatchEvent(new Event('aster:style'));
 
@@ -58,7 +58,7 @@ export const styleDull = (on) => root.classList.toggle('st-dull', on);
 
 // Another window changed it (null: everything was cleared).
 window.addEventListener('storage', (e) => {
-  if (!['style', 'theme', 'retroColours', null].includes(e.key)) return;
+  if (!['style', 'theme', 'retroColours', 'retroTheme', 'retroAccent', null].includes(e.key)) return;
   style = saved();
   apply();
   tell();

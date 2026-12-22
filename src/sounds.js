@@ -5,13 +5,15 @@
 
 import { isGaming } from './launcher.js';
 import { extra, registerExtra } from './extras.js';
+import { click, noise, tone, vary } from './sound-kit.js';
+import { RETRO_SOUNDS } from './sounds-retro.js';
+import { style } from './style.js';
 
 const LEVELS = { low: 0.05, mid: 0.1, high: 0.18 };
-registerExtra({ key: 'sounds', label: 'Soft sounds', hint: 'Quiet clicks and chimes when you switch pages, flip a switch or open a menu. Silent while a game runs', def: false });
+registerExtra({ key: 'sounds', label: 'Soft sounds', hint: 'Quiet clicks and chimes when you switch pages, flip a switch or open a menu. Retromorphism has its own: keys, relays and beeps. Silent while a game runs', def: false });
 registerExtra({ key: 'soundVol', label: 'Sound volume', def: 'low', parent: 'sounds', choices: [['low', 'Low'], ['mid', 'Medium'], ['high', 'High']] });
-registerExtra({ key: 'welcomeSound', label: 'Welcome sound', hint: 'A soft shimmer of light when Aster starts', def: true, parent: 'sounds' });
+registerExtra({ key: 'welcomeSound', label: 'Welcome sound', hint: 'A soft shimmer of light when Aster starts, or a machine warming up in Retromorphism', def: true, parent: 'sounds' });
 let ctx = null;
-let noise = null; // a second of noise, made once, that every click is cut from
 let last = 0;
 
 // Give a taste of the sound as it is turned on or its volume changes.
@@ -21,50 +23,8 @@ window.addEventListener('aster:extras', (e) => {
   if (key === 'welcomeSound' && value) setTimeout(() => play('welcome'), 60);
 });
 
-// A little random spread, so a run of clicks sounds like a real switch and not a machine gun.
-const vary = (x, by) => x * (1 + (Math.random() * 2 - 1) * by);
-
-// A gentle tone that swells in and fades away.
-function tone(out, t, { f, len, gain, type = 'sine', attack = 0.008, glide = 0, pan = 0 }) {
-  const o = ctx.createOscillator();
-  const g = ctx.createGain();
-  o.type = type;
-  o.frequency.setValueAtTime(f, t);
-  if (glide) o.frequency.exponentialRampToValueAtTime(f * glide, t + len);
-  g.gain.setValueAtTime(0, t);
-  g.gain.linearRampToValueAtTime(gain, t + attack);
-  g.gain.exponentialRampToValueAtTime(0.0001, t + len);
-  let node = o.connect(g);
-  if (pan) {
-    const p = ctx.createStereoPanner();
-    p.pan.value = pan;
-    node = node.connect(p);
-  }
-  node.connect(out);
-  o.start(t);
-  o.stop(t + len + 0.02);
-}
-
-// A click the way a real one is made: a tiny snap of noise for the contact, and a
-// short "tock" from the body that drops in pitch as it dies away.
-function click(out, t, { pitch = 1, gain = 1, len = 0.016 }) {
-  const n = ctx.createBufferSource();
-  n.buffer = noise;
-  n.playbackRate.value = vary(1, 0.15);
-  const band = ctx.createBiquadFilter();
-  band.type = 'bandpass';
-  band.frequency.value = vary(3800 * pitch, 0.08);
-  band.Q.value = 1.2;
-  const ng = ctx.createGain();
-  ng.gain.setValueAtTime(gain * 3.4, t);
-  ng.gain.exponentialRampToValueAtTime(0.0001, t + len);
-  n.connect(band).connect(ng).connect(out);
-  n.start(t, Math.random() * 0.02, len + 0.01);
-  tone(out, t, { f: vary(1500 * pitch, 0.05), len: len * 1.6, gain, attack: 0.0008, glide: 0.55 });
-}
-
 // Each sound draws itself onto `out` from time `t`, at loudness `v`.
-const SOUNDS = {
+const CORE_SOUNDS = {
   // Page and tab changes: one crisp click with a faint release just after.
   tap: (out, t, v) => { click(out, t, { gain: v }); click(out, t + vary(0.032, 0.2), { pitch: 1.25, gain: v * 0.22, len: 0.01 }); },
   // Switches: press and release, brighter going on, deeper going off.
@@ -81,6 +41,7 @@ const SOUNDS = {
 // through it and small glints of light sparkle upwards from side to side, then it all
 // rings away through a soft echo. About three seconds, once, at start-up.
 function welcome(out, t, v) {
+  const ctx = out.context;
   // A soft echo, darkened on each pass, so the light seems to fill the room.
   const echo = ctx.createDelay(1);
   echo.delayTime.value = 0.19;
@@ -102,7 +63,7 @@ function welcome(out, t, v) {
   }
   // The rising breath of air.
   const n = ctx.createBufferSource();
-  n.buffer = noise;
+  n.buffer = noise(ctx);
   n.loop = true;
   const sweep = ctx.createBiquadFilter();
   sweep.type = 'bandpass';
@@ -128,7 +89,7 @@ function welcome(out, t, v) {
 export function play(name, { force = false, hidden = false } = {}) {
   // Quiet while a game runs, and in Dull mode unless asked for (the focus chime)
   if ((!force && (!extra('sounds') || document.getElementById('app')?.classList.contains('dull'))) || (document.hidden && !hidden) || isGaming()) return;
-  const draw = SOUNDS[name];
+  const draw = (style === 'retro' ? RETRO_SOUNDS : CORE_SOUNDS)[name];
   if (!draw) return;
   const now = performance.now();
   if (now - last < 40) return;
@@ -136,7 +97,6 @@ export function play(name, { force = false, hidden = false } = {}) {
   try {
     ctx ??= new AudioContext({ latencyHint: 'interactive' });
     if (ctx.state === 'suspended') ctx.resume();
-    noise ??= makeNoise(ctx);
     if (document.hidden) setTimeout(() => { if (document.hidden) ctx.suspend(); }, 3000); // let the audio device go again
     draw(ctx.destination, ctx.currentTime + 0.005, LEVELS[extra('soundVol')] ?? LEVELS.low);
   } catch { /* no audio device: stay silent */ }
@@ -145,13 +105,6 @@ export function play(name, { force = false, hidden = false } = {}) {
 /** Once Aster has started, greet with the welcome sound if it's on. */
 export function playWelcome() {
   if (extra('welcomeSound')) play('welcome');
-}
-
-function makeNoise(c) {
-  const b = c.createBuffer(1, Math.round(c.sampleRate), c.sampleRate);
-  const d = b.getChannelData(0);
-  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-  return b;
 }
 
 // Let the audio device go when the window is hidden, so Aster holds nothing open.

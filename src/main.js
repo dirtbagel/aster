@@ -54,6 +54,7 @@ import { initUpdates } from './updates.js';
 import './sky-settings.js';
 import './layouts.js';
 import './cover-motion.js';
+import './retro-motion.js';
 
 // The app's own modules. pages.js must be imported first: each of them imports the one
 // before it (pages → window → visualizer → songinfo → spotify → player), so they run in

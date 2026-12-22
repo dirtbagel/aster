@@ -7,11 +7,14 @@
 // All of it is skipped with Windows' "reduce motion" and while a game runs, and
 // only moves and fades things, so it costs next to nothing.
 
+import { isCore } from './style.js';
+
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 const app = document.getElementById('app');
 export const calm = () => reduce.matches || Boolean(app?.classList.contains('gaming'));
 
 const EASE = 'cubic-bezier(.2, .7, .2, 1)';
+const SLAM = 'cubic-bezier(.6, 0, 1, .6)'; // Retromorphism: speeds up and stops dead
 
 // ---------- Sliding highlight ----------
 const GROUPS = '.wd-seg, .nt-tabs, .mp-sizes, .settings .seg';
@@ -57,14 +60,14 @@ function glide(box, to, from, end) {
   const g = document.createElement('span');
   g.className = 'm-glider';
   g.setAttribute('aria-hidden', 'true');
-  Object.assign(g.style, { background: cs.backgroundColor, borderRadius: cs.borderRadius, left: `${end.left}px`, top: `${end.top}px`, width: `${end.width}px`, height: `${end.height}px` });
+  Object.assign(g.style, { background: cs.background, boxShadow: isCore() ? '' : cs.boxShadow, borderRadius: cs.borderRadius, left: `${end.left}px`, top: `${end.top}px`, width: `${end.width}px`, height: `${end.height}px` });
   box.querySelector(':scope > .m-glider')?.remove();
   box.prepend(g);
   box.classList.add('m-gliding');
   const a = g.animate([
     { transform: `translate(${from.left - end.left}px, ${from.top - end.top}px)`, width: `${from.width}px`, height: `${from.height}px` },
     { transform: 'none', width: `${end.width}px`, height: `${end.height}px` },
-  ], { duration: 280, easing: EASE });
+  ], isCore() ? { duration: 280, easing: EASE } : { duration: 130, easing: SLAM });
   const done = () => {
     g.remove();
     if (!box.querySelector(':scope > .m-glider')) box.classList.remove('m-gliding');

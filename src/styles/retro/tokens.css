@@ -1,39 +1,57 @@
-/* Retromorphism's type, colours and shades. retro-colours.js sets some of the colours again on
-   <html> when you pick your own (keep its PLASTIC list the same as the plastic here). */
-@font-face { font-family: 'Saira Semi Condensed'; font-style: normal; font-display: swap; font-weight: 400; src: url('../../../node_modules/@fontsource/saira-semi-condensed/files/saira-semi-condensed-latin-ext-400-normal.woff2') format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
-@font-face { font-family: 'Saira Semi Condensed'; font-style: normal; font-display: swap; font-weight: 500; src: url('../../../node_modules/@fontsource/saira-semi-condensed/files/saira-semi-condensed-latin-ext-500-normal.woff2') format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
-@font-face { font-family: 'Saira Semi Condensed'; font-style: normal; font-display: swap; font-weight: 600; src: url('../../../node_modules/@fontsource/saira-semi-condensed/files/saira-semi-condensed-latin-ext-600-normal.woff2') format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
-@font-face { font-family: 'Saira Semi Condensed'; font-style: normal; font-display: swap; font-weight: 700; src: url('../../../node_modules/@fontsource/saira-semi-condensed/files/saira-semi-condensed-latin-ext-700-normal.woff2') format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
-@font-face { font-family: 'Saira Semi Condensed'; font-style: normal; font-display: swap; font-weight: 400; src: url('../../../node_modules/@fontsource/saira-semi-condensed/files/saira-semi-condensed-latin-400-normal.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
-@font-face { font-family: 'Saira Semi Condensed'; font-style: normal; font-display: swap; font-weight: 500; src: url('../../../node_modules/@fontsource/saira-semi-condensed/files/saira-semi-condensed-latin-500-normal.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
-@font-face { font-family: 'Saira Semi Condensed'; font-style: normal; font-display: swap; font-weight: 600; src: url('../../../node_modules/@fontsource/saira-semi-condensed/files/saira-semi-condensed-latin-600-normal.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
-@font-face { font-family: 'Saira Semi Condensed'; font-style: normal; font-display: swap; font-weight: 700; src: url('../../../node_modules/@fontsource/saira-semi-condensed/files/saira-semi-condensed-latin-700-normal.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+/* Retromorphism's type, colours and shades. The plastic is written as a lightness and a strength of
+   one hue (--bh, --bt), so a set of colours can tint the whole machine by changing those two;
+   retro-colours.js sets them, and the colours you pick, on <html> (keep its PLASTIC numbers the
+   same as the plastic here).
+   The type is IBM's own, drawn for its machines, and free for anyone to use. */
+@font-face { font-family: 'IBM Plex Sans'; font-style: normal; font-display: swap; font-weight: 400; src: url('../../../node_modules/@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-ext-400-normal.woff2') format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: 'IBM Plex Sans'; font-style: normal; font-display: swap; font-weight: 500; src: url('../../../node_modules/@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-ext-500-normal.woff2') format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: 'IBM Plex Sans'; font-style: normal; font-display: swap; font-weight: 600; src: url('../../../node_modules/@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-ext-600-normal.woff2') format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: 'IBM Plex Sans'; font-style: normal; font-display: swap; font-weight: 700; src: url('../../../node_modules/@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-ext-700-normal.woff2') format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: 'IBM Plex Sans'; font-style: normal; font-display: swap; font-weight: 400; src: url('../../../node_modules/@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-400-normal.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'IBM Plex Sans'; font-style: normal; font-display: swap; font-weight: 500; src: url('../../../node_modules/@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-500-normal.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'IBM Plex Sans'; font-style: normal; font-display: swap; font-weight: 600; src: url('../../../node_modules/@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-600-normal.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'IBM Plex Sans'; font-style: normal; font-display: swap; font-weight: 700; src: url('../../../node_modules/@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-700-normal.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
 /* Aster's own dot type, 5 by 7 dots, 10 dots to the em. "Small" has solid dots, for 20px. */
 @font-face { font-family: 'Aster Dot'; font-display: block; src: url('../../fonts/AsterDot.woff2') format('woff2'); }
 @font-face { font-family: 'Aster Dot Small'; font-display: block; src: url('../../fonts/AsterDotSmall.woff2') format('woff2'); }
 
 .st-retro {
-  --f-display: 'Saira Semi Condensed', sans-serif; --f-text: 'Saira Semi Condensed', sans-serif;
-  --f-dot: 'Aster Dot', 'Saira Semi Condensed', sans-serif; --f-dots: 'Aster Dot Small', 'Saira Semi Condensed', sans-serif;
-  --f-num: 'Saira Semi Condensed', sans-serif; --teal: #2f9c95; --gold: #e9b53a;
+  --f-display: 'IBM Plex Sans', sans-serif; --f-text: 'IBM Plex Sans', sans-serif;
+  --f-dot: 'Aster Dot', 'IBM Plex Sans', sans-serif; --f-dots: 'Aster Dot Small', 'IBM Plex Sans', sans-serif;
+  --f-num: 'IBM Plex Sans', sans-serif; --teal: #2f9c95; --gold: #e9b53a;
   --amber: #f07c2c; --red: #d6423a; --stripes: linear-gradient(180deg, var(--teal) 25%, var(--gold) 0 50%, var(--amber) 0 75%, var(--red) 0);
   --stripes-x: linear-gradient(90deg, var(--teal) 25%, var(--gold) 0 50%, var(--amber) 0 75%, var(--red) 0);
+  --bt: 1;
 }
+/* Charcoal */
 .st-retro.dark {
-  --w: 240 238 232;
-  --ink: #f0eee8; --ink2: #c4c1b9; --ink3: #a9a69e; --ground: #26272a; --card: #313337; --card0: #313337; --well: #1f2022; --line: #3f4146;
-  --rail: #2d2f33; --acc: #ff7a2f; --acc2: #ff8a48; --onacc: #2a1002; --track: #191a1c; --hi: rgba(255, 255, 255, .1); --lo: rgba(0, 0, 0, .5);
-  --key: #43464c; --key2: #363840; --edge: #17181a; --bezel: #1a1b1d; --bezhi: rgba(255, 255, 255, .12); --lcd: #1a140b; --lcdb: #15130f;
+  --bh: 265; --w: 240 238 232;
+  --ink: #f0eee8; --ink2: #c4c1b9; --ink3: #a9a69e;
+  --ground: oklch(.272 calc(.005 * var(--bt)) var(--bh)); --card: oklch(.322 calc(.007 * var(--bt)) var(--bh)); --card0: var(--card);
+  --well: oklch(.245 calc(.003 * var(--bt)) var(--bh)); --line: oklch(.375 calc(.008 * var(--bt)) var(--bh)); --rail: oklch(.303 calc(.007 * var(--bt)) var(--bh));
+  --key: oklch(.393 calc(.009 * var(--bt)) var(--bh)); --key2: oklch(.345 calc(.011 * var(--bt)) var(--bh)); --edge: oklch(.21 calc(.004 * var(--bt)) var(--bh));
+  --mod: oklch(.31 calc(.008 * var(--bt)) var(--bh)); --mod2: oklch(.275 calc(.008 * var(--bt)) var(--bh));
+  --pop: oklch(.37 calc(.008 * var(--bt)) var(--bh)); --track: oklch(.218 calc(.003 * var(--bt)) var(--bh));
+  --bezel: oklch(.222 calc(.003 * var(--bt)) var(--bh)); --bezhi: rgba(255, 255, 255, .12); --bezink: rgba(255, 255, 255, .34);
+  --acc: #ff7a2f; --acc2: #ff8a48; --onacc: #2a1002; --hi: rgba(255, 255, 255, .1); --lo: rgba(0, 0, 0, .5);
+  --lcd: #1a140b; --lcdb: #15130f;
   --lcdink: #ffb43c; --lcdw: 255 180 60; --lcdink2: #e0a146; --off: rgba(255, 180, 60, .075); --offbar: rgba(255, 180, 60, .16); --glow: rgba(255, 170, 50, .10); --halo: rgba(255, 170, 50, .4);
-  --wx: #ffb43c; --pop: #393b40;
+  --wx: #ffb43c; --scan: rgba(0, 0, 0, .2);
 }
+/* Cream, as home computers and consoles were, with darker keys for the lesser jobs */
 .st-retro.light {
-  --w: 39 40 42;
-  --ink: #27282a; --ink2: #4c4d52; --ink3: #5a5b60; --ground: #d5d6d1; --card: #e7e8e3; --card0: #e7e8e3; --well: #cbccc6; --line: #c6c7c1;
-  --rail: #e0e1dc; --acc: #f0692a; --acc2: #b83c08; --onacc: #2a1002; --track: #b9bab4; --hi: rgba(255, 255, 255, .95); --lo: rgba(70, 72, 66, .34);
-  --key: #fafaf6; --key2: #e6e7e1; --edge: #a7a8a1; --bezel: #46484c; --bezhi: rgba(255, 255, 255, .25); --lcd: #b3c4a2; --lcdb: #c0cab2;
-  --lcdink: #17231a; --lcdw: 23 35 26; --lcdink2: #2c3d2a; --off: rgba(23, 35, 26, .06); --offbar: rgba(23, 35, 26, .15); --glow: rgba(255, 255, 220, .22);
-  --wx: #17231a; --pop: #eff0eb;
+  --bh: 86; --w: 46 38 28;
+  --ink: #2b251e; --ink2: #51483c; --ink3: #5d5447;
+  --ground: oklch(.875 calc(.034 * var(--bt)) var(--bh)); --card: oklch(.932 calc(.026 * var(--bt)) var(--bh)); --card0: var(--card);
+  --well: oklch(.845 calc(.037 * var(--bt)) var(--bh)); --line: oklch(.83 calc(.036 * var(--bt)) var(--bh)); --rail: oklch(.905 calc(.03 * var(--bt)) var(--bh));
+  --key: oklch(.975 calc(.014 * var(--bt)) var(--bh)); --key2: oklch(.918 calc(.027 * var(--bt)) var(--bh)); --edge: oklch(.7 calc(.045 * var(--bt)) var(--bh));
+  --mod: oklch(.825 calc(.03 * var(--bt)) var(--bh)); --mod2: oklch(.775 calc(.034 * var(--bt)) var(--bh));
+  --pop: oklch(.955 calc(.02 * var(--bt)) var(--bh)); --track: oklch(.765 calc(.038 * var(--bt)) var(--bh));
+  --bezel: oklch(.365 calc(.016 * var(--bt)) var(--bh)); --bezhi: rgba(255, 255, 255, .25); --bezink: rgba(255, 255, 255, .4);
+  --acc: #e8602a; --acc2: #9a2f04; --onacc: #2a1002; --hi: rgba(255, 253, 245, .95); --lo: rgba(84, 66, 34, .36);
+  --lcd: #b9c795; --lcdb: #c4cfa6;
+  --lcdink: #1d2415; --lcdw: 29 36 21; --lcdink2: #303d22; --off: rgba(29, 36, 21, .06); --offbar: rgba(29, 36, 21, .15); --glow: rgba(255, 255, 214, .24);
+  --wx: #1d2415; --scan: rgba(29, 36, 21, .035);
 }
 
 /* Dull mode: the same machine with its lights off. Screens go dim and unlit, nothing glows and the
@@ -47,5 +65,5 @@
   --lcd: #b9bab5 !important; --lcdb: #c1c2bd !important; --lcdink: #232425 !important; --lcdw: 35 36 37 !important; --lcdink2: #3a3b3d !important;
   --off: rgba(35, 36, 37, .05) !important; --offbar: rgba(35, 36, 37, .14) !important; --wx: #232425 !important;
 }
-.st-retro.st-dull.dark:not(.my-keys) { --acc: #a9a8a3; --acc2: #cfcec8; --onacc: #15130f; }
-.st-retro.st-dull.light:not(.my-keys) { --acc: #616265; --acc2: #434447; --onacc: #ffffff; }
+.st-retro.st-dull.dark:not(.my-keys) { --acc: #a9a8a3 !important; --acc2: #cfcec8 !important; --onacc: #15130f !important; }
+.st-retro.st-dull.light:not(.my-keys) { --acc: #616265 !important; --acc2: #434447 !important; --onacc: #ffffff !important; }

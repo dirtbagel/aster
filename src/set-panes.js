@@ -32,7 +32,7 @@ import { moodForget } from './song-mood.js';
 import { disconnectSpotify, openSetup } from './spotify.js';
 import { breathOn, dull, dullGaming, locked, nightDim, nightFrom, nightTo, setBreathOnState, setDullGamingState, setNightFromState, setNightToState, setVizGradientState, setVizStyleState, spotify, theme, vizGradient, vizIntensity, vizOn, vizStyle } from './state.js';
 import { isCore } from './style.js';
-import { retroColourRows, styleRow } from './style-settings.js';
+import { retroColourRows, retroThemeRows, styleRow } from './style-settings.js';
 import { themeEditorRows } from './theme-editor.js';
 import { themeSettingsRows } from './themes.js';
 import { esc, toast } from './util.js';
@@ -124,7 +124,8 @@ function appearance(ctx) {
   if (!core) {
     return [
       look,
-      group('Retromorphism colours', retroColourRows(ui, ctx.redraw)),
+      group('Retromorphism colours', retroThemeRows(ctx.redraw)),
+      group('Colour by colour', retroColourRows(ui, ctx.redraw)),
       group('Layout', layoutSettingsRows(ui)),
       group('Clock', clockSettingsRows(ui)),
       group('Text', themeEditorRows(ui)),

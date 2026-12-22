@@ -27,6 +27,7 @@ import { LAYOUTS, PANELS, dashLayout, dashOnTop, dashPanels, fmtTemp, heatOf, is
 import { extraOn, hrs, playWeek, readLog, recap } from './stats.js';
 import { clearPluginPanels, fillPluginPanel, loadDashPlugins, setPluginLook } from './dash-plugins.js';
 import { initDesk } from './dash-desk.js';
+import { dragByButtons } from './drag-buttons.js';
 
 const $ = (id) => document.getElementById(id);
 const root = $('dash');
@@ -106,6 +107,7 @@ document.addEventListener('keydown', (e) => {
   if (e.code === 'Space' && !e.target.closest?.('button')) { e.preventDefault(); if (!e.repeat) send('playPause'); }
   if (e.code === 'KeyM' && !e.repeat && !e.ctrlKey && !e.altKey) back();
 });
+dragByButtons(root.querySelector('.db-bar'));
 root.addEventListener('contextmenu', (e) => { e.preventDefault(); toggleSheet(true); });
 
 // Remember where it was left, in logical pixels (the main window opens it there next time).

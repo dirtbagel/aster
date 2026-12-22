@@ -56,6 +56,17 @@ async fn fetch(url: &str) -> Result<Value, String> {
     Ok(serde_json::from_str(&text).unwrap_or(Value::String(text)))
 }
 
+/// The biggest picture Aster keeps.
+const MAX_PICTURE: usize = 12 * 1024 * 1024;
+
+/// NASA lists its pictures at full size, sometimes 30 MB and more. Its site also hands out
+/// smaller copies: this asks for one 1600 pixels wide, plenty for any window.
+fn smaller(url: &str) -> Option<String> {
+    let at = url.split("://").nth(1)?;
+    let nasa = at.starts_with("www.nasa.gov/wp-content/uploads/");
+    (nasa && !url.contains('?')).then(|| format!("{url}?w=1600"))
+}
+
 /// A large picture (NASA's image of the day) as a data URL. NASA's picture
 /// server can be slow, so this allows 45 seconds and up to 12 MB.
 #[tauri::command]
@@ -63,9 +74,19 @@ pub async fn world_image(url: String) -> Result<String, String> {
     if !url.starts_with("https://") && !url.starts_with("http://") {
         return Err("Not a web address".into());
     }
+    if let Some(small) = smaller(&url) {
+        // A few pictures are too big for NASA's server to shrink; ask for the original then.
+        if let Ok(data) = picture(&small).await {
+            return Ok(data);
+        }
+    }
+    picture(&url).await
+}
+
+async fn picture(url: &str) -> Result<String, String> {
     static C: OnceLock<reqwest::Client> = OnceLock::new();
     let client = C.get_or_init(|| crate::net::client(Duration::from_secs(45)));
-    let r = client.get(&url).polite().await.map_err(|e| {
+    let mut r = client.get(url).polite().await.map_err(|e| {
         if e == crate::net::TOO_LONG {
             "NASA took too long to send the picture".to_string()
         } else {
@@ -97,12 +118,21 @@ pub async fn world_image(url: String) -> Result<String, String> {
             return Err("That isn't a picture".into());
         }
     };
-    let bytes = r
-        .bytes()
+    // Give up on one that is too big before downloading it, or as soon as it proves to be.
+    let too_large = || "The picture is too large".to_string();
+    if r.content_length().is_some_and(|n| n > MAX_PICTURE as u64) {
+        return Err(too_large());
+    }
+    let mut bytes = Vec::new();
+    while let Some(part) = r
+        .chunk()
         .await
-        .map_err(|_| "The picture download stopped".to_string())?;
-    if bytes.len() > 12 * 1024 * 1024 {
-        return Err("The picture is too large".into());
+        .map_err(|_| "The picture download stopped".to_string())?
+    {
+        if bytes.len() + part.len() > MAX_PICTURE {
+            return Err(too_large());
+        }
+        bytes.extend_from_slice(&part);
     }
     let b64 = base64::engine::general_purpose::STANDARD.encode(&bytes);
     Ok(format!("data:{kind};base64,{b64}"))

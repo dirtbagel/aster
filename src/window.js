@@ -3,6 +3,7 @@
 import { invoke } from '@tauri-apps/api/core';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { ambienceUpdate } from './ambience.js';
+import { dragByButtons } from './drag-buttons.js';
 import { lookChanged, moodDull } from './gaming.js';
 import { toast } from './util.js';
 import { isGaming } from './launcher.js';
@@ -129,13 +130,15 @@ const updateClock = () => {
 // Locked, the window can't be dragged or resized, so it stays put on the second screen.
 // "deep": a press anywhere in the top bar or the rail drags, even on a label or
 // the empty space around things (a bare attribute only counts a press on the
-// element itself, so dragging seemed to fail at random). Buttons still click.
+// element itself, so dragging seemed to fail at random). Buttons still click, and the top
+// bar's own buttons drag it too when you press and pull (drag-buttons.js).
 export function applyDrag() {
   for (const n of [el.top, el.rail]) {
     if (locked) n.removeAttribute('data-tauri-drag-region');
     else n.setAttribute('data-tauri-drag-region', 'deep');
   }
 }
+dragByButtons(el.top, () => locked || fullscreen);
 export async function setLocked(on) {
   setLockedState(on);
   localStorage.setItem('locked', on ? '1' : '0');

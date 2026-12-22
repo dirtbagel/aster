@@ -52,6 +52,8 @@
 #app:not(.turn) .art-wrap { perspective: none; }
 #app:not(.turn) .art { backface-visibility: visible; -webkit-backface-visibility: visible; }
 #app:not(.turn) .info { display: none; }
+/* What another style puts on the frame round the art; it turns with it (styles/retro) */
+.set-frame { display: none; }
 /* A small "i" on hover says the art can be turned over */
 .art-hint {
   position: absolute; right: 12px; bottom: 12px; z-index: 2;
