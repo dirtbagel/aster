@@ -1,3 +1,4 @@
+import { started } from './saved.js'; // first: it checks what is saved before anything reads it
 import '@fontsource/bricolage-grotesque/600.css';
 import '@fontsource/bricolage-grotesque/700.css';
 import '@fontsource/bricolage-grotesque/800.css';
@@ -61,7 +62,7 @@ import './cover-motion.js';
 import './pages.js';
 import { dull, page, seen, spotify, locked, appName, setSpotifyState, setSeenState, setBootedState } from './state.js';
 import { el, calm } from './dom.js';
-import { send, render, tick, showArt, applyPalette, basePalette, choosePalette, vol, setVolState, volDragging, volSendAt, renderVol } from './player.js';
+import { send, render, tick, showArt, applyPalette, basePalette, choosePalette, volumeIs } from './player.js';
 import { openSetup } from './spotify.js';
 import { startShortcuts } from './shortcuts.js';
 import { initControl } from './control.js';
@@ -166,11 +167,7 @@ choosePalette();
 setSpotifyState(await invoke('spotify_status').catch(() => spotify));
 await safeListen('media', (e) => render(e.payload));
 await safeListen('art', (e) => showArt(e.payload));
-await safeListen('volume', (e) => {
-  setVolState(e.payload);
-  if (volDragging || Date.now() - volSendAt < 300) vol.level = Number(el.vol.value) / 100; // don't fight the slider
-  renderVol();
-});
+await safeListen('volume', (e) => volumeIs(e.payload));
 invoke('volume_set', {}).catch(console.error);
 await safeListen('viz', (e) => vizFrame(e.payload));
 // Out of sight (covered, locked, displays off): the visualizer and readings stop, and the
@@ -258,3 +255,5 @@ send({ type: 'refresh' });
 // Long song titles and artist names scroll when they don't fit
 marquee(document.getElementById('title'));
 marquee(document.getElementById('artist'));
+
+if (started()) toast('That settings code stopped Aster from starting, so your old settings are back.');

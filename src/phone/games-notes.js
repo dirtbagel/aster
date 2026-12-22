@@ -1,12 +1,14 @@
 // The phone's Launcher and Notes pages. Launcher lists the games Aster found on the PC; a tap
 // asks first, then starts the game on the PC (the phone only ever sends the game's short id:
 // paths stay on the PC). Notes reads and edits the PC's notes: a change is saved to the PC
-// with Save, or by itself when you leave the note.
-import { command } from './link.js';
+// with Save, or by itself when you leave the note or the screen locks. Until the PC has it, the
+// phone keeps it open.
+import { beforeRest, command } from './link.js';
 import { dataPage, empty } from './data-page.js';
 import { icon } from './icons.js';
 import { closeSheet, openSheet } from './pages.js';
 import { note } from './notices.js';
+import { on } from './state.js';
 import { esc } from '../util.js';
 
 // ---------- Launcher ----------
@@ -43,7 +45,7 @@ export const launcherPage = dataPage({ id: 'launcher', title: 'Launcher', icon: 
 
 // ---------- Notes ----------
 let notes = [];
-let editing = null; // { id, title, text, items, dirty }
+let editing = null; // { id, title, text, items, dirty, edits }
 let notesBox = null;
 const when = (ms) => (ms ? new Date(ms).toLocaleDateString([], { day: 'numeric', month: 'short' }) : '');
 const preview = (n) => (n.text || n.items.map((i) => `${i.done ? '✓' : '•'} ${i.text}`).join('  ')).slice(0, 140);
@@ -66,7 +68,7 @@ function editor() {
     ${n.text || !n.items.length ? `<textarea class="nt-text" aria-label="Note" placeholder="Write something…">${esc(n.text)}</textarea>` : ''}
   </div>`;
   const ed = notesBox.querySelector('.nt-ed');
-  const dirty = () => { editing.dirty = true; ed.querySelector('.nt-state').textContent = 'Not saved yet'; };
+  const dirty = () => { editing.dirty = true; editing.edits += 1; ed.querySelector('.nt-state').textContent = 'Not saved yet'; };
   ed.querySelector('.nt-title').addEventListener('input', (e) => { editing.title = e.target.value; dirty(); });
   ed.querySelector('.nt-text')?.addEventListener('input', (e) => { editing.text = e.target.value; dirty(); });
   ed.addEventListener('input', (e) => { if (e.target.matches('.nt-it')) { editing.items[Number(e.target.dataset.i)].text = e.target.value; dirty(); } });
@@ -79,19 +81,33 @@ function editor() {
   });
 }
 
-async function saveNote() {
-  if (!editing) return true;
-  const n = editing;
-  const state = notesBox?.querySelector('.nt-state');
+// One save at a time: coming back to the page can ask twice for the same one.
+let saving = null;
+function saveNote() {
+  if (!editing) return Promise.resolve(true);
+  if (saving?.n !== editing || saving.edits !== editing.edits) {
+    const it = { n: editing, edits: editing.edits };
+    it.done = sendNote(it).finally(() => { if (saving === it) saving = null; });
+    saving = it;
+  }
+  return saving.done;
+}
+async function sendNote({ n, edits }) {
   try {
     await command('note-save', { id: n.id, title: n.title, text: n.text, items: n.items });
+    if (n.edits !== edits) return true; // more was typed meanwhile, and is still to save
     n.dirty = false;
+    const state = notesBox?.querySelector('.nt-state');
     if (state && editing === n) state.textContent = 'Saved on your PC';
     return true;
-  } catch (e) { note(e.message); return false; }
+  } catch (e) {
+    if (!document.hidden) note(e.message);
+    if (!e.away) n.refused = true; // the PC answered: that note is gone, so asking again won't help
+    return false;
+  }
 }
 async function leave() {
-  if (editing?.dirty && !(await saveNote())) return;
+  if (editing?.dirty && (!(await saveNote()) || editing?.dirty)) return;
   editing = null;
   notesPage.reload();
 }
@@ -101,13 +117,34 @@ document.addEventListener('click', (e) => {
   if (!t) return;
   const n = notes[Number(t.dataset.note)];
   if (!n) return;
-  editing = { id: n.id, title: n.title ?? '', text: n.text ?? '', items: n.items.map((i) => ({ ...i })), dirty: false };
+  editing = { id: n.id, title: n.title ?? '', text: n.text ?? '', items: n.items.map((i) => ({ ...i })), dirty: false, edits: 0 };
   editor();
 });
 
 const base = dataPage({ id: 'notes', title: 'Notes', icon: 'notes', what: 'notes', every: 15_000, render: notesList });
 export const notesPage = {
   ...base,
-  // Leaving the page keeps what you typed: it is saved to the PC on the way out.
-  hide() { base.hide(); if (editing?.dirty) saveNote(); editing = null; },
+  // Leaving the page keeps what you typed: it is saved to the PC on the way out. Whatever the PC
+  // didn't get stays here, open, and is sent when the page shows again.
+  hide() {
+    base.hide();
+    if (document.hidden) return; // the phone is resting: beforeRest saves it
+    letGo();
+  },
+  show() {
+    // Saved before the phone slept: start from the PC's copy again, which may have changed since.
+    if (rested && !editing?.dirty) editing = null;
+    rested = false;
+    base.show();
+    if (editing?.dirty) saveNote();
+  },
 };
+async function letGo() {
+  const n = editing;
+  if (n?.dirty) await saveNote();
+  if (editing === n && (!n?.dirty || n.refused)) editing = null;
+}
+let rested = false;
+beforeRest(() => { rested = true; return editing?.dirty ? saveNote() : null; });
+// The link is back while another page shows: send what is still waiting.
+on('link', (s) => { if (s.state === 'in' && editing?.dirty) saveNote(); });

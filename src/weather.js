@@ -106,6 +106,16 @@ function fromMet(met, lat, lon) {
   return { current, hourly, daily };
 }
 
+/** Today's rain in words. MET Norway gives a chance of rain only for the Nordic countries, so
+ *  elsewhere it's the amount expected: { chance: '40%' } or { amount: '1.9 in' }, 'None' or '–'. */
+export function rainToday(d) {
+  const chance = d.precipitation_probability_max?.[0];
+  if (chance != null) return { chance: `${Math.round(chance)}%` };
+  const mm = d.precipitation_sum?.[0];
+  const inches = mm == null ? null : mm / 25.4;
+  return { amount: inches == null ? '–' : inches < 0.01 ? 'None' : `${inches < 0.1 ? inches.toFixed(2) : inches.toFixed(1)} in` };
+}
+
 export let wxPlace = readJson('wxPlace'); // { name, lat, lon, auto }
 let wx = null;                      // last forecast
 export { iconFor, wxOf, wxSvg };
@@ -248,12 +258,9 @@ function renderWeather() {
         ${mark(hiK, false)}${hiK !== loK ? mark(loK, true) : ''}</div>
         <div class="wx-24t">${ticks}</div></div>`;
     }
-    const rain = d.precipitation_probability_max?.[0];
-    const mm = d.precipitation_sum?.[0];
-    const inches = mm == null ? null : mm / 25.4;
+    const rain = rainToday(d);
     const tiles = [
-      rain != null ? ['Chance of rain', `${r(rain)}%`]
-        : ['Rain today', inches == null ? '–' : inches < 0.01 ? 'None' : `${inches < 0.1 ? inches.toFixed(2) : inches.toFixed(1)} in`],
+      rain.chance ? ['Chance of rain', rain.chance] : ['Rain today', rain.amount],
       ['Humidity', `${r(c.relative_humidity_2m)}%`],
       ['Sunrise', d.sunrise?.[0] ? clock(d.sunrise[0]) : '–'],
       ['Sunset', d.sunset?.[0] ? clock(d.sunset[0]) : '–'],

@@ -2,7 +2,7 @@
 # It only runs while the switch is on, started by Aster. See src/main.rs.
 [package]
 name = "aster-link"
-version = "1.9.0"
+version = "1.9.1"
 edition = "2021"
 license = "MIT"
 publish = false

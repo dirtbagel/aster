@@ -7,7 +7,7 @@
 import SunCalc from 'suncalc';
 import { invoke } from '@tauri-apps/api/core';
 import { esc, trapTab } from './util.js';
-import { ensurePlace, iconFor, weatherCheck, weatherNow, wxOf, wxSvg } from './weather.js';
+import { ensurePlace, iconFor, rainToday, weatherCheck, weatherNow, wxOf, wxSvg } from './weather.js';
 import { worldGet } from './world.js';
 import { isGaming } from './launcher.js';
 import { firstSong, dayKey } from './listening.js';
@@ -50,6 +50,11 @@ async function photo() {
   return url ? { url, title: d.title } : null;
 }
 
+function rainWords(d) {
+  const { chance, amount } = rainToday(d);
+  if (chance) return ` · ${chance} rain`;
+  return amount === '–' ? '' : amount === 'None' ? ' · no rain' : ` · ${amount} of rain`;
+}
 function weatherPart(compact) {
   const { wx, place, err } = weatherNow();
   if (!wx) return `<div class="dy-wx"><span class="mp-s">${err ? "The weather isn't available right now" : 'Getting the weather…'}</span></div>`;
@@ -57,7 +62,7 @@ function weatherPart(compact) {
   return `<div class="dy-wx">${wxSvg(iconFor(c.weather_code, c.is_day ?? 1), compact ? 30 : 40)}
     <span class="${compact ? 'mp-big2' : 'dy-temp'}">${r(c.temperature_2m)}°</span>
     <span class="mp-col"><span class="dy-v">${esc(wxOf(c.weather_code)[1])}</span>
-    <span class="mp-s">H ${r(d.temperature_2m_max[0])}° · L ${r(d.temperature_2m_min[0])}°${d.precipitation_probability_max ? ` · ${r(d.precipitation_probability_max[0])}% rain` : ''}${place?.name ? ` · ${esc(place.name)}` : ''}</span></span></div>`;
+    <span class="mp-s">H ${r(d.temperature_2m_max[0])}° · L ${r(d.temperature_2m_min[0])}°${rainWords(d)}${place?.name ? ` · ${esc(place.name)}` : ''}</span></span></div>`;
 }
 function songPart() {
   const f = firstSong();

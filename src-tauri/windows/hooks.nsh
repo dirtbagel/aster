@@ -38,6 +38,33 @@
   !endif
 !macroend
 
+; An update starts this installer while the old Aster is still closing. Tauri's own check
+; comes right after this, and gives up at once ("Failed to kill Aster") if Aster is still
+; there. So wait, up to 10 seconds, until its file is free: Windows doesn't let anyone
+; write to a program that is running. Opening it to append changes nothing in it.
+!macro NSIS_HOOK_PREINSTALL
+  ${If} $UpdateMode = 1
+  ${AndIf} ${FileExists} "$INSTDIR\${MAINBINARYNAME}.exe"
+    Push $0
+    Push $1
+    StrCpy $1 0
+    ${Do}
+      ClearErrors
+      FileOpen $0 "$INSTDIR\${MAINBINARYNAME}.exe" a
+      ${IfNot} ${Errors}
+        FileClose $0
+        Sleep 300 ; the last of the old Aster leaves Windows' list of programs
+        ${ExitDo}
+      ${EndIf}
+      Sleep 250
+      IntOp $1 $1 + 1
+    ${LoopUntil} $1 >= 40
+    ClearErrors
+    Pop $1
+    Pop $0
+  ${EndIf}
+!macroend
+
 !macro NSIS_HOOK_POSTINSTALL
   ; Up to 1.8.4 Aster carried PawnIO's setup. An update doesn't remove old files by itself.
   Delete "$INSTDIR\pawnio\PawnIO_setup.exe"

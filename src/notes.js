@@ -1,10 +1,16 @@
 // The Notes page: a few quick notes, each with free text and a checklist.
 // Saved in Aster's own storage as you type (localStorage, like its settings).
 
-import { setText, toast } from './util.js';
+import { readJson, setText, toast } from './util.js';
 import { flip, leave, widen } from './motion.js';
 
 const KEY = 'notes';
+// The most one note holds, the same as from the phone, so one note can't use up all the room
+// Aster has for saving (about 5 million letters for everything). A longer note from before
+// this limit is kept whole; it just can't grow.
+const MAX_TEXT = 100_000;
+const MAX_ITEM = 2000;
+const MAX_ITEMS = 500;
 let notes = load();
 let current = localStorage.getItem('noteOpen') ?? notes[0].id;
 if (!notes.some((n) => n.id === current)) current = notes[0].id; // also the old Clipboard tab, now gone
@@ -25,9 +31,30 @@ let saveTimer = 0;
 function save(now = false) {
   clearTimeout(saveTimer);
   const write = () => {
-    try { localStorage.setItem(KEY, JSON.stringify(notes)); } catch { toast('Notes could not be saved'); }
+    const was = unsaved;
+    try { localStorage.setItem(KEY, JSON.stringify(notes)); unsaved = null; } catch { saveRest(); }
+    if (unsaved !== was) renderFoot();
   };
   if (now) write(); else saveTimer = setTimeout(write, 400);
+}
+// There isn't room for everything: save the other notes, and leave the one that grew the most as it
+// was last saved. Its new text stays on screen, and is saved once there is room.
+let unsaved = null; // that note, or true when none could be saved
+function saveRest() {
+  const size = (n) => (n ? JSON.stringify(n).length : 0);
+  const kept = readJson(KEY);
+  const old = new Map((Array.isArray(kept) ? kept : []).filter(Boolean).map((n) => [n.id, n]));
+  const grew = (n) => size(n) - size(old.get(n.id));
+  const big = notes.reduce((a, b) => (grew(b) > grew(a) ? b : a));
+  const told = unsaved;
+  try {
+    localStorage.setItem(KEY, JSON.stringify(notes.map((n) => (n === big ? old.get(n.id) : n)).filter(Boolean)));
+    unsaved = big;
+    if (told !== big) toast(`There isn't room to save “${big.title || 'Untitled'}”. Make it shorter. Your other notes are saved.`);
+  } catch {
+    unsaved = true;
+    if (told !== true) toast('Notes could not be saved: there is no room left. Delete or shorten a note.');
+  }
 }
 window.addEventListener('beforeunload', () => save(true));
 // Closing the window may not fire beforeunload, so also save whenever the page is hidden.
@@ -75,7 +102,7 @@ function renderTabs() {
 
 function open(id) {
   current = id;
-  localStorage.setItem('noteOpen', id);
+  try { localStorage.setItem('noteOpen', id); } catch { /* storage full: this note just won't be the one that opens next time */ }
   armed = false;
   renderTabs();
   renderNote();
@@ -94,8 +121,15 @@ function renderNote() {
 }
 title.addEventListener('input', () => { note().title = title.value; touched(); renderTabs(); });
 title.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); text.focus(); } });
-text.addEventListener('input', () => { note().text = text.value; grow(); touched(); });
+text.maxLength = MAX_TEXT;
+text.addEventListener('input', () => {
+  if (text.value.length >= MAX_TEXT && note().text.length < MAX_TEXT) toast(`This note is full: ${MAX_TEXT.toLocaleString()} letters is the most one holds.`);
+  note().text = text.value;
+  grow();
+  touched();
+});
 
+const full = () => { const is = note().items.length >= MAX_ITEMS; if (is) toast(`This list is full: ${MAX_ITEMS} items is the most one note holds.`); return is; };
 function renderItems(focus = -1) {
   const n = note();
   list.replaceChildren(...n.items.map((it, i) => {
@@ -110,6 +144,7 @@ function renderItems(focus = -1) {
     const inp = document.createElement('input');
     inp.type = 'text';
     inp.className = 'nt-line';
+    inp.maxLength = MAX_ITEM;
     inp.value = it.text;
     inp.placeholder = 'List item';
     inp.setAttribute('aria-label', 'List item');
@@ -117,6 +152,7 @@ function renderItems(focus = -1) {
     inp.onkeydown = (e) => {
       if (e.key === 'Enter') { // a new line below
         e.preventDefault();
+        if (full()) return;
         n.items.splice(i + 1, 0, { text: '', done: false });
         touched();
         renderItems(i + 1);
@@ -140,6 +176,7 @@ function renderItems(focus = -1) {
   if (focus >= 0) list.querySelectorAll('.nt-line')[focus]?.focus();
 }
 box.querySelector('.nt-check').onclick = () => {
+  if (full()) return;
   note().items.push({ text: '', done: false });
   touched();
   renderItems(note().items.length - 1);
@@ -187,7 +224,7 @@ function renderFoot() {
   const n = note();
   if (!n) return;
   const words = [n.text, ...n.items.map((i) => i.text)].join(' ').trim().split(/\s+/).filter(Boolean).length;
-  setText(box.querySelector('.nt-edited'), `Edited ${ago(n.edited)}`);
+  setText(box.querySelector('.nt-edited'), unsaved === n || unsaved === true ? 'Not saved: no room left' : `Edited ${ago(n.edited)}`);
   setText(box.querySelector('.nt-words'), `${words} word${words === 1 ? '' : 's'}`);
 }
 
@@ -205,8 +242,8 @@ export function saveNoteFrom(id, { title, text, items }) {
   const n = notes.find((x) => x.id === id);
   if (!n) return false;
   if (typeof title === 'string') n.title = title.slice(0, 60);
-  if (typeof text === 'string') n.text = text.slice(0, 100_000);
-  if (Array.isArray(items)) n.items = items.slice(0, 500).map((i) => ({ text: String(i?.text ?? '').slice(0, 2000), done: Boolean(i?.done) }));
+  if (typeof text === 'string') n.text = text.slice(0, Math.max(MAX_TEXT, n.text.length)); // never cuts a longer note from before
+  if (Array.isArray(items)) n.items = items.slice(0, Math.max(MAX_ITEMS, n.items.length)).map((i) => ({ text: String(i?.text ?? '').slice(0, MAX_ITEM), done: Boolean(i?.done) }));
   n.edited = Date.now();
   save(true);
   if (id === current) open(id);

@@ -21,6 +21,7 @@ let keys = load(); // { action: accelerator }
 let held = false; // true while a game has the keys and ours are let go
 let capturing = null; // the action whose keys are being picked
 let note = ''; // a message to show under the row being set
+let stopPicking = null; // stops waiting for keys, while one is being picked
 
 function load() {
   try {
@@ -52,7 +53,16 @@ function accelerator(e) {
   if (e.shiftKey) mods.push('Shift');
   if (e.metaKey) mods.push('Super');
   if (!mods.length && !alone) return { error: 'Use Ctrl, Alt, Shift or Win with a key. F13 to F24 work alone.' };
-  return { acc: [...mods, key].join('+') };
+  const acc = [...mods, key].join('+');
+  return needed(acc) ? { error: needed(acc) } : { acc };
+}
+
+// Keys people need in every app: a shortcut on one of them would take it away from typing and editing.
+const EDITING = new Set([...'ACFNOPSTVWXYZ', 'Backspace', 'Delete', 'Insert', 'Enter', 'Tab'].map((k) => `CommandOrControl+${k}`).concat('Alt+Tab', 'Alt+F4'));
+function needed(acc) {
+  if (/^Shift\+(?!F\d+$)/.test(acc)) return 'Shift alone is for typing. Add Ctrl, Alt or Win.';
+  if (EDITING.has(acc)) return `${words(acc)} is used in most apps, so it can't be a shortcut here. Try adding Alt or Shift.`;
+  return '';
 }
 
 async function release(list) {
@@ -102,25 +112,43 @@ async function assign(action, acc) {
   return '';
 }
 
+// Waits for the keys of one action. It stops for a usable key, Esc, another row, a click anywhere
+// else, another page, or Aster losing the focus, so it never takes keys meant for something else.
 function capture(action, again) {
+  stopPicking?.();
   capturing = action;
   note = '';
-  const stop = () => { capturing = null; window.removeEventListener('keydown', onKey, true); again(); };
+  const stop = () => {
+    window.removeEventListener('keydown', onKey, true);
+    window.removeEventListener('click', onClick, true);
+    window.removeEventListener('blur', cancel);
+    window.removeEventListener('aster:page', cancel);
+    if (stopPicking === stop) stopPicking = null;
+    capturing = null;
+  };
+  const cancel = () => { stop(); again(); };
+  // Let the click do its work first: drawing Settings again now would take away what was clicked.
+  const onClick = (e) => { if (!e.target.closest?.('.gk-pick')) { stop(); setTimeout(again); } };
   const onKey = async (e) => {
+    // The row went out of sight some other way: these keys aren't for us.
+    if (!document.querySelector('.gk-pick.picking')?.checkVisibility()) { cancel(); return; }
     e.preventDefault();
     e.stopImmediatePropagation();
     if (e.repeat) return;
-    if (e.code === 'Escape') { stop(); return; }
+    if (e.code === 'Escape') { cancel(); return; }
     const r = accelerator(e);
     if (!r) return;
-    if (r.error) { note = r.error; stop(); return; }
-    note = await assign(action, r.acc);
-    stop();
+    stop(); // before the keys are tried, so the next press isn't taken as well
+    note = r.error ?? await assign(action, r.acc);
+    again();
   };
+  stopPicking = stop;
   window.addEventListener('keydown', onKey, true);
+  window.addEventListener('click', onClick, true);
+  window.addEventListener('blur', cancel);
+  window.addEventListener('aster:page', cancel);
   again();
 }
-
 
 /** The "Global shortcuts" group for Settings › Keyboard. `again` redraws Settings. */
 export function globalKeysGroup(group, again) {
@@ -128,7 +156,7 @@ export function globalKeysGroup(group, again) {
     const row = mk('div', 'choice-row set-action');
     row.append(mk('span', 'set-lab', label));
     const tools = mk('span', 'pl-btns');
-    const pick = mk('button', 'set-btn', capturing === action ? 'Press the keys…' : keys[action] ? words(keys[action]) : 'Not set');
+    const pick = mk('button', `set-btn gk-pick${capturing === action ? ' picking' : ''}`, capturing === action ? 'Press the keys…' : keys[action] ? words(keys[action]) : 'Not set');
     pick.type = 'button';
     pick.setAttribute('aria-label', `${label}: ${keys[action] ? words(keys[action]) : 'not set'}. Choose new keys`);
     pick.onclick = () => capture(action, again);

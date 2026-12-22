@@ -280,7 +280,13 @@ fn run(app: AppHandle, rx: Receiver<Command>, tx: Sender<Command>) {
         // One failed Windows call (it happens while an app is busy) shouldn't blank the
         // player: keep showing the last state, and only clear it after three failures in
         // a row, or at once when there is no session at all.
-        let snap = match snapshot(&manager, session.as_ref(), &selected) {
+        // The song's details alone can fail to read too, and a blank title would look like
+        // another song: that counts as a failed call while there is a title to keep.
+        let titled = last
+            .as_ref()
+            .filter(|l| fails < 2 && !l.title.is_empty())
+            .and_then(|l| l.active.clone());
+        let snap = match snapshot(&manager, session.as_ref(), &selected, titled) {
             Ok(s) => {
                 fails = 0;
                 s
@@ -345,7 +351,14 @@ fn pick(m: &Manager, selected: &Option<String>) -> Option<Session> {
     m.GetCurrentSession().ok()
 }
 
-fn snapshot(m: &Manager, s: Option<&Session>, selected: &Option<String>) -> Result<Snapshot> {
+/// `titled` is the app whose song has a title on screen: failing to read that app's
+/// details is an error rather than a song without a name.
+fn snapshot(
+    m: &Manager,
+    s: Option<&Session>,
+    selected: &Option<String>,
+    titled: Option<String>,
+) -> Result<Snapshot> {
     let mut snap = Snapshot {
         following: selected.is_none(),
         repeat: "none".into(),
@@ -367,10 +380,15 @@ fn snapshot(m: &Manager, s: Option<&Session>, selected: &Option<String>) -> Resu
     snap.active_name = friendly(&id);
     snap.active = Some(id);
 
-    if let Ok(p) = s
+    let details = s
         .TryGetMediaPropertiesAsync()
-        .and_then(|op| wait!(op, PROPS_LIMIT))
-    {
+        .and_then(|op| wait!(op, PROPS_LIMIT));
+    if titled.is_some() && titled == snap.active {
+        if let Err(e) = &details {
+            return Err(e.clone());
+        }
+    }
+    if let Ok(p) = details {
         snap.title = p.Title().map(|h| h.to_string()).unwrap_or_default();
         snap.artist = p.Artist().map(|h| h.to_string()).unwrap_or_default();
         snap.album = p.AlbumTitle().map(|h| h.to_string()).unwrap_or_default();

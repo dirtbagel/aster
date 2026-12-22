@@ -123,10 +123,11 @@ function welcome(out, t, v) {
   setTimeout(() => bus.disconnect(), 4500);
 }
 
-/** Play a named sound, if sounds are on. Quiet while a game runs, and never more than one every 40 ms. */
-export function play(name, { force = false } = {}) {
+/** Play a named sound, if sounds are on. Quiet while a game runs, and never more than one every 40 ms.
+ *  `hidden`: also while Aster is minimised (the focus chime, which is there to call you back). */
+export function play(name, { force = false, hidden = false } = {}) {
   // Quiet while a game runs, and in Dull mode unless asked for (the focus chime)
-  if ((!force && (!extra('sounds') || document.getElementById('app')?.classList.contains('dull'))) || document.hidden || isGaming()) return;
+  if ((!force && (!extra('sounds') || document.getElementById('app')?.classList.contains('dull'))) || (document.hidden && !hidden) || isGaming()) return;
   const draw = SOUNDS[name];
   if (!draw) return;
   const now = performance.now();
@@ -136,6 +137,7 @@ export function play(name, { force = false } = {}) {
     ctx ??= new AudioContext({ latencyHint: 'interactive' });
     if (ctx.state === 'suspended') ctx.resume();
     noise ??= makeNoise(ctx);
+    if (document.hidden) setTimeout(() => { if (document.hidden) ctx.suspend(); }, 3000); // let the audio device go again
     draw(ctx.destination, ctx.currentTime + 0.005, LEVELS[extra('soundVol')] ?? LEVELS.low);
   } catch { /* no audio device: stay silent */ }
 }
