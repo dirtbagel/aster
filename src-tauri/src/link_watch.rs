@@ -1,5 +1,6 @@
 //! The phone link's watchdog. At start-up, the moment Windows Firewall's rules
-//! change, and every few seconds while Aster runs, it checks that nothing lets data leave Aster without the switch:
+//! change, and every few seconds while Aster runs, it checks that nothing lets
+//! data leave Aster without the switch:
 //! Aster Link running when Aster didn't start it, its port open, or its
 //! firewall rule there while the switch is off. A program it finds is stopped at
 //! once, then the big "Data is able to leave Aster" alert shows (even during a

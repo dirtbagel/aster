@@ -233,7 +233,7 @@ fn run(app: AppHandle, rx: Receiver<Command>, tx: Sender<Command>) {
 
     loop {
         let cover_due = last.as_ref().is_some_and(|s| s.track_key != art_sent_for);
-        let wait = if fails > 0 || cover_due || Instant::now() < soon_until {
+        let wait = if (1..10).contains(&fails) || cover_due || Instant::now() < soon_until {
             SOON
         } else if crate::seen::SEEN.load(Ordering::Relaxed) {
             CHECK
