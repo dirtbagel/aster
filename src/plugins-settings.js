@@ -23,7 +23,7 @@ const btn = (text, fn, label) => {
 };
 
 /** What a plugin may do, in plain words, one phrase each. */
-export function accessWords(a) {
+function accessWords(a) {
   const out = [];
   if (a.nowPlaying) out.push('Reads what\'s playing');
   if (a.weather) out.push('Reads the weather');

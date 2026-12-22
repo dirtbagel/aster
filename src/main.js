@@ -5,7 +5,14 @@ import '@fontsource/instrument-sans/400.css';
 import '@fontsource/instrument-sans/500.css';
 import '@fontsource/instrument-sans/600.css';
 import '@fontsource/geist-mono/400.css';
-import './style.css';
+import './styles/player.css';
+import './styles/views.css';
+import './styles/shell.css';
+import './styles/pages.css';
+import './styles/surfaces.css';
+import './styles/polish.css';
+import './styles/settings.css';
+import './styles/motion.css';
 import './sky.css';
 import './look.css';
 import './about.css';
@@ -18,8 +25,7 @@ import './native.js';
 import { marquee } from './marquee.js';
 
 import { invoke } from '@tauri-apps/api/core';
-import { listen } from '@tauri-apps/api/event';
-const safeListen = (name, fn) => listen(name, fn).catch(console.error); // one failed hook must not stop the app starting
+import { safeListen } from './listen.js';
 import { DEFAULT_PALETTE } from './color.js';
 // These load first and in this order: some register their Settings rows (extras.js) as they load.
 import './extras.js';

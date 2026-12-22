@@ -95,7 +95,7 @@ const MONTHS = [
 const DAWN = '#ffd9a0'; // Lent's dawn light, which warms towards Easter
 
 /** What the season looks like at `now`: { month, aura, strength, fig, label, night }. */
-export function seasonAt(now, previewing = false) {
+function seasonAt(now, previewing = false) {
   const y = now.getFullYear(), m = now.getMonth(), d = now.getDate();
   const t = at(y, m, d);
   let aura = MONTHS[m].aura, strength = 1, fig = '', label = '';

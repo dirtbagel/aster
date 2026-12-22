@@ -36,7 +36,7 @@ season.className = 'season-fx';
 season.setAttribute('aria-hidden', 'true');
 app.append(season);
 
-// Faint stars behind the Music page (sky-tiles.js draws them; style.css moves them)
+// Faint stars behind the Music page (sky-tiles.js draws them; sky.css moves them)
 {
   const stars = document.createElement('div');
   stars.className = 'music-stars';

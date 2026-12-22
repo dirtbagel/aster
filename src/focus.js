@@ -26,7 +26,7 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const save = () => (state ? localStorage.setItem(KEY, JSON.stringify(state)) : localStorage.removeItem(KEY));
 const leftMs = () => (!state ? 0 : state.left != null ? state.left : Math.max(0, state.end - Date.now()));
 const paused = () => Boolean(state && state.left != null);
-export const focusRunning = () => Boolean(state && !paused());
+const focusRunning = () => Boolean(state && !paused());
 const fmt = (ms) => { const s = Math.ceil(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 
 export function focusStart(min = defMin) {

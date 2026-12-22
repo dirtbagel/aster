@@ -8,8 +8,8 @@ import '@fontsource/geist-mono/400.css';
 import './overlay.css';
 import './native.js';
 
-import { emit, listen } from '@tauri-apps/api/event';
-const safeListen = (name, fn) => listen(name, fn).catch(console.error); // one failed hook must not stop the app starting
+import { emit } from '@tauri-apps/api/event';
+import { safeListen } from './listen.js';
 
 const $ = (id) => document.getElementById(id);
 const root = $('ticker');

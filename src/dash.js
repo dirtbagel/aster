@@ -18,7 +18,8 @@ import './dash.css';
 import './native.js';
 
 import { invoke } from '@tauri-apps/api/core';
-import { emit, listen } from '@tauri-apps/api/event';
+import { emit } from '@tauri-apps/api/event';
+import { safeListen } from './listen.js';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { DEFAULT_PALETTE, paletteFromImage } from './color.js';
 import { LAYOUTS, PANELS, dashLayout, dashOnTop, dashPanels, fmtTemp, heatOf, isPluginPanel, pictograph, pluginPanels, setDashLayout, setDashOnTop, toggleDashPanel } from './dashcfg.js';
@@ -26,7 +27,6 @@ import { extraOn, hrs, playWeek, readLog, recap } from './stats.js';
 import { clearPluginPanels, fillPluginPanel, loadDashPlugins, setPluginLook } from './dash-plugins.js';
 import { initDesk } from './dash-desk.js';
 
-const safeListen = (name, fn) => listen(name, fn).catch(console.error); // one failed hook must not stop the window starting
 const $ = (id) => document.getElementById(id);
 const root = $('dash');
 const grid = $('db-grid');

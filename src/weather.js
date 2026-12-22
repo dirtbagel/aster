@@ -37,7 +37,7 @@ function feelsLike(f, rh, mph) {
 }
 const isDay = (t, lat, lon) => (SunCalc.getPosition(t, lat, lon).altitude > 0 ? 1 : 0);
 
-export function fromMet(met, lat, lon) {
+function fromMet(met, lat, lon) {
   const ts = (met?.properties?.timeseries ?? []).map((e) => ({ t: new Date(e.time), d: e.data }));
   if (!ts.length) throw new Error('The weather service sent no forecast');
   const now = Date.now();
@@ -177,7 +177,7 @@ setInterval(() => { if (!document.hidden) weatherCheck(); }, 60_000);
 // The Weather page (design spec, section 5): place and condition, a big
 // temperature, high/low and feels-like, 6 hours, 5 days with a range bar, then
 // chance of rain, humidity, sunrise and sunset. Small windows show 4 hours
-// and 3 days (style.css). Everything from outside is escaped or a number.
+// and 3 days (styles/pages.css). Everything from outside is escaped or a number.
 const r = (v) => Math.round(Number(v));
 const clock = (iso) => new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 

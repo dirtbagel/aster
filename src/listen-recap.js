@@ -8,7 +8,7 @@ import { listenData, listenOn } from './listening.js';
 import { hrs, recap } from './stats.js';
 import './recap.css';
 
-export const recapSpan = () => (localStorage.getItem('recapSpan') === 'month' ? 'month' : 'week');
+const recapSpan = () => (localStorage.getItem('recapSpan') === 'month' ? 'month' : 'week');
 
 const dayName = (k, span) => new Date(`${k}T12:00`).toLocaleDateString([], span === 'week' ? { weekday: 'long' } : { weekday: 'short', day: 'numeric', month: 'short' });
 

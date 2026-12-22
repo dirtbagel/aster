@@ -5,7 +5,7 @@
 import { el } from './dom.js';
 import { mode } from './state.js';
 
-export const LAYOUT_NAMES = [
+const LAYOUT_NAMES = [
   ['classic', 'Classic'], ['big', 'Big art'], ['minimal', 'Minimal'],
   ['strip', 'Strip'], ['room', 'Across the room'], ['custom', 'Custom'],
 ];
@@ -14,11 +14,11 @@ const LAYOUT_KEYS = LAYOUT_NAMES.map(([k]) => k);
 
 export let layout = pick('layout', LAYOUT_KEYS, 'classic');
 // Custom: art size, controls under or beside the art, Up next shown or hidden.
-export let layArt = pick('layoutArt', ['s', 'm', 'l'], 'm');
-export let layCtrls = pick('layoutCtrls', ['under', 'beside'], 'under');
-export let layQueue = localStorage.getItem('layoutQueue') !== '0';
+let layArt = pick('layoutArt', ['s', 'm', 'l'], 'm');
+let layCtrls = pick('layoutCtrls', ['under', 'beside'], 'under');
+let layQueue = localStorage.getItem('layoutQueue') !== '0';
 // Across the room: whether the sidebar fades with the controls (on unless turned off).
-export let roomRail = localStorage.getItem('roomHideRail') !== '0';
+let roomRail = localStorage.getItem('roomHideRail') !== '0';
 
 const onMusic = () => mode === 1;
 
@@ -35,7 +35,7 @@ function applyLayout() {
 }
 
 /** Changes one layout setting and saves it. */
-export function setLayout(key, value) {
+function setLayout(key, value) {
   if (key === 'layout') { layout = value; localStorage.setItem('layout', value); }
   if (key === 'art') { layArt = value; localStorage.setItem('layoutArt', value); }
   if (key === 'ctrls') { layCtrls = value; localStorage.setItem('layoutCtrls', value); }

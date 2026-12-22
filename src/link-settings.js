@@ -5,7 +5,7 @@ import { invoke } from '@tauri-apps/api/core';
 import { errText, link, linkReset, offWhileGaming, phoneFps, phoneFx, refreshLink, setPhonePref, switchLink } from './link.js';
 import { mk, toast } from './util.js';
 
-export const WARNING = [
+const WARNING = [
   'Turning this on lets data leave Aster to devices on your home network, which carries a security risk.',
   'You use it at your own risk: Aster and its developer are not liable for anything that happens through its use.',
 ];
@@ -44,7 +44,7 @@ async function load(redraw) {
 }
 
 /** The warning box: the two sentences, a tick, Cancel and Install (only once ticked). */
-export function warningBox(onCancel, onInstall) {
+function warningBox(onCancel, onInstall) {
   const box = mk('div', 'lk-warn');
   box.setAttribute('role', 'group');
   box.setAttribute('aria-label', 'Before you install');

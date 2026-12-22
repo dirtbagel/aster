@@ -106,14 +106,14 @@ function current(withWeather) {
   return s;
 }
 
-export async function makeCode(withWeather = false) {
+async function makeCode(withWeather = false) {
   const json = JSON.stringify({ v: 1, app: APP_VERSION, s: current(withWeather) });
   const payload = toB64url(await squeeze(new TextEncoder().encode(json), new CompressionStream('deflate-raw')));
   return `${PREFIX}${payload}-${crc32(payload)}`;
 }
 
 // Reads a code. Throws a plain message when it isn't one, or isn't whole.
-export async function readCode(raw) {
+async function readCode(raw) {
   const code = String(raw ?? '').replace(/\s+/g, '');
   if (!code) throw new Error('Paste a settings code first.');
   if (/^ASTER([2-9]|\d{2,})-/i.test(code)) throw new Error('This code was made by a newer Aster. Update Aster to use it.');
@@ -147,7 +147,7 @@ const newer = (a, b) => {
 // A code mirrors the PC it came from, so settings it doesn't carry go back to
 // their defaults here — except the weather place (only sent when ticked) and
 // long values (never sent), which are left alone.
-export function plan(data) {
+function plan(data) {
   const incoming = {};
   for (const [k, v] of Object.entries(data.s)) {
     if (typeof v === 'string' && !denied(k) && v.length <= MAX_VALUE) incoming[k] = v;
@@ -192,7 +192,7 @@ export function apply(p) {
 
 const undoInfo = () => { try { const u = JSON.parse(localStorage.getItem(UNDO)); return u?.s ? u : null; } catch { return null; } };
 
-export function undo() {
+function undo() {
   const u = undoInfo();
   if (!u) return;
   for (const [k, v] of Object.entries(u.s)) {

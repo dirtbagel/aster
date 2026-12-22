@@ -48,7 +48,7 @@ const ONES = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'
 const num = (n) => (n <= 20 ? ONES[n] : `twenty-${ONES[n - 20]}`);
 const hourWord = (h) => ONES[h % 12 || 12];
 /** The time as it is said: "twenty past nine", "quarter to ten", "seven minutes past nine". Lines, with the hour marked. */
-export function timeWords(d) {
+function timeWords(d) {
   const h = d.getHours(), m = d.getMinutes();
   if (m === 0) return h === 0 ? [['midnight', true]] : h === 12 ? [['noon', true]] : [[hourWord(h), true], ["o'clock"]];
   const past = m <= 30;

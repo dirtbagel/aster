@@ -88,7 +88,7 @@ function solarView(s, h, g) {
  * The solar eclipse `s` from one place: { type, peak } at its best moment there with the sun up,
  * or null when it can't be seen (or covers less than a fiftieth of the sun's width).
  */
-export function solarAt(s, lat, lon) {
+function solarAt(s, lat, lon) {
   // The Earth is slightly flattened, which moves the shadow's edge by up to 20 km.
   const flat = Math.atan(0.996647 * Math.tan(lat * RAD));
   const g = { lon: lon * RAD, sin: 0.996647 * Math.sin(flat), cos: Math.cos(flat) };

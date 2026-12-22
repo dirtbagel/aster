@@ -75,7 +75,7 @@ const redrawIfShown = () => { if (el.app.classList.contains('page-settings')) re
 // Other parts of Aster ask for a redraw with this event (util.js › redrawSettings).
 window.addEventListener('aster:settings', redrawIfShown);
 let renderScope = null;
-export function renderSettings() {
+function renderSettings() {
   // Opening Aster straight onto Settings sends no page change; note that it is showing.
   if (el.app.classList.contains('page-settings')) inSettings = true;
   // Rows that watch the window or the update state stop when Settings is drawn again (the old rows are gone).
@@ -193,7 +193,7 @@ export function renderSettings() {
   if (query) { filter(); requestAnimationFrame(() => input.focus()); }
   // A new category (or the list/category step in a narrow window) slides its groups in.
   // A redraw of the same view stays still. Rows that appear later (a switch's sub-rows,
-  // search matches) fade in once the page has settled (style.css › Settings motion).
+  // search matches) fade in once the page has settled (styles/settings.css › Settings motion).
   const view = `${cat}|${narrowView}`;
   el.settings.classList.toggle('set-switch', shownView !== null && view !== shownView);
   shownView = view;

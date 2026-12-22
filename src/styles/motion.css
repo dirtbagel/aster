@@ -1,0 +1,138 @@
+/* Movement: presses, highlights, panels, lists; and the narrowest windows. main.js loads these files in order, and later ones win. */
+
+/* ---------- Motion (1.2): presses, sliding highlights, panels, lists ----------
+   Short (0.15–0.35 s), only movement and fading. All of it stops with reduced
+   motion and while a game runs (the block at the end). motion.js does the parts
+   that need measuring: the sliding highlight, leaving, closing gaps. */
+
+/* Presses go in fast and spring back with a slight overshoot */
+#app :is(button, .app-tile, .lg-tile, .pl-item, .nw-row, .nw-top, .rail-item, .queue-list li.playable) { transition-timing-function: cubic-bezier(.3, 1.45, .5, 1); }
+#app :is(button, .app-tile, .lg-tile, .pl-item, .nw-row, .nw-top, .rail-item, .queue-list li.playable):active:not(:disabled) { transition-duration: .09s; transition-timing-function: ease-out; }
+/* Buttons that had no press of their own */
+.mp-sz, .settings .wx-results button { transition: background-color .2s, color .2s, transform .25s cubic-bezier(.3, 1.45, .5, 1); }
+.mp-sz:active { transform: scale(.9); }
+.settings .wx-results button:active:not(:disabled) { transform: scale(.98); }
+.settings .set-card > :is(button, .choice-row):not(.set-page) { transition-property: background-color, color, opacity, translate, display, transform; }
+/* Anything else pressable, at the lowest priority so a button's own transform wins */
+:where(#app button:not(:disabled):active) { transform: scale(.96); }
+
+/* Switches: the knob stretches while held, then slides across with a small bounce */
+.switch::after { transition: transform .32s cubic-bezier(.3, 1.5, .5, 1), width .15s ease, background-color .2s; }
+/* Only the row being pressed: its card is :active too, so match the row itself */
+:is([aria-checked], [role="switch"]):active > .switch::after,
+:is([aria-checked], [role="switch"]):active > :not(.switch) > .switch::after { width: 18px; }
+[aria-checked="true"]:active > .switch::after,
+[aria-checked="true"]:active > :not(.switch) > .switch::after { transform: translateX(8px); }
+
+/* Sliding highlight: a copy of the picked item's background glides from the old one */
+.m-gliding { position: relative; isolation: isolate; }
+.m-glider { position: absolute; z-index: -1; pointer-events: none; }
+.m-gliding > :is(.on, [aria-checked="true"]) { background-color: transparent !important; }
+
+/* My page: the Add a card sheet slides up and fades in; its groups follow one by one */
+.mp-sheet { transition: opacity .25s ease, translate .3s var(--ease), display .3s allow-discrete; }
+.mp-sheet[hidden] { opacity: 0; translate: 0 14px; }
+@starting-style { .mp-sheet:not([hidden]) { opacity: 0; translate: 0 14px; } }
+.mp-sheet:not([hidden]) .mp-group { animation: m-rise .32s var(--ease) both; }
+.mp-sheet .mp-group:nth-child(2) { animation-delay: .04s; }
+.mp-sheet .mp-group:nth-child(3) { animation-delay: .08s; }
+.mp-sheet .mp-group:nth-child(4) { animation-delay: .12s; }
+.mp-sheet .mp-group:nth-child(n+5) { animation-delay: .16s; }
+
+/* News: Sources opens and closes smoothly */
+.nw-sources { interpolate-size: allow-keywords; overflow: clip; transition: height .3s var(--ease), opacity .22s ease, padding .3s var(--ease), display .3s allow-discrete; }
+.nw-sources[hidden] { height: 0; opacity: 0; padding-block: 0; }
+@starting-style { .nw-sources:not([hidden]) { height: 0; opacity: 0; padding-block: 0; } }
+
+/* Weather place results rise in one after another */
+.wx-results > * { animation: m-rise .26s var(--ease) both; }
+.wx-results > :nth-child(2) { animation-delay: .03s; }
+.wx-results > :nth-child(3) { animation-delay: .06s; }
+.wx-results > :nth-child(4) { animation-delay: .09s; }
+.wx-results > :nth-child(n+5) { animation-delay: .12s; }
+
+/* Song info: the rows fade up in turn as the card turns over */
+.flipped .info-head, .flipped .info-body > * { animation: m-rise .4s var(--ease) .28s both; }
+.flipped .info-body > :nth-child(1) { animation-delay: .34s; }
+.flipped .info-body > :nth-child(2) { animation-delay: .39s; }
+.flipped .info-body > :nth-child(3) { animation-delay: .44s; }
+.flipped .info-body > :nth-child(n+4) { animation-delay: .49s; }
+
+/* Notes: Delete? widens smoothly (motion.js eases the width); its word fades in */
+.nt-del span:not(:empty) { animation: fade-in .2s ease both; }
+
+/* Play: the icons roll past each other like a rocker switch (pause comes up from below as
+   play lifts away, and back the other way), and a ring of the accent colour spreads out on a press */
+.play svg { grid-area: 1 / 1; display: block; transition: transform .42s cubic-bezier(.2, .9, .25, 1.12), opacity .2s ease; }
+.play .icon-pause { opacity: 0; transform: translateY(75%) scale(.6); }
+.play.playing .icon-play { opacity: 0; transform: translateY(-75%) scale(.6); }
+.play .icon-play, .play.playing .icon-pause { opacity: 1; transform: none; transition-delay: .05s; }
+.play::after { content: ''; position: absolute; inset: 0; border-radius: 50%; pointer-events: none; opacity: 0; }
+.play { position: relative; }
+.play.m-burst::after { animation: m-burst .55s ease-out; }
+@keyframes m-burst {
+  from { opacity: .7; box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 70%, transparent); }
+  to { opacity: 0; box-shadow: 0 0 0 18px color-mix(in srgb, var(--accent) 0%, transparent); }
+}
+/* Next and previous: the arrow nudges the way it goes */
+#next svg, #prev svg { transition: transform .3s cubic-bezier(.3, 1.45, .5, 1); }
+#next:active:not(:disabled) svg { transform: translateX(3px); transition-duration: .09s; }
+#prev:active:not(:disabled) svg { transform: translateX(-3px); transition-duration: .09s; }
+/* Shuffle and repeat: a small pop when they turn on (and when repeat goes to one song) */
+#shuffle.on svg, #repeat.on svg { animation: m-pop .38s cubic-bezier(.3, 1.45, .5, 1); }
+#repeat.on.track svg { animation-name: m-pop2; }
+@keyframes m-pop { 40% { transform: scale(1.22); } }
+@keyframes m-pop2 { 40% { transform: scale(1.22); } }
+/* Notes checklist: the box pops when ticked and the line is struck through with a fade */
+.nt-item input[type="checkbox"]:checked:focus { animation: m-pop .32s cubic-bezier(.3, 1.45, .5, 1); }
+.nt-item .nt-line { text-decoration: line-through; text-decoration-color: transparent; transition: color .25s ease, text-decoration-color .25s ease; }
+.nt-item.done .nt-line { text-decoration-color: currentColor; }
+/* Toasts arrive with a little spring */
+.toast { transition: opacity .25s ease, transform .4s cubic-bezier(.3, 1.45, .5, 1); }
+
+@keyframes m-rise { from { opacity: 0; transform: translateY(8px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .mp-sheet, .nw-sources, .switch::after { transition: none; }
+  .mp-sheet .mp-group, .wx-results > *, .flipped .info-head, .flipped .info-body > *, .nt-del span, .play::after, #shuffle svg, #repeat svg, .nt-item input { animation: none !important; }
+  .play svg, #next svg, #prev svg { transition: none; }
+  #app :is(button, .app-tile, .lg-tile, .pl-item, .nw-row, .nw-top, .rail-item, .queue-list li.playable) { transition-timing-function: ease; }
+}
+#app.gaming :is(.mp-sheet, .nw-sources), #app.gaming .switch::after { transition: none; }
+#app.gaming :is(.mp-sheet .mp-group, .wx-results > *, .flipped .info-head, .flipped .info-body > *, .nt-del span, .play::after, #shuffle svg, #repeat svg, .nt-item input) { animation: none !important; }
+#app.gaming :is(.play svg, #next svg, #prev svg) { transition: none; }
+#app.gaming :is(button, .app-tile, .lg-tile, .pl-item, .nw-row, .nw-top, .rail-item, .queue-list li.playable) { transition-timing-function: ease; }
+
+/* Launcher: a game with only its program's icon gets a cover made from it (1.2) */
+.lg-cover.is-icon { position: relative; }
+.is-icon { overflow: hidden; display: grid; place-items: center; }
+.lg-cover.is-icon { background: linear-gradient(160deg, hsl(var(--h) 45% 24%), hsl(calc(var(--h) + 40) 40% 11%)); }
+.is-icon img.ic-bk { position: absolute; inset: -30%; width: 160%; height: 160%; object-fit: cover; filter: blur(22px) saturate(1.6) brightness(.7); opacity: .85; }
+.is-icon img.ic-fg { position: relative; width: 46%; height: auto; aspect-ratio: 1; object-fit: contain; filter: drop-shadow(0 6px 14px rgba(0,0,0,.5)); }
+.lg-cover.is-icon::after { content: ''; position: absolute; inset: 0; background: radial-gradient(90% 60% at 50% 40%, transparent, rgba(0,0,0,.35)); pointer-events: none; }
+/* The Last played card: the blurred icon fills the card, the icon itself sits top right, clear of Play */
+.lp-art.is-icon { inset: 0; width: auto; height: auto; place-items: start end; padding: 20px 28px; background: hsl(var(--h) 40% 16%); }
+.lp-art.is-icon img.ic-fg { width: 72px; }
+.dull .is-icon img.ic-bk { filter: blur(22px) grayscale(1) brightness(.4); }
+.dull .lg-cover.is-icon, .dull .lp-art.is-icon { background: rgba(255,255,255,0.05); }
+
+/* ---- The narrowest windows (320 px wide, the smallest Aster allows) (1.5.3) ----
+   Shuffle and repeat hung over the column's edges, the moon on World › Sky sat on top of its
+   name, and My page's play button was squeezed into an oval. */
+@container main (max-width: 270px) {
+  .page-music .controls { column-gap: 4px; }
+  .page-music #shuffle, .page-music #repeat { margin: 0; width: 30px; height: 30px; }
+  .page-music .controls .ib:not(.small) { width: 40px; height: 40px; }
+  .page-music .play { width: 52px; height: 52px; }
+}
+@container main (max-width: 440px) {
+  .wd-moon-tile { padding-right: 14px; }
+  .wd-moon { top: 12px; right: 12px; width: 24px; height: 24px; transform: none; }
+}
+#app.bar-mine .controls > * { flex: none; }
+@media (max-width: 400px) {
+  :root { --mp-cover: 96px; }
+  #app.bar-mine .mp-player > .panel { column-gap: 12px; grid-template-rows: auto auto 1fr auto; }
+  #app.bar-mine .np-thumb { grid-row: 1 / span 3; }
+  #app.bar-mine .controls { grid-column: 1 / -1; grid-row: 4; justify-content: center; margin: 6px 0 0; }
+}

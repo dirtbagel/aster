@@ -37,7 +37,7 @@ export function extra(key) {
   return list.find((d) => d.key === key)?.def;
 }
 
-export function setExtra(key, value) {
+function setExtra(key, value) {
   saved[key] = value;
   try { localStorage.setItem(STORE, JSON.stringify(saved)); } catch { /* storage full: keep in memory */ }
   window.dispatchEvent(new CustomEvent('aster:extras', { detail: { key, value } }));

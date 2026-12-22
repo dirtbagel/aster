@@ -132,7 +132,7 @@ const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const hourName = (h) => new Date(2000, 0, 1, h).toLocaleTimeString([], { hour: 'numeric' });
 
 /** Minutes per weekday (Mon first) and hour over the last `weeks` weeks. */
-export function heatGrid(weeks = pref('heatWeeks', 4)) {
+function heatGrid(weeks = pref('heatWeeks', 4)) {
   const grid = Array.from({ length: 7 }, () => new Array(24).fill(0));
   const cut = dayKey(new Date(Date.now() - weeks * 7 * 86_400_000));
   let total = 0;

@@ -194,7 +194,6 @@ h1, h2, h3, p { margin: 0; }
 @keyframes p-down { from { transform: translateY(-12px); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .p-note { animation: none; } }
 .p-note svg { flex: none; margin-top: 1px; color: color-mix(in srgb, var(--accent) 55%, #fff); }
-.p-note-hot svg { color: #ff8a5c; }
 .dull .p-note svg { color: #fff; }
 .p-note-t { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .p-note-t span { color: var(--text-3); font-size: 13px; }

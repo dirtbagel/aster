@@ -20,7 +20,7 @@ export function extraOn(key, def = true) {
 }
 
 /** The first day of this week (Monday, ISO weeks) or of this month, as a day key. */
-export function spanStart(span, now = new Date()) {
+function spanStart(span, now = new Date()) {
   const d = new Date(now.getFullYear(), now.getMonth(), span === 'month' ? 1 : now.getDate() - ((now.getDay() + 6) % 7));
   return dayKey(d);
 }

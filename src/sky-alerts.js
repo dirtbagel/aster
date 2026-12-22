@@ -53,7 +53,7 @@ async function kpRows() {
 const dark = (t, p) => SunCalc.getPosition(new Date(t), p.lat, p.lon).altitude < -12 * Math.PI / 180;
 
 /** Tonight's aurora outlook: the highest Kp forecast for the dark hours of the next 12. */
-export async function auroraTonight(p) {
+async function auroraTonight(p) {
   const rows = await kpRows();
   const now = Date.now();
   // Each row covers 3 hours from its time.

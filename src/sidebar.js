@@ -3,7 +3,7 @@
 // that show; a hidden page can still be opened from search (Ctrl+K).
 import { el } from './dom.js';
 
-export const RAIL_PAGES = ['music', 'weather', 'pc', 'launcher', 'notes', 'news', 'world', 'mine'];
+const RAIL_PAGES = ['music', 'weather', 'pc', 'launcher', 'notes', 'news', 'world', 'mine'];
 
 const read = (k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch { return null; } };
 let order = read('railOrder');
@@ -22,7 +22,7 @@ function save() {
 }
 
 /** Puts the rail's buttons in order, hides the hidden ones and numbers the rest. */
-export function applyRail() {
+function applyRail() {
   const gap = el.rail.querySelector('.rail-gap');
   const btns = Object.fromEntries([...el.rail.querySelectorAll('.rail-item[data-page]')].map((b) => [b.dataset.page, b]));
   const shown = railShown();
