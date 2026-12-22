@@ -628,7 +628,7 @@ pub(crate) fn main_exe(dir: &std::path::Path) -> Option<String> {
             .to_lowercase();
         if !name.ends_with(".exe")
             || name.starts_with("unins")
-            || crate::sys::NOT_GAME_EXES
+            || crate::sys::game::NOT_GAME_EXES
                 .iter()
                 .any(|x| name.starts_with(x))
         {
