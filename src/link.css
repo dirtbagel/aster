@@ -24,7 +24,7 @@
   transform-origin: top right; animation: pop .18s var(--ease);
 }
 .lk-panel[hidden] { display: none; }
-/* Narrow windows: the clock makes room for the light while the window buttons show (style.css has
+/* Narrow windows: the clock makes room for the light while the window buttons show (styles/ has
    the rest), and the panel lines up with the bar's edge rather than the light, so it stays inside. */
 @container main (max-width: 440px) {
   .top-right { position: relative; }

@@ -1,5 +1,6 @@
-//! The phone link's watchdog. At start-up and every few seconds while Aster
-//! runs, it checks that nothing lets data leave Aster without the switch:
+//! The phone link's watchdog. At start-up, the moment Windows Firewall's rules
+//! change, and every few seconds while Aster runs, it checks that nothing lets
+//! data leave Aster without the switch:
 //! Aster Link running when Aster didn't start it, its port open, or its
 //! firewall rule there while the switch is off. A program it finds is stopped at
 //! once, then the big "Data is able to leave Aster" alert shows (even during a
@@ -12,15 +13,28 @@
 //! Aster's own changes hold a claim (link.rs), and its own leftover rule is
 //! noted (`rule_left`), so neither is taken for something that got in.
 
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
 use serde_json::json;
 use tauri::{AppHandle, Emitter, Manager, UserAttentionType};
 
+use crate::bell::Bell;
 use crate::link::{self, Entry, Link};
 use crate::link_guard as guard;
 
 const EVERY: Duration = Duration::from_secs(4);
+/// The same while Aster Link isn't installed, so there is no copy of it to run.
+const EVERY_ABSENT: Duration = Duration::from_secs(15);
+/// The rule is looked for when Windows says the rules changed, and this often anyway.
+const RULE_EVERY: Duration = Duration::from_secs(30);
+
+/// Wakes the watchdog at once: the rules changed.
+static BELL: Bell = Bell::new();
+/// The rules changed since the watchdog last looked.
+static RULES_CHANGED: AtomicBool = AtomicBool::new(true);
+/// Windows won't say when the rules change, so the watchdog looks every time instead.
+static NOT_TOLD: AtomicBool = AtomicBool::new(false);
 /// Aster Link stopping by itself more often than this in a row is left stopped.
 const RESTARTS: u32 = 3;
 /// A process Aster has just asked to stop may take this long to go.
@@ -38,11 +52,23 @@ pub fn run(app: &AppHandle) {
     unfinished(app);
     startup(app);
     let mut stuck = Vec::new();
+    std::thread::spawn(|| {
+        guard::watch_rules(|| {
+            RULES_CHANGED.store(true, Ordering::Release);
+            BELL.ring();
+        });
+        NOT_TOLD.store(true, Ordering::Release);
+    });
     let mut tick = 0u64;
+    let mut rule_at: Option<Instant> = None;
     loop {
-        check(app, &mut stuck, tick);
+        check(app, &mut stuck, &mut rule_at, tick);
         tick += 1;
-        std::thread::sleep(EVERY);
+        BELL.wait(if link::installed(app) {
+            EVERY
+        } else {
+            EVERY_ABSENT
+        });
     }
 }
 
@@ -134,7 +160,8 @@ fn strangers(link: &Link) -> Vec<(u32, String)> {
 }
 
 /// `stuck`: processes Windows wouldn't let Aster stop, already in an alert.
-fn check(app: &AppHandle, stuck: &mut Vec<u32>, tick: u64) {
+/// `rule_at`: when the firewall's rules were last read.
+fn check(app: &AppHandle, stuck: &mut Vec<u32>, rule_at: &mut Option<Instant>, tick: u64) {
     let link = app.state::<Link>();
     {
         let i = link.lock();
@@ -182,7 +209,13 @@ fn check(app: &AppHandle, stuck: &mut Vec<u32>, tick: u64) {
 
     // The rule, while the switch is off. Held from here until Windows has answered.
     let mut held = None;
-    if !link.lock().saved.on {
+    let look = RULES_CHANGED.swap(false, Ordering::AcqRel)
+        || NOT_TOLD.load(Ordering::Acquire)
+        || rule_at.is_none_or(|t| t.elapsed() >= RULE_EVERY);
+    if link.lock().saved.on {
+        *rule_at = None; // look at once when the switch goes off
+    } else if look {
+        *rule_at = Some(Instant::now());
         let there = link::has_rule(app);
         if link.lock().saved.rule_left {
             if !there {

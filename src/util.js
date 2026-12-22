@@ -6,7 +6,12 @@ export const setText = (n, t) => { if (n.textContent !== t) n.textContent = t; }
 export const setAttr = (n, k, v) => { if (n.getAttribute(k) !== v) n.setAttribute(k, v); };
 // Make outside text (place names, anything from a website) safe to put inside HTML.
 export const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+/** An element with a class and some text. */
+export const mk = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
 export const readJson = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
+
+// Settings draws itself again if it's open (settings.js), for a change made somewhere else.
+export const redrawSettings = () => window.dispatchEvent(new Event('aster:settings'));
 
 // A dialog that covers the page keeps Tab inside it: past the last control
 // back to the first, and the other way with Shift+Tab.

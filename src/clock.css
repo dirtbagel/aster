@@ -167,10 +167,3 @@
 .dk-card .dk-hm { font-size: min(24cqw, 50cqh); }
 .dk-card .fl-card { font-size: min(19cqw, 44cqh); }
 .dk-card .wd-l { font-size: min(11cqw, 19cqh); }
-/* A narrow Settings: the label above, the choices under it */
-@container main (max-width: 560px) {
-  .settings .choice-row.ck-wrap { flex-wrap: wrap; row-gap: 8px; padding-block: 10px; }
-  .settings .choice-row.ck-wrap > .set-lab { flex: 1 1 100%; }
-  .settings .choice-row.ck-wrap > .seg { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); flex: 1 1 100%; }
-  .settings .choice-row.ck-wrap > .seg button { padding-inline: 2px; text-align: center; justify-content: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-}

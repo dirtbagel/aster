@@ -15,7 +15,6 @@ import { lastQueueKey, loadQueue, queueTimer, renderLinks, renderQueue, renderTr
 import { infoTrackChanged } from './songinfo.js';
 import { vizUpdate } from './visualizer.js';
 import { coverMoving } from './cover-motion.js';
-import { viewEls } from './pages.js';
 
 export const send = (cmd) => invoke('media_command', { cmd }).catch((e) => console.error(e));
 
@@ -36,7 +35,7 @@ export function render(s) {
   el.sourceName.textContent = has ? s.activeName : (s.sources ?? []).length ? 'Choose a source' : 'Nothing playing';
 
   const title = has && s.title ? s.title : 'Nothing playing';
-  const artist = has ? s.artist || s.activeName : 'Play something in Spotify, a browser or any music app';
+  const artist = has ? s.artist || s.activeName : 'Play something in any app';
   const album = has && s.album && s.album !== s.title ? s.album : '';
   if (el.title.textContent !== title) {
     // Re-trigger the small fade-up on track change.
@@ -47,6 +46,7 @@ export function render(s) {
   el.title.textContent = title;
   el.title.title = title;
   el.artist.textContent = artist;
+  el.artist.classList.toggle('mq-never', !has); // a hint, not a name: it needn't scroll
   el.album.textContent = album;
   el.album.hidden = !album;
   el.app.classList.toggle('is-playing', Boolean(has && s.playing));
@@ -125,15 +125,12 @@ export function tick() {
   const e = fmt(pos), rem = dur > 0 ? `-${fmt(dur - pos)}` : '-0:00';
   if (e !== shown.e) el.elapsed.textContent = shown.e = e;
   if (rem !== shown.r) el.remaining.textContent = shown.r = rem;
+  // Next, as the song reaches its next whole second. No timer at all while nothing
+  // plays, the bar is dragged (dragging draws it) or nobody can see it.
+  clearTimeout(tickTimer);
+  if (snap.playing && !seeking && seen && !document.hidden && pos < dur) tickTimer = setTimeout(tick, 1000 - (pos % 1000) + 15);
 }
-// Four times a second while the bar is dragged; otherwise
-// once a second (the readout only changes that often), and not at all while hidden.
-let tickN = 0;
-setInterval(() => {
-  if (document.hidden || !seen) return;
-  if (!seeking && ++tickN % 4) return;
-  tick();
-}, 250);
+let tickTimer = 0;
 
 // ---------- Album art and ambient colours ----------
 
@@ -148,7 +145,7 @@ export function applyPalette(p) {
 }
 
 // The colours come from the album, or from a game cover or today's space photo
-// (Settings › Look › Colours from), which can take over only while nothing plays.
+// (Settings › Appearance › Background colour), which can take over only while nothing plays.
 let albumPalette = null; // the current cover's palette, or null
 setAlbumColours(() => albumPalette); // for saving the album's colours as a preset
 let paletteSeq = 0;
@@ -206,7 +203,7 @@ async function upgradeArt() {
     el.artImg.onload = () => { el.artImg.classList.add('shown'); fitArt(); };
     el.artImg.src = url;
     // My page and the small layouts show the cover through their own image
-    viewEls.thumb.src = url;
+    el.thumb.src = url;
     el.info.style.setProperty('--cover', `url("${url}")`);
   };
   img.onerror = () => { artUpgraded = false; artFinal = true; el.art.dataset.coverNote = `couldn't load the picture from ${from}`; fitArt(); };
@@ -229,7 +226,7 @@ export async function showArt({ trackKey, dataUrl }) {
   el.art.classList.remove('art-small');
   if (!dataUrl) {
     el.artImg.classList.remove('shown');
-    viewEls.thumb.removeAttribute('src');
+    el.thumb.removeAttribute('src');
     albumPalette = null;
     choosePalette();
     return;
@@ -257,7 +254,7 @@ export async function showArt({ trackKey, dataUrl }) {
     el.art.querySelectorAll('.art-prev:not(:last-of-type)').forEach((x) => x.remove());
     el.app.classList.toggle('pal-ease', !!extra('smoothChange') && !dull && !isGaming());
     el.artImg.src = dataUrl;
-    viewEls.thumb.src = dataUrl;
+    el.thumb.src = dataUrl;
     const probe = new Image();
     probe.onload = () => { if (artKey === trackKey && !artUpgraded) el.art.dataset.coverFrom = `Windows, ${probe.naturalWidth}px`; };
     probe.src = dataUrl;
@@ -327,7 +324,7 @@ el.volume.addEventListener('wheel', (e) => {
   e.stopPropagation();
   setVolume(Math.round(vol.level * 100) + (e.deltaY < 0 ? 2 : -2));
 }, { passive: false });
-// Scroll anywhere on the player (or the cover) to change the volume (Settings › Playback).
+// Scroll anywhere on the player (or the cover) to change the volume (Settings › General › Playback).
 export let wheelVol = localStorage.getItem('wheelVol') !== '0';
 export function setWheelVolState(v) { wheelVol = v; }
 function playerWheel(e) {
@@ -439,6 +436,7 @@ el.seek.addEventListener('change', () => {
   snap.positionMs = ms;
   snap.updatedAtMs = Date.now();
   seeking = false;
+  tick();
   send({ type: 'seek', ms });
 });
 

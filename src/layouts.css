@@ -1,7 +1,7 @@
 /* Layouts (layouts.js): how the Music page is arranged. Classic has no rules
    here, so it looks exactly as before. Every rule is scoped to the Music page
    (#app.page-music), so the docked player on other pages is never touched.
-   The #app id also lets these win over the size rules in style.css. */
+   The #app id also lets these win over the size rules in styles/views.css. */
 
 /* ---------- Shared: art that fills the space it is given ---------- */
 /* One column: the art takes every spare pixel instead of staying square. */

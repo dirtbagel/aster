@@ -1,16 +1,14 @@
 // Keyboard shortcuts and the shortcuts overlay (press ?).
-import { toast, trapTab } from './util.js';
+import { redrawSettings, toast, trapTab } from './util.js';
 import { searchOpen } from './search.js';
 import { play } from './sounds.js';
-import './settings.js'; // runs before this module (load order: see main.js)
-import { dull, flipped } from './state.js';
+import { dull, flipped, page } from './state.js';
 import { el } from './dom.js';
-import { renderSettings } from './settings.js';
 import { setFlipped } from './songinfo.js';
 import { fullscreen, pinned, setFullscreen } from './window.js';
 import { runAndTell } from './commands.js';
 import { railShown } from './sidebar.js';
-import { page, setPage } from './pages.js';
+import { setPage } from './pages.js';
 
 // Media keys on a keyboard work too while the window has focus.
 let tabbing = false;
@@ -34,7 +32,7 @@ document.addEventListener('keydown', (e) => {
   if (e.code === 'KeyD' && plain && !e.repeat) {
     runAndTell('dull').then(() => {
       toast(dull ? 'Dull mode on' : 'Dull mode off');
-      if (page === 'settings') renderSettings();
+      redrawSettings();
     });
   }
   if (e.code === 'KeyT' && plain && !e.repeat) {

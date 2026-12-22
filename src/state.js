@@ -8,7 +8,7 @@ export let flipped = false;                                     // album art tur
 export let locked = localStorage.getItem('locked') === '1';     // window can't be moved or resized
 export let vizOn = localStorage.getItem('viz') !== '0';         // visualizer around the art
 export let breathOn = localStorage.getItem('breath') !== '0';   // the player's glow breathes while music plays
-export const VIZ_STYLES = ['bars', 'wave', 'rings', 'dust', 'aurora', 'constellation'];
+const VIZ_STYLES = ['bars', 'wave', 'rings', 'dust', 'aurora', 'constellation'];
 export let vizStyle = VIZ_STYLES.includes(localStorage.getItem('vizStyle')) ? localStorage.getItem('vizStyle') : 'bars';
 export let vizGradient = localStorage.getItem('vizGrad') !== '0'; // colours from the art, rotating
 export const VIZ_LEVELS = { subtle: 0.6, normal: 1, bold: 1.5 };
@@ -17,6 +17,8 @@ export let nightDim = localStorage.getItem('nightDim') === '1';
 const hourOr = (k, d) => { const n = Number(localStorage.getItem(k) ?? d); return Number.isFinite(n) ? n : d; };
 export let nightFrom = hourOr('nightFrom', 23);
 export let nightTo = hourOr('nightTo', 7);
+export const PAGES = ['music', 'weather', 'pc', 'launcher', 'notes', 'news', 'world', 'mine', 'settings'];
+export let page = PAGES.includes(localStorage.getItem('page')) ? localStorage.getItem('page') : 'music'; // change it with setPage (pages.js)
 export let mode = 1;                                            // 1: the Music page (big art); 3: any other page (player docked)
 // "Aster", or "Aster Sunrise" for test builds.
 export let appName = 'Aster';
@@ -51,6 +53,7 @@ export function setVizIntensityState(v) { vizIntensity = v; }
 export function setNightDimState(v) { nightDim = v; }
 export function setNightFromState(v) { nightFrom = v; }
 export function setNightToState(v) { nightTo = v; }
+export function setPageState(v) { page = v; }
 export function setModeState(v) { mode = v; }
 export function setBootedState(v) { booted = v; }
 export function setDullState(v) { dull = v; }

@@ -1,4 +1,4 @@
-// Weather that moves (1.8, under Living background in Settings › Appearance › Effects, all off
+// Weather that moves (1.8, under Living background in Settings › Appearance › Background and weather, all off
 // at first). Nothing new is fetched: MET Norway's forecast already carries the wind.
 // - With the wind: rain and snow, behind the pages and down the sidebar, fall at the slant the
 //   real wind gives them (direction and speed), and the clouds and fog drift the way it blows, faster in a strong wind.

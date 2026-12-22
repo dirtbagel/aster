@@ -59,7 +59,7 @@ function mount(box) {
   range.value = String(now.getHours() * 60 + now.getMinutes());
   range.oninput = () => { live.offset = Number(range.value); paintSky(); };
   q('.lpv-now').onclick = () => { live.offset = null; const n = new Date(); range.value = String(n.getHours() * 60 + n.getMinutes()); paintSky(); };
-  createClock(q('.lpv-clock'), { size: 'tile', sun: sunToday, still: () => true });
+  live.clock = createClock(q('.lpv-clock'), { size: 'tile', sun: sunToday, still: () => true, now: shownTime });
   live.io = new IntersectionObserver((e) => { live && (live.seen = e.some((x) => x.isIntersecting)); tick(); });
   live.io.observe(live.view);
   live.mo = new MutationObserver(() => { paintSky(); tick(); });
@@ -79,7 +79,7 @@ function unmount(box) {
 // The time the preview shows: the slider's, on today's date, or now.
 function shownTime() {
   const d = new Date();
-  if (live.offset != null) d.setHours(Math.floor(live.offset / 60), live.offset % 60, 0, 0);
+  if (live?.offset != null) d.setHours(Math.floor(live.offset / 60), live.offset % 60, 0, 0);
   return d;
 }
 
@@ -104,6 +104,7 @@ function paintSky() {
   v.classList.toggle('lpv-living', living);
   v.classList.toggle('lpv-dull', dull);
   v.classList.toggle('lpv-light', app.classList.contains('theme-light'));
+  live.clock.render();
   live.label.textContent = `${clockText(t)}${part ? ` · ${part}` : ''}`;
   // Stars: the real ones when Real constellations is on and it's night, else the usual faint field.
   const stars = v.querySelector('.lpv-stars');

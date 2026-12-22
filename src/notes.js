@@ -183,7 +183,7 @@ function ago(ms) {
   if (h < 24) return `${h} h ago`;
   return new Date(ms).toLocaleDateString([], { month: 'short', day: 'numeric' });
 }
-export function renderFoot() {
+function renderFoot() {
   const n = note();
   if (!n) return;
   const words = [n.text, ...n.items.map((i) => i.text)].join(' ').trim().split(/\s+/).filter(Boolean).length;

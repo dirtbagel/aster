@@ -15,7 +15,7 @@ use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
 use windows::core::{PCWSTR, PWSTR};
-use windows::Win32::Foundation::CloseHandle;
+use windows::Win32::Foundation::{CloseHandle, ERROR_SUCCESS};
 use windows::Win32::NetworkManagement::IpHelper::{
     GetExtendedTcpTable, MIB_TCPTABLE_OWNER_PID, TCP_TABLE_OWNER_PID_LISTENER,
 };
@@ -29,6 +29,10 @@ use windows::Win32::System::Com::{
 };
 use windows::Win32::System::Diagnostics::ToolHelp::{
     CreateToolhelp32Snapshot, Process32FirstW, Process32NextW, PROCESSENTRY32W, TH32CS_SNAPPROCESS,
+};
+use windows::Win32::System::Registry::{
+    RegCloseKey, RegNotifyChangeKeyValue, RegOpenKeyExW, HKEY, HKEY_LOCAL_MACHINE, KEY_NOTIFY,
+    REG_NOTIFY_CHANGE_LAST_SET, REG_NOTIFY_CHANGE_NAME,
 };
 use windows::Win32::System::Threading::{
     GetExitCodeProcess, OpenProcess, QueryFullProcessImageNameW, TerminateProcess,
@@ -160,6 +164,40 @@ pub fn rule_present(name: &str, exe: &Path) -> (bool, bool) {
     }
     // A rule with our name for our program counts once, by name.
     (by_name, by_exe && !by_name)
+}
+
+/// Calls `changed` whenever Windows Firewall's list of rules changes, waiting without
+/// using the processor in between. Returns when Windows won't say (any more).
+pub fn watch_rules(changed: impl Fn()) {
+    let path = wide(FIREWALL_RULES);
+    unsafe {
+        let mut key = HKEY::default();
+        let r = RegOpenKeyExW(
+            HKEY_LOCAL_MACHINE,
+            PCWSTR(path.as_ptr()),
+            None,
+            KEY_NOTIFY,
+            &mut key,
+        );
+        if r != ERROR_SUCCESS {
+            return;
+        }
+        while RegNotifyChangeKeyValue(
+            key,
+            false,
+            REG_NOTIFY_CHANGE_NAME | REG_NOTIFY_CHANGE_LAST_SET,
+            None,
+            false,
+        ) == ERROR_SUCCESS
+        {
+            changed();
+            // A program adding many rules is one change.
+            std::thread::sleep(Duration::from_millis(500));
+            // One more look, for a change made while nothing was listening.
+            changed();
+        }
+        let _ = RegCloseKey(key);
+    }
 }
 
 /// Running programs called aster-link.exe: (process id, path if Windows says).

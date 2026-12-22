@@ -1,5 +1,5 @@
 // Pages: the side menu (rail), where the player sits on each page, and the clocks.
-import { $, setText } from './util.js';
+import { $, redrawSettings, setText } from './util.js';
 import { sysUpdate } from './pcstats.js';
 import { weatherCheck } from './weather.js';
 import { notesShown } from './notes.js';
@@ -10,11 +10,10 @@ import { launcherShown, renderGame } from './launcher.js';
 import { searchOpen } from './search.js';
 import { play } from './sounds.js';
 import './window.js'; // runs before this module (load order: see main.js)
-import { booted, flipped, mode, setModeState } from './state.js';
+import { PAGES, booted, flipped, mode, page, setModeState, setPageState } from './state.js';
 import { el } from './dom.js';
 import { closeMenu, tick } from './player.js';
 import { closePlaylists } from './spotify.js';
-import { renderSettings } from './settings.js';
 import { setFlipped } from './songinfo.js';
 import { vizUpdate } from './visualizer.js';
 import { applyDull } from './window.js';
@@ -24,10 +23,7 @@ import { railShown } from './sidebar.js';
 // The side menu switches pages. Music shows the big player; on every other
 // page the player docks underneath as a compact card.
 
-const PAGES = ['music', 'weather', 'pc', 'launcher', 'notes', 'news', 'world', 'mine', 'settings'];
 export const railBtns = [...el.rail.querySelectorAll('[data-page]')];
-export const viewEls = { launcher: $('launcher'), thumb: $('np-thumb-img') };
-export let page = PAGES.includes(localStorage.getItem('page')) ? localStorage.getItem('page') : 'music';
 
 // The launcher's app picker, closed from places that run before it is set up.
 function hidePicker() { const p = document.getElementById('app-picker'); if (p) p.hidden = true; }
@@ -67,7 +63,7 @@ window.addEventListener('aster:game', applyDull); // applyDull → ambienceUpdat
 export function setPage(p) {
   p = PAGES.includes(p) ? p : 'music';
   const changed = p !== page;
-  page = p;
+  setPageState(p);
   localStorage.setItem('page', p);
   if (changed) { hidePicker(); closeMenu(); closePlaylists(); if (booted) play('tap'); window.dispatchEvent(new Event('aster:page')); }
   setModeState(p === 'music' ? 1 : 3);
@@ -82,7 +78,7 @@ export function setPage(p) {
   }
   // The song info card belongs to the Music page.
   if (changed && p !== 'music' && flipped) setFlipped(false);
-  if (p === 'settings') renderSettings();
+  redrawSettings();
   if (changed && booted && !el.app.classList.contains('gaming')) enterAnim();
   requestAnimationFrame(placeRailInd);
   if (p === 'launcher') launcherShown();

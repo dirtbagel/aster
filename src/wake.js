@@ -7,6 +7,7 @@ import { snap } from './state.js';
 import { canFade, fadeVolume } from './fade.js';
 import { notice } from './notice.js';
 import { isGaming } from './launcher.js';
+import { mk } from './util.js';
 
 const KEY = 'wake';
 const LATE_MS = 5 * 60_000;
@@ -109,7 +110,6 @@ function setWake(change) {
   arm(true);
 }
 
-const mk = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text) n.textContent = text; return n; };
 
 /** The Wake-up rows for Settings. `sw` is Settings' own switch maker. */
 export function wakeSettingsRows({ sw }) {

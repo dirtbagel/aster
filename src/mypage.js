@@ -436,7 +436,7 @@ export function initMine(opts) {
   shown = opts.shown;
   wants = opts.wants;
 }
-// The album light sits behind the cover (style.css reads --mp-gx/--mp-gy).
+// The album light sits behind the cover (styles/pages.css reads --mp-gx/--mp-gy).
 const app = document.getElementById('app');
 function placeGlow() {
   if (!shown()) return;

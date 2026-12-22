@@ -89,7 +89,6 @@ export function refresh() {
   if (quiet) current.hide?.();
   else if (ph.signedIn && !document.hidden) current.show?.();
 }
-export const pageNow = () => current?.id ?? '';
 
 document.addEventListener('click', (e) => {
   const g = e.target.closest('[data-go]');

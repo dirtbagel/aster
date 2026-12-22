@@ -23,7 +23,7 @@ const clock = (d) => d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digi
 const span = (ms) => { const m = Math.round(ms / 60_000); return `${Math.floor(m / 60)} h ${m % 60} min`; };
 
 /** Today's day length, sunrise and sunset, and the change from yesterday. */
-export function dayLength(p, now = new Date()) {
+function dayLength(p, now = new Date()) {
   const t = SunCalc.getTimes(now, p.lat, p.lon);
   const y = SunCalc.getTimes(new Date(now.getTime() - 86_400_000), p.lat, p.lon);
   if (isNaN(t.sunrise) || isNaN(t.sunset)) return null; // midnight sun or polar night

@@ -35,7 +35,7 @@ export const isPluginPanel = (id) => typeof id === 'string' && id.startsWith('pl
 export const pluginPanels = () => plugged.map((c) => ({ ...c, group: 'plugins' }));
 export function setPluginPanels(list) { plugged = list; }
 const known = (id) => IDS.has(id) || plugged.some((c) => c.id === id);
-export const DEF_PANELS = ['weather', 'pc', 'mem', 'hours', 'time', 'cool'];
+const DEF_PANELS = ['weather', 'pc', 'mem', 'hours', 'time', 'cool'];
 
 export function dashLayout() {
   const v = localStorage.getItem('dashLayout');
@@ -60,7 +60,7 @@ export function setDashLayout(v) {
   localStorage.setItem('dashLayout', v);
   changed();
 }
-export function setDashPanels(list) {
+function setDashPanels(list) {
   const shown = list.filter(known);
   const hidden = savedPanels().filter((id) => isPluginPanel(id) && !known(id));
   localStorage.setItem('dashPanels', JSON.stringify([...shown, ...hidden]));

@@ -9,6 +9,7 @@
 // The flip's fold and the smooth seconds hand are transforms only, and both stay still with
 // reduced motion. This module reads nothing of the app's state, so both windows can use it.
 import './clock.css';
+import { mk } from './util.js';
 
 export const FACES = [['minimal', 'Minimal'], ['flip', 'Flip'], ['analogue', 'Analogue'], ['orbit', 'Orbit'], ['words', 'Words']];
 const FACE_KEYS = FACES.map(([k]) => k);
@@ -47,7 +48,7 @@ const ONES = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'
 const num = (n) => (n <= 20 ? ONES[n] : `twenty-${ONES[n - 20]}`);
 const hourWord = (h) => ONES[h % 12 || 12];
 /** The time as it is said: "twenty past nine", "quarter to ten", "seven minutes past nine". Lines, with the hour marked. */
-export function timeWords(d) {
+function timeWords(d) {
   const h = d.getHours(), m = d.getMinutes();
   if (m === 0) return h === 0 ? [['midnight', true]] : h === 12 ? [['noon', true]] : [[hourWord(h), true], ["o'clock"]];
   const past = m <= 30;
@@ -58,7 +59,6 @@ export function timeWords(d) {
 }
 
 // ---------- Building blocks ----------
-const mk = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
 const set = (n, t) => { if (n && n.textContent !== t) n.textContent = t; };
 const SVG = 'http://www.w3.org/2000/svg';
 const svgEl = (tag, attrs = {}) => { const n = document.createElementNS(SVG, tag); for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v); return n; };
@@ -275,6 +275,7 @@ const plainSun = () => { const r = new Date(); r.setHours(6, 30, 0, 0); const s 
  * opts: size ('full', 'card' or 'tile'), face (to fix one face, as the previews do),
  * lines() → extra quiet lines under the clock (the song, the weather), sun() → { rise, set },
  * still() → true while nothing should move (a game, the dashboard's quiet mode),
+ * now() → another time to show (the live preview's slider),
  * prefs() → choices that override this window's own (the phone page takes the PC's).
  */
 export function createClock(host, opts = {}) {
@@ -302,7 +303,7 @@ export function createClock(host, opts = {}) {
         first = true;
       }
       if (!seen && !force) return;
-      const now = new Date();
+      const now = opts.now?.() ?? new Date();
       draw(now, p, first, still());
       first = false;
       box.classList.toggle('dk-12', p.hours === '12');

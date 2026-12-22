@@ -14,33 +14,7 @@ It reads and controls playback through Windows' media controls (the same feed as
 volume flyout), so it works with Spotify, browsers (YouTube Music, SoundCloud…),
 Apple Music, Media Player and most other apps, with no accounts or sign-in.
 
-## What's new in 1.2
-
-- **A new look.** The rail, cards, player bar and menus share one surface, with a Dark and
-  a Light theme. The top bar has a new clock with the date, and buttons, tabs, menus and
-  switches have short animations (Reduce motion and games turn them off).
-- **Dashboard mode** replaces the mini player: the player and the panels you pick, in
-  Compact, Wide or Two rows, with weather pictographs and alerts and full PC stats. It can
-  stay on top.
-- **Settings, rebuilt.** Categories with search, grouped rows, a sidebar you can reorder and
-  trim, and full screen (button, F11, Esc).
-- **Seasons.** A soft aura in the month's colour, a few slow particles down the sidebar and a
-  small figure by the logo on special days. Seasonal touches turns it all off.
-- **Sharper album art** from Spotify's largest cover or the Cover Art Archive, and Song info
-  says where the cover came from.
-- **PC sensors add-on.** CPU temperature and power through PawnIO, read by a small Aster
-  service, so Aster itself never runs as administrator. Drive temperatures, NVIDIA clocks,
-  power and fan, a hot warning, and °F or °C. The graphs keep a light history while Aster is
-  on screen.
-- **Launcher** games without a cover get one made from their icon.
-- **News** starts with NASA and The Conversation, and NASA stories show their pictures.
-- **Weather** checks every 10 minutes (30 while gaming), and a day's high and low match its
-  hours.
-- **Dragging** works anywhere on the top bar and the rail.
-- **Privacy.** A privacy policy and licence notices come with the installer and are linked in
-  Settings › About. Every request to an outside service names Aster and stays within that
-  service's limits.
-- Clipboard history is gone.
+What changed in each version is on the [releases page](https://github.com/dirtbagel/aster/releases).
 
 ## Run
 
@@ -118,7 +92,7 @@ a commit that includes it. A tag only carries what was merged before the commit 
 ## Using it
 
 - Drag the window by its top bar. Hover to show pin (keep on top), dashboard, full screen, minimise and close. The top bar's clock shows the time and the date (the date steps aside in a narrow window); click it to open the [desk clock](#desk-clock).
-- **Theme** (Settings › Look): Dark or Light. The side menu and the cards always match: in Dark the cards take the side menu's dark glass, in Light the side menu takes the cards' light glass, tinted with the page's colour.
+- **Theme** (Settings › Appearance): Dark or Light. The side menu and the cards always match: in Dark the cards take the side menu's dark glass, in Light the side menu takes the cards' light glass, tinted with the page's colour.
 - **Background colour** (Settings › Appearance): the colours can come from the album, the game you're playing, today's space photo or a preset. The presets include Winter, Spring, Summer and Autumn, you can save an album's colours as your own, and plugins can bring a few more (they go away when the plugin is turned off).
 - **Theme editor** (Settings › Appearance › Theme editor): make Aster yours without touching the colours behind it.
   - **Accent**: "From the colours" (the play button follows the cover, as before) or "My colour", picked with a colour picker. The icon on top switches between dark and light so it stays readable, and Settings warns you if the colour is too faint against the background. Your accent shows in Dull mode too.
@@ -129,13 +103,13 @@ a commit that includes it. A tag only carries what was merged before the commit 
 - **Settings** comes back on the page you left it on, so you can hop out to see what a setting does and straight back in. After five minutes away it opens at the start again (General, or the list of categories in a narrow window).
 - The source chip picks which app to control, or "Follow what's playing".
 - Space toggles play/pause while the window has focus.
-- "Dull mode" in Settings › Look (or the D key) turns off the page colours, the album wash and the glow for a plain, low-key look (remembered). "Dull while gaming" does the same on its own while a game runs (off by default).
+- "Dull mode" in Settings › Appearance (or the D key) turns off the page colours, the album wash and the glow for a plain, low-key look (remembered). "Dull while gaming" does the same on its own while a game runs (off by default).
 - **Breathing light** (Settings, on by default): the glow behind the player slowly swells and drifts while music plays. It stops when music pauses, when Aster is hidden or covered, while a game is running, and when Windows' animation effects are off. Only the graphics card moves it, so nothing is redrawn. New songs cross-fade their colours over 1.5 seconds.
-- **Show cloud and fog** (Settings › Appearance › Effects, under Living background, off by default): when it's cloudy where you are, soft clouds drift slowly across the top of the backdrop (fainter when it's only partly cloudy, paler at night), and when it's foggy a low haze settles along the bottom. Like the rain and snow, they stop while a game runs and in Dull mode, pause when Aster is hidden or covered, and stay still when Windows' animation effects are off.
-- **Cover motion** (Settings › Appearance › Effects, off by default): the album cover drifts and zooms very slowly on the Music page, and cross-fades softly into the next song's cover. It stops while a game runs, in Dull mode, when Aster is hidden or covered, and when Windows' animation effects are off.
-- **Song mood** (Settings › Appearance › Effects, off by default): Aster works out how lively each song is, and how dark or bright it sounds, and lets that set the pace of the sky. For a calm song the stars on the Music page and the sidebar drift at about 0.6 times their usual speed, the Dust visualizer drifts slowly with soft swells, long fades and fewer bright specks, and the glow breathes about once every 12 seconds. For a lively song the stars move about 1.5 times faster, the dust rises quicker, lifts sharply on the beat and sparkles more, and the glow breathes about every 5 seconds. Dark songs cool the dust and the glow slightly and bright songs warm them; the album's colours stay in charge. With Spotify connected, Aster uses the song's energy, mood and tempo from ReccoBeats (the same numbers as Song info). Without it, Aster makes a rougher guess from what the visualizer already hears during the first 18 seconds or so of a song (how often the kick drum hits, how loud it is, how much treble), so the visualizer needs to be on and the Music page open. A new song eases in over about 14 seconds, nothing changes while music is paused, and each song's mood is remembered on this PC (the last 400 songs) so a song you've heard before sets its mood at once; clearing the listening history (Settings › Today and listening) forgets them too. Speeds change smoothly without restarting anything. Song mood changes nothing while a game runs or in Dull mode, and with Windows' animation effects off it changes nothing that moves.
-- **Stars when paused** (Settings › Appearance › Effects): **No change** (the default) leaves the stars drifting when the music pauses; **Slow, then stop** eases them to a standstill over about six seconds, and they set off again when it plays.
-- **The real sky** (1.8, Settings › Appearance › Effects). Each of these has its own switch and starts off. They use your weather place (Settings › Weather) and the time on your PC; only the aurora fetches anything. None of them shows in Dull mode or while a game runs, and anything that moves pauses when Aster is hidden or covered and holds still when Windows' animation effects are off.
+- **Show cloud and fog** (Settings › Appearance › Background and weather, off by default): when it's cloudy where you are, soft clouds drift slowly across the top of the backdrop (fainter when it's only partly cloudy, paler at night), and when it's foggy a low haze settles along the bottom. Like the rain and snow, they stop while a game runs and in Dull mode, pause when Aster is hidden or covered, and stay still when Windows' animation effects are off.
+- **Cover motion** (Settings › Appearance › Music, off by default): the album cover drifts and zooms very slowly on the Music page, and cross-fades softly into the next song's cover. It stops while a game runs, in Dull mode, when Aster is hidden or covered, and when Windows' animation effects are off.
+- **Song mood** (Settings › Appearance › Music, off by default): Aster works out how lively each song is, and how dark or bright it sounds, and lets that set the pace of the sky. For a calm song the stars on the Music page and the sidebar drift at about 0.6 times their usual speed, the Dust visualizer drifts slowly with soft swells, long fades and fewer bright specks, and the glow breathes about once every 12 seconds. For a lively song the stars move about 1.5 times faster, the dust rises quicker, lifts sharply on the beat and sparkles more, and the glow breathes about every 5 seconds. Dark songs cool the dust and the glow slightly and bright songs warm them; the album's colours stay in charge. With Spotify connected, Aster uses the song's energy, mood and tempo from ReccoBeats (the same numbers as Song info). Without it, Aster makes a rougher guess from what the visualizer already hears during the first 18 seconds or so of a song (how often the kick drum hits, how loud it is, how much treble), so the visualizer needs to be on and the Music page open. A new song eases in over about 14 seconds, nothing changes while music is paused, and each song's mood is remembered on this PC (the last 400 songs) so a song you've heard before sets its mood at once; clearing the listening history (Settings › Today and listening) forgets them too. Speeds change smoothly without restarting anything. Song mood changes nothing while a game runs or in Dull mode, and with Windows' animation effects off it changes nothing that moves.
+- **Stars when paused** (Settings › Appearance › Stars and sky): **No change** (the default) leaves the stars drifting when the music pauses; **Slow, then stop** eases them to a standstill over about six seconds, and they set off again when it plays.
+- **The real sky** (Settings › Appearance, under Background and weather and Stars and sky). Each of these has its own switch and starts off. They use your weather place (Settings › Weather) and the time on your PC; only the aurora fetches anything. None of them shows in Dull mode or while a game runs, and anything that moves pauses when Aster is hidden or covered and holds still when Windows' animation effects are off.
   - **Real constellations:** at night the stars behind the Music page are the bright stars really above your place (about 500 of them, from the public-domain Yale Bright Star Catalogue built into Aster), facing south (north if you live south of the equator), with faint lines joining 28 of the main constellations. They are worked out every four minutes and fade across, so they turn slowly with the real sky; the brightest twinkle gently. On World › Sky view the same stars and figures appear, and hovering a figure (or tabbing to it) shows its name.
   - **Moon in the night sky:** the moon at its real phase, on the side of the sky it is in and higher as it climbs, while it is up at night (Music page), with its grey seas and a soft edge between its light and dark sides. It keeps clear of the cover, the song's name and the top bar, whatever the window's shape.
   - **Real-time sky** (under Living background): instead of four looks, the backdrop moves smoothly through the whole day from where the sun really is: night, blue hour, dawn, sunrise, morning, midday, afternoon, golden hour, dusk, with a soft glow low on the side the sun is on. Mornings lean rose and gold, evenings orange and violet. It changes a little at most once a minute.
@@ -174,7 +148,7 @@ Other apps show "Not available".
 
 ## Sky and today
 
-Each of these can be turned off under Settings › Extras.
+Each of these can be turned off under Settings › Today and listening › Today.
 
 - **Planes overhead.** When a plane is about to pass over you, a card slides in at the top right with where it's flying from and to, its height and speed. Aster checks the aircraft near you every 3 minutes while it's on screen and times the card for when the plane is closest. Aircraft and routes come from [adsb.lol](https://adsb.lol) (ODbL); routes are kept for 12 hours. "Plane distance" sets how close counts (about 3, 5 or 10 km).
 - **Sky alerts.** A notice 10 minutes before the space station passes over in the dark (orbit from CelesTrak), on the night a major meteor shower peaks (a built-in list, nothing downloaded), and when an aurora is likely where you are (NOAA SWPC's Kp forecast, public domain, checked every 3 hours at most). Each kind has its own switch.
@@ -201,10 +175,15 @@ Each of these can be turned off under Settings › Extras.
 
 - `docs/design-spec.md`: the design spec. How Aster looks and behaves, with every surface and status value; changes are designed against it.
 
-- `src-tauri/src/media.rs`: bridge to Windows media sessions (polls every 400 ms,
-  emits `media` and `art` events, takes commands via `media_command`).
-- `src-tauri/src/spotify.rs`: optional Spotify sign-in and queue fetch.
-- `src/main.js`: window UI; `src/color.js`: palette extraction from the cover.
+- `src-tauri/src/media.rs`: bridge to Windows media sessions (Windows says when something
+  changes; emits `media` and `art` events, takes commands via `media_command`).
+- `src-tauri/src/spotify.rs`: optional Spotify account (`spotify/sign_in.rs`, `spotify/library.rs`).
+- `src-tauri/src/sys.rs`: PC stats and the game check (`sys/`), asleep unless something shows them.
+- `src/main.js`: starts the window; `src/player.js`: the player; `src/color.js`: palette extraction from the cover.
+- `src/settings.js`: the Settings page. `src/set-panes.js` lists every category and where each row goes.
+- `src/styles/`: the main window's styles, loaded in the order `main.js` lists them.
+- `npm run check` (after `npm run build`) opens the built pages in a hidden Edge window with a stand-in for
+  Windows and fails if Aster doesn't start or a page or Settings category doesn't open. Every build on GitHub runs it.
 
 ## Music page layouts
 
@@ -216,6 +195,7 @@ Each of these can be turned off under Settings › Extras.
   - **Across the room**: a very large cover and title for reading from a distance. The buttons and the side menu (with its stars, snow and seasonal touches) fade away after about three seconds with the mouse still, and come back when it moves or you press a key. Turn off **Hide the sidebar too** (under the layouts, shown when Across the room is picked) to keep the side menu on screen while the buttons fade.
   - **Custom**: pick the art size (Small, Medium or Large), the controls under or beside the art, and Up next shown or hidden. Beside the art needs a window wider than it is tall; in a narrow one the controls go under the art.
   - Every layout follows the window as you resize it. With Windows' animation effects off, things show and hide without fading. The dashboard follows Minimal and Across the room too: its buttons and progress line show only under the pointer.
+
 ## Desk clock
 
 Settings › Appearance › **Clock** picks how the clock looks wherever Aster shows it large: the idle screen, the dashboard's Desk clock and My page's Clock card. Each face is shown as a small live preview, ticking with the real time in your colours, so you can see them all before picking.
@@ -251,7 +231,7 @@ wider, it shows the page names too.
 
 1. **Music**: the big album art, the player, and Up next.
 2. **Weather**: the temperature, the next 6 hours, the next 5 days, and chance of rain, humidity, sunrise and sunset.
-3. **PC stats**: how long the PC has been on, rings for CPU, GPU (with video memory), memory and drive space, and a network card with a 60-second download and upload graph, ping and jitter. CPU and GPU temperature, power and clocks, the GPU fan and drive temperatures show too. CPU readings need the free PC sensors add-on, which the installer offers (Settings › PC stats adds or removes it later): PawnIO, a signed driver from pawnio.eu, and Aster's sensor helper, a small service that only reads the sensors and passes them to Aster over a local pipe. PawnIO only works for administrators, so the helper does that one job and Aster itself never runs as one. Without the add-on the CPU shows as unknown.
+3. **PC stats**: how long the PC has been on, rings for CPU, GPU (with video memory), memory and drive space, and a network card with a 60-second download and upload graph, ping and jitter. CPU and GPU temperature, power and clocks, the GPU fan and drive temperatures show too. CPU readings need the free PC sensors add-on, which the installer offers (Settings › PC stats adds or removes it later): PawnIO, a signed driver from pawnio.eu that Aster downloads and checks only when you choose the add-on (about 3 MB), and Aster's sensor helper, a small service that only reads the sensors and passes them to Aster over a local pipe. PawnIO only works for administrators, so the helper does that one job and Aster itself never runs as one. Without the add-on the CPU shows as unknown.
 4. **Launcher**: a big card for the game you're playing or played last (with a Play button), your installed games as a grid of covers, and Apps (quick launch).
 5. **Notes**: quick notes, each with free text and a checklist. They save as you type and stay on this PC. Click a note's name to rename it; the bin asks once before deleting.
 6. **News**: headlines from RSS or Atom feeds, newest first, with topic chips (All, Tech, Games, World to start). **Sources** lists the feeds: remove one with ×, or paste a feed address and a topic to add one. Click a story to open it in your browser. Feeds are only fetched while News is open (on opening if older than 15 minutes, and every 15 minutes while it stays open); Aster downloads the feeds and pictures itself.
@@ -259,7 +239,7 @@ wider, it shows the page names too.
 8. **My page**: the player at the top, with the album light shining from behind the cover, then cards you pick from the other pages: weather (now, next hours, 5 days), PC stats (CPU and GPU, network, memory and drive), last played game with Play, play time this week, the listening heat map and recap, your latest note, the top story or headlines, World cards (moon, space station, next launch, earthquakes, planes overhead), and a **Clock** in your chosen face (click it to open the desk clock; closing that brings you back to My page). Choose **Edit** to drag cards into a new order, remove one with ×, or add more from the panel. Click a card to open its page.
 9. **Settings**: every switch: look, visualizer, weather place, window, Spotify account, and the keyboard shortcuts.
 
-**Dashboard** (the top bar's dashboard button, or M): a second window for another screen, with the clock, the song, weather and PC readings in one of several layouts (Settings › Dashboard). Its **Week in music** and **Play time** panels show this week's listening and gaming. It is see-through and painted in the album's colours, or your theme's when you've picked one (plain grey in Dull mode). Its X, or Esc, brings full Aster back; the main window's own X closes Aster. It is closed, not hidden, when off. The **Desk clock** layout turns the whole dashboard into a clock for a second screen or a bedside monitor, in the face picked in Settings › Appearance › Clock, with the weather and the song as small lines underneath (either can be hidden in the dashboard's chooser: right-click it). Double-click the clock, or press F11, to fill the screen, and Esc to leave. The bar fades away until the pointer comes near, and Dim at night dims it during your night hours.
+**Dashboard** (the top bar's dashboard button, or M): a second window for another screen, with the clock, the song, weather and PC readings in one of several layouts (Settings › General › Dashboard). Its **Week in music** and **Play time** panels show this week's listening and gaming. It is see-through and painted in the album's colours, or your theme's when you've picked one (plain grey in Dull mode). Its X, or Esc, brings full Aster back; the main window's own X closes Aster. It is closed, not hidden, when off. The **Desk clock** layout turns the whole dashboard into a clock for a second screen or a bedside monitor, in the face picked in Settings › Appearance › Clock, with the weather and the song as small lines underneath (either can be hidden in the dashboard's chooser: right-click it). Double-click the clock, or press F11, to fill the screen, and Esc to leave. The bar fades away until the pointer comes near, and Dim at night dims it during your night hours.
 
 **Debug** (Settings › Debug) is for seeing what Aster can look like. Pick a weather (clear, partly cloudy, cloudy, fog, rain, snow or storm) and a wind, and it stands in for the real sky everywhere: the backdrop, the sidebar, the Weather page, the dashboard and the phone. **Show every weather effect** shows them all while you test, whatever you have switched on. The moon can be set by hand too: its phase, and where it stands. A "Test weather" note on the player says when it's on, and nothing here is saved: **Reset**, or closing Aster, brings the real sky back.
 
@@ -367,27 +347,23 @@ The player is meant to sit on a second screen all day, so it avoids redrawing wh
 - The Music page's stars leave the page once they have faded out, so they hold no memory and cost nothing on the other pages.
 - The stars, snow and rain are drawn once as a picture cut to the size of the window (and of the side menu), so the same stars never repeat side by side, even in full screen. The picture is redrawn only when the window's size changes by a step of 256 pixels.
 - The weather is only redrawn when a new forecast arrives; the checks in between (once a minute) only update the "Updated … ago" line.
+- Aster waits for Windows to say when something changes (the song, the volume, the firewall rule) instead of asking several times a second. A slow check behind each one, every few seconds to a minute, catches anything Windows misses. With no page showing PC readings, the reading loop sleeps between game checks.
+- Settings builds only the category you open, and all of them only while you search.
 - The game check (every 5 seconds) remembers where each running program lives, so it only looks up programs that started since the last check.
 - The PC stats history that fills in while you're on other pages reads the graphics card every 4 seconds instead of every 2 (that reading lists every program's use of the card, the costliest one Aster makes). The PC stats page itself still reads it every other second.
 - The 1.8 sky effects are worked out on a timer, not per frame: the real stars every four minutes (one picture, faded in over the last), the moon, sky colours and frost at most once a minute and only written to the page when they changed. The aurora, storm glow and twinkle are stepped CSS layers that move only by transform and opacity; frost and the moon don't move at all. Falling stars are one short animation every few minutes (every 15 to 45 seconds on shower nights). The Aurora visualizer paints its curtains on a tiny picture about 15 times a second and stretches it, so it needs no blur; Constellation only works out a few dozen points a frame. With every effect from 1.6 to 1.8 switched on, a five-second sample in a test browser did no more main-thread work than with them all off (and less while playing with the Constellation style than with Bars), with no long tasks and nothing running while covered.
 - The phone link costs nothing while it's off (Aster Link isn't running). While a phone is connected, the PC prepares only what that phone shows: the visualizer's levels only while its visualizer is on screen, the look checked every 2 seconds and sent only when it changed, and PC stats read only while the phone shows them. The phone lets go of the link while its screen is off or you're in another app.
 
-Measured on a 60 Hz screen with a beat-heavy test signal, RTX 5060 (whole app, all WebView2 processes; RAM is private working set):
+Aster 1.9.0 measured on Windows 11 with an RTX 5060, in a 646 × 1080 window with the stars and the visualizer on and real music playing. Each figure is the average of a minute for the whole app, all its WebView2 processes included; memory is the private working set:
 
-| View | CPU | GPU | RAM |
+| State | CPU | GPU | Memory |
 |---|---|---|---|
-| Standard (wave) | ~0.8% | ~1.0% | 90–190 MB |
-| Standard (bars) | ~1.7% | ~1.1% | 90–190 MB |
-| Info (wave) | ~0.8% | ~1.3% | 90–190 MB |
-| Info (bars) | ~1.5% | ~1.5% | 90–190 MB |
-| Dense | ~0.2% | ~0.1% | ~100 MB |
-| Rest | ~0.1% | <0.1% | ~120 MB |
-| Paused, any view | ~0.1% | <0.1% | 30–120 MB |
-| Playing, displays off, locked or covered | ~0.1% | ~0.1% | 30–90 MB |
+| Music page, playing | 2.7% | 3.3% | 219 MB |
+| Music page, paused | 1.7% | 2.3% | 141 MB |
+| PC stats page, playing | 1.6% | 1.7% | 113 MB |
+| Minimised, playing | 0.1% | <0.1% | 144 MB |
 
-GPU figures are the GPU's busy share and depend on its clock and the screen's refresh rate (on a 171 Hz screen Standard measured ~3%), so compare them within one session. Most of what remains while playing is WebView2's fixed cost per frame, so savings come from drawing fewer frames rather than smaller ones: the visualizer skips any frame that would move nothing by more than half a pixel. Info costs a little more because its two glass cards sit within the blur's reach of the visualizer and get re-blurred with it. Running the visualizer at 60 fps measured 50–100% more GPU than 30 fps with the trail, for little visible gain.
-
-Before: 4–7% CPU, 7–14% GPU, 260–280 MB.
+Of that memory, Aster's own program uses about 15 MB; the rest is WebView2. The GPU figure is its busy share and depends on its clock and the screen's refresh rate, so compare figures only within one session. Much of what remains is WebView2's fixed cost per frame, so savings come from drawing fewer frames rather than smaller ones: the visualizer skips any frame that would move nothing by more than half a pixel.
 
 ## Credits
 

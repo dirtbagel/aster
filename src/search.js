@@ -142,7 +142,7 @@ function build() {
   document.getElementById('app').append(ov);
 }
 
-export function openSearch() {
+function openSearch() {
   if (!ov) build();
   if (searchOpen()) { input.select(); return; }
   back = document.activeElement;
@@ -155,7 +155,7 @@ export function openSearch() {
   play('open');
 }
 
-export function closeSearch(restore = true) {
+function closeSearch(restore = true) {
   if (!searchOpen()) return;
   ov.hidden = true;
   stopStars();

@@ -15,7 +15,7 @@ import { dull } from './state.js';
 const HEX = /^#[0-9a-f]{6}$/i;
 const ZOOM = { small: 0.9, normal: 1, large: 1.12 };
 const DARK_TEXT = '#111116';
-const DULL_BG = '#0f0f13'; // Dull mode's plain background (style.css)
+const DULL_BG = '#0f0f13'; // Dull mode's plain background (look.css)
 const stored = (key, ok, def) => (ok.includes(localStorage.getItem(key)) ? localStorage.getItem(key) : def);
 
 let accentMode = stored('accentMode', ['auto', 'mine'], 'auto');

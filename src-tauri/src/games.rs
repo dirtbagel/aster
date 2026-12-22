@@ -78,7 +78,7 @@ pub(crate) fn steam_library() -> Vec<LibGame> {
             else {
                 continue;
             };
-            if crate::sys::NOT_GAMES.contains(&dir.to_lowercase().as_str()) {
+            if crate::sys::game::NOT_GAMES.contains(&dir.to_lowercase().as_str()) {
                 continue;
             }
             let icon = crate::apps::main_exe(&apps.join("common").join(&dir)).unwrap_or_default();

@@ -1,7 +1,7 @@
 // Weather codes, their names and their little pictures, shared by the Weather page and the
 // phone page (1.7). Plain data and strings only, so any page can import it.
 
-export const WX = [
+const WX = [
   [[0], 'Clear', 'sun'], [[1], 'Mostly clear', 'sun'], [[2], 'Partly cloudy', 'partly'], [[3], 'Cloudy', 'cloud'],
   [[45, 48], 'Fog', 'fog'], [[51, 53, 55], 'Drizzle', 'rain'], [[56, 57], 'Freezing drizzle', 'rain'],
   [[61, 63, 65], 'Rain', 'rain'], [[66, 67], 'Freezing rain', 'rain'], [[71, 73, 75, 77], 'Snow', 'snow'],

@@ -10,7 +10,7 @@ import { canFade, fadeVolume } from './fade.js';
 import { toast } from './util.js';
 import { play as chime } from './sounds.js';
 
-export const SLEEP_MINUTES = [15, 30, 60, 90];
+const SLEEP_MINUTES = [15, 30, 60, 90];
 const FADE_MS = 30_000;
 
 // { kind: 'min', minutes, endsAt } or { kind: 'end', key, lastPos, lastAt, wasPlaying }, or null when off.

@@ -3,6 +3,7 @@
 mod about;
 mod appdirs;
 mod apps;
+mod bell;
 mod control;
 mod games;
 mod gaming;
@@ -28,6 +29,7 @@ mod sys;
 mod update;
 mod viz;
 mod volume;
+mod volume_watch;
 mod world;
 mod xbox;
 
@@ -61,7 +63,7 @@ fn memory_low(window: tauri::WebviewWindow, on: bool) -> Result<(), String> {
                 ICoreWebView2_19, COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_LOW,
                 COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_NORMAL,
             };
-            use windows_core_62::Interface;
+            use windows_core::Interface;
             let Ok(core) = wv.controller().CoreWebView2() else {
                 return;
             };
@@ -116,7 +118,7 @@ fn main() {
         .plugin(tauri_plugin_dialog::init())
         // Updates from tagged releases (update.rs).
         .plugin(tauri_plugin_updater::Builder::new().build())
-        // Media keys (Settings › Playback): the page registers them while the switch is on.
+        // Media keys (Settings › General › Playback): the page registers them while the switch is on.
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         // Plugin card files: http://asterplugin.localhost/<id>/<file> (plugins.rs).
         // Files are read off the main thread, so a big picture can't stall the window.
@@ -184,30 +186,30 @@ fn main() {
             info::track_mood,
             info::cover_art,
             spotify::spotify_status,
-            spotify::spotify_connect,
-            spotify::spotify_cancel,
+            spotify::sign_in::spotify_connect,
+            spotify::sign_in::spotify_cancel,
             spotify::spotify_disconnect,
-            spotify::spotify_queue,
-            spotify::spotify_current,
-            spotify::spotify_album,
-            spotify::spotify_set_liked,
-            spotify::spotify_playlists,
-            spotify::spotify_add_to_playlist,
+            spotify::library::spotify_queue,
+            spotify::library::spotify_current,
+            spotify::library::spotify_album,
+            spotify::library::spotify_set_liked,
+            spotify::library::spotify_playlists,
+            spotify::library::spotify_add_to_playlist,
             spotify::open_spotify_dashboard,
             spotify::open_spotify_uri,
             viz::viz_enable,
             sys::sys_enable,
             sys::sys_history,
-            sys::game_ignore,
+            sys::game::game_ignore,
             gaming::temps_enable,
             gaming::dash_open,
             gaming::dash_close,
             gaming::dash_size,
             sys::sys_dash,
-            sys::ping_target,
+            sys::ping::ping_target,
             seen::window_pin,
-            sys::sensors_info,
-            sys::sensors_addon,
+            sys::addon::sensors_info,
+            sys::addon::sensors_addon,
             apps::weather_alerts,
             gaming::ticker_open,
             gaming::ticker_close,

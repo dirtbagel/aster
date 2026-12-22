@@ -29,7 +29,7 @@ export function setTheme(t) {
   localStorage.setItem('theme', theme);
   applyTheme();
 }
-export function applyTheme() { el.app.classList.toggle('theme-light', theme === 'light'); }
+function applyTheme() { el.app.classList.toggle('theme-light', theme === 'light'); }
 applyTheme();
 
 export function applyDull() {

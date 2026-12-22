@@ -122,6 +122,7 @@ pub fn on_line(app: &AppHandle, pid: u32, line: &str) {
                 i.gaming
             };
             PHONE_VIZ.store(viz && !gaming, Ordering::Relaxed);
+            crate::viz::BELL.ring();
             let _ = app.emit_to("main", "link-want", topics);
             return;
         }
@@ -162,6 +163,7 @@ pub fn on_exit(app: &AppHandle, pid: u32) {
     if mine {
         // The watchdog starts it again (a few times) while the switch is on.
         PHONE_VIZ.store(false, Ordering::Relaxed);
+        crate::viz::BELL.ring();
         emit_state(app);
     }
 }

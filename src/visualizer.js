@@ -5,7 +5,8 @@ import { isGaming } from './launcher.js';
 import './songinfo.js'; // runs before this module (load order: see main.js)
 import { VIZ_LEVELS, breathOn, dull, mode, seen, setVizIntensityState, setVizOnState, snap, vizGradient, vizIntensity, vizOn, vizStyle } from './state.js';
 import { calm, el } from './dom.js';
-import { FX_STYLES, clearFx, resetFx, vizFx } from './viz-fx.js';
+import { FX_STYLES, resetFx, vizFx } from './viz-fx.js';
+import { clearFx } from './viz-paint.js';
 import { moodListen } from './song-mood.js';
 
 // ---------- Visualizer ----------

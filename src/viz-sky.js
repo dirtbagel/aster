@@ -12,9 +12,8 @@
 import { calm, el } from './dom.js';
 import { moodMoves } from './sky-mood.js';
 import { beatSensor } from './viz-beat.js';
-import { clearOf, paleCols, sprite, tintCols } from './viz-fx.js';
+import { clearOf, paleCols, smooth, sprite, tintCols } from './viz-paint.js';
 
-const smooth = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
 const pace = () => { const m = moodMoves(); return m ? 0.6 + m.live * 0.9 : 1; }; // 0.6 calm … 1.5 lively
 
 // A point `o` out from a rounded outline (the art's corner radius `cr`) at `t` (0..1 round it),

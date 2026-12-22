@@ -2,10 +2,9 @@
 // pages, Dull mode…) and report what Aster is showing. Keys, search actions and media keys use
 // it now; plugins (1.3 Phase 2) will use it too, so every command checks its input and says
 // in plain words why it can't run. Nothing here is private: no Spotify ids, tokens or paths.
-import { dull, snap, spotify } from './state.js';
+import { dull, page, snap, spotify } from './state.js';
 import { currentPosition, playPause, send, setMuted, setVolume, vol } from './player.js';
 import { isSpotify, currentTrack, toggleLike } from './spotify.js';
-import { page, setPage } from './pages.js';
 import { pinned, setDull, setPinned } from './window.js';
 import { dashOpen, day, toggleDash } from './dashboard.js';
 import { weatherNow } from './weather.js';
@@ -121,7 +120,7 @@ const RUN = {
   'open-page': (a) => {
     const id = PAGE_IDS[a.page];
     if (!id) return fail('That page doesn\'t exist.');
-    setPage(id);
+    window.dispatchEvent(new CustomEvent('aster:go', { detail: id })); // pages.js
     return OK;
   },
   dull: (a) => {

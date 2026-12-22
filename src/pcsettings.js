@@ -49,7 +49,7 @@ export function dashSettingsRows({ sw, choice, action, signal }) {
 // ---------- PC stats ----------
 export function pcSettingsGroups(group, { sw, choice, action, signal }, extraRows) {
   // The add-on: its state comes from Windows, so the row fills in a moment later.
-  const addon = action('PC sensors add-on', '…', () => {}, 'Shows the CPU’s temperature and power. It’s PawnIO, a small signed driver (pawnio.eu), and a small Aster service that only reads the sensors, so Aster never needs to run as administrator.');
+  const addon = action('PC sensors add-on', '…', () => {}, 'Shows the CPU’s temperature and power. It’s PawnIO, a small signed driver (pawnio.eu), and a small Aster service that only reads the sensors, so Aster never needs to run as administrator. Adding it downloads about 3 MB.');
   const btn = addon.querySelector('.set-btn');
   btn.disabled = true;
   // Adding, finishing (PawnIO there, the service not), starting or updating are all one step: Windows asks once.
@@ -78,7 +78,7 @@ export function pcSettingsGroups(group, { sw, choice, action, signal }, extraRow
     btn.disabled = false;
     btn.textContent = s.installed ? 'Remove' : s.pawnio ? 'Set up' : 'Add';
     btn.onclick = () => run(!s.installed);
-    if (!s.installed && !s.bundled) { btn.disabled = true; btn.title = 'This copy of Aster came without it. Get PawnIO from pawnio.eu.'; }
+    if (!s.installed && !s.bundled) { btn.disabled = true; btn.title = 'This copy of Aster came without its setup.'; }
     // PawnIO there but no service: the Set up button above does it. Installed but
     // not answering, or older than this copy's: this row starts or updates it.
     const needs = s.installed && ['off', 'update'].includes(addonState) ? addonState : '';

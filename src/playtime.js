@@ -76,7 +76,7 @@ export function playClear() {
 // ---------- The Games page's order ----------
 const SORTS = [['recent', 'Recently played'], ['most', 'Most played'], ['az', 'A to Z']];
 // A to Z was the only order before 1.5, so it stays the default.
-export const gameSort = () => (SORTS.some(([k]) => k === localStorage.getItem('gamesSort')) ? localStorage.getItem('gamesSort') : 'az');
+const gameSort = () => (SORTS.some(([k]) => k === localStorage.getItem('gamesSort')) ? localStorage.getItem('gamesSort') : 'az');
 
 /** The library in the chosen order (A to Z as found, otherwise by play time; unplayed games after, A to Z). */
 export function sortGames(list) {

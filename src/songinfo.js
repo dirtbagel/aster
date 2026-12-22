@@ -1,6 +1,6 @@
 // Song info: the album art turns over to show BPM, key, credits and more.
 import { invoke } from '@tauri-apps/api/core';
-import './keys.js'; // runs before this module (load order: see main.js)
+import './spotify.js'; // runs before this module (load order: see main.js)
 import { flipped, setFlippedState, snap, spotify } from './state.js';
 import { el } from './dom.js';
 import { fmt } from './player.js';

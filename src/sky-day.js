@@ -1,4 +1,4 @@
-// Real-time sky (1.8, Settings › Appearance › Effects): the living background's wash follows the
+// Real-time sky (1.8, Settings › Appearance › Background and weather): the living background's wash follows the
 // sun's real height through the whole day instead of switching between four looks. Night, blue
 // hour, dawn or dusk, golden hour, morning, midday and back again, from where the sun stands at
 // your weather place (SunCalc, on this PC), with a soft glow low on the side the sun is on.
@@ -37,7 +37,7 @@ function washAt(alt, evening) {
 const rgba = ([r, g, b, a]) => `rgba(${Math.round(r)},${Math.round(g)},${Math.round(b)},${a.toFixed(2)})`;
 
 /** The name for the part of the day, as the README and the preview's slider say it. */
-export function partOfDay(alt, evening) {
+function partOfDay(alt, evening) {
   if (alt < -12) return 'Night';
   if (alt < -4) return 'Blue hour';
   if (alt < 1) return evening ? 'Dusk' : 'Dawn';

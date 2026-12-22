@@ -1,0 +1,317 @@
+//! What Aster asks Spotify once you're signed in: the song, its album, your likes, playlists and queue.
+
+use super::sign_in::enc;
+use super::{api, api_error, api_first, Spotify};
+use serde::Serialize;
+use serde_json::Value;
+use tauri::{AppHandle, State};
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Current {
+    id: String,
+    uri: String,
+    title: String,
+    liked: Option<bool>,
+    artist_uri: Option<String>,
+    album_uri: Option<String>,
+    album_id: Option<String>,
+    isrc: Option<String>,
+    release_date: Option<String>,
+    track_number: Option<i64>,
+    disc_number: Option<i64>,
+    total_tracks: Option<i64>,
+    explicit: bool,
+    popularity: Option<i64>,
+    /// The album cover at its largest (usually 640px), sharper than Windows' thumbnail.
+    image: Option<String>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AlbumInfo {
+    label: Option<String>,
+    copyright: Option<String>,
+    release_date: Option<String>,
+    album_type: Option<String>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Playlist {
+    id: String,
+    name: String,
+    image: Option<String>,
+    count: u64,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct QueueItem {
+    title: String,
+    artist: String,
+    duration_ms: i64,
+    image: Option<String>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Queue {
+    /// What Spotify thinks is playing, to match against Windows' view.
+    current: Option<String>,
+    items: Vec<QueueItem>,
+}
+
+#[tauri::command]
+pub async fn spotify_current(
+    app: AppHandle,
+    state: State<'_, Spotify>,
+) -> Result<Option<Current>, String> {
+    let (s, v) = api(
+        &app,
+        &state,
+        reqwest::Method::GET,
+        "/me/player/currently-playing",
+        None,
+    )
+    .await?;
+    if s == reqwest::StatusCode::NO_CONTENT {
+        return Ok(None);
+    }
+    if !s.is_success() {
+        return Err(api_error(s, &v));
+    }
+    let item = &v["item"];
+    let (Some(id), Some(uri)) = (item["id"].as_str(), item["uri"].as_str()) else {
+        return Ok(None); // ads, local files, DJ voice-overs
+    };
+    if v["currently_playing_type"].as_str() != Some("track") {
+        return Ok(None);
+    }
+    let liked = liked_state(&app, &state, id, uri).await;
+    Ok(Some(Current {
+        id: id.to_string(),
+        uri: uri.to_string(),
+        title: item["name"].as_str().unwrap_or_default().to_string(),
+        liked,
+        artist_uri: item["artists"][0]["uri"].as_str().map(String::from),
+        album_uri: item["album"]["uri"].as_str().map(String::from),
+        album_id: item["album"]["id"].as_str().map(String::from),
+        isrc: item["external_ids"]["isrc"].as_str().map(String::from),
+        release_date: item["album"]["release_date"].as_str().map(String::from),
+        track_number: item["track_number"].as_i64(),
+        disc_number: item["disc_number"].as_i64(),
+        total_tracks: item["album"]["total_tracks"].as_i64(),
+        explicit: item["explicit"].as_bool().unwrap_or(false),
+        popularity: item["popularity"].as_i64(),
+        image: item["album"]["images"].as_array().and_then(|list| {
+            list.iter()
+                .max_by_key(|i| i["width"].as_i64().unwrap_or(0))
+                .and_then(|i| i["url"].as_str())
+                .filter(|u| u.starts_with("https://"))
+                .map(String::from)
+        }),
+    }))
+}
+
+/// Label and copyright line for the song info card.
+#[tauri::command]
+pub async fn spotify_album(
+    id: String,
+    app: AppHandle,
+    state: State<'_, Spotify>,
+) -> Result<AlbumInfo, String> {
+    if id.is_empty() || !id.chars().all(|c| c.is_ascii_alphanumeric()) {
+        return Err("Bad album id".into());
+    }
+    let (s, v) = api(
+        &app,
+        &state,
+        reqwest::Method::GET,
+        &format!("/albums/{id}"),
+        None,
+    )
+    .await?;
+    if !s.is_success() {
+        return Err(api_error(s, &v));
+    }
+    let text = |x: &Value| {
+        x.as_str()
+            .map(str::trim)
+            .filter(|t| !t.is_empty())
+            .map(String::from)
+    };
+    let copyright = v["copyrights"]
+        .as_array()
+        .and_then(|a| a.iter().find(|c| c["type"] == "P").or_else(|| a.first()))
+        .and_then(|c| text(&c["text"]));
+    Ok(AlbumInfo {
+        label: text(&v["label"]),
+        copyright,
+        release_date: text(&v["release_date"]),
+        album_type: text(&v["album_type"]),
+    })
+}
+
+async fn liked_state(app: &AppHandle, state: &Spotify, id: &str, uri: &str) -> Option<bool> {
+    // /me/library is current; /me/tracks is the older endpoint, now refused
+    // (403) for development-mode apps.
+    let paths = [
+        format!("/me/library/contains?uris={}", enc(uri)),
+        format!("/me/tracks/contains?ids={}", enc(id)),
+    ];
+    let (s, v) = api_first(app, state, reqwest::Method::GET, &paths, None)
+        .await
+        .ok()?;
+    if !s.is_success() {
+        return None;
+    }
+    v.as_array()
+        .and_then(|a| a.first())
+        .and_then(|b| b.as_bool())
+}
+
+#[tauri::command]
+pub async fn spotify_set_liked(
+    app: AppHandle,
+    state: State<'_, Spotify>,
+    id: String,
+    uri: String,
+    liked: bool,
+) -> Result<(), String> {
+    let method = if liked {
+        reqwest::Method::PUT
+    } else {
+        reqwest::Method::DELETE
+    };
+    let paths = [
+        format!("/me/library?uris={}", enc(&uri)),
+        format!("/me/tracks?ids={}", enc(&id)),
+    ];
+    let (s, v) = api_first(&app, &state, method, &paths, None).await?;
+    if s.is_success() {
+        Ok(())
+    } else {
+        Err(api_error(s, &v))
+    }
+}
+
+/// Playlists the user can add to: their own, plus collaborative ones.
+#[tauri::command]
+pub async fn spotify_playlists(
+    app: AppHandle,
+    state: State<'_, Spotify>,
+) -> Result<Vec<Playlist>, String> {
+    let (s, me) = api(&app, &state, reqwest::Method::GET, "/me", None).await?;
+    if !s.is_success() {
+        return Err(api_error(s, &me));
+    }
+    let my_id = me["id"].as_str().unwrap_or_default().to_string();
+
+    let mut out = Vec::new();
+    let mut next = Some("/me/playlists?limit=50".to_string());
+    while let Some(path) = next.take() {
+        let (s, page) = api(&app, &state, reqwest::Method::GET, &path, None).await?;
+        if !s.is_success() {
+            return Err(api_error(s, &page));
+        }
+        for p in page["items"].as_array().into_iter().flatten() {
+            let mine = p["owner"]["id"].as_str() == Some(my_id.as_str());
+            if !(mine || p["collaborative"].as_bool().unwrap_or(false)) {
+                continue;
+            }
+            let image = p["images"].as_array().and_then(|imgs| {
+                imgs.iter()
+                    .rfind(|i| i["width"].as_u64().unwrap_or(640) >= 60)
+                    .or(imgs.last())
+                    .and_then(|i| i["url"].as_str())
+                    .map(String::from)
+            });
+            let count = p["items"]["total"]
+                .as_u64()
+                .or(p["tracks"]["total"].as_u64())
+                .unwrap_or(0);
+            out.push(Playlist {
+                id: p["id"].as_str().unwrap_or_default().to_string(),
+                name: p["name"].as_str().unwrap_or_default().to_string(),
+                image,
+                count,
+            });
+        }
+        // Spotify hands back an absolute URL for the next page.
+        next = page["next"]
+            .as_str()
+            .map(String::from)
+            .filter(|_| out.len() < 300);
+    }
+    Ok(out)
+}
+
+#[tauri::command]
+pub async fn spotify_add_to_playlist(
+    app: AppHandle,
+    state: State<'_, Spotify>,
+    playlist_id: String,
+    uri: String,
+) -> Result<(), String> {
+    let id = enc(&playlist_id);
+    let paths = [
+        format!("/playlists/{id}/items"),
+        format!("/playlists/{id}/tracks"),
+    ];
+    let body = serde_json::json!({ "uris": [uri] });
+    let (s, v) = api_first(&app, &state, reqwest::Method::POST, &paths, Some(body)).await?;
+    if s.is_success() {
+        Ok(())
+    } else {
+        Err(api_error(s, &v))
+    }
+}
+
+#[tauri::command]
+pub async fn spotify_queue(app: AppHandle, state: State<'_, Spotify>) -> Result<Queue, String> {
+    let (s, body) = api(&app, &state, reqwest::Method::GET, "/me/player/queue", None).await?;
+    if s == reqwest::StatusCode::NO_CONTENT {
+        return Ok(Queue {
+            current: None,
+            items: vec![],
+        });
+    }
+    if !s.is_success() {
+        return Err(api_error(s, &body));
+    }
+    let items = body["queue"]
+        .as_array()
+        .map(|q| q.iter().map(to_item).collect())
+        .unwrap_or_default();
+    Ok(Queue {
+        current: body["currently_playing"]["name"].as_str().map(String::from),
+        items,
+    })
+}
+
+fn to_item(v: &Value) -> QueueItem {
+    let artist = match v["artists"].as_array() {
+        Some(a) => a
+            .iter()
+            .filter_map(|x| x["name"].as_str())
+            .collect::<Vec<_>>()
+            .join(", "),
+        None => v["show"]["name"].as_str().unwrap_or_default().to_string(),
+    };
+    let images = v["album"]["images"].as_array().or(v["images"].as_array());
+    // Spotify lists images largest first: take the smallest that's still ≥ 64 px.
+    let image = images.and_then(|imgs| {
+        imgs.iter()
+            .rfind(|i| i["width"].as_u64().unwrap_or(640) >= 64)
+            .or(imgs.last())
+            .and_then(|i| i["url"].as_str())
+            .map(String::from)
+    });
+    QueueItem {
+        title: v["name"].as_str().unwrap_or_default().to_string(),
+        artist,
+        duration_ms: v["duration_ms"].as_i64().unwrap_or(0),
+        image,
+    }
+}

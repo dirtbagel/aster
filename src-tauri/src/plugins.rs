@@ -600,9 +600,7 @@ pub async fn plugin_fetch(app: AppHandle, id: String, url: String) -> Result<Fet
     // Redirects would slip past the host list, so none are followed.
     static NO_REDIRECT: OnceLock<reqwest::Client> = OnceLock::new();
     let client = NO_REDIRECT.get_or_init(|| {
-        reqwest::Client::builder()
-            .user_agent(crate::net::USER_AGENT)
-            .timeout(Duration::from_secs(10))
+        crate::net::builder(Duration::from_secs(10))
             .redirect(reqwest::redirect::Policy::none())
             .build()
             .unwrap_or_default()

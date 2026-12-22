@@ -2,11 +2,12 @@
   "name": "aster",
   "private": true,
   "license": "MIT",
-  "version": "1.8.4",
+  "version": "1.9.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vite build && vite build --config vite.phone.config.js",
+    "check": "node scripts/check-start.mjs",
     "tauri": "tauri"
   },
   "dependencies": {
@@ -22,6 +23,7 @@
   },
   "devDependencies": {
     "@tauri-apps/cli": "^2.13.0",
+    "playwright-core": "^1.63.0",
     "vite": "^8.4.1"
   }
 }

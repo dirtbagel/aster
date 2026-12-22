@@ -1,0 +1,301 @@
+/* Settings, full screen, seasons and card sizes. main.js loads these files in order, and later ones win. */
+
+/* ================= Settings: categories beside grouped rows (1.2) =================
+   A list of categories with search on the left; the chosen one's groups on the
+   right. In a narrow window, the list first, then the category with a back arrow. */
+.pg-settings > .pg-title { display: none; }
+.settings { display: grid; grid-template-columns: minmax(200px, 250px) minmax(0, 1fr); gap: 16px; align-items: stretch; flex: 1; min-height: 0; padding: 0 0 14px; }
+.set-side { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+.set-title { margin: 0; font-family: var(--f-display); font-weight: 800; font-size: 34px; letter-spacing: -0.035em; line-height: 1.1; }
+.set-search { display: flex; align-items: center; gap: 8px; flex: none; height: 36px; padding: 0 12px; border-radius: 10px; background: var(--inset); border: 1px solid var(--surface-line); color: var(--text-3); }
+.set-search:focus-within { border-color: rgba(255,255,255,0.24); }
+.set-search input { flex: 1; min-width: 0; height: 100%; padding: 0; background: none; border: 0; outline: 0; color: var(--text); font: inherit; font-size: 13.5px; }
+.set-search input::placeholder { color: var(--text-3); }
+.set-cats { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; padding: 6px; border-radius: var(--r-md); background: var(--surface); border: 1px solid var(--surface-line); scrollbar-width: none; }
+.settings .set-cat { flex: none; min-height: 38px; padding: 0 8px; gap: 10px; justify-content: flex-start; font-size: 13.5px; font-weight: 500; color: var(--text); }
+.set-cat.gap { margin-top: 10px; }
+.settings .set-cat[aria-current] { background: rgba(255,255,255,0.12); font-weight: 600; }
+.set-cat.dim:not(:hover) { opacity: .55; }
+.set-cat-n { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.set-chev { display: none; flex: none; color: var(--text-3); }
+.set-tile { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 7px; background: var(--tile); color: #fff; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.12); }
+.dull .set-tile { background: rgba(255,255,255,0.14); }
+
+.set-detail { min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; padding: 4px 4px 8px 0; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,0.2) transparent; }
+.set-dhead { display: flex; align-items: center; gap: 6px; min-height: 40px; }
+.set-dt { display: flex; align-items: center; gap: 10px; min-width: 0; margin: 0; font-family: var(--f-display); font-weight: 700; font-size: 22px; letter-spacing: -0.02em; }
+.set-dt .set-tile { width: 32px; height: 32px; border-radius: 9px; }
+.settings .set-back { display: none; flex: none; width: 34px; min-height: 34px; padding: 0; justify-content: center; border-radius: 50%; }
+.set-pane { display: flex; flex-direction: column; gap: 18px; }
+.set-group { display: flex; flex-direction: column; gap: 6px; }
+.set-gt { margin: 0; padding: 0 6px; font-size: 12.5px; font-weight: 600; letter-spacing: 0.01em; color: var(--text-3); }
+.set-foot, .set-note { margin: 0; padding: 0 6px; font-size: 12px; line-height: 1.45; color: var(--text-3); }
+.set-card .set-note { padding: 10px 18px; }
+.set-group > .set-card { border-radius: var(--r-md); }
+.settings .set-lab { display: flex; flex-direction: column; justify-content: center; gap: 2px; min-width: 0; padding: 6px 0; }
+.settings .set-lab > :first-child:not(.set-pi) { color: var(--text); }
+.set-desc { font-size: 12px; font-weight: 400; line-height: 1.35; color: var(--text-3); }
+.settings .set-action .set-btn { flex: none; min-height: 30px; padding: 0 14px; border-radius: 99px; background: rgba(255,255,255,0.12); font-size: 12.5px; font-weight: 600; color: var(--text); }
+.settings .set-action .set-btn:hover { background: rgba(255,255,255,0.2); }
+.set-val { flex: none; font-size: 13px; color: var(--text-2); }
+.set-pane[data-cat="keyboard"] .set-val { min-width: 28px; padding: 3px 8px; border-radius: 6px; background: rgba(255,255,255,0.1); font-family: var(--f-mono); font-size: 12px; text-align: center; color: var(--text); }
+.settings .set-link { align-self: flex-start; min-height: 28px; padding: 0 6px; font-size: 12.5px; color: var(--text-2); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(255,255,255,0.3); }
+.settings .set-link:hover { background: none; color: var(--text); }
+.set-none { margin: 0; padding: 24px 6px; font-size: 13.5px; color: var(--text-3); }
+.settings .set-miss { display: none !important; }
+/* While searching: matches from every category, each under its name */
+.settings.searching .set-dhead { display: none; }
+.settings.searching .set-pane::before { content: attr(data-name); padding: 4px 6px 0; font-family: var(--f-display); font-weight: 700; font-size: 17px; letter-spacing: -0.01em; }
+.settings.searching .set-pane { gap: 12px; }
+/* About keeps its own layout inside a group */
+.set-about-g .set-card { padding: 10px 4px; }
+.set-about-g .about-credits { margin: 0 14px; }
+.set-about-g .about-p { margin: 4px 14px 8px; }
+.set-about-g .set-card > .about-link { margin: 0 8px 4px; }
+
+/* Settings › Sidebar: a handle, the page, arrows, its key, a switch to show or hide it */
+.settings .set-page { gap: 10px; justify-content: flex-start; transition: transform .15s var(--ease); }
+.settings .set-page > .set-lab { flex: 1; flex-direction: row; align-items: center; justify-content: flex-start; gap: 10px; }
+.settings .set-page > .set-lab > span:last-child { display: flex; flex-direction: column; gap: 2px; }
+.set-pi { flex: none; display: grid; place-items: center; width: 22px; color: var(--text-2); }
+.set-grip { flex: none; display: grid; place-items: center; width: 18px; height: 28px; color: var(--text-3); cursor: grab; touch-action: none; }
+.set-grip.off { cursor: default; }
+.set-arrows { flex: none; display: inline-flex; gap: 2px; }
+.set-arrow { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; color: var(--text-3); cursor: pointer; }
+.set-arrow:hover { background: rgba(255,255,255,0.14); color: #fff; }
+.set-arrow[aria-disabled="true"] { opacity: .25; pointer-events: none; }
+.set-key { flex: none; min-width: 22px; padding: 2px 6px; border-radius: 6px; background: rgba(255,255,255,0.08); font-family: var(--f-mono); font-size: 12px; text-align: center; color: var(--text-2); }
+.set-key:empty { visibility: hidden; }
+.settings .set-page.dragging { position: relative; z-index: 3; transition: none; background: var(--popover); box-shadow: 0 10px 30px rgba(0,0,0,0.35); cursor: grabbing; }
+.settings .set-page[aria-checked="false"] .set-pi, .settings .set-page[aria-checked="false"] .set-lab > span:last-child > :first-child { opacity: .5; }
+.rail-item[hidden] { display: none !important; }
+.rail-mark { cursor: pointer; border-radius: 12px; }
+.rail-mark:focus-visible { outline: 2px solid rgba(255,255,255,0.6); outline-offset: 2px; }
+
+/* Narrow window: the list, or one category with a back arrow */
+@container main (max-width: 640px) {
+  .settings { grid-template-columns: minmax(0, 1fr); }
+  .settings[data-view="list"] .set-detail { display: none; }
+  .settings[data-view="detail"]:not(.searching) .set-side { display: none; }
+  .settings.searching .set-cats { display: none; }
+  .settings.searching .set-side { flex: none; }
+  .settings .set-back { display: flex; }
+  .set-chev { display: block; }
+  .settings .set-cat[aria-current] { background: none; font-weight: 500; }
+  .set-arrows { display: none; }
+}
+
+/* ================= Full screen ================= */
+.full-exit {
+  position: absolute; top: 12px; left: 50%; z-index: 60; display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 14px;
+  border-radius: 99px; background: var(--popover); border: 1px solid var(--popover-line); color: #fff; font-size: 12.5px; box-shadow: 0 12px 30px rgba(0,0,0,0.4);
+  opacity: 0; transform: translate(-50%, -10px); pointer-events: none; transition: opacity .25s, transform .25s var(--ease);
+}
+.full-exit.on { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+.full-exit[hidden] { display: none; }
+.full-exit kbd { padding: 1px 6px; border-radius: 5px; background: rgba(255,255,255,0.14); font-family: var(--f-mono); font-size: 11px; }
+.full-exit .fe-or { color: var(--text-3); }
+#full[aria-pressed="true"] { color: #fff; background: rgba(255,255,255,0.14); }
+/* Settings fills the page, so the list and the category scroll on their own */
+.page-settings .pg-settings { flex: 1 1 auto; min-height: 0; }
+.set-about-g .about-credits dd { min-width: 0; overflow-wrap: anywhere; }
+.settings .set-card > .set-first::before { display: none; }
+.settings .seg button { white-space: nowrap; }
+
+/* ---- Seasons (seasons.js): the month's aura and a few slow particles on the sidebar,
+   a faint corner aura in the main window and on the album glow, and the day's figure
+   by the logo. Subtle first: low opacity, slow, nothing over text. ---- */
+#app { --ssn-c: #ffd0a0; --ssn-k: 1; }
+.ssn-rail { position: fixed; left: 0; top: 0; bottom: 0; width: var(--rail-w, 76px); overflow: hidden; pointer-events: none; z-index: 2; }
+.ssn-rail[hidden], .ssn-main[hidden], .ssn-bits[hidden], .ssn-fig[hidden] { display: none; }
+.ssn-aura { position: absolute; left: -40%; right: -40%; top: -120px; height: 380px; border-radius: 50%;
+  background: radial-gradient(closest-side, var(--ssn-c), transparent);
+  opacity: calc(.42 * var(--ssn-k)); transition: opacity 2s ease, background 2s ease; }
+.ssn-bits { position: absolute; inset: 0;
+  -webkit-mask-image: linear-gradient(180deg, #000 50%, rgba(0,0,0,.4) 80%, transparent 97%); mask-image: linear-gradient(180deg, #000 50%, rgba(0,0,0,.4) 80%, transparent 97%); }
+.ssn-bits i { position: absolute; display: block; opacity: var(--o); will-change: transform, opacity;
+  animation-iteration-count: infinite; }
+.ssn-bits .ssn-fall { animation-name: ssn-fall; animation-timing-function: linear; }
+.ssn-bits .ssn-twinkle { animation-name: ssn-twinkle; animation-timing-function: ease-in-out; }
+@keyframes ssn-fall {
+  0% { transform: translate(0, 0) rotate(0); }
+  50% { transform: translate(var(--dx), 52vh) rotate(calc(var(--rot) / 2)); }
+  100% { transform: translate(0, 106vh) rotate(var(--rot)); }
+}
+@keyframes ssn-twinkle { 0%, 100% { opacity: calc(var(--o) * .3); } 50% { opacity: var(--o); } }
+/* The main window: only a faint aura in the top corner, and the album glow takes the tint */
+.ssn-main { position: absolute; right: -18%; top: -30%; width: 70%; height: 70%; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(closest-side, var(--ssn-c), transparent); opacity: calc(.3 * var(--ssn-k)); transition: opacity 2s ease; }
+#app.ssn-tint:not(.page-mine) .album-light::before { content: ''; position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--ssn-c) 70%, transparent), transparent 75%); opacity: .35; mix-blend-mode: soft-light; }
+/* The day's figure: beside the word in the wide menu, just above the logo's corner in the narrow rail */
+.rail-mark { position: relative; }
+.ssn-fig { position: absolute; right: -22px; top: -3px; width: 27px; height: 18px; pointer-events: none; z-index: 1;
+  animation: ssn-bob 4s ease-in-out infinite; filter: drop-shadow(0 1px 2px rgba(0,0,0,.35)); }
+.ssn-fig svg { display: block; width: 100%; height: 100%; overflow: visible; }
+@media (min-width: 900px) {
+  .ssn-fig { position: relative; right: auto; top: auto; width: 42px; height: 28px; margin-left: 10px; align-self: center; }
+}
+@keyframes ssn-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
+.ssn-flicker { animation: ssn-flicker 2.6s ease-in-out infinite; }
+@keyframes ssn-flicker { 0%, 100% { opacity: 1; } 40% { opacity: .75; } 60% { opacity: .9; } }
+/* A game running: everything holds still. Hidden or out of sight: paused. */
+#app.ssn-still :is(.ssn-bits i, .ssn-fig, .ssn-flicker), #app:is(.is-hidden, .unseen) :is(.ssn-bits i, .ssn-fig, .ssn-flicker) { animation-play-state: paused; }
+/* Windows' animation effects off: nothing falls or rises, the figure stays put */
+@media (prefers-reduced-motion: reduce) {
+  .ssn-bits i, .ssn-fig, .ssn-flicker { animation-play-state: paused; }
+}
+.dull :is(.ssn-rail, .ssn-main) { display: none; }
+.ssn-prev { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.ssn-prev input { font: inherit; font-size: 13px; color: inherit; background: var(--inset, rgba(255,255,255,.08)); border: 1px solid rgba(255,255,255,.14); border-radius: 10px; padding: 6px 10px; color-scheme: dark; }
+#app.theme-light .ssn-prev input { color-scheme: light; border-color: rgba(0,0,0,.14); }
+.ssn-rail.no-aura .ssn-aura { display: none; }
+
+/* ---- Settings in a big window or full screen (1.2): a centred, roomier page with
+   bigger type and rows, and the groups side by side ---- */
+@container main (min-width: 1180px) {
+  /* The page column is 700px everywhere else; Settings takes up to 1160 */
+  #app.page-settings .layout > .pages { width: min(100%, 1160px); }
+  .settings { width: 100%; max-width: 1160px; margin: 0 auto; grid-template-columns: 300px minmax(0, 1fr); gap: 28px; padding-top: 8px; }
+  .set-title { font-size: 40px; }
+  .set-search { height: 42px; }
+  .set-search input { font-size: 15px; }
+  .settings .set-cat { min-height: 46px; font-size: 15px; }
+  .set-tile { width: 30px; height: 30px; border-radius: 8px; }
+  .set-dt { font-size: 28px; }
+  .set-pane { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 22px 24px; }
+  .set-pane > :is(.set-about-g, :only-child) { grid-column: 1 / -1; }
+  .set-gt { font-size: 13.5px; }
+  .settings .set-card > :is(button, .choice-row) { min-height: 48px; font-size: 15px; }
+  .settings .set-lab > :first-child { font-size: 15px; }
+  .settings .set-card .set-desc { font-size: 13px; line-height: 1.4; }
+  .set-foot, .set-note { font-size: 13px; }
+}
+.settings.searching .set-pane::before { grid-column: 1 / -1; }
+
+/* ---- Settings › General › Dashboard: the panels as chips (1.2) ---- */
+.set-chips { display: flex; flex-direction: column; gap: 8px; margin: 0 8px; padding: 10px 10px 12px; position: relative; }
+.set-chip-g { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.set-chip-h { width: 74px; font-size: 12px; font-weight: 600; color: var(--text-3); }
+.settings .set-chip { min-height: 0; height: 30px; padding: 0 13px; border-radius: 99px; font-size: 12.5px; font-weight: 600; color: var(--text-2); border: 1px solid rgba(255,255,255,0.2); background: none; }
+.settings .set-chip[aria-pressed="true"] { color: var(--text); background: rgba(255,255,255,0.06); }
+.settings .set-chip.fits { background: rgba(31,184,148,0.22); border-color: rgba(31,184,148,0.7); }
+.settings .set-chip small { font-weight: 500; color: var(--text-3); }
+.set-ping { width: 140px; flex: none; }
+.set-ping { font: inherit; font-size: 13px; font-family: var(--f-mono); color: inherit; background: var(--inset, rgba(255,255,255,.08)); border: 1px solid rgba(255,255,255,.14); border-radius: 10px; padding: 6px 10px; outline: 0; }
+.set-ping:focus { border-color: rgba(255,255,255,.3); }
+#app.theme-light .set-ping { border-color: rgba(0,0,0,.14); }
+.settings .set-btn:disabled { opacity: .45; cursor: default; }
+
+/* ---- PC stats: temperatures, clocks and power (1.2) ---- */
+.dial-t { margin-top: 2px; padding: 2px 8px; border-radius: 99px; background: rgba(255,255,255,0.08); font-size: 11.5px; font-weight: 600; white-space: nowrap; }
+.dial-t[hidden] { display: none; }
+.dial-t.miss { font-weight: 500; color: var(--text-3); }
+.t-ok { color: #9ff0db; } .t-warm { color: #f0b04a; } .t-hot { color: #ff6b5a; }
+#app.theme-light .t-ok { color: #0f8a6c; } #app.theme-light .t-warm { color: #b8740c; } #app.theme-light .t-hot { color: #d23a2a; }
+.pc-facts dd.miss { color: var(--text-3); font-weight: 400; }
+.pc-facts dd[class^="t-"] { font-weight: 600; }
+.pc-sense[hidden] { display: none; }
+.pc-hot { font-size: 12px; color: #f0b04a; }
+.pc-invite { display: flex; flex-direction: row; align-items: center; gap: 14px; flex-wrap: wrap; }
+.pc-invite[hidden] { display: none; }
+.pc-inv-t { flex: 1 1 260px; display: flex; flex-direction: column; gap: 3px; }
+.pc-inv-h { font-size: 14px; font-weight: 600; }
+.pc-inv-s { font-size: 12.5px; line-height: 1.4; color: var(--text-2); }
+.pc-inv-b { display: flex; gap: 8px; flex: none; }
+.pc-facts dd.t-ok { color: #9ff0db; } .pc-facts dd.t-warm { color: #f0b04a; } .pc-facts dd.t-hot { color: #ff6b5a; }
+#app.theme-light .pc-facts dd.t-ok { color: #0f8a6c; } #app.theme-light .pc-facts dd.t-warm { color: #b8740c; } #app.theme-light .pc-facts dd.t-hot { color: #d23a2a; }
+.pc-facts.pc-tl, .pc-facts.pc-pl { grid-template-columns: minmax(0, 1fr) auto; }
+.pc-tl dt, .pc-pl dt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pc-tl dd, .pc-pl dd { text-align: right; }
+.pc-pl dd.miss { grid-column: 1 / -1; text-align: left; white-space: normal; }
+
+/* ---- My page: card sizes (1.2). Small 1×1, Wide 2×1, Tall 1×2, Large 2×2 on four
+   columns; two columns in a narrow window. Gaps are filled from later cards, except
+   while dragging, so a card never jumps away from under the pointer. ---- */
+.mp-card.sz-W { grid-column: span 2; }
+.mp-card.sz-T { grid-row: span 2; }
+.mp-card.sz-L { grid-column: span 2; grid-row: span 2; }
+.mp-grid.sorting { grid-auto-flow: row; }
+@container main (max-width: 700px) {
+  .mp-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container main (max-width: 380px) {
+  .mp-grid { grid-template-columns: minmax(0, 1fr); }
+  .mp-card.sz-W, .mp-card.sz-L { grid-column: auto; }
+}
+.mp-card { overflow: hidden; }
+.mp-days { display: flex; flex-direction: column; margin-top: 2px; }
+.mp-drow { display: grid; grid-template-columns: minmax(0, 1fr) auto 34px 28px; align-items: center; gap: 8px; padding: 6px 0; font-size: 13px; border-top: 1px solid var(--hairline, rgba(255,255,255,.08)); }
+.mp-drow > span:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mp-drow b { text-align: right; font-weight: 600; }
+.mp-sizes { display: inline-flex; gap: 2px; padding: 2px; border-radius: 9px; background: rgba(0,0,0,0.4); }
+.mp-sz { width: 24px; height: 24px; display: grid; place-items: center; border-radius: 7px; font-size: 11.5px; font-weight: 700; color: var(--text-2); }
+.mp-sz:hover { background: rgba(255,255,255,0.14); color: #fff; }
+.mp-sz[aria-checked="true"] { background: #fff; color: #15131f; }
+/* While editing, a card's tools sit on a row of their own above it, so they fit a Small card */
+.mp-card .mp-tools { position: static; order: -1; align-self: stretch; justify-content: flex-end; flex-wrap: wrap; margin: -6px -6px 0 0; }
+.mp-card:is(.sz-S, .sz-T) .mp-grip { display: none; }
+
+/* ---- Settings motion (1.2). Switching category: the title and groups rise in, one
+   after another, and the chosen category's highlight fades up. Rows that appear later
+   (a switch's sub-rows, search matches, a group coming back) fade in. Row hovers ease.
+   None of it with reduced motion, or while a game runs. ---- */
+@keyframes set-rise { from { opacity: 0; transform: translateY(8px); } }
+@keyframes set-cur { from { background-color: transparent; } }
+@keyframes set-slide { from { opacity: 0; transform: translateX(14px); } }
+@keyframes set-slide-back { from { opacity: 0; transform: translateX(-14px); } }
+.settings.set-switch .set-dhead { animation: set-rise .32s var(--ease) both; }
+.settings.set-switch .set-pane:not([hidden]) > .set-group { animation: set-rise .38s var(--ease) both; }
+.settings.set-switch .set-pane > .set-group:nth-child(2) { animation-delay: .04s; }
+.settings.set-switch .set-pane > .set-group:nth-child(3) { animation-delay: .08s; }
+.settings.set-switch .set-pane > .set-group:nth-child(4) { animation-delay: .12s; }
+.settings.set-switch .set-pane > .set-group:nth-child(5) { animation-delay: .16s; }
+.settings.set-switch .set-pane > .set-group:nth-child(n+6) { animation-delay: .2s; }
+.settings.set-switch .set-cat[aria-current] { animation: set-cur .35s ease both; }
+/* Narrow window: the category slides in from the side, the list back from the other */
+@container main (max-width: 640px) {
+  .settings.set-switch[data-view="detail"] .set-detail { animation: set-slide .3s var(--ease) both; }
+  .settings.set-switch[data-view="list"] .set-side { animation: set-slide-back .3s var(--ease) both; }
+}
+.settings .set-card > :is(button, .choice-row):not(.set-page) { transition: background-color .18s ease, color .18s ease, opacity .22s ease, translate .22s var(--ease), display .22s allow-discrete; }
+.settings .set-cat { transition: background-color .18s ease, opacity .2s ease; }
+.settings .set-card > :not(.set-page, button, .choice-row), .settings .set-group, .settings .set-pane { transition: opacity .22s ease, translate .22s var(--ease), display .22s allow-discrete; }
+@starting-style {
+  .settings.settled .set-card > :not(.set-page), .settings.settled .set-group, .settings.settled .set-pane { opacity: 0; translate: 0 -4px; }
+}
+.settings .set-btn { transition: background-color .18s ease, transform .15s var(--ease); }
+.settings .set-btn:active:not(:disabled) { transform: scale(.96); }
+.settings .seg button { transition: background-color .2s ease, color .2s ease; }
+@media (prefers-reduced-motion: reduce) {
+  .settings *, .settings { animation: none !important; transition: none !important; }
+}
+#app.gaming .settings, #app.gaming .settings * { animation: none !important; transition: none !important; }
+/* A narrow group (a small window, or two groups side by side in a big one): choices go under their
+   label and share the row's width, so they neither run past its edge nor squeeze the words. Four or
+   more do this first, the rest in a very narrow one (rows with a layout of their own are left to it). */
+.set-group { container: group / inline-size; }
+@container group (max-width: 480px) {
+  .settings .choice-row:not(.lay-pick):has(> .seg > :nth-child(4)) { flex-wrap: wrap; row-gap: 8px; padding-block: 10px; }
+  .settings .choice-row:not(.lay-pick):has(> .seg > :nth-child(4)) > .set-lab { flex: 1 1 100%; }
+  .settings .choice-row:not(.lay-pick) > .seg:has(> :nth-child(4)) { display: flex; flex: 1 1 100%; min-width: 0; }
+  .settings .choice-row:not(.lay-pick) > .seg:has(> :nth-child(4)) button { flex: 1 1 auto; min-width: 0; padding-inline: 4px; text-align: center; justify-content: center; }
+}
+@container group (max-width: 300px) {
+  .settings .set-page .set-key { display: none; }
+  .settings .seg:has(> :nth-child(5)) { flex-wrap: wrap; border-radius: 14px; }
+  .settings .set-action { flex-wrap: wrap; row-gap: 6px; padding-block: 10px; }
+  .settings .set-action > .set-lab { flex: 1 1 100%; }
+  .settings .choice-row:not(.lay-pick):has(> .seg) { flex-wrap: wrap; row-gap: 8px; padding-block: 10px; }
+  .settings .choice-row:not(.lay-pick):has(> .seg) > .set-lab { flex: 1 1 100%; }
+  .settings .choice-row:not(.lay-pick) > .seg { display: flex; flex: 1 1 100%; min-width: 0; }
+  .settings .choice-row:not(.lay-pick) > .seg button { flex: 1 1 auto; min-width: 0; padding-inline: 4px; text-align: center; justify-content: center; }
+}
+/* A narrow window: the Sunrise date picker goes under its label instead of squeezing it */
+@container main (max-width: 640px) {
+  .settings .choice-row:has(> .ssn-prev) { flex-wrap: wrap; padding-bottom: 8px; }
+  .settings .choice-row:has(> .ssn-prev) > .set-lab { flex: 1 1 100%; }
+  .ssn-prev { margin-left: auto; }
+}
+@container main (max-width: 330px) { .set-dt { font-size: 19px; } }
+.mp-card:is(.sz-S, .sz-T) .mp-name { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }

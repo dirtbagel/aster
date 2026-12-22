@@ -4,7 +4,7 @@ import { invoke } from '@tauri-apps/api/core';
 import { open } from '@tauri-apps/plugin-dialog';
 import { loadPlugins, pluginList, setEnabled } from './plugins.js';
 import { COMMANDS } from './commands.js';
-import { toast } from './util.js';
+import { mk, toast } from './util.js';
 import { play } from './sounds.js';
 import './plugins.css';
 
@@ -14,7 +14,6 @@ const PLAY_CMDS = ['play-pause', 'play', 'pause', 'next', 'previous', 'sleep-15'
 let asking = null; // { kind: 'replace' | 'remove', id, name, path } while a question is showing
 let busy = false;
 
-const mk = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text) n.textContent = text; return n; };
 const btn = (text, fn, label) => {
   const b = mk('button', 'set-btn', text);
   b.type = 'button';
@@ -24,7 +23,7 @@ const btn = (text, fn, label) => {
 };
 
 /** What a plugin may do, in plain words, one phrase each. */
-export function accessWords(a) {
+function accessWords(a) {
   const out = [];
   if (a.nowPlaying) out.push('Reads what\'s playing');
   if (a.weather) out.push('Reads the weather');

@@ -1,7 +1,7 @@
 // Extras: one shared store for every optional touch (glow pulse, seasonal, sounds...).
 // A feature calls registerExtra() once when its module loads, reads its value with
 // extra(key), and listens for 'aster:extras' to react to changes. Settings shows
-// every registered extra in the category its settings.js mapping names (any it doesn't name go under General › More).
+// every registered extra in the place set-panes.js gives it (any it doesn't name go under General › More).
 //
 //   registerExtra({ key: 'seasonal', label: 'Seasonal touches', hint: '...', def: true })
 //   registerExtra({ key: 'soundVol', label: 'Sound volume', def: 'low',
@@ -37,17 +37,19 @@ export function extra(key) {
   return list.find((d) => d.key === key)?.def;
 }
 
-export function setExtra(key, value) {
+function setExtra(key, value) {
   saved[key] = value;
   try { localStorage.setItem(STORE, JSON.stringify(saved)); } catch { /* storage full: keep in memory */ }
   window.dispatchEvent(new CustomEvent('aster:extras', { detail: { key, value } }));
 }
 
-// Builds the rows for Settings. `sw` is Settings' own switch maker so the look matches.
-export function extrasRows(sw) {
+export const extraKeys = () => list.map((d) => d.key);
+
+// Builds the rows for the settings named in `keys`, in that order. `sw` is Settings' own switch
+// maker so the look matches; `signal` ends when Settings is drawn again.
+export function extrasRows(sw, keys, signal) {
   const rows = [];
-  const byParent = new Map();
-  for (const d of list) {
+  for (const d of keys.map((k) => list.find((x) => x.key === k)).filter(Boolean)) {
     let row;
     if (d.choices) {
       row = document.createElement('div');
@@ -80,16 +82,12 @@ export function extrasRows(sw) {
     }
     row.dataset.extra = d.key;
     if (d.parent) {
+      // Shows only while the switch it belongs to is on.
       row.classList.add('x-sub');
       row.hidden = !extra(d.parent);
-      if (!byParent.has(d.parent)) byParent.set(d.parent, []);
-      byParent.get(d.parent).push(row);
+      window.addEventListener('aster:extras', () => { row.hidden = !extra(d.parent); }, { signal });
     }
     rows.push(row);
-  }
-  for (const [p, kids] of byParent) {
-    const parent = rows.find((r) => r.dataset.extra === p);
-    parent?.addEventListener('click', () => kids.forEach((k) => { k.hidden = !extra(p); }));
   }
   return rows;
 }

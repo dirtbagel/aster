@@ -1,6 +1,6 @@
 /* The sky behind Aster, shared by the desktop window and the phone page (1.7): the album
    colours as soft blobs, the album light and its breathing, the living background (the sky
-   outside, rain and snow) and the faint stars on the Music page. style.css has what is only
+   outside, rain and snow) and the faint stars on the Music page. styles/ has what is only
    the desktop's (where the light sits on each page, the sidebar's stars and weather).
    The phone page imports this file too, so both stay the same sky. */
 @property --bg { syntax: '<color>'; inherits: true; initial-value: #141420; }
@@ -67,12 +67,7 @@
 /* ---- My page: a soft album wash over the page colour ----
    The album's two main colours glow in from the top corners, low enough
    that cards and text keep the lead. Follows the album as it changes. */
-.pb-mine::before { content: ''; position: absolute; inset: 0; opacity: .28; transition: opacity .6s ease;
-  background:
-    radial-gradient(70% 45% at 10% 8%, var(--c1), transparent 70%),
-    radial-gradient(65% 50% at 95% 35%, var(--c2), transparent 70%),
-    radial-gradient(80% 40% at 40% 75%, color-mix(in srgb, var(--c3) 70%, transparent), transparent 70%); }
-#app:not(.is-playing) .pb-mine::before { opacity: .18; }
+.pb-mine::before { content: ''; position: absolute; inset: 0; transition: opacity .6s ease; }
 /* Fuller on My page: more album colour across the page. */
 .pb-mine::before { opacity: .42;
   background:
@@ -88,14 +83,11 @@
 /* A soft oval rising from the bottom, brightest album colour in the middle */
 .album-light {
   position: absolute; left: -35%; right: -35%; bottom: -24%; height: 48%; border-radius: 50%;
-  background: radial-gradient(closest-side, var(--c3), var(--c3) 14%, color-mix(in srgb, var(--c1) 90%, transparent) 42%, color-mix(in srgb, var(--c2) 55%, transparent) 70%, transparent);
   opacity: 0; transform-origin: 50% 100%;
   transition: opacity .6s ease, transform 1.2s cubic-bezier(.2,.7,.2,1);
 }
 /* A brighter core at the centre of the glow (the panel behind it is untouched) */
-.album-light::after { content: ''; position: absolute; left: 30%; right: 30%; top: 22%; bottom: 22%; border-radius: 50%;
-  background: radial-gradient(closest-side, color-mix(in srgb, var(--c3) 55%, #fff), color-mix(in srgb, var(--c3) 70%, transparent) 45%, transparent);
-  mix-blend-mode: screen; }
+.album-light::after { content: ''; position: absolute; border-radius: 50%; }
 
 @media (prefers-reduced-motion: reduce) { .album-light, .ambient::after, .page-bg { transition: none; } }
 
@@ -106,8 +98,7 @@
     radial-gradient(closest-side at 76% 60%, color-mix(in srgb, var(--c2) 65%, transparent), transparent 80%),
     radial-gradient(closest-side, var(--c3), var(--c3) 14%, color-mix(in srgb, var(--c1) 90%, transparent) 42%, color-mix(in srgb, var(--c2) 55%, transparent) 70%, transparent);
 }
-.album-light::after { mix-blend-mode: normal;
-  background: radial-gradient(closest-side, color-mix(in srgb, var(--c3) 40%, #fff) 0%, color-mix(in srgb, var(--c3) 80%, transparent) 40%, transparent); }
+.album-light::after { mix-blend-mode: normal; }
 /* Polish: the core glows instead of glaring. A light source should read as
    colour, never as a white-hot bulb, so the white is cut back and the core is
    spread wider and softer (the way iOS lights a lock screen behind artwork). */

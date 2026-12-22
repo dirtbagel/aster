@@ -19,7 +19,7 @@ export const el = {
   layout: document.querySelector('.layout'), top: document.querySelector('.top'),
   topRight: document.querySelector('.top-right'), panel: document.querySelector('.panel'),
   metaRow: document.querySelector('.meta-row'), queue: document.querySelector('.queue'),
-  rail: $('rail'), settings: $('settings'),
+  rail: $('rail'), launcher: $('launcher'), thumb: $('np-thumb-img'), settings: $('settings'),
 };
 
 // Reduced motion (Windows' animation setting).

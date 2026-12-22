@@ -17,7 +17,7 @@ const TINTS = ['#ffffff', '#dfe8ff', '#fff0dc'];
  * Every star's place in the sky at `date` from `lat`, `lon`: { alt, az, mag, tint } with alt and
  * az in radians and az measured from the south towards the west (as SunCalc does).
  */
-export function starsAt(date, lat, lon) {
+function starsAt(date, lat, lon) {
   const jd = date.getTime() / 86_400_000 + 2440587.5;
   const lst = ((280.46061837 + 360.98564736629 * (jd - 2451545) + lon) % 360 + 360) % 360;
   const phi = lat * RAD, sp = Math.sin(phi), cp = Math.cos(phi);
@@ -46,7 +46,7 @@ export const facing = (lat) => (lat >= 0 ? 0 : Math.PI);
  * near the bottom and the zenith at the top. The same scale both ways, and each degree of direction
  * shrinks with height (as it does on the sky), so the figures keep their shapes.
  */
-export function backdropXY(alt, az, lat, w, h) {
+function backdropXY(alt, az, lat, w, h) {
   const s = (h * 0.95) / 88;
   const d = wrap(az - facing(lat));
   return [w / 2 + (d / RAD) * Math.cos(alt) * s, h * 0.95 - (alt / RAD) * s];
@@ -96,7 +96,7 @@ export function backdropSky(date, lat, lon, w, h) {
 
 /**
  * World › Sky view's stars and figures, drawn `w` wide with its own `xy(azFromSouth, alt)`. Each figure
- * is a group that names itself on hover or focus (style.css shows the name).
+ * is a group that names itself on hover or focus (night.css shows the name).
  */
 export function skyViewStars(date, lat, lon, xy, opacity, w) {
   if (opacity <= 0) return '';

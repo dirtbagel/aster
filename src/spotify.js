@@ -1,14 +1,12 @@
 // Spotify: Up next, jumping ahead in it, links that open in Spotify, Like and
 // Add to playlist, and the Connect screen.
 import { invoke } from '@tauri-apps/api/core';
-import { toast, trapTab } from './util.js';
+import { redrawSettings, toast, trapTab } from './util.js';
 import './player.js'; // runs before this module (load order: see main.js)
 import { seen, setSpotifyState, snap, spotify } from './state.js';
 import { el } from './dom.js';
 import { fmt, send } from './player.js';
-import { renderSettings } from './settings.js';
 import { infoTrackChanged } from './songinfo.js';
-import { page } from './pages.js';
 
 // ---------- Up next ----------
 // Windows doesn't expose queues. For Spotify, a connected account fills it in.
@@ -33,7 +31,7 @@ function spotifyFailed(e) {
   current = null;
   renderQueue();
   renderTrackActions();
-  if (page === 'settings') renderSettings();
+  redrawSettings();
   toast('Spotify was disconnected. Connect it again to use Up next.');
 }
 
@@ -410,7 +408,7 @@ el.setupGo.onclick = async () => {
     renderQueue();
     loadQueue();
     renderTrackActions();
-    if (page === 'settings') renderSettings();
+    redrawSettings();
   } catch (e) {
     if (String(e) !== 'Cancelled') {
       el.setupError.textContent = String(e);
@@ -430,6 +428,6 @@ export async function disconnectSpotify() {
   queue = null;
   renderQueue();
   renderTrackActions();
-  if (page === 'settings') renderSettings();
+  redrawSettings();
 }
 
