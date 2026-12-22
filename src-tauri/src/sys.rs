@@ -14,6 +14,7 @@
 //! - Game: a running program installed under a Steam, Epic, Xbox, Riot, GOG,
 //!   EA or Ubisoft games folder. Its session starts when that process started.
 
+use crate::bell::Bell;
 use serde::Serialize;
 use std::collections::{HashMap, VecDeque};
 use std::path::Path;
@@ -59,6 +60,7 @@ pub fn game_ignore(names: Vec<String>) {
 #[tauri::command]
 pub fn sys_enable(on: bool) {
     ENABLED.store(on, Ordering::Relaxed);
+    ring();
 }
 
 /// While Aster is on screen but no page shows readings, keep a light history (CPU,
@@ -67,6 +69,7 @@ static HISTORY: AtomicBool = AtomicBool::new(false);
 #[tauri::command]
 pub fn sys_history(on: bool) {
     HISTORY.store(on, Ordering::Relaxed);
+    ring();
 }
 
 #[derive(Serialize, Clone, Copy)]
@@ -82,6 +85,20 @@ static DASH: AtomicBool = AtomicBool::new(false);
 #[tauri::command]
 pub fn sys_dash(on: bool) {
     DASH.store(on, Ordering::Relaxed);
+    ring();
+}
+
+/// The sampling and ping loops sleep on these while nothing wants readings.
+static BELL: Bell = Bell::new();
+static PING_BELL: Bell = Bell::new();
+fn ring() {
+    BELL.ring();
+    PING_BELL.ring();
+}
+
+/// The PC stats page or the dashboard is showing full readings.
+fn showing() -> bool {
+    ENABLED.load(Ordering::Relaxed) || DASH.load(Ordering::Relaxed)
 }
 
 /// Look for the PC sensors add-on again on the next reading.
@@ -227,6 +244,9 @@ struct Game {
     started_ms: i64,
 }
 
+/// How often to look for a running game, whatever page is open.
+const GAME_EVERY: Duration = Duration::from_secs(5);
+
 pub fn spawn(app: AppHandle) {
     let pings: Arc<Mutex<VecDeque<f64>>> = Arc::new(Mutex::new(VecDeque::new()));
     {
@@ -252,12 +272,24 @@ pub fn spawn(app: AppHandle) {
         let mut tick: u64 = 0;
         let mut sensors = crate::sensors::Sensors::default();
         let mut sensed: Option<crate::sensors::Readings> = None;
+        let mut resting = true;
         loop {
-            std::thread::sleep(Duration::from_secs(1));
+            if showing() || HISTORY.load(Ordering::Relaxed) {
+                if resting {
+                    // Only a starting point: the first real reading comes a second later.
+                    cpu.sample();
+                    net.sample();
+                    resting = false;
+                }
+                std::thread::sleep(Duration::from_secs(1));
+            } else {
+                // Only the game check below still runs, every five seconds.
+                BELL.wait(GAME_EVERY);
+            }
             tick += 1;
             // The game check runs whatever page is open: the rest of the app
             // (Last played, the glow pausing while you play) depends on it.
-            if game_at.elapsed() >= Duration::from_secs(5) {
+            if game_at.elapsed() >= GAME_EVERY {
                 game_at = Instant::now();
                 let g = find_game().or_else(fullscreen_game);
                 if last_game.as_ref() != Some(&g) {
@@ -265,10 +297,10 @@ pub fn spawn(app: AppHandle) {
                     last_game = Some(g);
                 }
             }
-            if !ENABLED.load(Ordering::Relaxed)
-                && !DASH.load(Ordering::Relaxed)
-                && HISTORY.load(Ordering::Relaxed)
-            {
+            if resting {
+                continue;
+            }
+            if !showing() && HISTORY.load(Ordering::Relaxed) {
                 // The light history: three counters, the GPU's every fourth second. The GPU
                 // counters list every process's engines (the costliest reading here), and
                 // this runs whenever Aster is on screen, so it reads them half as often as
@@ -291,11 +323,12 @@ pub fn spawn(app: AppHandle) {
                 }
                 continue;
             }
-            if !ENABLED.load(Ordering::Relaxed) && !DASH.load(Ordering::Relaxed) {
+            if !showing() {
                 // Forget the deltas so the first sample after a pause isn't a spike.
                 cpu = CpuSampler::default();
                 net = NetSampler::default();
                 gpu_last = None;
+                resting = true;
                 continue;
             }
             let mut s = Stats {
@@ -737,11 +770,11 @@ fn ping_loop(pings: Arc<Mutex<VecDeque<f64>>>) {
                 p.clear();
             }
         }
-        if !ENABLED.load(Ordering::Relaxed) && !DASH.load(Ordering::Relaxed) {
+        if !showing() {
             if let Ok(mut p) = pings.lock() {
                 p.clear();
             }
-            std::thread::sleep(Duration::from_secs(1));
+            PING_BELL.wait(Duration::from_secs(600));
             continue;
         }
         let rtt = unsafe {

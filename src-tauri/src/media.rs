@@ -4,10 +4,12 @@
 
 use base64::Engine;
 use serde::{Deserialize, Serialize};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
 use std::time::{Duration, Instant};
 use tauri::{AppHandle, Emitter};
 use windows::core::Result;
+use windows::Foundation::TypedEventHandler;
 use windows::Media::Control::{
     GlobalSystemMediaTransportControlsSession as Session,
     GlobalSystemMediaTransportControlsSessionManager as Manager,
@@ -16,7 +18,14 @@ use windows::Media::Control::{
 use windows::Media::MediaPlaybackAutoRepeatMode as RepeatMode;
 use windows::Storage::Streams::DataReader;
 
-const POLL: Duration = Duration::from_millis(400);
+/// Windows says when something changes (`Watch`). These are the back-up checks, for an
+/// app that changes without saying: slow, and slower while nobody can see the player.
+const CHECK: Duration = Duration::from_secs(3);
+const CHECK_UNSEEN: Duration = Duration::from_secs(10);
+/// While something is expected (a cover, the answer to a button, a failed call's retry).
+const SOON: Duration = Duration::from_millis(400);
+/// An app can announce many changes at once; they are read together this long after the first.
+const GATHER: Duration = Duration::from_millis(60);
 /// Wait this long after a track change before reading the cover, so apps that
 /// update the title before the thumbnail don't hand us the previous cover.
 const ART_SETTLE: Duration = Duration::from_millis(500);
@@ -72,6 +81,9 @@ pub enum Command {
     },
     /// Re-send the current state (the window just loaded).
     Refresh,
+    /// Windows says the session, song, playback or position changed.
+    #[serde(skip)]
+    Changed,
 }
 
 #[derive(Serialize, Clone, PartialEq, Default)]
@@ -115,24 +127,102 @@ struct Art {
 
 pub fn spawn(app: AppHandle) -> Sender<Command> {
     let (tx, rx) = mpsc::channel();
+    let bell = tx.clone();
     std::thread::spawn(move || {
         unsafe {
             let _ = windows::Win32::System::WinRT::RoInitialize(
                 windows::Win32::System::WinRT::RO_INIT_MULTITHREADED,
             );
         }
-        run(app, rx);
+        run(app, rx, bell);
     });
     tx
 }
 
-fn run(app: AppHandle, rx: Receiver<Command>) {
+/// One `Changed` waits in the queue at a time, however many changes Windows announces.
+static TOLD: AtomicBool = AtomicBool::new(false);
+
+fn tell(tx: &Sender<Command>) {
+    if !TOLD.swap(true, Ordering::AcqRel) {
+        let _ = tx.send(Command::Changed);
+    }
+}
+
+/// Windows' announcements for the session being shown. Dropping it stops them.
+struct Watch {
+    session: Session,
+    media: Option<i64>,
+    playback: Option<i64>,
+    timeline: Option<i64>,
+}
+
+impl Watch {
+    fn new(session: &Session, tx: &Sender<Command>) -> Watch {
+        let (a, b, c) = (tx.clone(), tx.clone(), tx.clone());
+        Watch {
+            media: session
+                .MediaPropertiesChanged(&TypedEventHandler::new(move |_, _| {
+                    tell(&a);
+                    Ok(())
+                }))
+                .ok(),
+            playback: session
+                .PlaybackInfoChanged(&TypedEventHandler::new(move |_, _| {
+                    tell(&b);
+                    Ok(())
+                }))
+                .ok(),
+            timeline: session
+                .TimelinePropertiesChanged(&TypedEventHandler::new(move |_, _| {
+                    tell(&c);
+                    Ok(())
+                }))
+                .ok(),
+            session: session.clone(),
+        }
+    }
+}
+
+impl Drop for Watch {
+    fn drop(&mut self) {
+        if let Some(t) = self.media {
+            let _ = self.session.RemoveMediaPropertiesChanged(t);
+        }
+        if let Some(t) = self.playback {
+            let _ = self.session.RemovePlaybackInfoChanged(t);
+        }
+        if let Some(t) = self.timeline {
+            let _ = self.session.RemoveTimelinePropertiesChanged(t);
+        }
+    }
+}
+
+fn run(app: AppHandle, rx: Receiver<Command>, tx: Sender<Command>) {
     let manager = loop {
         match Manager::RequestAsync().and_then(|op| wait!(op, CMD_LIMIT)) {
             Ok(m) => break m,
             Err(_) => std::thread::sleep(Duration::from_secs(2)),
         }
     };
+
+    // For as long as Aster runs, so these are never taken back.
+    let (a, b) = (tx.clone(), tx.clone());
+    // Set when the list of apps changed: an app that closed and came back has the same
+    // name but a new session, which has to be watched afresh.
+    let stale = std::sync::Arc::new(AtomicBool::new(false));
+    let stale2 = stale.clone();
+    let _ = manager.CurrentSessionChanged(&TypedEventHandler::new(move |_, _| {
+        tell(&a);
+        Ok(())
+    }));
+    let _ = manager.SessionsChanged(&TypedEventHandler::new(move |_, _| {
+        stale2.store(true, Ordering::Release);
+        tell(&b);
+        Ok(())
+    }));
+    let mut watch: Option<(String, Watch)> = None;
+    // Look again soon until then: a button was pressed and its result is on the way.
+    let mut soon_until = Instant::now() + Duration::from_secs(2); // and just after start-up
 
     let mut selected: Option<String> = None;
     let mut last: Option<Snapshot> = None;
@@ -142,12 +232,13 @@ fn run(app: AppHandle, rx: Receiver<Command>) {
     let mut track_seen: (String, Instant) = (String::new(), Instant::now());
 
     loop {
-        // Poll less often while the player can't be seen (the page keeps the
-        // clock moving on its own; track changes still arrive within 1.5 s).
-        let wait = if crate::seen::SEEN.load(std::sync::atomic::Ordering::Relaxed) {
-            POLL
+        let cover_due = last.as_ref().is_some_and(|s| s.track_key != art_sent_for);
+        let wait = if fails > 0 || cover_due || Instant::now() < soon_until {
+            SOON
+        } else if crate::seen::SEEN.load(Ordering::Relaxed) {
+            CHECK
         } else {
-            Duration::from_millis(1500)
+            CHECK_UNSEEN
         };
         match rx.recv_timeout(wait) {
             Ok(Command::Select { id }) => selected = id,
@@ -155,7 +246,12 @@ fn run(app: AppHandle, rx: Receiver<Command>) {
                 last = None;
                 art_sent_for = String::from("\u{0}");
             }
+            Ok(Command::Changed) => {
+                std::thread::sleep(GATHER);
+                TOLD.store(false, Ordering::Release);
+            }
             Ok(cmd) => {
+                soon_until = Instant::now() + Duration::from_secs(2);
                 if let Some(s) = pick(&manager, &selected) {
                     let _ = apply(&s, cmd);
                     // Give the app a moment to publish its new state.
@@ -172,6 +268,14 @@ fn run(app: AppHandle, rx: Receiver<Command>) {
             selected = None;
         }
         let session = session.or_else(|| manager.GetCurrentSession().ok());
+
+        let id = session.as_ref().map(id_of);
+        if stale.swap(false, Ordering::AcqRel) || watch.as_ref().map(|w| &w.0) != id.as_ref() {
+            watch = None; // the old one stops before the new one starts
+            if let (Some(s), Some(id)) = (&session, id) {
+                watch = Some((id, Watch::new(s, &tx)));
+            }
+        }
 
         // One failed Windows call (it happens while an app is busy) shouldn't blank the
         // player: keep showing the last state, and only clear it after three failures in
@@ -352,7 +456,7 @@ fn apply(s: &Session, cmd: Command) -> Result<()> {
             };
             wait!(s.TryChangeAutoRepeatModeAsync(next)?, CMD_LIMIT)?;
         }
-        Command::Select { .. } | Command::Refresh => {}
+        Command::Select { .. } | Command::Refresh | Command::Changed => {}
     }
     Ok(())
 }

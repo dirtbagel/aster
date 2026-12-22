@@ -25,14 +25,21 @@ pub(crate) const USER_AGENT: &str = concat!(
     " (+https://github.com/dirtbagel/aster)"
 );
 
-/// A client that waits at most `timeout` for an answer. Building one can only
-/// fail if the system's TLS setup is broken; then a plain client is used.
-pub(crate) fn client(timeout: Duration) -> reqwest::Client {
+/// The start of every client: names Aster, and waits at most `timeout`.
+/// Always begin here: reqwest stops the program if no TLS provider is set.
+pub(crate) fn builder(timeout: Duration) -> reqwest::ClientBuilder {
+    // An error only means the updater has set the same one already.
+    #[allow(deprecated)] // the updater's choice; the newer one makes Aster much bigger
+    let _ = rustls::crypto::ring::default_provider().install_default();
     reqwest::Client::builder()
         .user_agent(USER_AGENT)
         .timeout(timeout)
-        .build()
-        .unwrap_or_default()
+}
+
+/// A client that waits at most `timeout` for an answer. Building one can only
+/// fail if the system's TLS setup is broken; then a plain client is used.
+pub(crate) fn client(timeout: Duration) -> reqwest::Client {
+    builder(timeout).build().unwrap_or_default()
 }
 
 pub(crate) fn http() -> &'static reqwest::Client {

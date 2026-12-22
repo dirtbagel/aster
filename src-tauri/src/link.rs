@@ -398,6 +398,7 @@ pub fn stop(app: &AppHandle) {
         i.proc.take()
     };
     PHONE_VIZ.store(false, Ordering::Relaxed);
+    crate::viz::BELL.ring();
     if let Some(p) = p {
         crate::link_watch::stopping(&link, p.pid);
         p.stop();

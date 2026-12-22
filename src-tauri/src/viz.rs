@@ -4,6 +4,7 @@
 //! stored: it runs an FFT and sends the window a few dozen band levels about
 //! 30 times a second, and only while the window asks for it.
 
+use crate::bell::Bell;
 use crate::volume::APP_PID;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
@@ -28,6 +29,8 @@ use windows::Win32::System::Threading::CreateEventW;
 use windows::Win32::System::Variant::VT_BLOB;
 
 static ON: AtomicBool = AtomicBool::new(false);
+/// Rung when the visualizer is wanted or not, or the app making the sound changes.
+pub static BELL: Bell = Bell::new();
 
 const N: usize = 2048; // FFT size
 pub const BANDS: usize = 40;
@@ -43,6 +46,7 @@ fn wanted() -> bool {
 #[tauri::command]
 pub fn viz_enable(on: bool) {
     ON.store(on, Ordering::Relaxed);
+    BELL.ring();
 }
 
 pub fn spawn(app: AppHandle) {
@@ -70,11 +74,15 @@ pub fn spawn(app: AppHandle) {
                 } else {
                     failed.1 = 0;
                 }
-            } else if !cleared {
+                // Never straight back into a capture that just ended.
+                std::thread::sleep(Duration::from_millis(200));
+                continue;
+            }
+            if !cleared {
                 let _ = app.emit("viz", vec![0u8; BANDS]);
                 cleared = true;
             }
-            std::thread::sleep(Duration::from_millis(200));
+            BELL.wait(Duration::from_secs(30));
         }
     });
 }
@@ -83,7 +91,7 @@ pub fn spawn(app: AppHandle) {
 fn rest(total: Duration, pid: u32) {
     let until = Instant::now() + total;
     while Instant::now() < until && wanted() && APP_PID.load(Ordering::Relaxed) == pid {
-        std::thread::sleep(Duration::from_millis(200));
+        BELL.wait(until.saturating_duration_since(Instant::now()));
     }
 }
 

@@ -3,6 +3,7 @@
 mod about;
 mod appdirs;
 mod apps;
+mod bell;
 mod control;
 mod games;
 mod gaming;
@@ -28,6 +29,7 @@ mod sys;
 mod update;
 mod viz;
 mod volume;
+mod volume_watch;
 mod world;
 mod xbox;
 
@@ -61,7 +63,7 @@ fn memory_low(window: tauri::WebviewWindow, on: bool) -> Result<(), String> {
                 ICoreWebView2_19, COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_LOW,
                 COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_NORMAL,
             };
-            use windows_core_62::Interface;
+            use windows_core::Interface;
             let Ok(core) = wv.controller().CoreWebView2() else {
                 return;
             };

@@ -234,8 +234,14 @@ pub async fn weather(lat: f64, lon: f64) -> Result<Value, String> {
     };
     // Keep it until the service's Expires time (at least 10 minutes, at most 2 hours).
     let secs = expires
-        .and_then(|e| chrono::DateTime::parse_from_rfc2822(&e).ok())
-        .map(|t| (t.timestamp() - chrono::Utc::now().timestamp()).clamp(600, 7200))
+        .and_then(|e| {
+            time::OffsetDateTime::parse(&e, &time::format_description::well_known::Rfc2822).ok()
+        })
+        .map(|t| {
+            (t - time::OffsetDateTime::now_utc())
+                .whole_seconds()
+                .clamp(600, 7200)
+        })
         .unwrap_or(1800);
     *CACHE.lock().unwrap() = Some(Cached {
         url,
@@ -435,7 +441,7 @@ pub async fn weather_locate() -> Result<Place, String> {
         let g = Geolocator::new()?;
         let p = g
             .GetGeopositionAsync()?
-            .get()?
+            .join()?
             .Coordinate()?
             .Point()?
             .Position()?;

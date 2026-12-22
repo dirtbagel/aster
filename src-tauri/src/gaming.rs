@@ -45,10 +45,14 @@ const BROWSER_ARGS: &str =
 // ---------- Temperatures ----------
 
 static WANT_TEMPS: AtomicBool = AtomicBool::new(false);
+static TEMPS_BELL: crate::bell::Bell = crate::bell::Bell::new();
 
 #[tauri::command]
 pub fn temps_enable(on: bool) {
     WANT_TEMPS.store(on, Ordering::Relaxed);
+    if on {
+        TEMPS_BELL.ring();
+    }
 }
 
 #[derive(Serialize, Clone, Default)]
@@ -64,10 +68,11 @@ pub fn spawn(app: AppHandle) {
         let mut gpu: Option<Option<GpuTemp>> = None;
         let mut cpu: Option<Option<CpuTemp>> = None;
         loop {
-            std::thread::sleep(Duration::from_secs(3));
             if !WANT_TEMPS.load(Ordering::Relaxed) {
+                TEMPS_BELL.wait(Duration::from_secs(600));
                 continue;
             }
+            std::thread::sleep(Duration::from_secs(3));
             let g = gpu.get_or_insert_with(GpuTemp::open);
             let c = cpu.get_or_insert_with(CpuTemp::open);
             let t = Temps {

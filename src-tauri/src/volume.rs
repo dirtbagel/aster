@@ -1,11 +1,14 @@
 //! Volume of the app that's playing (its slider in the Windows volume mixer),
 //! through Core Audio's per-app audio sessions. If that app has no audio
 //! session we can match, it falls back to the Windows master volume.
-//! A small thread watches it so changes made elsewhere show up here too.
+//! Windows announces changes made elsewhere (volume_watch.rs), so they show up here
+//! too; a small thread reads them, and looks by itself only now and then.
 
+use crate::volume_watch::{Devices, Teller, Watch};
 use serde::Serialize;
+use std::sync::atomic::Ordering;
 use std::sync::mpsc::{self, Receiver, Sender};
-use std::sync::Mutex;
+use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
 use tauri::{AppHandle, Emitter, State};
 use windows::core::{Interface, PWSTR};
@@ -24,7 +27,19 @@ use windows::Win32::System::Threading::{
     OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION,
 };
 
-enum Cmd {
+/// Back-up times, for a change Windows didn't announce: reading the level, and looking
+/// up devices and sessions again. The second of each is while nobody can see the player.
+const READ: [Duration; 2] = [Duration::from_secs(5), Duration::from_secs(15)];
+const SCAN: [Duration; 2] = [Duration::from_secs(15), Duration::from_secs(45)];
+/// Announcements come in bursts (a fade, an app opening): read once per this long.
+const GATHER: Duration = Duration::from_millis(60);
+const SOON: Duration = Duration::from_millis(300);
+
+pub(crate) enum Cmd {
+    /// A volume or mute changed.
+    Changed,
+    /// A device or session came or went, or another app is being shown.
+    Rescan,
     Set {
         level: Option<f32>,
         muted: Option<bool>,
@@ -39,12 +54,18 @@ pub static APP_PID: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32:
 /// The media source being shown: (app id from Windows, friendly name).
 static TARGET: Mutex<(String, String)> = Mutex::new((String::new(), String::new()));
 
+static TELLER: OnceLock<Teller> = OnceLock::new();
+
 /// Called by the media thread with the source it's showing.
 pub fn set_target(id: &str, name: &str) {
     if let Ok(mut t) = TARGET.lock() {
-        if t.0 != id {
-            *t = (id.to_string(), name.to_string());
+        if t.0 == id {
+            return;
         }
+        *t = (id.to_string(), name.to_string());
+    }
+    if let Some(t) = TELLER.get() {
+        t.rescan();
     }
 }
 
@@ -75,11 +96,13 @@ pub fn volume_set(
 
 pub fn spawn(app: AppHandle) -> Volume {
     let (tx, rx) = mpsc::channel();
+    let teller = Teller::new(tx.clone());
+    let _ = TELLER.set(teller.clone());
     std::thread::spawn(move || {
         unsafe {
             let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
         }
-        run(app, rx);
+        run(app, rx, teller);
     });
     Volume(Mutex::new(tx))
 }
@@ -136,11 +159,11 @@ fn matches(target: &str, exe: &str, aumid: Option<&str>) -> bool {
 }
 
 /// Every live audio session, on any output device, that belongs to the target app.
-fn app_sessions(target: &str) -> Vec<ISimpleAudioVolume> {
+fn app_sessions(target: &str, watch: &mut Watch) -> Vec<ISimpleAudioVolume> {
     let mut out = Vec::new();
     let mut first_pid = 0u32;
     if target.is_empty() {
-        APP_PID.store(0, std::sync::atomic::Ordering::Relaxed);
+        set_pid(0);
         return out;
     }
     let me = std::process::id();
@@ -159,6 +182,8 @@ fn app_sessions(target: &str) -> Vec<ISimpleAudioVolume> {
             let Ok(list) = mgr.GetSessionEnumerator() else {
                 continue;
             };
+            // After GetSessionEnumerator, as Windows needs for it to announce new ones.
+            watch.sessions_of(&mgr);
             for j in 0..list.GetCount().unwrap_or(0) {
                 let Ok(ctl) = list.GetSession(j) else {
                     continue;
@@ -192,6 +217,7 @@ fn app_sessions(target: &str) -> Vec<ISimpleAudioVolume> {
                     {
                         active_pid = pid;
                     }
+                    watch.session(&ctl);
                     if let Ok(v) = ctl.cast::<ISimpleAudioVolume>() {
                         out.push(v);
                     }
@@ -202,11 +228,19 @@ fn app_sessions(target: &str) -> Vec<ISimpleAudioVolume> {
             first_pid = active_pid;
         }
     }
-    APP_PID.store(first_pid, std::sync::atomic::Ordering::Relaxed);
+    set_pid(first_pid);
     out
 }
 
-fn run(app: AppHandle, rx: Receiver<Cmd>) {
+fn set_pid(pid: u32) {
+    if APP_PID.swap(pid, Ordering::Relaxed) != pid {
+        crate::viz::BELL.ring();
+    }
+}
+
+fn run(app: AppHandle, rx: Receiver<Cmd>, teller: Teller) {
+    let mut watch = Watch::new(&teller);
+    let _devices = Devices::new(enumerator(), &teller); // for as long as Aster runs
     let mut ep: Option<IAudioEndpointVolume> = None;
     let mut sessions: Vec<ISimpleAudioVolume> = Vec::new();
     let mut target = String::new();
@@ -214,24 +248,40 @@ fn run(app: AppHandle, rx: Receiver<Cmd>) {
     // to play), so look them up again now and then.
     let mut scan_at = Instant::now() - Duration::from_secs(60);
     let mut last: Option<VolState> = None;
+    let mut again = true; // look again soon: the first look, or a session just went away
+    let mut set_at: Option<Instant> = None;
 
     loop {
-        let seen = crate::seen::SEEN.load(std::sync::atomic::Ordering::Relaxed);
-        let cmd = rx.recv_timeout(Duration::from_millis(if seen { 300 } else { 2000 }));
+        let unseen = usize::from(!crate::seen::SEEN.load(Ordering::Relaxed));
+        let cmd = rx.recv_timeout(if again { SOON } else { READ[unseen] });
+        again = false;
         if let Err(mpsc::RecvTimeoutError::Disconnected) = cmd {
             return;
         }
+        let mut rescan = false;
+        if let Ok(Cmd::Changed | Cmd::Rescan) = &cmd {
+            // Not while the slider here is being dragged, which would make it lag.
+            if set_at.is_none_or(|t| t.elapsed() > Duration::from_millis(500)) {
+                std::thread::sleep(GATHER);
+            }
+            rescan = teller.heard();
+        }
         let (id, name) = TARGET.lock().map(|t| t.clone()).unwrap_or_default();
         let id = id.to_lowercase();
-        if id != target || scan_at.elapsed() > Duration::from_secs(if seen { 3 } else { 15 }) {
+        if rescan || id != target || scan_at.elapsed() > SCAN[unseen] {
             target = id;
-            sessions = app_sessions(&target);
+            watch.clear(); // the old announcements stop before the new ones start
+            sessions = app_sessions(&target, &mut watch);
             ep = endpoint();
+            if let Some(e) = &ep {
+                watch.endpoint(e);
+            }
             scan_at = Instant::now();
         }
 
         let mut force = false;
         if let Ok(Cmd::Set { level, muted }) = &cmd {
+            set_at = Some(Instant::now());
             unsafe {
                 if !sessions.is_empty() {
                     for s in &sessions {
@@ -273,6 +323,7 @@ fn run(app: AppHandle, rx: Receiver<Cmd>) {
         if read_app.is_none() && !sessions.is_empty() {
             sessions.clear(); // the session went away; rescan next time
             scan_at = Instant::now() - Duration::from_secs(60);
+            again = true;
         }
         let now = read_app
             .or_else(|| {

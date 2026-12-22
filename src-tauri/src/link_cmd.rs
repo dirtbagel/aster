@@ -229,6 +229,7 @@ pub fn link_gaming(app: AppHandle, on: bool) {
         i.want_viz
     };
     PHONE_VIZ.store(want && !on, Ordering::Relaxed);
+    crate::viz::BELL.ring();
     link.send(&json!({ "t": "gaming", "on": on }));
 }
 
