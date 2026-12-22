@@ -3,8 +3,8 @@
 import { TEST_WEATHER, debugNow, resetDebug, setDebug, testMoon, testingWeather } from './debug.js';
 import { moonSvg } from './moon-svg.js';
 import { moonName } from './world.js';
+import { mk } from './util.js';
 
-const mk = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
 
 // A label, a slider and what it stands at.
 function slider(label, get, set, says) {

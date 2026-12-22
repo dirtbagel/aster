@@ -1,4 +1,4 @@
-// The night sky on the backdrop (1.8, each its own switch under Settings › Appearance › Effects,
+// The night sky on the backdrop (1.8, each its own switch under Settings › Appearance › Stars and sky,
 // all off at first):
 // - Real constellations: at night the stars behind the Music page are the bright stars really
 //   above your weather place, with faint lines joining the main constellations (sky-real.js).

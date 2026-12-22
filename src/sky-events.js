@@ -1,6 +1,6 @@
 // Sky events for the backdrop (1.8): meteor shower nights, the aurora, and eclipses.
 //
-// - Meteor nights: the shower list Sky alerts already keeps (sky-alerts.js). On the night of a
+// - Meteor nights: the shower list Sky alerts uses too (sky-sums.js). On the night of a
 //   peak, and the nights either side, the backdrop's falling stars come far more often and the
 //   Weather page names the shower.
 // - Aurora: NOAA SWPC's planetary K index (US government, public domain), the latest reading,
@@ -12,7 +12,7 @@
 //   Good to about a minute, but never a guide for where to stand or when it is safe to look.
 import SunCalc from 'suncalc';
 import { invoke } from '@tauri-apps/api/core';
-import { magLat, nextShower, reachAt } from './sky-alerts.js';
+import { magLat, nextShower, reachAt } from './sky-sums.js';
 import { readJson } from './util.js';
 import { LUNAR, SOLAR } from './eclipse-data.js';
 

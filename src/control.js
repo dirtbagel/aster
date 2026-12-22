@@ -5,7 +5,7 @@
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { COMMANDS, nowPlaying, onStatus, runCommand } from './commands.js';
-import { toast } from './util.js';
+import { mk, toast } from './util.js';
 import { play } from './sounds.js';
 import './plugins.css';
 
@@ -112,7 +112,6 @@ export async function initControl() {
   else state = await invoke('control_state').catch(() => state);
 }
 
-const mk = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text) n.textContent = text; return n; };
 const btn = (text, fn, label) => {
   const b = mk('button', 'set-btn', text);
   b.type = 'button';

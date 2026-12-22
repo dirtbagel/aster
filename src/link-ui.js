@@ -11,13 +11,12 @@ import { listen } from '@tauri-apps/api/event';
 import { errText, link, linkOff, linkReset, onLink } from './link.js';
 import { openSettingsAt } from './settings.js';
 import { el } from './dom.js';
-import { toast, trapTab } from './util.js';
+import { mk, toast, trapTab } from './util.js';
 import { play } from './sounds.js';
 import './link.css';
 
 const PHONE = '<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>';
 const svg = (inner, size = 15, fill = 'none') => `<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" fill="${fill}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${inner}</svg>`;
-const mk = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
 
 // ---------- The light ----------
 const wrap = mk('span', 'lk-wrap');

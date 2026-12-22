@@ -26,7 +26,7 @@ import './extras.js';
 import { ambienceWantsWeather, gameCalm } from './ambience.js';
 import { initGaming, linkChanged } from './gaming.js';
 import { dashOpen, initDashboard } from './dashboard.js';
-import { esc, toast, trapTab } from './util.js';
+import { esc, redrawSettings, toast, trapTab } from './util.js';
 import { showSys, sysHistoryWhen, sysPoint, sysShownWhen, sysUpdate } from './pcstats.js';
 import { weatherCheck, weatherShownWhen } from './weather.js';
 import './notes.js';
@@ -48,11 +48,12 @@ import './layouts.js';
 import './cover-motion.js';
 
 // The app's own modules. pages.js must be imported first: each of them imports the one
-// before it (pages → window → visualizer → songinfo → keys → settings → spotify → player),
-// so they run in that order, player first, exactly as the sections of the old single
-// main.js did. Their other imports between each other only hand over functions and state.
+// before it (pages → window → visualizer → songinfo → spotify → player), so they run in
+// that order, player first. Their other imports between each other only hand over functions
+// and state, for use later: a module that needs one of the others while it loads can stop
+// Aster from starting, which scripts/check-start.mjs looks for in every build.
 import './pages.js';
-import { dull, seen, spotify, locked, appName, setSpotifyState, setSeenState, setBootedState } from './state.js';
+import { dull, page, seen, spotify, locked, appName, setSpotifyState, setSeenState, setBootedState } from './state.js';
 import { el, calm } from './dom.js';
 import { send, render, tick, showArt, applyPalette, basePalette, choosePalette, vol, setVolState, volDragging, volSendAt, renderVol } from './player.js';
 import { openSetup } from './spotify.js';
@@ -60,13 +61,14 @@ import { startShortcuts } from './shortcuts.js';
 import { initControl } from './control.js';
 import { initLink, onLink } from './link.js';
 import { initLinkUi } from './link-ui.js';
-import { renderSettings, showSetting, mediaKeys, setMediaKeys } from './settings.js';
+import { showSetting } from './settings.js';
+import { mediaKeys, setMediaKeys } from './media-keys.js';
 import { toggleKeys } from './keys.js';
 import { setFlipped } from './songinfo.js';
 import { vizUpdate, vizFrame } from './visualizer.js';
 import { applyDull, applyDrag, setLocked, setAutostartState } from './window.js';
 import { runAndTell } from './commands.js';
-import { page, setPage, railBtns, viewEls } from './pages.js';
+import { setPage, railBtns } from './pages.js';
 // ---------- Start ----------
 
 // Readings are only fetched while their page is open (the weather also while the
@@ -79,7 +81,7 @@ for (const init of [initDaily, initSkyAlerts, initOverhead]) init({ seen: () => 
 initMine({ go: (p) => setPage(p), shown: () => page === 'mine', wants: () => { sysUpdate(); weatherCheck(); } });
 newsShownWhen(() => page === 'news');
 worldShownWhen(() => page === 'world');
-initLauncher(viewEls.launcher);
+initLauncher(el.launcher);
 initFocus({ mount: el.topRight });
 // Ctrl+K or / : search pages, games, notes, settings and actions
 const setting = (cat, group) => () => { setPage('settings'); showSetting(cat, group); };
@@ -100,9 +102,11 @@ initSearch({
     ['Breathing light', 'glow animation pulse', setting('appearance', 'Glow')],
     ['Dim at night', 'night dark hours brightness', setting('appearance', 'Night')],
     ['Clock', 'desk clock idle screen face flip analogue orbit words 12 24 hour seconds date', setting('appearance', 'Clock')],
-    ['Song mood', 'mood energy lively calm tempo stars dust aura speed', setting('appearance', 'Effects')],
-    ['Effects', 'living background rain snow stars', setting('appearance', 'Effects')],
-    ['Stars when paused', 'stars slow stop still pause', setting('appearance', 'Effects')],
+    ['Song mood', 'mood energy lively calm tempo stars dust aura speed', setting('appearance', 'Music')],
+    ['Living background', 'effects rain snow cloud fog wind storm frost real-time sky', setting('appearance', 'Background and weather')],
+    ['Stars and sky', 'effects constellations moon meteor aurora eclipse', setting('appearance', 'Stars and sky')],
+    ['Cover motion', 'effects album cover drift zoom', setting('appearance', 'Music')],
+    ['Stars when paused', 'stars slow stop still pause', setting('appearance', 'Stars and sky')],
     ['Debug', 'test weather moon phase rain snow storm fog try sky', setting('debug')],
     ['Seasons', 'seasonal touches season holiday christmas easter snow leaves aura', setting('appearance', 'Seasons')],
     ['Sidebar', 'pages order hide reorder menu', setting('sidebar')],
@@ -148,8 +152,8 @@ initControl().catch(console.error);
 // The phone link (Settings › Network access) and its status light and alert.
 onLink((l) => linkChanged(l.on));
 initLink().then(initLinkUi).catch(console.error);
-await initGaming({ repaint: () => applyPalette(basePalette), applyDull, settings: () => { if (page === 'settings') renderSettings(); } });
-await initDashboard({ settings: () => { if (page === 'settings') renderSettings(); } });
+await initGaming({ repaint: () => applyPalette(basePalette), applyDull, settings: redrawSettings });
+await initDashboard({ settings: redrawSettings });
 
 applyPalette(DEFAULT_PALETTE);
 choosePalette();

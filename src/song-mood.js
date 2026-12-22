@@ -1,4 +1,4 @@
-// Song mood (1.6, Settings › Appearance › Effects, off by default): Aster works out how lively
+// Song mood (1.6, Settings › Appearance › Music, off by default): Aster works out how lively
 // each song is (calm 0 to lively 1) and how bright it sounds (dark 0 to bright 1), and lets
 // that set the pace of the stars, the dust and the glow's breathing (sky-mood.js applies it).
 // - With Spotify connected: the song's energy, valence and tempo from ReccoBeats, the same

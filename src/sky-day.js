@@ -1,4 +1,4 @@
-// Real-time sky (1.8, Settings › Appearance › Effects): the living background's wash follows the
+// Real-time sky (1.8, Settings › Appearance › Background and weather): the living background's wash follows the
 // sun's real height through the whole day instead of switching between four looks. Night, blue
 // hour, dawn or dusk, golden hour, morning, midday and back again, from where the sun stands at
 // your weather place (SunCalc, on this PC), with a soft glow low on the side the sun is on.

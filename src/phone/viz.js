@@ -4,7 +4,8 @@
 // around the cover. Frames go at the PC's frame rate for phones, a frame that would move nothing
 // by half a pixel is skipped, and nothing is drawn while the page is hidden, the effects are off
 // or the music stops.
-import { FX_STYLES, clearFx, resetFx, vizFx } from '../viz-fx.js';
+import { FX_STYLES, resetFx, vizFx } from '../viz-fx.js';
+import { clearFx } from '../viz-paint.js';
 import { dull, fps, on, ph, phoneFx } from './state.js';
 import { wantViz } from './link.js';
 

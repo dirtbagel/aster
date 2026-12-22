@@ -15,7 +15,6 @@ import { lastQueueKey, loadQueue, queueTimer, renderLinks, renderQueue, renderTr
 import { infoTrackChanged } from './songinfo.js';
 import { vizUpdate } from './visualizer.js';
 import { coverMoving } from './cover-motion.js';
-import { viewEls } from './pages.js';
 
 export const send = (cmd) => invoke('media_command', { cmd }).catch((e) => console.error(e));
 
@@ -203,7 +202,7 @@ async function upgradeArt() {
     el.artImg.onload = () => { el.artImg.classList.add('shown'); fitArt(); };
     el.artImg.src = url;
     // My page and the small layouts show the cover through their own image
-    viewEls.thumb.src = url;
+    el.thumb.src = url;
     el.info.style.setProperty('--cover', `url("${url}")`);
   };
   img.onerror = () => { artUpgraded = false; artFinal = true; el.art.dataset.coverNote = `couldn't load the picture from ${from}`; fitArt(); };
@@ -226,7 +225,7 @@ export async function showArt({ trackKey, dataUrl }) {
   el.art.classList.remove('art-small');
   if (!dataUrl) {
     el.artImg.classList.remove('shown');
-    viewEls.thumb.removeAttribute('src');
+    el.thumb.removeAttribute('src');
     albumPalette = null;
     choosePalette();
     return;
@@ -254,7 +253,7 @@ export async function showArt({ trackKey, dataUrl }) {
     el.art.querySelectorAll('.art-prev:not(:last-of-type)').forEach((x) => x.remove());
     el.app.classList.toggle('pal-ease', !!extra('smoothChange') && !dull && !isGaming());
     el.artImg.src = dataUrl;
-    viewEls.thumb.src = dataUrl;
+    el.thumb.src = dataUrl;
     const probe = new Image();
     probe.onload = () => { if (artKey === trackKey && !artUpgraded) el.art.dataset.coverFrom = `Windows, ${probe.naturalWidth}px`; };
     probe.src = dataUrl;

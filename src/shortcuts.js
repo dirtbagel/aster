@@ -4,7 +4,7 @@
 import { register, unregister } from '@tauri-apps/plugin-global-shortcut';
 import { runAndTell } from './commands.js';
 import { isGaming } from './launcher.js';
-import { toast } from './util.js';
+import { mk, toast } from './util.js';
 import './plugins.css';
 
 const ACTIONS = [
@@ -121,7 +121,6 @@ function capture(action, again) {
   again();
 }
 
-const mk = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text) n.textContent = text; return n; };
 
 /** The "Global shortcuts" group for Settings › Keyboard. `again` redraws Settings. */
 export function globalKeysGroup(group, again) {

@@ -9,6 +9,7 @@
 // The flip's fold and the smooth seconds hand are transforms only, and both stay still with
 // reduced motion. This module reads nothing of the app's state, so both windows can use it.
 import './clock.css';
+import { mk } from './util.js';
 
 export const FACES = [['minimal', 'Minimal'], ['flip', 'Flip'], ['analogue', 'Analogue'], ['orbit', 'Orbit'], ['words', 'Words']];
 const FACE_KEYS = FACES.map(([k]) => k);
@@ -58,7 +59,6 @@ export function timeWords(d) {
 }
 
 // ---------- Building blocks ----------
-const mk = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
 const set = (n, t) => { if (n && n.textContent !== t) n.textContent = t; };
 const SVG = 'http://www.w3.org/2000/svg';
 const svgEl = (tag, attrs = {}) => { const n = document.createElementNS(SVG, tag); for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v); return n; };

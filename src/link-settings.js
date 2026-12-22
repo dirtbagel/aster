@@ -3,7 +3,7 @@
 // switch here can turn the link on (link.js › switchLink).
 import { invoke } from '@tauri-apps/api/core';
 import { errText, link, linkReset, offWhileGaming, phoneFps, phoneFx, refreshLink, setPhonePref, switchLink } from './link.js';
-import { toast } from './util.js';
+import { mk, toast } from './util.js';
 
 export const WARNING = [
   'Turning this on lets data leave Aster to devices on your home network, which carries a security risk.',
@@ -17,7 +17,6 @@ let devices = [];
 let entries = [];
 let timer = 0;
 
-const mk = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
 const button = (text, fn, cls = 'set-btn') => { const b = mk('button', cls, text); b.type = 'button'; b.onclick = fn; return b; };
 const row = (label, desc, ...right) => {
   const r = mk('div', 'choice-row set-action');
