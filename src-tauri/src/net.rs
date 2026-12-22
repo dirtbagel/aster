@@ -26,14 +26,27 @@ pub(crate) const USER_AGENT: &str = concat!(
 );
 
 /// The start of every client: names Aster, and waits at most `timeout`.
-/// Always begin here: reqwest stops the program if no TLS provider is set.
+/// Always begin here: reqwest stops the program if no TLS provider is set, and left to
+/// itself it has Windows check each site, which keeps some 40 MB of certificate lists in
+/// memory. Aster checks sites against Mozilla's list of trusted authorities instead.
 pub(crate) fn builder(timeout: Duration) -> reqwest::ClientBuilder {
     // An error only means the updater has set the same one already.
     #[allow(deprecated)] // the updater's choice; the newer one makes Aster much bigger
     let _ = rustls::crypto::ring::default_provider().install_default();
+    static TLS: OnceLock<rustls::ClientConfig> = OnceLock::new();
+    let tls = TLS.get_or_init(|| {
+        let mut roots = rustls::RootCertStore::empty();
+        roots.extend(webpki_roots::TLS_SERVER_ROOTS.iter().cloned());
+        let mut c = rustls::ClientConfig::builder()
+            .with_root_certificates(roots)
+            .with_no_client_auth();
+        c.alpn_protocols = vec!["http/1.1".into()]; // as reqwest sets it
+        c
+    });
     reqwest::Client::builder()
         .user_agent(USER_AGENT)
         .timeout(timeout)
+        .tls_backend_preconfigured(tls.clone())
 }
 
 /// A client that waits at most `timeout` for an answer. Building one can only

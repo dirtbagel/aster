@@ -17,7 +17,8 @@ getrandom = "0.2"
 tokio = { version = "1", features = ["net", "io-util", "time", "sync", "macros"] }
 # The same web client and TLS as the updater, so only one of each ships (net.rs sets it up)
 reqwest = { version = "0.13", default-features = false, features = ["form", "json", "query", "rustls-no-provider"] }
-rustls = { version = "0.23", default-features = false, features = ["ring"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+webpki-roots = "1"
 windows-core = "0.62"
 tauri-plugin-autostart = "2"
 tauri-plugin-window-state = "2"
