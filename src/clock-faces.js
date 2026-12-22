@@ -275,6 +275,7 @@ const plainSun = () => { const r = new Date(); r.setHours(6, 30, 0, 0); const s 
  * opts: size ('full', 'card' or 'tile'), face (to fix one face, as the previews do),
  * lines() → extra quiet lines under the clock (the song, the weather), sun() → { rise, set },
  * still() → true while nothing should move (a game, the dashboard's quiet mode),
+ * now() → another time to show (the live preview's slider),
  * prefs() → choices that override this window's own (the phone page takes the PC's).
  */
 export function createClock(host, opts = {}) {
@@ -302,7 +303,7 @@ export function createClock(host, opts = {}) {
         first = true;
       }
       if (!seen && !force) return;
-      const now = new Date();
+      const now = opts.now?.() ?? new Date();
       draw(now, p, first, still());
       first = false;
       box.classList.toggle('dk-12', p.hours === '12');

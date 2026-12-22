@@ -36,7 +36,7 @@ export function render(s) {
   el.sourceName.textContent = has ? s.activeName : (s.sources ?? []).length ? 'Choose a source' : 'Nothing playing';
 
   const title = has && s.title ? s.title : 'Nothing playing';
-  const artist = has ? s.artist || s.activeName : 'Play something in Spotify, a browser or any music app';
+  const artist = has ? s.artist || s.activeName : 'Play something in any music app';
   const album = has && s.album && s.album !== s.title ? s.album : '';
   if (el.title.textContent !== title) {
     // Re-trigger the small fade-up on track change.
@@ -125,15 +125,12 @@ export function tick() {
   const e = fmt(pos), rem = dur > 0 ? `-${fmt(dur - pos)}` : '-0:00';
   if (e !== shown.e) el.elapsed.textContent = shown.e = e;
   if (rem !== shown.r) el.remaining.textContent = shown.r = rem;
+  // Next, as the song reaches its next whole second. No timer at all while nothing
+  // plays, the bar is dragged (dragging draws it) or nobody can see it.
+  clearTimeout(tickTimer);
+  if (snap.playing && !seeking && seen && !document.hidden && pos < dur) tickTimer = setTimeout(tick, 1000 - (pos % 1000) + 15);
 }
-// Four times a second while the bar is dragged; otherwise
-// once a second (the readout only changes that often), and not at all while hidden.
-let tickN = 0;
-setInterval(() => {
-  if (document.hidden || !seen) return;
-  if (!seeking && ++tickN % 4) return;
-  tick();
-}, 250);
+let tickTimer = 0;
 
 // ---------- Album art and ambient colours ----------
 
@@ -439,6 +436,7 @@ el.seek.addEventListener('change', () => {
   snap.positionMs = ms;
   snap.updatedAtMs = Date.now();
   seeking = false;
+  tick();
   send({ type: 'seek', ms });
 });
 

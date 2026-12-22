@@ -54,7 +54,7 @@ import './cover-motion.js';
 import './pages.js';
 import { dull, seen, spotify, locked, appName, setSpotifyState, setSeenState, setBootedState } from './state.js';
 import { el, calm } from './dom.js';
-import { send, render, showArt, applyPalette, basePalette, choosePalette, vol, setVolState, volDragging, volSendAt, renderVol } from './player.js';
+import { send, render, tick, showArt, applyPalette, basePalette, choosePalette, vol, setVolState, volDragging, volSendAt, renderVol } from './player.js';
 import { openSetup } from './spotify.js';
 import { startShortcuts } from './shortcuts.js';
 import { initControl } from './control.js';
@@ -165,7 +165,7 @@ invoke('volume_set', {}).catch(console.error);
 await safeListen('viz', (e) => vizFrame(e.payload));
 // Out of sight (covered, locked, displays off): the visualizer and readings stop, and the
 // 'unseen' class pauses the CSS effects (stars, snow, rain, seasonal touches) until it's back.
-await safeListen('seen', (e) => { setSeenState(e.payload); el.app.classList.toggle('unseen', !e.payload); vizUpdate(); sysUpdate(); });
+await safeListen('seen', (e) => { setSeenState(e.payload); el.app.classList.toggle('unseen', !e.payload); vizUpdate(); sysUpdate(); if (e.payload) tick(); });
 await safeListen('sys', (e) => showSys(e.payload));
 await safeListen('sys_point', (e) => sysPoint(e.payload));
 await safeListen('game', (e) => { setGame(e.payload); vizUpdate(); sysUpdate(); });

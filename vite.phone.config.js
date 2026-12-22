@@ -1,6 +1,7 @@
 import { defineConfig } from 'vite';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { woff2Only } from './vite.fonts.js';
 
 // The phone page (1.7): what Aster Link serves to a phone on the home network. Built on its own
 // into dist-phone/, which the installer carries as the "phone" folder (tauri.conf.json ›
@@ -32,7 +33,7 @@ function phoneShims() {
 export default defineConfig({
   clearScreen: false,
   publicDir: 'src/phone/public',
-  plugins: [phoneShims()],
+  plugins: [phoneShims(), woff2Only()],
   build: {
     target: 'es2020',
     outDir: 'dist-phone',
