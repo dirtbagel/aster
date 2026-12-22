@@ -12,6 +12,7 @@ export const WARNING = [
 
 let asking = ''; // 'install', 'remove' or 'forget:<id>' while a question is showing
 let ticked = false;
+let working = false; // while Aster Link is being installed
 let devices = [];
 let entries = [];
 let timer = 0;
@@ -55,11 +56,16 @@ export function warningBox(onCancel, onInstall) {
   cb.type = 'checkbox';
   cb.checked = ticked;
   lab.append(cb, mk('span', '', 'I understand the risk'));
-  const go = button('Install', onInstall, 'pill-btn');
+  const go = button('Install', null, 'pill-btn');
   go.disabled = !ticked;
+  const cancel = button('Cancel', onCancel, 'ghost-btn');
+  // The button answers the moment it is pressed; copying Aster Link in can take a few seconds.
+  const busy = () => { go.textContent = 'Installing…'; go.classList.add('lk-busy'); go.disabled = cancel.disabled = cb.disabled = true; };
+  go.onclick = () => { if (working) return; working = true; busy(); onInstall(); };
+  if (working) busy();
   cb.onchange = () => { ticked = cb.checked; go.disabled = !ticked; };
   const btns = mk('div', 'lk-warn-b');
-  btns.append(button('Cancel', onCancel, 'ghost-btn'), go);
+  btns.append(cancel, go);
   box.append(lab, btns);
   return box;
 }
@@ -134,7 +140,7 @@ function ruleRows() {
 }
 
 /** Forgets a half-answered question (and the risk tick) when Settings is left. */
-export function resetLinkAsk() { asking = ''; ticked = false; }
+export function resetLinkAsk() { if (working) return; asking = ''; ticked = false; }
 
 /** The groups of Settings › Network access. */
 export function linkSettingsGroups(group, { sw, choice }, redraw) {
@@ -142,16 +148,23 @@ export function linkSettingsGroups(group, { sw, choice }, redraw) {
   const intro = mk('p', 'set-note lk-intro', 'Aster on your phone: the song, controls, visualizer and pages, in the phone’s browser over your home Wi-Fi. No app, no account, nothing through the internet.');
   if (!link.installed) {
     const rows = [intro];
-    if (asking === 'install') {
-      rows.push(warningBox(() => { asking = ''; ticked = false; redraw(); }, async () => {
+    const ask = () => warningBox(() => { asking = ''; ticked = false; redraw(); }, async () => {
         try { await invoke('link_install'); toast('Network access installed. It stays off until you switch it on.'); } catch (e) { toast(errText(e)); }
         asking = '';
         ticked = false;
         await refreshLink();
+        working = false;
         redraw();
+      });
+    if (asking === 'install') rows.push(ask());
+    else {
+      const r = row('Network access', 'Installs Aster Link, the small program the phone link needs. Nothing turns on until you switch it on.', button('Install…', () => {
+        // Swapped in place: drawing the whole of Settings again would make the press feel late.
+        asking = 'install';
+        const box = ask();
+        r.replaceWith(box);
+        box.querySelector('input').focus({ preventScroll: true });
       }));
-    } else {
-      const r = row('Network access', 'Installs Aster Link, the small program the phone link needs. Nothing turns on until you switch it on.', button('Install…', () => { asking = 'install'; redraw(); }));
       if (!link.bundled) { const b = r.querySelector('button'); b.disabled = true; b.title = 'This copy of Aster came without Aster Link.'; }
       rows.push(r);
     }

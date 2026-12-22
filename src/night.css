@@ -30,29 +30,41 @@
   100% { opacity: 1; }
 }
 .rs-sheet:not(.on) .rs-tw,
+/* Stars when paused (star-pause.js): once they have slowed to a stop they hold still where they are */
+#app.stars-held :is(.music-stars, .rail-stars)::before, #app.stars-held .music-stars::after, #app.stars-held :is(.music-stars, .rail-stars) i, #app.stars-held .rs-tw { animation-play-state: paused; }
 #app:is(.gaming, .is-hidden, .unseen, .idle-on) .rs-tw, #app:not(.page-music) .rs-tw { animation-play-state: paused; }
 
 /* ---------- The moon ---------- */
-.sky-moon { position: absolute; translate: -50% -50%; pointer-events: none; opacity: .92; }
-.sky-moon::before { content: ''; position: absolute; inset: calc(var(--m-r, 18px) * -2); border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(244,241,230,.16), rgba(244,241,230,.05) 55%, transparent); }
+/* Above the backdrop's dimming (sky.css), so it stays bright behind a pale cover's colours */
+.sky-moon { position: absolute; z-index: 1; translate: -50% -50%; pointer-events: none; transition: opacity 2.5s ease; }
+.sky-moon[hidden] { display: none; }
+@starting-style { .page-music .sky-moon:not([hidden]) { opacity: 0; } }
+/* A wide, very soft light round it that falls away like real moonlight in thin haze */
+.sky-moon::before { content: ''; position: absolute; inset: calc(var(--m-r, 18px) * -3.4); border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(236,236,240,.22), rgba(226,230,244,.12) 28%, rgba(214,222,244,.045) 55%, rgba(210,220,246,.012) 78%, transparent); }
 .sky-moon svg { position: relative; display: block; }
-.page-music .sky-moon { opacity: .8; }
+.page-music .sky-moon { opacity: .94; }
 
 /* ---------- Meteors ---------- */
 .sky-meteor { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
-.sky-meteor i { position: absolute; left: 0; top: 0; height: 2px; border-radius: 1px; opacity: 0; transform-origin: 0 50%;
-  background: linear-gradient(90deg, rgba(255,255,255,0), rgba(210,225,255,.45) 70%, #fff); }
+.sky-meteor i { position: absolute; left: 0; top: 0; height: 2px; opacity: 0; transform-origin: 100% 50%;
+  background: linear-gradient(90deg, rgba(210,225,255,0), rgba(210,225,255,.3) 55%, rgba(236,243,255,.95)); clip-path: polygon(0 50%, 100% 0, 100% 100%); }
 
 /* ---------- Aurora ---------- */
-.sky-aurora { position: absolute; left: 0; right: 0; top: 0; height: 50%; overflow: hidden; pointer-events: none;
-  opacity: calc(.2 + var(--au-k, .5) * .4);
-  -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 20%, #000 62%, transparent 100%); mask-image: linear-gradient(180deg, transparent 0%, #000 20%, #000 62%, transparent 100%); }
-.sky-aurora i { position: absolute; top: 0; bottom: 0; left: 0; width: calc(100% + 700px); will-change: transform;
-  background: var(--au-img) 0 100% / 700px 100% repeat-x; animation: au-drift 210s steps(1400) infinite; }
-.sky-aurora i + i { background-position: 310px 100%; animation: au-drift 290s steps(1450) infinite reverse, au-sway 19s steps(38) infinite alternate; }
-@keyframes au-drift { from { transform: translateX(0); } to { transform: translateX(-700px); } }
-@keyframes au-sway { from { opacity: .3; } to { opacity: .8; } }
+.sky-aurora { position: absolute; left: 0; right: 0; top: 0; height: 62%; overflow: hidden; pointer-events: none;
+  opacity: calc(.2 + var(--au-k, .5) * .42); transition: opacity 6s ease;
+  -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 30%, #000 70%, transparent 100%); mask-image: linear-gradient(180deg, transparent 0%, #000 30%, #000 70%, transparent 100%); }
+.sky-aurora i { position: absolute; top: 0; bottom: 0; left: 0; width: calc(100% + 1000px); will-change: transform;
+  background: var(--au-img) 0 100% / 1000px 100% repeat-x; animation: au-drift 260s steps(2000) infinite; }
+.sky-aurora i + i { background-size: 1000px 82%; background-position: 0 40%; animation: au-drift 380s steps(2000) infinite reverse, au-sway 23s infinite alternate; }
+@keyframes au-drift { from { transform: translateX(0); } to { transform: translateX(-1000px); } }
+/* A slow swell, eased, in small steps (about ten a second) */
+@keyframes au-sway {
+  0% { opacity: .25; animation-timing-function: steps(60); }
+  25% { opacity: .33; animation-timing-function: steps(115); }
+  75% { opacity: .62; animation-timing-function: steps(60); }
+  100% { opacity: .7; }
+}
 #app:is(.gaming, .is-hidden, .unseen, .idle-on) .sky-aurora i { animation-play-state: paused; }
 
 /* ---------- With the wind ---------- */
@@ -75,7 +87,7 @@
 .sky-storm { position: absolute; left: 0; right: 0; top: 0; height: 55%; display: none; pointer-events: none; }
 .sky-tint[data-storm="1"] .sky-storm { display: block; }
 .sky-storm::before, .sky-storm::after { content: ''; position: absolute; border-radius: 50%; opacity: 0; will-change: opacity;
-  background: radial-gradient(closest-side, rgba(232,226,255,.6), rgba(176,166,255,.24) 45%, transparent); }
+  background: radial-gradient(closest-side, rgba(232,226,255,.5), rgba(196,188,255,.26) 34%, rgba(170,160,255,.08) 66%, transparent); }
 .sky-storm::before { left: 6%; top: 2%; width: 52%; height: 62%; animation: storm-glow 23s steps(230) infinite; }
 .sky-storm::after { right: 4%; top: 8%; width: 42%; height: 56%; animation: storm-glow 31s steps(310) -12s infinite; }
 @keyframes storm-glow { 0%, 60% { opacity: 0; } 69% { opacity: .7; } 75% { opacity: .34; } 81% { opacity: .52; } 93%, 100% { opacity: 0; } }
@@ -85,12 +97,12 @@
 /* Four copies of one corner of frost, mirrored, growing from the corners over about a minute
    once it freezes and fading when it thaws. Still otherwise: nothing repaints. */
 .sky-frost { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 8s ease; }
-.sky-frost.on { opacity: .75; }
+.sky-frost.on { opacity: .62; }
 .sky-frost i { position: absolute; width: min(320px, 46vw); aspect-ratio: 1; transform: scale(.3); transition: transform 50s cubic-bezier(.2,.6,.3,1); }
 .sky-frost.on i { transform: scale(var(--frost-k, .6)); }
 .sky-frost i::before { content: ''; position: absolute; inset: 0; transform: scale(var(--mx, 1), var(--my, 1));
-  background: radial-gradient(circle at 0 0, rgba(225,238,255,.22), rgba(225,238,255,.08) 35%, transparent 62%), var(--frost-img) 0 0 / 100% 100% no-repeat;
-  -webkit-mask-image: radial-gradient(circle at 0 0, #000 0, rgba(0,0,0,.55) 42%, transparent 72%); mask-image: radial-gradient(circle at 0 0, #000 0, rgba(0,0,0,.55) 42%, transparent 72%); }
+  background: radial-gradient(circle at 0 0, rgba(225,238,255,.2), rgba(225,238,255,.07) 32%, rgba(225,238,255,.02) 50%, transparent 66%), var(--frost-img) 0 0 / 100% 100% no-repeat;
+  -webkit-mask-image: radial-gradient(circle at 0 0, #000 0, rgba(0,0,0,.7) 30%, rgba(0,0,0,.28) 52%, transparent 72%); mask-image: radial-gradient(circle at 0 0, #000 0, rgba(0,0,0,.7) 30%, rgba(0,0,0,.28) 52%, transparent 72%); }
 .f-tl { left: 0; top: 0; transform-origin: 0 0; }
 .f-tr { right: 0; top: 0; transform-origin: 100% 0; --mx: -1; }
 .f-bl { left: 0; bottom: 0; transform-origin: 0 100%; --my: -1; }
@@ -108,7 +120,7 @@
 
 /* With Windows animation effects off: nothing twinkles, drifts or swells; changes are instant. */
 @media (prefers-reduced-motion: reduce) {
-  .rs-sheet, .sky-frost, .sky-frost i, .wd-con-l, .wd-con-n { transition: none; }
+  .sky-moon, .sky-aurora, .rs-sheet, .sky-frost, .sky-frost i, .wd-con-l, .wd-con-n { transition: none; }
   .rs-tw { animation: none; opacity: .85; }
   .sky-aurora i, .sky-aurora i + i { animation: none; }
   .sky-storm::before, .sky-storm::after { animation: none; opacity: .14; }
@@ -164,3 +176,17 @@
 #app:not(.page-music) .sky-moon { display: none; }
 /* Six visualizer styles: two to a row in a very narrow window, so "Constellation" fits. */
 @media (max-width: 380px) { .settings .choice-row.viz-pick > .seg { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* ---------- Settings › Debug (debug-settings.js) ---------- */
+.dbg-moon { display: grid; place-items: center; padding: 10px 0 4px; }
+.settings .dbg-row { gap: 12px; }
+.settings .dbg-row > :first-child { flex: 0 0 84px; }
+.dbg-range { flex: 1 1 80px; }
+.settings .dbg-val { flex: 0 0 auto; width: 158px; text-align: right; font-variant-numeric: tabular-nums; }
+@container main (max-width: 560px) {
+  .settings .dbg-row { flex-wrap: wrap; row-gap: 6px; padding-block: 10px; }
+  .settings .dbg-row > .dbg-range { order: 3; flex: 1 1 100%; }
+  .settings .dbg-row > .dbg-val { flex: 1; width: auto; }
+}
+.settings .choice-row.dbg-wx > .seg { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@container main (max-width: 440px) { .settings .choice-row.dbg-wx > .seg { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

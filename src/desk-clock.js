@@ -5,6 +5,8 @@ import { FACES, clockPrefs, createClock, setClockPref } from './clock-faces.js';
 import { idleAfter, setIdleAfter, showIdleNow, songLine, sunToday } from './idle.js';
 import { isGaming } from './launcher.js';
 import { play } from './sounds.js';
+import { el } from './dom.js';
+import { toast } from './util.js';
 
 // ---------- Settings › Appearance › Clock ----------
 /** The Clock group's rows, built with Settings' own helpers. */
@@ -51,7 +53,7 @@ export function clockSettingsRows({ choice, sw }) {
   const showNow = document.createElement('div');
   showNow.className = 'choice-row set-action';
   showNow.append(Object.assign(document.createElement('span'), { textContent: 'Desk clock' }));
-  showNow.dataset.desc = 'Bring it up now. A global shortcut or a Stream Deck key can too.';
+  showNow.dataset.desc = 'Bring it up now. Clicking the time in the top bar does too, and so can a global shortcut or a Stream Deck key.';
   const go = Object.assign(document.createElement('button'), { type: 'button', className: 'set-btn', textContent: 'Show it now' });
   go.onclick = () => showIdleNow();
   showNow.append(go);
@@ -78,3 +80,7 @@ export function clockCard(el, tools) {
   el.setAttribute('aria-label', 'Clock. Open the desk clock');
 }
 export const openDeskClock = () => showIdleNow();
+
+// ---------- The clock in the top bar ----------
+// A click opens the desk clock. While a game runs it stays away, and says so.
+el.clock.addEventListener('click', () => { if (!showIdleNow()) toast('The desk clock waits until your game is over.'); });

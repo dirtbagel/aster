@@ -24,7 +24,7 @@ idle.className = 'idle';
 idle.hidden = true;
 idle.setAttribute('role', 'dialog');
 idle.setAttribute('aria-label', 'Desk clock. Press any key to close it');
-idle.innerHTML = '<img class="idle-pic" alt=""><canvas class="idle-art" width="72" height="72"></canvas><div class="idle-shade"></div>'
+idle.innerHTML = '<img class="idle-pic" alt=""><canvas class="idle-art" width="160" height="160"></canvas><div class="idle-shade"></div>'
   + '<div class="idle-ck"></div>'
   + '<p class="idle-credit" hidden><span>Image: NASA</span><span class="idle-title"></span></p>';
 el.app.append(idle);
@@ -67,9 +67,9 @@ function drawCover() {
   const img = el.artImg;
   if (!img?.complete || !img.naturalWidth || !img.getAttribute('src')) return false;
   const ctx = idleArt.getContext('2d');
-  ctx.clearRect(0, 0, 72, 72);
-  ctx.filter = 'blur(5px) saturate(1.15)';
-  ctx.drawImage(img, -10, -10, 92, 92);
+  ctx.clearRect(0, 0, 160, 160);
+  ctx.filter = 'blur(13px) saturate(1.15)';
+  ctx.drawImage(img, -24, -24, 208, 208);
   ctx.filter = 'none';
   return true;
 }
@@ -93,6 +93,7 @@ async function background() {
 }
 
 function showIdle() {
+  if (leaving) gone();
   shown = true;
   idle.hidden = false;
   el.app.classList.add('idle-on');
@@ -104,16 +105,27 @@ function showIdle() {
   background();
 }
 
+// It fades away as it came, over the page it goes back to; then it is put out of the way.
+const FADE_MS = 450;
+let leaving = 0;
+function gone() {
+  clearTimeout(leaving);
+  leaving = 0;
+  idle.classList.remove('leaving', 'has-pic', 'has-art');
+  idle.hidden = true;
+  idleCredit.hidden = true;
+  idlePic.removeAttribute('src');
+}
+
 export function hideIdle() {
   quietSince = Date.now();
   if (!shown) return;
   shown = false;
   asked = false;
-  idle.classList.remove('on', 'has-pic', 'has-art');
+  idle.classList.remove('on');
   el.app.classList.remove('idle-on');
-  idle.hidden = true;
-  idleCredit.hidden = true;
-  idlePic.removeAttribute('src');
+  if (calm.matches || isGaming() || document.hidden) gone();
+  else { idle.classList.add('leaving'); leaving = setTimeout(gone, FADE_MS); }
   window.dispatchEvent(new CustomEvent('aster:idle', { detail: false }));
   // Back to where it was opened from, unless another page has been picked meanwhile.
   const back = from;

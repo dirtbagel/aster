@@ -102,6 +102,8 @@ initSearch({
     ['Clock', 'desk clock idle screen face flip analogue orbit words 12 24 hour seconds date', setting('appearance', 'Clock')],
     ['Song mood', 'mood energy lively calm tempo stars dust aura speed', setting('appearance', 'Effects')],
     ['Effects', 'living background rain snow stars', setting('appearance', 'Effects')],
+    ['Stars when paused', 'stars slow stop still pause', setting('appearance', 'Effects')],
+    ['Debug', 'test weather moon phase rain snow storm fog try sky', setting('debug')],
     ['Seasons', 'seasonal touches season holiday christmas easter snow leaves aura', setting('appearance', 'Seasons')],
     ['Sidebar', 'pages order hide reorder menu', setting('sidebar')],
     ['Visualizer', 'bars wave intensity gradient', setting('visualizer')],

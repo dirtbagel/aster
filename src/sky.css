@@ -153,7 +153,7 @@
 /* Rain or snow: one tall layer of random streaks or flakes that slides down exactly
    one tile and repeats (only a transform changes, nothing is repainted) */
 .sky-fall { position: absolute; left: 0; right: 0; top: calc(-1 * var(--tile)); height: calc(100% + var(--tile)); display: none; will-change: transform; }
-.sky-tint[data-wx="rain"] .sky-fall { --tile: 300px; display: block; opacity: .8; background: var(--rain-sky) 0 0 / 300px 300px; animation: sky-fall .9s linear infinite; }
+.sky-tint[data-wx="rain"] .sky-fall { --tile: 420px; display: block; opacity: .8; background: var(--rain-sky) 0 0 / 420px 420px; animation: sky-fall 1.2s linear infinite; }
 .sky-tint[data-wx="snow"] .sky-fall { --tile: var(--snow-sky-h); display: block; opacity: .6; background: var(--snow-sky) 0 0 / var(--snow-sky-w) var(--snow-sky-h); animation: sky-fall var(--snow-sky-t) steps(var(--snow-sky-n)) infinite; }
 @keyframes sky-fall { from { transform: translateY(0); } to { transform: translateY(var(--tile)); } }
 /* Hidden, or out of sight (covered, locked, displays off: the "unseen" class from main.js): paused. */

@@ -124,8 +124,15 @@ async function loadCoverColor(name) {
 // ---------- Look, shared with the dashboard and ticker ----------
 function look() {
   const c = moodColor();
-  return { dull: dullNow, mood: c ? moodPalette({ accent: c, c1: c, c2: c, c3: c }) : null };
+  return { dull: dullNow, mood: c ? moodPalette({ accent: c, c1: c, c2: c, c3: c }) : null, palette };
 }
+// The colours on the page right now, whichever they come from (the album, your theme, a game).
+let palette = null;
+window.addEventListener('aster:palette', (e) => {
+  const { c1, c2, c3, accent, onAccent } = e.detail;
+  palette = { c1, c2, c3, accent, onAccent };
+  if (overlays.has('dash')) sendAll('overlay-look', look());
+});
 /** Main tells us whenever Dull mode or the game's mood changes. */
 export function lookChanged(dull) {
   dullNow = dull;

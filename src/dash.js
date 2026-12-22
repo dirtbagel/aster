@@ -40,10 +40,11 @@ const send = (type) => invoke('media_command', { cmd: { type } }).catch(console.
 let snap = null;
 let palette = DEFAULT_PALETTE;
 let mood = null;
+let shared = null; // the main window's colours as they are now: the album's, or your theme's
 let artKey = null;
 
 function paint() {
-  const p = mood ? { ...palette, ...mood } : palette;
+  const p = shared ?? (mood ? { ...palette, ...mood } : palette);
   for (const k of ['c1', 'c2', 'c3', 'accent']) root.style.setProperty(`--${k}`, p[k]);
   root.style.setProperty('--on-accent', p.onAccent);
 }
@@ -77,6 +78,7 @@ function setLook(l) {
   root.classList.toggle('dull', Boolean(l?.dull));
   setPluginLook({ dull: Boolean(l?.dull) });
   mood = l?.mood ?? null;
+  shared = l?.palette ?? null;
   paint();
 }
 function progress() {
@@ -90,9 +92,8 @@ $('db-prev').onclick = () => send('previous');
 $('db-next').onclick = () => send('next');
 
 // ---------- Window ----------
-const back = () => invoke('dash_close', { showMain: true }).catch(console.error);
-$('db-back').onclick = back;
-$('db-close').onclick = () => invoke('app_quit').catch(console.error);
+const back = () => invoke('dash_close').catch(console.error);
+$('db-close').onclick = back; // its X goes back to full Aster; Aster's own X quits
 $('db-pin').onclick = () => setDashOnTop(!dashOnTop());
 $('db-edit').onclick = () => toggleSheet();
 document.addEventListener('keydown', (e) => {

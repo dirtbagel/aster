@@ -31,7 +31,10 @@ button:disabled { opacity: 0.3; cursor: default; }
 /* ---------- Top bar (window drag handle) ---------- */
 .top { align-self: stretch; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 34px; }
 .top-right { display: flex; align-items: center; }
-.clock { display: inline-flex; align-items: baseline; gap: 8px; padding-right: 6px; white-space: nowrap; }
+/* The clock opens the desk clock (desk-clock.js) */
+.clock { display: inline-flex; align-items: baseline; gap: 8px; padding: 2px 8px; margin-right: 2px; border-radius: 9px; white-space: nowrap; transition: background .2s; }
+.clock:hover { background: rgba(255,255,255,0.1); }
+.clock:hover .ck-date { color: var(--text-2); }
 .ck-date { font-size: 12px; color: var(--text-3); }
 .ck-time { font-family: var(--f-display); font-weight: 600; font-size: 22px; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: var(--text-1, #fff); }
 .ck-ap { font-family: var(--f-text); font-size: 13px; font-weight: 500; letter-spacing: 0; color: var(--text-3); }
@@ -50,7 +53,7 @@ button:disabled { opacity: 0.3; cursor: default; }
    while the buttons show, the clock makes room, and a pinned window keeps room for just its pin.
    (link.css makes more room when the phone link's light is there too.) */
 @container main (max-width: 440px) {
-  .clock { overflow: hidden; max-width: 130px; transition: max-width .3s var(--ease), padding .3s var(--ease), opacity .2s; }
+  .clock { overflow: hidden; max-width: 130px; transition: background .2s, max-width .3s var(--ease), padding .3s var(--ease), opacity .2s; }
   .layout:hover .ck-ap, .top-right:has(.win-btns:focus-within) .ck-ap { display: none; }
   .layout:hover .fc-left, .top-right:has(.win-btns:focus-within) .fc-left { display: none; }
   .layout:not(:hover) .win-btns:has(#pin[aria-pressed="true"]):not(:focus-within):not(:has(#dash-btn[aria-pressed="true"], #full[aria-pressed="true"])) { max-width: 30px; }

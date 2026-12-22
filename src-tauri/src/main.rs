@@ -165,9 +165,11 @@ fn main() {
             if w.label() == "main" && matches!(e, tauri::WindowEvent::Destroyed) {
                 w.app_handle().exit(0);
             }
-            // However the dashboard closes, its readings stop and the main window hears.
+            // However the dashboard closes (its X, Alt+F4, the taskbar), its readings stop, the main
+            // window hears, and full Aster comes back rather than staying hidden.
             if w.label() == "dash" && matches!(e, tauri::WindowEvent::Destroyed) {
                 sys::sys_dash(false);
+                gaming::show_main(w.app_handle());
                 let _ = tauri::Emitter::emit(w.app_handle(), "dash-closed", ());
             }
         })
@@ -201,7 +203,6 @@ fn main() {
             gaming::dash_open,
             gaming::dash_close,
             gaming::dash_size,
-            gaming::app_quit,
             sys::sys_dash,
             sys::ping_target,
             seen::window_pin,
