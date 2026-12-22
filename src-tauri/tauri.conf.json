@@ -65,7 +65,6 @@
     },
     "licenseFile": "../PRIVACY.md",
     "resources": {
-      "pawnio/PawnIO_setup.exe": "pawnio/PawnIO_setup.exe",
       "pawnio/COPYING.modules": "pawnio/COPYING.modules",
       "helper/aster-sensors.exe": "aster-sensors.exe",
       "link/aster-link.exe": "link/aster-link.exe.pkg",

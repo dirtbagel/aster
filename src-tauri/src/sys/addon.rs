@@ -14,7 +14,7 @@ pub struct SensorsInfo {
     installed: bool,
     /// PawnIO is installed (maybe by another app, or before the helper existed).
     pawnio: bool,
-    /// The add-on's setup (the helper and PawnIO's setup) came with Aster.
+    /// The add-on's setup (the helper, which downloads PawnIO) came with Aster.
     bundled: bool,
 }
 
@@ -27,7 +27,7 @@ fn bundled(app: &AppHandle, file: &str) -> Option<std::path::PathBuf> {
     p.exists().then_some(p)
 }
 fn bundled_helper(app: &AppHandle) -> Option<std::path::PathBuf> {
-    bundled(app, "aster-sensors.exe").filter(|_| bundled(app, "pawnio/PawnIO_setup.exe").is_some())
+    bundled(app, "aster-sensors.exe")
 }
 
 #[tauri::command]
@@ -77,6 +77,8 @@ fn run_elevated(exe: &std::path::Path, args: &str) -> Result<(), String> {
                 2 => "PawnIO's setup didn't finish",
                 3 | 5 | 6 => "Windows didn't let it set up the sensor service",
                 4 => "it couldn't copy the sensor helper to Program Files",
+                7 => "PawnIO couldn't be downloaded. Check your connection and try again",
+                8 => "the PawnIO download wasn't the file Aster knows, so it wasn't run",
                 _ => "it stopped",
             };
             return Err(format!("The add-on's setup stopped: {why} (code {code})"));
@@ -86,8 +88,8 @@ fn run_elevated(exe: &std::path::Path, args: &str) -> Result<(), String> {
 }
 
 /// Add (or update) or remove the PC sensors add-on: PawnIO and Aster's sensor
-/// helper, in one step through the helper (helper/src/main.rs). Windows asks
-/// for permission first. Removing takes PawnIO away too.
+/// helper, in one step through the helper (helper/src/main.rs), which downloads
+/// and checks PawnIO if it isn't there. Windows asks for permission first. Removing takes PawnIO away too.
 #[tauri::command]
 pub async fn sensors_addon(app: AppHandle, add: bool) -> Result<(), String> {
     let r = tauri::async_runtime::spawn_blocking(move || {

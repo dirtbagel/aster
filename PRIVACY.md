@@ -19,7 +19,7 @@ server of its own and no tracking. What you put in it stays on your PC.
 - The PC sensors add-on (PawnIO, and Aster's small sensor service) reads the
   CPU's temperature and power. It runs on your PC, passes the numbers to Aster
   over a local connection that other computers can't reach, and sends nothing
-  anywhere.
+  anywhere. Adding it downloads PawnIO's setup from GitHub once.
 
 - Controllers (off by default): if you turn on "Let controllers on this PC control
   Aster", Aster listens on this PC only (127.0.0.1) so a Stream Deck plugin or similar

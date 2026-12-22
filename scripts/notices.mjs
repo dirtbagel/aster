@@ -36,8 +36,9 @@ for (const d of Object.keys(pkg.dependencies ?? {})) walk(d);
 out.push(`${rule}
 PawnIO (https://pawnio.eu)
 --------------------------------------------------------------------------------
-The installer offers PawnIO_setup.exe 2.2.0, redistributed unmodified as its
-author allows. PawnIO itself is installed and updated by its own setup.
+Aster doesn't include PawnIO. Choosing the PC sensors add-on downloads
+PawnIO_setup.exe 2.2.0, unmodified, from its author's release page. PawnIO itself
+is installed and updated by its own setup.
 
 Aster includes the IntelMSR and AMDFamily17 modules from PawnIO.Modules
 release 0.2.11, unmodified, under the GNU Lesser General Public License 2.1.

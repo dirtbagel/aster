@@ -14,8 +14,8 @@
 //!   PC stats or the dashboard shows CPU readings), and is idle otherwise.
 //!
 //! Run by Aster's installer and Settings › PC stats, always elevated (Windows asks):
-//!   aster-sensors.exe --setup     install PawnIO if needed (from pawnio\ beside
-//!                                 this file), copy the helper to Program Files,
+//!   aster-sensors.exe --setup     install PawnIO if needed (downloaded and
+//!                                 checked, fetch.rs), copy the helper to Program Files,
 //!                                 register and start the service
 //!   aster-sensors.exe --remove    stop and delete the service and its folder;
 //!                                 with --pawnio, uninstall PawnIO too
@@ -23,6 +23,7 @@
 
 #![windows_subsystem = "windows"]
 
+mod fetch;
 mod pawn;
 
 use std::ffi::c_void;
@@ -342,17 +343,18 @@ fn run(exe: &Path, args: &[&str]) -> Result<(), u8> {
 
 fn setup() -> Result<(), u8> {
     let me = std::env::current_exe().map_err(|_| 1u8)?;
-    // 1. PawnIO, from the setup that comes with Aster
+    let dir = home().ok_or(4u8)?;
+    // 1. PawnIO, from its own setup
     if pawn::pawnio_dir().is_none() {
-        let setup = me
-            .parent()
-            .map(|d| d.join("pawnio").join("PawnIO_setup.exe"))
-            .filter(|p| p.exists())
-            .ok_or(2u8)?;
-        run(&setup, &["-install", "-silent"])?;
+        let setup = fetch::pawnio_setup(&dir)?;
+        let done = run(&setup, &["-install", "-silent"]);
+        let _ = std::fs::remove_file(&setup);
+        if done.is_err() {
+            let _ = std::fs::remove_dir(&dir); // only if there's nothing else in it
+        }
+        done?;
     }
     // 2. The helper itself, where only administrators can change it
-    let dir = home().ok_or(4u8)?;
     let exe = dir.join("aster-sensors.exe");
     let scm = manager()?;
     let existing = open_service(&scm);
