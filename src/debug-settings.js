@@ -30,7 +30,7 @@ export function debugGroups(group, { sw, choice, action }, redraw) {
   const wind = choice('Wind', [['', 'Real'], ['calm', 'Calm'], ['breeze', 'Breeze'], ['strong', 'Strong']], () => debugNow().wind, (v) => setDebug({ wind: v }));
   wind.dataset.desc = 'Leans the rain and snow, with “Weather moves with the wind”.';
   const all = sw('Show every weather effect', () => debugNow().all, (on) => setDebug({ all: on }));
-  all.dataset.desc = 'Rain, snow, cloud, fog, wind, storm glow and frost show while you test, whatever is switched on in Appearance. Off: only the ones you use.';
+  all.dataset.desc = 'Rain, snow, wind, storm glow and frost show while you test, whatever is switched on in Appearance. Off: only the ones you use.';
   const wxRows = testingWeather() ? [wx, wind, all, look()] : [wx];
 
   const moon = choice('Moon', [['real', 'Real'], ['test', 'Set by hand']], () => (debugNow().moon ? 'test' : 'real'), (v) => { setDebug({ moon: v === 'test' }); redraw(); });

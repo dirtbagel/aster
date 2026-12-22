@@ -10,6 +10,7 @@ import './visualizer.js'; // runs before this module (load order: see main.js)
 import { dull, dullGaming, locked, nightDim, nightFrom, nightTo, setDullState, setLockedState, setNightDimState, setThemeState, theme } from './state.js';
 import { el } from './dom.js';
 import { vizUpdate } from './visualizer.js';
+import { isCore, restyle, styleDull } from './style.js';
 
 // ---------- Dull mode ----------
 // A quiet look: no page colours, no album wash and no glow. (It replaces the
@@ -27,15 +28,19 @@ export function setDull(on) {
 export function setTheme(t) {
   setThemeState(t === 'light' ? 'light' : 'dark');
   localStorage.setItem('theme', theme);
+  restyle();
   applyTheme();
 }
-function applyTheme() { el.app.classList.toggle('theme-light', theme === 'light'); }
+// Another style has a dark and a light of its own (style.js), so Aster Core's stays out of it.
+function applyTheme() { el.app.classList.toggle('theme-light', theme === 'light' && isCore()); }
 applyTheme();
+window.addEventListener('aster:style', applyTheme);
 
 export function applyDull() {
   // A game's mood (Settings › Gaming › Per game) can choose Dull mode on or off while it runs.
   const gameDull = isGaming() ? (moodDull() ?? dullGaming) : false;
   el.app.classList.toggle('dull', dull || gameDull);
+  styleDull(dull || gameDull);
   ambienceUpdate();
   lookChanged(el.app.classList.contains('dull'));
 }

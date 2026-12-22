@@ -14,6 +14,7 @@ import { extra } from './extras.js';
 import { isGaming } from './launcher.js';
 import { clockPrefs } from './clock-faces.js';
 import { moodNow } from './song-mood.js';
+import { coreClasses } from './theme-editor.js';
 import { answer, initLinkCalls } from './link-calls.js';
 import { readJson, toast } from './util.js';
 
@@ -84,15 +85,16 @@ function lookMsg() {
   const vars = {};
   for (const k of ['bg', 'c1', 'c2', 'c3', 'accent', 'on-accent', 'dim', 'my-accent', 'my-on-accent']) vars[k] = css.getPropertyValue(`--${k}`).trim();
   const fx = {};
-  for (const k of ['livingBg', 'livingWx', 'livingCloud', 'coverMotion', 'songMood', 'beatAura', 'smoothChange']) fx[k] = extra(k) ?? null;
+  for (const k of ['livingBg', 'livingWx', 'coverMotion', 'songMood', 'beatAura', 'smoothChange']) fx[k] = extra(k) ?? null;
   const sky = document.querySelector('.sky-tint');
   const m = moodNow();
   const { face, hours, date, secs, smooth, song } = clockPrefs();
   return {
     type: 'look', theme, dull, calm: calm.matches, gaming: isGaming(),
-    classes: [...el.app.classList].filter((c) => !c.startsWith('page-')),
+    // The phone page is always in Aster Core, whichever style this window wears.
+    classes: [...new Set([...el.app.classList, ...coreClasses(), theme === 'light' ? 'theme-light' : ''])].filter((c) => c && !c.startsWith('page-')),
     vars, fx, breath: breathOn,
-    sky: sky && !sky.hidden ? { phase: sky.dataset.sky || '', wx: sky.dataset.wx || '', cloud: sky.dataset.cloud || '' } : null,
+    sky: sky && !sky.hidden ? { phase: sky.dataset.sky || '', wx: sky.dataset.wx || '' } : null,
     // Song mood eased on the PC; rounded so a look only goes out when it moved enough to see.
     mood: { on: m.on, live: Math.round(m.live * 20) / 20, bright: Math.round(m.bright * 20) / 20 },
     clock: { face, hours, date, secs, smooth, song },

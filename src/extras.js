@@ -1,9 +1,9 @@
-// Extras: one shared store for every optional touch (glow pulse, seasonal, sounds...).
+// Extras: one shared store for every optional touch (glow pulse, stars, sounds...).
 // A feature calls registerExtra() once when its module loads, reads its value with
 // extra(key), and listens for 'aster:extras' to react to changes. Settings shows
 // every registered extra in the place set-panes.js gives it (any it doesn't name go under General › More).
 //
-//   registerExtra({ key: 'seasonal', label: 'Seasonal touches', hint: '...', def: true })
+//   registerExtra({ key: 'railStars', label: 'Stars on the sidebar', hint: '...', def: true })
 //   registerExtra({ key: 'soundVol', label: 'Sound volume', def: 'low',
 //                   choices: [['low', 'Low'], ['mid', 'Medium'], ['high', 'High']], parent: 'sounds' })
 //
@@ -13,8 +13,9 @@ const STORE = 'extras';
 const list = [];
 let saved = {};
 try { saved = JSON.parse(localStorage.getItem(STORE) || '{}') || {}; } catch { saved = {}; }
-// Clipboard history was removed in 1.1.8 and the game recap in 1.8.4: forget their switches.
-const GONE = ['clipHistory', 'gameRecap', 'recapMin'];
+// Clipboard history was removed in 1.1.8 and the game recap in 1.8.4, the seasonal
+// touches and the clouds in 2.0: forget their switches.
+const GONE = ['clipHistory', 'gameRecap', 'recapMin', 'seasonal', 'seasonRail', 'seasonParticles', 'seasonMain', 'livingCloud'];
 if (GONE.some((k) => k in saved)) {
   for (const k of GONE) delete saved[k];
   try { localStorage.setItem(STORE, JSON.stringify(saved)); } catch { /* keep in memory */ }

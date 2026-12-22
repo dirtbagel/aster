@@ -84,18 +84,17 @@
 }
 /* The controls and the rail fade away while the mouse is still (room-still);
    keyboard focus brings back the part it lands in. */
-#app.page-music.lay-room :is(.rail, .rail-stars, .season-fx, .ssn-rail, .seek-wrap, .controls, .volume, .track-actions) { transition: opacity .6s ease; }
+#app.page-music.lay-room :is(.rail, .rail-stars, .rail-fall, .seek-wrap, .controls, .volume, .track-actions) { transition: opacity .6s ease; }
 #app.page-music.lay-room.room-still :is(.seek-wrap, .controls, .volume, .track-actions) { opacity: 0; }
-/* The stars, snow and seasonal touches drawn over the sidebar go with it (and stop moving
+/* The stars, snow and rain drawn over the sidebar go with it (and stop moving
    once gone), unless Settings › Appearance › Layout › Hide the sidebar too is off. */
-#app.page-music.lay-room.room-still:not(.room-keep-rail) :is(.rail, .rail-stars, .season-fx, .ssn-rail) { opacity: 0; }
-#app.page-music.lay-room.room-still:not(.room-keep-rail) :is(.rail-stars i, .ssn-rail *),
+#app.page-music.lay-room.room-still:not(.room-keep-rail) :is(.rail, .rail-stars, .rail-fall) { opacity: 0; }
+#app.page-music.lay-room.room-still:not(.room-keep-rail) :is(.rail-stars i),
 #app.page-music.lay-room.room-still:not(.room-keep-rail) .rail-stars::before,
-#app.page-music.lay-room.room-still:not(.room-keep-rail) .season-fx::before,
-#app.page-music.lay-room.room-still:not(.room-keep-rail) .season-fx::after { animation-play-state: paused; }
+#app.page-music.lay-room.room-still:not(.room-keep-rail) .rail-fall::after { animation-play-state: paused; }
 #app.page-music.lay-room.room-still .panel:has(:focus-visible) :is(.seek-wrap, .controls, .volume, .track-actions),
 #app.page-music.lay-room.room-still .rail:has(:focus-visible) { opacity: 1; }
-#app.page-music.lay-room.room-still:has(.rail :focus-visible) :is(.rail-stars, .season-fx, .ssn-rail) { opacity: 1; }
+#app.page-music.lay-room.room-still:has(.rail :focus-visible) :is(.rail-stars, .rail-fall) { opacity: 1; }
 #app.page-music.lay-room.room-still, #app.page-music.lay-room.room-still * { cursor: none; }
 
 /* ---------- Custom ---------- */
@@ -136,7 +135,7 @@
 
 /* ---------- Reduced motion: show and hide, no fades ---------- */
 @media (prefers-reduced-motion: reduce) {
-  #app.page-music:is(.lay-minimal, .lay-room) :is(.rail, .rail-stars, .season-fx, .ssn-rail, .seek-wrap, .controls, .volume, .track-actions) { transition: none; }
+  #app.page-music:is(.lay-minimal, .lay-room) :is(.rail, .rail-stars, .rail-fall, .seek-wrap, .controls, .volume, .track-actions) { transition: none; }
 }
 
 /* ---------- Idle screen: the desk clock (idle.js, clock.css) ---------- */
@@ -163,19 +162,19 @@
 .idle-ck { position: absolute; inset: max(28px, 5vmin) max(20px, 4vmin) max(40px, 7vmin); }
 .idle-credit {
   position: absolute; left: 20px; right: 20px; bottom: 14px; margin: 0;
-  display: flex; gap: 8px; font-size: 11.5px; color: rgba(255,255,255,0.6);
+  display: flex; gap: 8px; font-size: 11.5px; color: rgb(var(--w) / 0.6);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .idle-credit[hidden] { display: none; }
 .idle-title { overflow: hidden; text-overflow: ellipsis; }
 .idle-title:not(:empty)::before { content: '· '; }
-/* Once it has faded in, the player under it is hidden (and the sidebar's stars and seasonal
+/* Once it has faded in, the player under it is hidden (and the sidebar's stars and
    touches with it), so only the backdrop shows and nothing under it is drawn. */
-#app.idle-on > :is(.shell, .rail-stars, .season-fx, .ssn-rail) { visibility: hidden; transition: visibility 0s .8s; }
+#app.idle-on > :is(.shell, .rail-stars, .rail-fall) { visibility: hidden; transition: visibility 0s .8s; }
 /* Dull mode: the cover without its colour */
 .dull .idle-art { filter: grayscale(1) brightness(.8); }
 @media (prefers-reduced-motion: reduce) {
-  .idle, .idle-ck, .idle-pic, .idle-art, #app.idle-on > :is(.shell, .rail-stars, .season-fx, .ssn-rail) { transition: none; }
+  .idle, .idle-ck, .idle-pic, .idle-art, #app.idle-on > :is(.shell, .rail-stars, .rail-fall) { transition: none; }
 }
 
 /* ---------- Settings: six layouts need the whole row ---------- */

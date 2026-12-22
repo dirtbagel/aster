@@ -15,6 +15,7 @@ import { lastQueueKey, loadQueue, queueTimer, renderLinks, renderQueue, renderTr
 import { infoTrackChanged } from './songinfo.js';
 import { vizUpdate } from './visualizer.js';
 import { coverMoving } from './cover-motion.js';
+import { fitTitle } from './style.js';
 
 export const send = (cmd) => invoke('media_command', { cmd }).catch((e) => console.error(e));
 
@@ -44,6 +45,7 @@ export function render(s) {
     el.meta.classList.add('swap');
   }
   el.title.textContent = title;
+  fitTitle(el.title, title, 20);
   el.title.title = title;
   el.artist.textContent = artist;
   el.artist.classList.toggle('mq-never', !has); // a hint, not a name: it needn't scroll

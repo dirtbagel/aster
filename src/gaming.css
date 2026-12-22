@@ -13,8 +13,8 @@
 .gm-ctrls .hour-sel { flex: 1 1 120px; min-width: 0; }
 .gm-color { flex: none; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 50%; overflow: hidden; background: none; cursor: pointer; }
 .gm-color::-webkit-color-swatch-wrapper { padding: 0; }
-.gm-color::-webkit-color-swatch { border: 2px solid rgba(255,255,255,0.25); border-radius: 50%; }
+.gm-color::-webkit-color-swatch { border: 2px solid rgb(var(--w) / 0.25); border-radius: 50%; }
 .gm-color[hidden] { display: none; }
 .settings .gm-x { flex: none; min-height: 0; padding: 0; justify-content: center; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; color: var(--text-3); transition: background .2s, color .2s; }
-.settings .gm-x:hover { background: rgba(255,255,255,0.12); color: #fff; }
+.settings .gm-x:hover { background: rgb(var(--w) / 0.12); color: rgb(var(--w)); }
 .gm-empty { margin: 0; padding: 4px 10px 10px; font-size: 13px; line-height: 1.45; color: var(--text-3); }

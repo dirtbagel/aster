@@ -1,0 +1,146 @@
+/* ---- other pages ---- */
+.st-retro .wx-hero {
+  margin-top: 4px; padding: 22px 24px; align-items: center; background: linear-gradient(180deg, rgba(0, 0, 0, .3), transparent 8px), var(--lcd);
+  border-radius: 12px;
+}
+.st-retro .wx-big { font-size: 100px; color: var(--lcdink); }
+.st-retro .wx-hl { color: var(--lcdink2); font-size: 16px; font-weight: 600; padding: 0; }
+.st-retro .wx-where { font-size: 16px; font-weight: 600; color: var(--ink); }
+.st-retro :is(.wx-tile, .wx-day) { background: none; }
+.st-retro :is(.wx-tile, .wx-day) .wx-icon { color: var(--acc2); }
+.st-retro .wx-24c { padding: 8px; }
+.st-retro .wx-24l { stroke: var(--lcdink) !important; }
+.st-retro .wx-24c path[fill^="url"] { fill: var(--offbar) !important; }
+.st-retro .wx-24c * { color: var(--lcdink2); }
+.st-retro .wx-24c text { fill: var(--lcdink); }
+.st-retro .wx-range { height: 8px; border-radius: 2px; background: var(--track); }
+.st-retro .wx-range span { border-radius: 2px; background: linear-gradient(90deg, var(--teal), var(--gold)); }
+.st-retro .wx-lo, .st-retro .wx-hi { font-size: 15px; }
+.st-retro .wx-dname { font-size: 15px; }
+.st-retro .wx-pill { background: var(--card) !important; color: var(--ink2) !important; border: 0; border-radius: 8px; }
+.st-retro .pc-graph { border: 0; padding: 8px; box-sizing: border-box; overflow: hidden; }
+.st-retro .pc-graph :is(.g-down, .g-cpu) { stroke: var(--lcdink); }
+.st-retro .pc-graph .g-fill { fill: var(--offbar); }
+.st-retro .pc-graph :is(.g-up, .g-gpu) { stroke: var(--lcdink); stroke-dasharray: 3 4; }
+.st-retro .pc-nl i, .st-retro .pc-legend i { background: none !important; border-top: 2px solid var(--ink); height: 0 !important; }
+.st-retro :is(.pc-n:nth-child(2) .pc-nl, .pc-legend span:nth-child(2)) i { border-top-style: dashed; }
+.st-retro .pc-bar { background: var(--track); }
+.st-retro .pc-bar span { background: var(--acc); }
+.st-retro .pc-rings .dial-v { font-size: 20px; }
+.st-retro .pc-rings .dial { gap: 4px; }
+.st-retro .pc-rings .dial-l { color: var(--ink); }
+.st-retro .lp-hero :is(.g-name, .g-label, .g-dur, .g-since) { color: #fff !important; }
+.st-retro .menu, .st-retro .playlists {
+  border-radius: 12px; background: var(--card) !important; border: 0 !important; backdrop-filter: none;
+  box-shadow: inset 0 1px 0 var(--hi), inset 0 0 0 1px var(--line), 0 0 0 1px var(--edge), 0 18px 30px -6px var(--lo) !important; padding: 7px;
+}
+.st-retro .menu button { color: var(--ink); border-radius: 7px; font-size: 14.5px; }
+.st-retro .menu button:hover { background: var(--well); }
+.st-retro .menu button[aria-selected="true"]::after { background: var(--acc); box-shadow: 0 0 6px var(--acc); }
+.st-retro .menu button:focus-visible { outline-width: 2px !important; outline-offset: -2px; }
+.st-retro .menu .sep { background: var(--line); }
+.st-retro .set-search { background: var(--well); border: 0; box-shadow: inset 0 2px 4px var(--lo), 0 1px 0 var(--hi); color: var(--ink2); }
+.st-retro .set-search input::placeholder { color: var(--ink2); }
+.st-retro .settings .set-cat { color: var(--ink); font-size: 14.5px; border-radius: 8px; }
+.st-retro .settings .set-cat[aria-current] { background: var(--well); box-shadow: inset 0 2px 4px var(--lo), 0 1px 0 var(--hi); }
+.st-retro .set-tile { background: none; box-shadow: none; color: var(--ink2); }
+.st-retro .set-cat[aria-current] .set-tile, .st-retro .set-dt .set-tile { color: var(--acc2); }
+.st-retro .settings .set-lab { font-size: 15px; }
+.st-retro .set-desc { font-size: 13px; color: var(--ink2); }
+.st-retro .set-gt { font-size: 13.5px; color: var(--ink2); }
+.st-retro .settings .set-action .set-btn { min-height: 32px; font-size: 13.5px; }
+.st-retro .switch { width: 40px; height: 22px; border-radius: 6px; background: var(--track); box-shadow: inset 0 2px 4px var(--lo), 0 1px 0 var(--hi); }
+.st-retro .switch::after {
+  top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 4px; background: linear-gradient(180deg, var(--key), var(--key2)) !important;
+  box-shadow: inset 0 1px 0 var(--hi), 0 1px 3px rgba(0, 0, 0, .5);
+}
+.st-retro [aria-checked="true"] .switch { background: var(--acc); }
+.st-retro [aria-checked="true"] .switch::after { transform: translateX(18px); }
+.st-retro .seg { border-radius: 9px; padding: 3px; background: var(--well); box-shadow: inset 0 2px 4px var(--lo), 0 1px 0 var(--hi); }
+.st-retro .settings .seg :is(button, span) { border-radius: 7px; font-size: 13.5px; color: var(--ink2); }
+.st-retro .settings .seg :is(button, span).on {
+  background: linear-gradient(180deg, var(--key), var(--key2)) !important; color: var(--ink); font-weight: 600;
+  box-shadow: inset 0 1px 0 var(--hi), 0 2px 0 var(--edge);
+}
+.st-retro .mp-card[data-card="world-moon"] .mp-row { gap: 10px; }
+.st-retro .mp-card[data-card="world-moon"] .mp-moon { width: 44px; height: 44px; }
+.st-retro .mp-card[data-card="world-moon"] .mp-big2, .st-retro .mp-card[data-card="world-moon"] .mp-name { font-size: 16px; }
+.st-retro .mp-card[data-card="world-moon"] .mp-s { font-size: 12.5px; line-height: 1.3; }
+.st-retro :is(.times, .db .db-hours b, .mp-cells .mp-v), .st-retro .mp-card[data-card="world-launch"] .mp-big2, .st-retro #app.bar-rail h1 {
+  font-family: 'Aster Dot Small', 'Saira Semi Condensed', sans-serif !important;
+}
+.st-retro .ck-ap { align-self: center; padding: 0; }
+.st-retro .clock { gap: 9px; }
+.st-retro #app.bar-mine #vol { background: none; }
+.st-retro .mp-card[data-card="world-moon"] .mp-row { gap: 9px; padding: 8px; }
+.st-retro .mp-card[data-card="world-moon"] .mp-moon { width: 38px; height: 38px; }
+.st-retro .mp-card .ring-wrap { --dial: 54px; }
+.st-retro .mp-dials { flex: 1; align-items: center; }
+.st-retro .mp-dials .dial { gap: 2px; }
+.st-retro .mp-story { flex: 1; gap: 16px; }
+.st-retro .mp-story .mp-thumb { width: 124px; height: 84px; }
+.st-retro .mp-hl { font-size: 17px; font-weight: 600; }
+.st-retro .settings .set-chip { border: 0; border-radius: 8px; font-size: 13.5px; color: var(--ink2); background: none; box-shadow: inset 0 0 0 1px var(--line); }
+.st-retro .settings .set-chip:is(.fits, [aria-pressed="true"], [aria-checked="true"]) {
+  color: var(--ink); font-weight: 600; background: var(--well); box-shadow: inset 0 2px 4px var(--lo), 0 1px 0 var(--hi);
+}
+.st-retro .settings .set-chip.fits::before {
+  content: ''; display: inline-block; width: 7px; height: 7px; margin-right: 7px; border-radius: 50%; background: var(--acc);
+  box-shadow: 0 0 5px var(--acc); vertical-align: 1px;
+}
+.st-retro :is(#play, #db-play, .controls .play, .db-btn.db-play):disabled {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--acc) 34%, var(--key2)), color-mix(in srgb, var(--acc) 34%, var(--key2))) !important;
+  color: color-mix(in srgb, var(--ink) 45%, var(--key2)) !important; box-shadow: inset 0 1px 0 var(--hi), 0 2px 0 var(--edge) !important;
+}
+.st-retro :is(#play, #db-play, .controls .play, .db-btn.db-play, .mp-row .mp-play):active:not(:disabled) {
+  box-shadow: inset 0 2px 5px rgba(80, 20, 0, .5), 0 1px 0 var(--edge2) !important;
+}
+.st-retro .controls .ib.small.on:disabled { color: color-mix(in srgb, var(--ink) 38%, var(--key2)) !important; }
+.st-retro .controls .ib.small.on:disabled::after { display: none; }
+
+/* nothing playing: the set is on, showing its idle card */
+.st-retro .art.no-art img, .st-retro .db:not(.has-art) .db-cover img { display: none; }
+.st-retro .art.no-art, .st-retro .db:not(.has-art) .db-cover {
+  background: radial-gradient(circle at 50% 74%, var(--gold) 0 15%, #15171a 15.2% 17.5%, var(--amber) 17.7% 25%, #15171a 25.2% 27.5%, var(--red) 27.7% 35%, #15171a 35.2% 37.5%, var(--teal) 37.7% 45%, transparent 45.2%) top/100% 74% no-repeat, #15171a !important;
+  background-image: linear-gradient(#15171a, #15171a), radial-gradient(circle at 50% 72%, var(--gold) 0 14%, #15171a 14.2% 17%, var(--amber) 17.2% 25%, #15171a 25.2% 28%, var(--red) 28.2% 36%, #15171a 36.2% 39%, var(--teal) 39.2% 47%, #15171a 47.2%) !important;
+  background-size: 100% 28%, 100% 100% !important; background-position: bottom, center !important; background-repeat: no-repeat !important;
+}
+.st-retro .db .db-song .db-title.t-long { font-family: var(--f-dots) !important; font-size: 20px; padding-top: 20px; line-height: 1.2; }
+.st-retro.dark .switch::after { background: linear-gradient(180deg, #e9e6de, #c9c6be) !important; }
+.st-retro .pc-nl i, .st-retro .pc-legend i { width: 16px !important; border-radius: 0; }
+.st-retro :is(.pc-n:nth-child(2) .pc-nl, .pc-legend span:nth-child(2)) i { border-top-style: dotted; }
+.st-retro .ck-ap { position: relative; top: -4px; }
+.st-retro .settings .set-chip.fits::before { margin-right: 0; }
+.st-retro .settings .set-chip { gap: 7px; }
+.st-retro :is(.pt-sort, .lr-sw, .wd-seg) { padding: 3px; background: var(--well); box-shadow: inset 0 2px 4px var(--lo), 0 1px 0 var(--hi); }
+.st-retro .lr-b { font-size: 13px; color: var(--ink2); }
+.st-retro .lr-b[aria-checked="true"] {
+  background: linear-gradient(180deg, var(--key), var(--key2)); color: var(--ink); box-shadow: inset 0 1px 0 var(--hi), 0 2px 0 var(--edge);
+  border-radius: 7px;
+}
+
+/* tabs on Notes, News and World: raised keys, the chosen one pressed in with its lamp */
+.st-retro :is(.nt-tab, .nw-src-btn, .nt-add) {
+  height: 34px; border: 0; border-radius: 8px; font-size: 14px; color: var(--ink); background: linear-gradient(180deg, var(--key), var(--key2));
+  box-shadow: inset 0 1px 0 var(--hi), 0 2px 0 var(--edge);
+}
+.st-retro .nt-tab.on { background: var(--well); box-shadow: inset 0 2px 4px var(--lo), 0 1px 0 var(--hi); }
+.st-retro .nt-tab.on::after {
+  content: '' !important; display: inline-block; position: static; width: 7px; height: 7px; margin-left: 8px; border-radius: 50%;
+  background: var(--acc); box-shadow: 0 0 5px var(--acc); vertical-align: 1px;
+}
+.st-retro .wd-seg button { color: var(--ink2); font-size: 14px; }
+.st-retro .wd-seg button.on {
+  background: linear-gradient(180deg, var(--key), var(--key2)) !important; color: var(--ink); border-radius: 7px;
+  box-shadow: inset 0 1px 0 var(--hi), 0 2px 0 var(--edge);
+}
+.st-retro .nw-kicker { color: var(--acc2); font-size: 13px; }
+.st-retro .nw-meta { font-size: 13px; color: var(--ink2); }
+.st-retro .nw-thumb { background: var(--well); }
+.st-retro .nw-mono { color: var(--ink2) !important; }
+.st-retro .pg-world :is(b, .wd-v) { color: var(--ink); }
+.st-retro .pg-notes input[type=checkbox] { accent-color: var(--acc); }
+.st-retro #app .play:not(.playing):disabled .icon-play, .st-retro #app .play.playing:disabled .icon-pause, .st-retro .db:not(.playing) .db-play:disabled .i-play {
+  opacity: .5;
+}
+.st-retro .pg-notes :is(input, textarea)::placeholder, .st-retro .pg-notes [data-placeholder]::before { color: var(--ink3) !important; opacity: 1; }

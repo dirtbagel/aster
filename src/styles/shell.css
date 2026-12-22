@@ -15,11 +15,11 @@
 .rail-mark { font-family: var(--f-display); font-weight: 800; font-size: 20px; padding: 4px 0 12px; }
 .rail-gap { flex: 1; align-self: stretch; }
 .rail-item {
-  --pc: rgba(255,255,255,0.3);
+  --pc: rgb(var(--w) / 0.3);
   position: relative; width: 64px; min-height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
   padding: 8px 0; border-radius: 14px; font-size: 11px; font-weight: 500;
 }
-.rail-item.on { background: color-mix(in srgb, var(--pc) 38%, transparent); color: #fff; font-weight: 600; }
+.rail-item.on { background: color-mix(in srgb, var(--pc) 38%, transparent); color: rgb(var(--w)); font-weight: 600; }
 .rail-item:focus-visible { border-radius: 14px; outline-offset: 1px; }
 /* Each page's own colour (spec section 3); Music takes the album's */
 .rail-item[data-page="music"] { --pc: var(--accent); }
@@ -30,8 +30,8 @@
 .rail-item[data-page="news"] { --pc: #ff6b4a; }
 .rail-item[data-page="world"] { --pc: #7b8cff; }
 .rail-item[data-page="mine"] { --pc: #4fd1c5; }
-.rail-item[data-page="settings"] { --pc: rgba(255,255,255,0.6); }
-.rail-item[data-page="music"].on { background: rgba(255,255,255,0.2); }
+.rail-item[data-page="settings"] { --pc: rgb(var(--w) / 0.6); }
+.rail-item[data-page="music"].on { background: rgb(var(--w) / 0.2); }
 /* Music playing while you're on another page: a dot in the album accent */
 .is-playing:not(.page-music) .rail-item[data-page="music"]::after {
   content: ''; position: absolute; top: 8px; right: 14px; width: 7px; height: 7px; border-radius: 50%;
@@ -63,12 +63,12 @@
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
   min-height: 44px; padding: 0 12px; border-radius: 10px; text-align: left; font-size: 14px;
 }
-.settings button:hover { background: rgba(255,255,255,0.1); }
+.settings button:hover { background: rgb(var(--w) / 0.1); }
 .settings .menu-quiet { color: var(--text-2); }
-.settings .sep { height: 1px; margin: 6px 8px; background: rgba(255,255,255,0.1); }
+.settings .sep { height: 1px; margin: 6px 8px; background: rgb(var(--w) / 0.1); }
 .settings .hint { font-size: 12.5px; color: var(--text-3); }
 .settings .seg button { min-height: 0; height: auto; padding: 4px 10px; border-radius: 99px; font-size: 12px; font-weight: 500; color: var(--text-3); }
-.settings .seg button:hover { background: rgba(255,255,255,0.14); color: #fff; }
+.settings .seg button:hover { background: rgb(var(--w) / 0.14); color: rgb(var(--w)); }
 .settings .seg button.on { background: var(--accent); color: var(--on-accent); }
 .settings .choice-row { font-size: 14px; min-height: 44px; }
 .settings .wx-results button { min-height: 38px; }
@@ -81,7 +81,7 @@
 .page-music .art {
   border-radius: 22px;
 }
-.page-music .seek::-webkit-slider-runnable-track { height: 5px; background: linear-gradient(90deg, #fff var(--p, 0%), rgba(255,255,255,0.22) var(--p, 0%)); }
+.page-music .seek::-webkit-slider-runnable-track { height: 5px; background: linear-gradient(90deg, #fff var(--p, 0%), rgb(var(--w) / 0.22) var(--p, 0%)); }
 .page-music .times { font-family: var(--f-mono); font-size: 12px; color: var(--text-3); }
 .page-music .play { width: 64px; height: 64px; background: var(--accent); color: var(--on-accent); box-shadow: 0 10px 30px -6px color-mix(in srgb, var(--accent) 60%, transparent); }
 
@@ -117,7 +117,7 @@
 /* A thin progress line along the top edge, still draggable */
 #app.bar-bottom .seek-wrap { position: absolute; left: 0; right: 0; top: -6px; margin: 0; }
 #app.bar-bottom .seek { height: 20px; margin-block: -4px; }
-#app.bar-bottom .seek::-webkit-slider-runnable-track { height: 3px; border-radius: 0; background: linear-gradient(90deg, #fff var(--p, 0%), rgba(255,255,255,0.18) var(--p, 0%)); }
+#app.bar-bottom .seek::-webkit-slider-runnable-track { height: 3px; border-radius: 0; background: linear-gradient(90deg, #fff var(--p, 0%), rgb(var(--w) / 0.18) var(--p, 0%)); }
 #app.bar-bottom .seek:hover::-webkit-slider-runnable-track { height: 5px; }
 @media (max-width: 420px) { #app.bar-bottom .np-thumb { width: 44px; height: 44px; } #app.bar-bottom #prev { display: none; } }
 
@@ -154,5 +154,5 @@
 /* The album wash steps back on other pages; its light stays at the bottom */
 .blob, .shade { transition: opacity .6s ease; }
 .compact .blob, .compact .shade { opacity: 0; }
-.page-pc .ring { background: conic-gradient(from 225deg, #2fe0b0 0 calc(var(--fill) * 0.75%), rgba(255,255,255,0.14) 0 75%, transparent 0); }
+.page-pc .ring { background: conic-gradient(from 225deg, #2fe0b0 0 calc(var(--fill) * 0.75%), rgb(var(--w) / 0.14) 0 75%, transparent 0); }
 @media (prefers-reduced-motion: reduce) { .page-bg, .album-light, .blob, .shade, .ambient::after { transition: none; } }

@@ -1,0 +1,174 @@
+/* Plastic, screens, keys and dials: the pieces every page is made of. */
+.st-retro #app { --r-md: 14px; --r-lg: 14px; --r-sm: 8px; --popover: var(--card); --popover-line: var(--line); --surface-hover: transparent; }
+.st-retro :is(.mp-t, .pc-net-t, .wd-ch > span:first-child, .wx-24h > .wx-lbl:first-child, .queue-head > :first-child, .db-h) {
+  color: var(--ink2) !important; font-weight: 600 !important; font-size: 13px !important; letter-spacing: 0 !important;
+  text-transform: none !important; flex: none;
+}
+.st-retro :is(.mp-src, .queue-head .note, .mp-s, .db-sub, .db-dk, .pc-peak, .pc-clock, .wx-lbl) { font-size: 13px; color: var(--ink2); }
+
+/* ---- plastic ---- */
+.st-retro .rail { box-shadow: inset 1px 1px 0 var(--hi), 6px 0 18px -10px var(--lo); }
+.st-retro .rail-mark { position: relative; margin-bottom: 26px; padding-bottom: 10px; }
+.st-retro .rail-mark::after { content: ''; position: absolute; left: -14px; right: -14px; bottom: -14px; height: 16px; background: var(--stripes); }
+.st-retro .rail-item { border-radius: 9px; font-size: 15px; font-weight: 500; margin-bottom: 2px; }
+.st-retro .rail-item:hover { background: color-mix(in srgb, var(--well) 45%, transparent); color: var(--ink); }
+.st-retro .rail-item.on, .st-retro .rail-item[data-page="music"].on {
+  background: var(--well); font-weight: 600; box-shadow: inset 0 2px 5px var(--lo), 0 1px 0 var(--hi);
+}
+.st-retro .rail-item.on svg { color: var(--acc2); }
+.st-retro .rail-ind { display: none; }
+.st-retro .is-playing .rail-item[data-page="music"]::after {
+  background: var(--acc) !important; box-shadow: 0 0 7px var(--acc), inset 0 0 0 1px rgba(0, 0, 0, .25) !important;
+}
+.st-retro :is(.queue, .mp-card, .db-player, .db-panel, .wx-24, .wx-hours, .wx-days, .wx-stat, .pc-card, .pc-net, .pc-rings .dial, .set-card, .set-cats, .nw-top, .nw-list, .wd-card, .nt-pad, .lp-apps) {
+  border: 0 !important; background: var(--card) !important; border-radius: 14px;
+  box-shadow: inset 0 1px 0 var(--hi), inset 0 0 0 1px var(--line), 0 5px 10px -5px var(--lo) !important;
+}
+.st-retro .chip {
+  border-radius: 8px; height: 32px; font-size: 13.5px; background: linear-gradient(180deg, var(--key), var(--key2)); color: var(--ink); border: 0;
+  box-shadow: inset 0 1px 0 var(--hi), 0 2px 0 var(--edge);
+}
+
+/* a small colour tab says which part of Aster a card comes from */
+.st-retro .mp-t::before, .st-retro .db-h::before {
+  content: ''; display: inline-block; width: 4px; height: 12px; margin: 0 7px -1px 0; border-radius: 1px; background: var(--cat, var(--red));
+}
+.st-retro [data-card^="wx"], .st-retro [data-card^="day"] { --cat: var(--teal); }
+.st-retro [data-card^="pc"] { --cat: var(--gold); }
+.st-retro :is([data-card^="world"], [data-card^="sky"]) { --cat: var(--amber); }
+.st-retro .db-panel:has(.db-wx, .db-hours) { --cat: var(--teal); }
+.st-retro .db-panel:has(.db-dials, .db-rows) { --cat: var(--gold); }
+.st-retro .db-panel:has(.db-clock) { --cat: var(--amber); }
+
+/* ---- screens ---- */
+.st-retro :is(.mp-card[data-card="wx-now"] .mp-row, .mp-card[data-card="world-moon"] .mp-row, .mp-card[data-card="world-launch"] .mp-big2, .mp-cells, .db-wx, .db-hours, .db-clock, .wx-hero, .wx-24c, .pc-graph) {
+  background: linear-gradient(180deg, rgba(0, 0, 0, .2), transparent 7px), var(--lcdb); border-radius: 9px; color: var(--lcdink);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .28), 0 1px 0 var(--hi);
+}
+.st-retro :is(.mp-row, .mp-cells, .db-wx, .db-hours) .wx-icon { color: var(--lcdink); }
+.st-retro .ck-time, .st-retro :is(.mp-card[data-card="wx-now"] .mp-big, .mp-card[data-card="world-launch"] .mp-big2, .mp-cells .mp-v, .db-big, .db-hours b, .wx-big) {
+  font-family: var(--f-dot) !important; font-weight: 400 !important; letter-spacing: 0 !important; line-height: 1 !important; font-synthesis: none;
+}
+.st-retro .ck-time { font-size: 30px; color: var(--ink); }
+.st-retro .clock { align-items: center; }
+.st-retro .ck-date, .st-retro .ck-ap { font-size: 14px; font-weight: 500; color: var(--ink2); }
+.st-retro .ck-ap { margin-left: 0; }
+
+/* the cover sits in a set, with the four colours as its badge */
+.st-retro .art, .st-retro .np-thumb, .st-retro .db-cover { border-radius: 12px !important; }
+.st-retro .page-music .art {
+  width: calc(min(100cqw, 100cqh) - 48px);
+  box-shadow: 0 0 0 20px var(--bezel), 0 0 0 21px var(--edge), 0 -1px 0 21px var(--bezhi), 0 26px 34px 6px var(--lo);
+}
+.st-retro .page-music .art-wrap::after {
+  content: ''; position: absolute; z-index: 3; width: 40px; height: 5px; border-radius: 1px; background: var(--stripes-x);
+  left: calc(50% + min(100cqw, 100cqh)/2 - 24px - 46px); top: calc(50% + min(100cqw, 100cqh)/2 - 24px + 8px);
+}
+.st-retro .art::after {
+  background: linear-gradient(118deg, rgba(255, 255, 255, .12), rgba(255, 255, 255, .03) 24%, transparent 24.4%) !important;
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, .5), inset 0 0 30px rgba(0, 0, 0, .25) !important;
+}
+.st-retro #viz { display: none; }
+
+/* the main screen: one piece of glass, brighter than every other screen */
+.st-retro .page-music .meta-row, .st-retro .seek-wrap, .st-retro .bar-mine .meta, .st-retro #app.bar-rail .meta-row { background-color: var(--lcd); }
+.st-retro .page-music .panel { row-gap: 0; }
+.st-retro .page-music .meta-row {
+  align-items: center; border-radius: 12px 12px 0 0; padding: 18px 20px 8px;
+  background-image: linear-gradient(180deg, rgba(0, 0, 0, .3), transparent 8px), radial-gradient(120% 160% at 40% 100%, var(--glow), transparent 70%);
+}
+.st-retro .page-music .seek-wrap {
+  border-radius: 0 0 12px 12px; padding: 8px 20px 14px; margin: 0 !important; gap: 7px;
+  background-image: radial-gradient(120% 160% at 40% 0, var(--glow), transparent 70%); box-shadow: 0 1px 0 var(--hi);
+}
+.st-retro h1 {
+  font-family: var(--f-dot) !important; font-weight: 400 !important; font-synthesis: none; letter-spacing: 0 !important; line-height: 1 !important;
+  color: var(--lcdink) !important;
+}
+.st-retro .page-music h1 { font-size: 50px !important; margin: 0 0 2px; padding: 0; }
+.st-retro .page-music h1.t-long { font-size: 30px !important; margin-bottom: 6px; }
+.st-retro.dark h1 { text-shadow: 0 0 12px var(--halo); }
+.st-retro #artist, .st-retro #album { color: var(--lcdink2) !important; font-weight: 600; font-size: 16px; }
+.st-retro .times { font-family: var(--f-dot) !important; font-size: 20px !important; line-height: 1; letter-spacing: 0; color: var(--lcdink2) !important; }
+.st-retro #app #seek { height: 14px; margin: 0; width: round(down, 100%, 8px); }
+.st-retro #app #seek::-webkit-slider-runnable-track {
+  height: 12px; border-radius: 0;
+  background: repeating-linear-gradient(90deg, transparent 0 6px, var(--lcd) 6px 8px), linear-gradient(90deg, var(--lcdink) var(--p, 0%), var(--offbar) var(--p, 0%));
+}
+.st-retro .track-actions { gap: 2px; margin-right: -6px; }
+.st-retro .track-actions .ib.small {
+  width: 40px; height: 40px; border-radius: 8px; background: none !important; box-shadow: none !important; color: var(--lcdink) !important;
+}
+.st-retro .track-actions .ib.small:hover { background: var(--offbar) !important; }
+.xmeter { display: none; }
+.page-music .xmeter { flex: none; display: flex; gap: 4px; align-items: flex-end; height: 54px; margin-right: 10px; }
+.xmeter i {
+  width: 10px; height: 54px;
+  background: repeating-linear-gradient(0deg, var(--lcdink) 0 4px, transparent 4px 6px) bottom/100% var(--h) no-repeat, repeating-linear-gradient(0deg, var(--offbar) 0 4px, transparent 4px 6px);
+}
+
+/* ---- keys ---- */
+.st-retro :is(.controls .ib, .play, .db-btn, .mp-play, .mp-edit, .lp-play, .set-btn, .empty-b, .queue .pill-btn) {
+  border: 0 !important; border-radius: 9px !important; background: linear-gradient(180deg, var(--key), var(--key2)) !important;
+  color: var(--ink) !important; box-shadow: inset 0 1px 0 var(--hi), 0 4px 0 var(--edge), 0 7px 9px -3px var(--lo) !important; translate: 0 0;
+  opacity: 1 !important; transition: translate .08s, box-shadow .08s, filter .15s;
+}
+.st-retro :is(#play, #db-play, .controls .play, .db-btn.db-play, .mp-row .mp-play, .mp-card .mp-play, .lp-hero .lp-play) {
+  --edge2: color-mix(in srgb, var(--acc) 55%, #000);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--acc) 84%, #fff), var(--acc)) !important; color: var(--onacc) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), 0 4px 0 var(--edge2), 0 7px 9px -3px var(--lo) !important;
+}
+.st-retro :is(.controls .ib, .play, .db-btn, .mp-play, .mp-edit, .lp-play, .set-btn):hover:not(:disabled) { filter: brightness(1.07); }
+.st-retro.dark :is(.controls .ib, .db-btn, .mp-edit, .set-btn):hover:not(:disabled) { filter: brightness(1.2); }
+.st-retro :is(.controls .ib, .play, .db-btn, .mp-play, .mp-edit, .lp-play, .set-btn):active:not(:disabled) {
+  translate: 0 3px; transform: none !important; filter: brightness(.95);
+  box-shadow: inset 0 2px 4px var(--lo), 0 1px 0 var(--edge2, var(--edge)) !important;
+}
+.st-retro :is(.controls .ib, .play, .db-btn):disabled {
+  background: linear-gradient(180deg, var(--key2), var(--key2)) !important; color: color-mix(in srgb, var(--ink) 38%, var(--key2)) !important;
+  box-shadow: inset 0 1px 0 var(--hi), 0 2px 0 var(--edge) !important;
+}
+.st-retro #app .play:disabled svg, .st-retro .db-play:disabled svg { fill: currentColor !important; }
+.st-retro :is(button, input, [tabindex]):focus-visible { outline: 3px solid var(--acc2) !important; outline-offset: 3px; }
+.st-retro .controls { margin-top: 16px !important; }
+.st-retro .page-music .controls { column-gap: 8px; }
+.st-retro .page-music .controls .ib { width: 72px; height: 52px; }
+.st-retro .page-music .controls .ib.small { width: 60px; margin: 0 !important; }
+.st-retro .page-music .play { width: 120px; height: 52px; }
+.st-retro .controls .ib.small.on { color: var(--acc2) !important; }
+.st-retro .controls .ib.small.on::after { width: 14px; height: 3px; border-radius: 1px; background: var(--acc); box-shadow: 0 0 6px var(--acc); bottom: 6px; }
+.st-retro .volume { margin-top: 20px; color: var(--ink2); }
+.st-retro .vol-end svg { display: none; }
+.st-retro .vol-end { width: auto; min-width: 26px; }
+.st-retro .vol-pct {
+  display: block !important; position: static !important; opacity: 1 !important; transform: none !important; font-family: var(--f-text);
+  font-weight: 600; font-size: 14px; color: var(--ink2);
+}
+.st-retro #app #vol {
+  height: 26px;
+  background: repeating-linear-gradient(90deg, var(--ink3) 0 1px, transparent 1px calc((100% - 1px)/10)) 8px 100%/calc(100% - 15px) 4px no-repeat;
+}
+.st-retro #app #vol::-webkit-slider-runnable-track {
+  height: 6px !important; border-radius: 3px; background: linear-gradient(90deg, var(--acc) var(--p, 0%), var(--track) var(--p, 0%));
+  box-shadow: inset 0 1px 2px var(--lo), 0 1px 0 var(--hi);
+}
+.st-retro #app #vol::-webkit-slider-thumb {
+  opacity: 1; transform: none; width: 16px; height: 24px; margin-top: -9px !important; border-radius: 4px;
+  background: linear-gradient(90deg, var(--key2) 0 42%, var(--acc) 42% 58%, var(--key2) 58%);
+  box-shadow: inset 0 1px 0 var(--hi), 0 3px 5px var(--lo), 0 0 0 1px var(--edge);
+}
+
+/* ---- dials: round windows with a segmented scale ---- */
+.st-retro .ring-wrap { border-radius: 50%; background: var(--lcdb); box-shadow: 0 0 0 6px var(--lcdb), 0 0 0 7px rgba(0, 0, 0, .3), 0 1px 0 7px var(--hi); margin: 7px; }
+.st-retro .ring {
+  background: repeating-conic-gradient(from 225deg, transparent 0 11deg, var(--lcdb) 11deg 13.5deg), conic-gradient(from 225deg, var(--lcdink) 0 calc(var(--fill)*.75%), var(--offbar) 0 75%, transparent 0) !important;
+}
+.st-retro .dial-v { font-family: var(--f-text) !important; font-weight: 700 !important; font-size: 14px; color: var(--lcdink); }
+.st-retro .dial-l { font-size: 13px; color: var(--ink2); }
+.st-retro .dial-t { background: none; padding: 0; font-size: 13px; color: var(--ink); margin: 0; }
+.st-retro .db-ring {
+  margin: 7px; border-radius: 50%; box-shadow: 0 0 0 6px var(--lcdb), 0 0 0 7px rgba(0, 0, 0, .3), 0 1px 0 7px var(--hi);
+  background: repeating-conic-gradient(from 225deg, transparent 0 11deg, var(--lcdb) 11deg 13.5deg), conic-gradient(from 225deg, var(--lcdink) 0 calc(var(--fill)*.75%), var(--offbar) 0 75%, transparent 0), var(--lcdb) !important;
+}
+.st-retro .db-ring::before { background: var(--lcdb); }
+.st-retro .db .db-ring span { font-family: var(--f-text); color: var(--lcdink); }

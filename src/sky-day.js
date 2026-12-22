@@ -48,7 +48,7 @@ function partOfDay(alt, evening) {
 
 /**
  * The sky's look at `date` from `lat`, `lon`: the three wash colours, the sun's glow (place and
- * colour), the old four-way phase (for the clouds' night look) and the part of the day.
+ * colour), the old four-way phase (for the phone) and the part of the day.
  */
 export function skyLook(date, lat, lon) {
   const sun = SunCalc.getPosition(date, lat, lon);
