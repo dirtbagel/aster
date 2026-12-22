@@ -98,6 +98,12 @@ fn autostart_set(on: bool, app: tauri::AppHandle) -> Result<bool, String> {
     l.is_enabled().map_err(failed)
 }
 
+/// Leaves full screen on the way out. The window's place and size are saved as Aster closes, and
+/// in full screen that would be the whole screen's: the next start would open a window that big.
+fn leave_full_screen(w: &tauri::Window) -> bool {
+    w.is_fullscreen().unwrap_or(false) && w.set_fullscreen(false).is_ok()
+}
+
 fn main() {
     let mut context = tauri::generate_context!();
     // Settings and data live in folders named Aster-player (moved over from the old names once).
@@ -107,6 +113,17 @@ fn main() {
             tauri_plugin_autostart::MacosLauncher::LaunchAgent,
             None,
         ))
+        // Windows shutting down closes nothing first, so full screen is left here. This has to come
+        // before the window-state plugin: they hear that Aster is ending in this order.
+        .plugin(
+            tauri::plugin::Builder::<tauri::Wry>::new("leave-full-screen")
+                .on_event(|app, e| {
+                    if let (tauri::RunEvent::Exit, Some(w)) = (e, app.get_webview_window("main")) {
+                        leave_full_screen(&w.as_ref().window());
+                    }
+                })
+                .build(),
+        )
         // Reopen where it was left: same screen, position and size.
         .plugin(
             tauri_plugin_window_state::Builder::default()
@@ -164,6 +181,13 @@ fn main() {
         })
         // Closing the main window quits, even while the dashboard or ticker is open.
         .on_window_event(|w, e| {
+            // Closed in full screen (its X, Alt+F4, the taskbar): back to a window, then close.
+            if let ("main", tauri::WindowEvent::CloseRequested { api, .. }) = (w.label(), e) {
+                if leave_full_screen(w) {
+                    api.prevent_close();
+                    let _ = w.close();
+                }
+            }
             if w.label() == "main" && matches!(e, tauri::WindowEvent::Destroyed) {
                 w.app_handle().exit(0);
             }

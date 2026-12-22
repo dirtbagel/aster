@@ -43,6 +43,8 @@ pub(crate) enum Cmd {
     Set {
         level: Option<f32>,
         muted: Option<bool>,
+        /// Whose volume it is meant for (`scope` and `app` of [`VolState`]); None means whichever is there.
+        whose: Option<(String, String)>,
     },
 }
 
@@ -84,13 +86,19 @@ struct VolState {
 pub fn volume_set(
     level: Option<f32>,
     muted: Option<bool>,
+    scope: Option<String>,
+    app: Option<String>,
     state: State<Volume>,
 ) -> Result<(), String> {
     state
         .0
         .lock()
         .map_err(|e| e.to_string())?
-        .send(Cmd::Set { level, muted })
+        .send(Cmd::Set {
+            level,
+            muted,
+            whose: scope.map(|s| (s, app.unwrap_or_default())),
+        })
         .map_err(|e| e.to_string())
 }
 
@@ -280,10 +288,29 @@ fn run(app: AppHandle, rx: Receiver<Cmd>, teller: Teller) {
         }
 
         let mut force = false;
-        if let Ok(Cmd::Set { level, muted }) = &cmd {
-            set_at = Some(Instant::now());
+        if let Ok(Cmd::Set {
+            level,
+            muted,
+            whose,
+        }) = &cmd
+        {
+            // The player may have closed since the page sent this: a level meant for one app
+            // must not land on another, or on the whole PC.
+            let here = if sessions.is_empty() {
+                ("system", "")
+            } else {
+                ("app", name.as_str())
+            };
+            let meant = whose
+                .as_ref()
+                .is_none_or(|(s, a)| (s.as_str(), a.as_str()) == here);
+            if meant {
+                set_at = Some(Instant::now());
+            }
             unsafe {
-                if !sessions.is_empty() {
+                if !meant {
+                    // Nothing is changed; the page is told what is there now.
+                } else if !sessions.is_empty() {
                     for s in &sessions {
                         if let Some(l) = level {
                             let _ = s.SetMasterVolume(l.clamp(0.0, 1.0), std::ptr::null());
@@ -308,7 +335,8 @@ fn run(app: AppHandle, rx: Receiver<Cmd>, teller: Teller) {
                     }
                 }
             }
-            force = level.is_none() && muted.is_none(); // an empty set asks for the current state
+            // An empty set asks for the current state.
+            force = !meant || (level.is_none() && muted.is_none());
         }
 
         let read_app = sessions.first().and_then(|s| unsafe {

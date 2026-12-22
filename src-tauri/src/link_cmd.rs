@@ -11,9 +11,9 @@ use serde_json::{json, Value};
 use tauri::{AppHandle, Manager};
 
 use crate::link::{
-    claim, copy_in, devices, edit_log, emit_state, exe_path, log, remove_rule, rule_name, save,
-    save_devices, set_rule_left, shut, start, state, stop, turn_off, Claim, Entry, Link, LinkState,
-    PHONE_VIZ,
+    claim, copy_in, devices, edit_devices, edit_log, emit_state, exe_path, log, remove_rule,
+    rule_name, save, set_rule_left, shut, start, state, stop, turn_off, Claim, Entry, Link,
+    LinkState, PHONE_VIZ,
 };
 use crate::link_guard as guard;
 
@@ -55,7 +55,7 @@ pub async fn link_remove(app: AppHandle) -> Result<LinkState, String> {
         if let Some(dir) = exe_path(&a).and_then(|p| p.parent().map(PathBuf::from)) {
             std::fs::remove_dir_all(&dir).map_err(|_| "Aster couldn't delete Aster Link. Try again in a moment.".to_string())?;
         }
-        save_devices(&a, &[]);
+        edit_devices(&a, |l| l.clear());
         Ok(())
     })
     .await??;
@@ -140,7 +140,7 @@ pub async fn link_off(app: AppHandle) -> Result<(), String> {
 /// Disconnect all and new codes: every phone dropped and its key forgotten, a new code.
 #[tauri::command]
 pub fn link_reset(app: AppHandle) {
-    save_devices(&app, &[]);
+    edit_devices(&app, |l| l.clear());
     let link = app.state::<Link>();
     link.send(&json!({ "t": "reset" }));
     link.send(&json!({ "t": "code" }));
@@ -192,9 +192,7 @@ pub fn link_devices(app: AppHandle) -> Vec<DeviceOut> {
 /// Forget one phone: its key stops working at once.
 #[tauri::command]
 pub fn link_forget(app: AppHandle, id: String) {
-    let mut list = devices(&app);
-    list.retain(|d| d.id != id);
-    save_devices(&app, &list);
+    edit_devices(&app, |l| l.retain(|d| d.id != id));
     let link = app.state::<Link>();
     link.send(&json!({ "t": "forget", "id": id }));
     link.lock().online.retain(|_, o| o.id != id);

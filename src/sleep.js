@@ -13,13 +13,14 @@ import { play as chime } from './sounds.js';
 const SLEEP_MINUTES = [15, 30, 60, 90];
 const FADE_MS = 30_000;
 
-// { kind: 'min', minutes, endsAt } or { kind: 'end', key, lastPos, lastAt, wasPlaying }, or null when off.
+// { kind: 'min', minutes, endsAt } or { kind: 'end', song, blankAt, lastPos, lastAt, wasPlaying }, or null when off.
 let timer = null;
 let fadeAt = 0;
 let endAt = 0;
 let tick = 0;
 let stopFade = null;
 let fadeFrom = null; // the level to put back after pausing, while a fade has run
+let fadeApp = '';     // the app that level belongs to
 
 const minutesLeft = () => (timer?.kind === 'min' ? Math.max(0, Math.ceil((timer.endsAt - Date.now()) / 60_000)) : null);
 const plural = (n) => `${n} minute${n === 1 ? '' : 's'}`;
@@ -46,6 +47,12 @@ function changed() {
   window.dispatchEvent(new Event('aster:sleep')); // the command layer's status listens
 }
 
+// Puts the music app's volume back where it was. Only ever that app's: if it has closed, the
+// slider is another app's or the whole PC's by now, and must not jump to this level.
+function putBack(level) {
+  if (vol.available && vol.scope === 'app' && vol.app === fadeApp) setVolume(level);
+}
+
 function clearTimers() {
   clearTimeout(fadeAt); clearTimeout(endAt); clearInterval(tick);
   fadeAt = endAt = tick = 0;
@@ -61,7 +68,7 @@ function finish() {
   timer = null;
   fadeFrom = null;
   if (snap?.playing && snap.canPlayPause) playPause();
-  if (back !== null) setTimeout(() => { if (vol.available) setVolume(back); }, 800);
+  if (back !== null) setTimeout(() => putBack(back), 800);
   changed();
   window.dispatchEvent(new Event('aster:sleep-done')); // a phone on the link shows a notice
 }
@@ -70,6 +77,7 @@ function startFade() {
   fadeAt = 0;
   if (!snap?.playing || !canFade()) return;
   fadeFrom = Math.round(vol.level * 100);
+  fadeApp = vol.app;
   // If someone turns it up or down during the fade, they're awake: leave their level alone.
   stopFade = fadeVolume(fadeFrom, 0, FADE_MS, (whole) => { stopFade = null; if (!whole) fadeFrom = null; });
 }
@@ -85,20 +93,33 @@ export function startSleep(minutes) {
   changed();
 }
 
-// Which song this is; some apps change only the title, so all of it counts.
-const songKey = () => JSON.stringify([snap?.trackKey, snap?.active, snap?.title, snap?.artist]);
+// Is this still the song the timer was set for? The album is left out, and so is an artist that
+// isn't there on one side: players often send those a moment after the title.
+const songNow = () => ({ app: snap.active, title: snap.title, artist: snap.artist ?? '' });
+const sameSong = (a, b) => a.app === b.app && a.title === b.title && (a.artist === b.artist || !a.artist || !b.artist);
+const BLANK_MS = 3000; // no title for this long isn't a hiccup: something without a name is playing
 
 // End of song: the song changing (or starting over on repeat) means this one is over.
 function onMedia() {
   if (timer?.kind !== 'end') return;
   if (!snap?.active) { finish(); return; }
+  clearTimeout(endAt);
+  if (!snap.title) {
+    // A busy player can leave the title out of one update. Wait for the next before deciding.
+    timer.blankAt ||= Date.now();
+    const left = timer.blankAt + BLANK_MS - Date.now();
+    if (left <= 0) finish(); else endAt = setTimeout(onMedia, left);
+    return;
+  }
+  timer.blankAt = 0;
+  const song = songNow();
   const pos = currentPosition();
   const dur = snap.durationMs || 0;
   // Where the song would be by now, from the last update, to spot a jump back to the start.
   const was = timer.lastPos + (timer.wasPlaying ? Date.now() - timer.lastAt : 0);
   const restarted = dur > 10_000 && was > dur - 5000 && pos < 3000;
-  if (songKey() !== timer.key || restarted) { finish(); return; }
-  Object.assign(timer, { lastPos: pos, lastAt: Date.now(), wasPlaying: snap.playing });
+  if (!sameSong(song, timer.song) || restarted) { finish(); return; }
+  Object.assign(timer, { song: { ...song, artist: song.artist || timer.song.artist }, lastPos: pos, lastAt: Date.now(), wasPlaying: snap.playing });
 }
 
 /** Pause when this song ends. Returns a reason when it can't start, or ''. */
@@ -106,7 +127,7 @@ export function sleepAtSongEnd() {
   if (!snap?.active || !snap.title) return 'Nothing is playing.';
   if (!snap.canPlayPause) return 'This player can\'t be paused from here.';
   cancelSleep(true);
-  timer = { kind: 'end', key: songKey(), lastPos: currentPosition(), lastAt: Date.now(), wasPlaying: snap.playing };
+  timer = { kind: 'end', song: songNow(), blankAt: 0, lastPos: currentPosition(), lastAt: Date.now(), wasPlaying: snap.playing };
   window.addEventListener('aster:media', onMedia);
   changed();
   return '';
@@ -120,7 +141,7 @@ export function cancelSleep(quiet = false) {
   window.removeEventListener('aster:media', onMedia);
   timer = null;
   fadeFrom = null;
-  if (back !== null && vol.available) setVolume(back);
+  if (back !== null) putBack(back);
   if (!quiet) changed();
 }
 
@@ -205,6 +226,6 @@ export function sleepSettingsRow() {
 }
 
 // Closing Aster mid-fade would leave the music app nearly silent for next time: put it back.
-window.addEventListener('pagehide', () => { if (fadeFrom !== null && vol.available) setVolume(fadeFrom); });
+window.addEventListener('pagehide', () => { if (fadeFrom !== null) putBack(fadeFrom); });
 
 changed();

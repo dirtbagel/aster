@@ -8,7 +8,7 @@ use std::sync::atomic::Ordering;
 use serde_json::{json, Value};
 use tauri::{AppHandle, Emitter, Manager};
 
-use crate::link::{devices, emit_state, now_ms, save_devices, Device, Link, Online, PHONE_VIZ};
+use crate::link::{edit_devices, emit_state, now_ms, Device, Link, Online, PHONE_VIZ};
 
 /// What a phone may ask; the same lists as Aster Link's (link/src/proto.rs), checked again here.
 const COMMANDS: &[&str] = &[
@@ -74,18 +74,18 @@ pub fn on_line(app: &AppHandle, pid: u32, line: &str) {
             }
         }
         "paired" => {
-            let mut list = devices(app);
             let now = now_ms();
-            list.retain(|d| d.id != s("id"));
-            list.push(Device {
-                id: s("id"),
-                name: s("name"),
-                hash: s("hash"),
-                paired_at: now,
-                last_seen: now,
-                auto: false,
+            edit_devices(app, |list| {
+                list.retain(|d| d.id != s("id"));
+                list.push(Device {
+                    id: s("id"),
+                    name: s("name"),
+                    hash: s("hash"),
+                    paired_at: now,
+                    last_seen: now,
+                    auto: false,
+                });
             });
-            save_devices(app, &list);
             let _ = app.emit_to("main", "link-paired", json!({ "name": s("name") }));
         }
         "online" | "offline" => {
@@ -104,14 +104,14 @@ pub fn on_line(app: &AppHandle, pid: u32, line: &str) {
             } else {
                 link.lock().online.remove(&conn);
             }
-            let mut list = devices(app);
-            if let Some(d) = list.iter_mut().find(|d| d.id == s("id")) {
-                d.last_seen = now_ms();
-                if s("t") == "online" {
-                    d.auto = auto;
+            edit_devices(app, |list| {
+                if let Some(d) = list.iter_mut().find(|d| d.id == s("id")) {
+                    d.last_seen = now_ms();
+                    if s("t") == "online" {
+                        d.auto = auto;
+                    }
                 }
-                save_devices(app, &list);
-            }
+            });
         }
         "want" => {
             let topics = v.get("topics").cloned().unwrap_or_else(|| json!({}));

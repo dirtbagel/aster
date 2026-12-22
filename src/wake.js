@@ -32,7 +32,8 @@ let wake = load();
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(wake)); } catch { /* storage full: keep in memory */ } };
 
 let tick = 0;
-// The date we last woke for, so one morning wakes once, even if Aster restarts soon after.
+// The day and time we last woke for, so one wake-up time wakes once, even if Aster restarts soon
+// after, and another time set for later the same day still works. (Before 1.9.1, only the day.)
 let firedFor = localStorage.getItem('wakeFired') ?? '';
 const setFired = (d) => { firedFor = d; localStorage.setItem('wakeFired', d); };
 let stopFade = null;
@@ -45,14 +46,16 @@ function todayAt(now) {
   return t;
 }
 
+const markOf = (at) => `${at.toDateString()} ${wake.time}`;
+
 function check() {
   const now = new Date();
   const at = todayAt(now);
   const late = now - at;
   if (!wake.days.includes(at.getDay()) || late < 0 || late > LATE_MS) return;
-  const day = at.toDateString();
-  if (firedFor === day) return;
-  setFired(day);
+  const mark = markOf(at);
+  if (firedFor === mark || firedFor === at.toDateString()) return;
+  setFired(mark);
   wakeUp();
 }
 
@@ -98,9 +101,11 @@ function arm(changing = false) {
   if (!wake.on || !wake.days.length) return;
   // Setting a time that has just passed shouldn't start the music straight away. (When Aster
   // itself starts a few minutes after the time, it still wakes you: that's opening at login.)
+  // Only that time is passed over: the time box saves half-typed times too (07:00 on the way to
+  // 07:30), and the one you end up with still has to wake you.
   const now = new Date();
-  const late = now - todayAt(now);
-  if (changing && late >= 0 && late <= LATE_MS) setFired(now.toDateString());
+  const at = todayAt(now);
+  if (changing && now - at >= 0 && now - at <= LATE_MS) setFired(markOf(at));
   tick = setInterval(check, 60_000);
 }
 

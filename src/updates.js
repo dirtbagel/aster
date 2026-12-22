@@ -9,9 +9,14 @@ import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { notice } from './notice.js';
 import { toast } from './util.js';
+import { snap } from './state.js';
+import { isGaming } from './launcher.js';
+import { focusRunning } from './focus.js';
 
 const START_WAIT = 20_000;          // let the first paint and start-up work settle
 const EVERY = 12 * 60 * 60_000;     // then twice a day
+// No answer (the internet is often not there yet when a PC starts): ask again after each of these.
+const AGAIN = [2, 10, 30, 60].map((m) => m * 60_000);
 
 export let autoUpdate = localStorage.getItem('autoUpdate') !== '0';
 export function setAutoUpdate(on) { autoUpdate = on; localStorage.setItem('autoUpdate', on ? '1' : '0'); }
@@ -58,12 +63,30 @@ export async function installUpdate() {
 }
 
 let told = ''; // the version the notice was last shown for, this session
-async function check(atStart) {
-  if (installing || document.hidden) return;
-  const u = await checkForUpdate().catch(() => null);
-  if (!u?.available) return;
+let tries = 0;
+let retry = 0;
+let atStart = true; // no check since Aster started has had an answer yet
+let waiting = false; // a check is due as soon as Aster is on screen again
+async function check() {
+  if (installing) return;
+  if (document.hidden) { waiting = true; return; }
+  waiting = false;
+  clearTimeout(retry);
+  const first = atStart;
+  const late = first && performance.now() > START_WAIT * 2;
+  let u;
+  try { u = await checkForUpdate(); } catch {
+    if (tries < AGAIN.length) retry = setTimeout(check, AGAIN[tries++]);
+    return;
+  }
+  atStart = false;
+  tries = 0;
+  if (!u?.available || installing) return;
   if (!u.canInstall) return; // this copy can't install it: Settings › About says where to get it
-  if (atStart && autoUpdate) {
+  // The start-up check, had later than usual: only while there is nothing to interrupt.
+  const typing = document.activeElement?.matches?.('input, textarea');
+  const busy = late && (snap?.playing || isGaming() || focusRunning() || typing);
+  if (first && autoUpdate && !busy) {
     toast(`Updating to Aster ${u.version}…`);
     return installUpdate();
   }
@@ -78,6 +101,7 @@ async function check(atStart) {
 }
 
 export function initUpdates() {
-  setTimeout(() => check(true), START_WAIT);
-  setInterval(() => check(false), EVERY);
+  setTimeout(check, START_WAIT);
+  setInterval(check, EVERY);
+  document.addEventListener('visibilitychange', () => { if (waiting && !document.hidden) setTimeout(check, 2000); });
 }

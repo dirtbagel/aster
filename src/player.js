@@ -272,12 +272,14 @@ export async function showArt({ trackKey, dataUrl }) {
 
 // ---------- Windows volume ----------
 export let vol = { available: false, level: 0, muted: false };
-export function setVolState(v) { vol = v; }
-export let volDragging = false;
-export let volSendAt = 0;
+// Whose volume it is: the music app's, or the whole PC's.
+const whose = (v) => ({ scope: v.scope ?? null, app: v.app ?? null });
+let volDragging = false;
+let volSendAt = 0;
 let volPending = null;
+let volLetGo = false; // the volume being dragged went away: the rest of that drag does nothing
 
-export function renderVol() {
+function renderVol() {
   window.dispatchEvent(new Event('aster:volume'));
   el.volume.hidden = !vol.available;
   const pct = Math.round(vol.level * 100);
@@ -307,16 +309,35 @@ export function setVolume(pct) {
   if (level > 0) vol.muted = false;
   clearTimeout(volPending);
   const wait = 40 - (Date.now() - volSendAt);
-  const go = () => { volSendAt = Date.now(); invoke('volume_set', { level }).catch(console.error); };
+  // Says whose volume it is meant for: Windows' side leaves it alone if that has changed since.
+  const to = whose(vol);
+  const go = () => { volSendAt = Date.now(); invoke('volume_set', { level, ...to }).catch(console.error); };
   if (wait <= 0) go(); else volPending = setTimeout(go, wait);
   renderVol();
 }
-el.vol.addEventListener('input', () => { volDragging = true; setVolume(Number(el.vol.value)); });
-el.vol.addEventListener('change', () => { volDragging = false; setVolume(Number(el.vol.value)); });
+el.vol.addEventListener('input', () => { if (volLetGo) { renderVol(); return; } volDragging = true; setVolume(Number(el.vol.value)); });
+el.vol.addEventListener('change', () => { if (volLetGo) { renderVol(); return; } volDragging = false; setVolume(Number(el.vol.value)); });
+el.vol.addEventListener('pointerdown', () => { volLetGo = false; });
+for (const ev of ['pointerup', 'pointercancel']) window.addEventListener(ev, () => { if (volLetGo) setTimeout(() => { volLetGo = false; renderVol(); }); });
+/** The volume as Windows has it now. While you move the slider yours wins, but only for the
+ *  same volume: when the player closes and the slider becomes the whole PC's, a level meant for
+ *  the player must never reach it. */
+export function volumeIs(v) {
+  const same = vol.scope === v.scope && vol.app === v.app;
+  const mine = volDragging || Date.now() - volSendAt < 300;
+  vol = v;
+  if (same && mine) vol.level = Number(el.vol.value) / 100;
+  if (!same) {
+    clearTimeout(volPending);
+    volSendAt = 0;
+    if (volDragging) { volDragging = false; volLetGo = true; }
+  }
+  renderVol();
+}
 export function setMuted(on) {
   vol.muted = on;
   renderVol();
-  invoke('volume_set', { muted: vol.muted }).catch(console.error);
+  invoke('volume_set', { muted: vol.muted, ...whose(vol) }).catch(console.error);
 }
 el.mute.onclick = () => setMuted(!vol.muted);
 el.volume.addEventListener('wheel', (e) => {

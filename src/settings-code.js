@@ -15,10 +15,10 @@ import { APP_VERSION } from './state.js';
 import { extraLabel } from './extras.js';
 import { toast } from './util.js';
 import { play } from './sounds.js';
+import { TRIAL, UNDO, mend, putBack, undoInfo } from './saved.js';
 import './settings-code.css';
 
 const PREFIX = 'ASTER1-';
-const UNDO = 'settingsUndo';     // the settings from before the last code was applied
 const WEATHER = 'wxPlace';       // only included when the person ticks it
 const MAX_VALUE = 4096;          // longer values are caches or pictures, not settings
 
@@ -35,8 +35,8 @@ const DENY = new Set([
   'welcomed', 'dailyShown', 'skyAlerted', 'pcInviteNo', 'focus', 'wakeFired',
   // Saved copies of things fetched from the internet, rebuilt on their own.
   'themePalettes', 'kpCache', 'routeCache', 'mapTiles', 'newsThumbs',
-  // This feature's own undo copy.
-  UNDO,
+  // This feature's own undo copy, and the mark that a code is being tried (saved.js).
+  UNDO, TRIAL,
 ]);
 // Families of keys kept out by name, including ones added later: anything Spotify
 // (its connection and Client ID must never leave this PC), plugin pairing,
@@ -143,19 +143,23 @@ const newer = (a, b) => {
   return false;
 };
 
-// What applying the code would do: { set: {key: value|null}, names: [...], count }.
+// What applying the code would do: { set: {key: value|null}, names: [...], count, bad: [...] }.
 // A code mirrors the PC it came from, so settings it doesn't carry go back to
 // their defaults here — except the weather place (only sent when ticked) and
-// long values (never sent), which are left alone.
+// long values (never sent), which are left alone. So is a setting whose value in the
+// code is damaged (saved.js checks each one): `bad` names those.
 function plan(data) {
   const incoming = {};
+  const bad = new Set();
   for (const [k, v] of Object.entries(data.s)) {
-    if (typeof v === 'string' && !denied(k) && v.length <= MAX_VALUE) incoming[k] = v;
+    if (typeof v !== 'string' || denied(k) || v.length > MAX_VALUE) continue;
+    const good = mend(k, v);
+    if (good === null) bad.add(k); else incoming[k] = good;
   }
   const mine = current(false);
   const set = {};
   for (const [k, v] of Object.entries(incoming)) if (localStorage.getItem(k) !== v) set[k] = v;
-  for (const k of Object.keys(mine)) if (!(k in incoming)) set[k] = null;
+  for (const k of Object.keys(mine)) if (!(k in incoming) && !bad.has(k)) set[k] = null;
   // The 'extras' store holds many settings in one; count and name them one by one.
   const names = [];
   let count = 0;
@@ -170,7 +174,7 @@ function plan(data) {
       names.push(extraLabel(x) ?? spell(x));
     }
   }
-  return { set, count, names: [...new Set(names)], newer: Boolean(APP_VERSION) && newer(data.app, APP_VERSION) };
+  return { set, count, names: [...new Set(names)], bad: [...bad].map((k) => (k === 'extras' ? 'Switches' : nameOf(k))), newer: Boolean(APP_VERSION) && newer(data.app, APP_VERSION) };
 }
 
 // Applies a plan, keeping what it replaces so Undo can put it back, then reloads
@@ -183,22 +187,11 @@ export function apply(p) {
     for (const [k, v] of Object.entries(p.set)) {
       if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v);
     }
+    localStorage.setItem(TRIAL, 'new'); // the next start puts the old ones back if it fails
   } catch {
     toast('Those settings could not be saved');
     return;
   }
-  location.reload();
-}
-
-const undoInfo = () => { try { const u = JSON.parse(localStorage.getItem(UNDO)); return u?.s ? u : null; } catch { return null; } };
-
-function undo() {
-  const u = undoInfo();
-  if (!u) return;
-  for (const [k, v] of Object.entries(u.s)) {
-    if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v);
-  }
-  localStorage.removeItem(UNDO);
   location.reload();
 }
 
@@ -253,12 +246,14 @@ export function settingsCodeGroup(group, sw) {
     let data;
     try { data = await readCode(text); } catch (e) { say(e.message, true); return; }
     const p = plan(data);
-    if (!p.count) { say('This code has the same settings you have now. Nothing to change.'); return; }
+    const bad = p.bad.length ? `Part of this code is damaged, so this stays as you have it: ${listNames(p.bad)}.` : '';
+    if (!p.count) { say(bad || 'This code has the same settings you have now. Nothing to change.', Boolean(bad)); return; }
     out.replaceChildren();
     const msg = document.createElement('p');
     msg.className = 'sc-msg';
     msg.textContent = `${p.count === 1 ? '1 setting' : `${p.count} settings`} will change: ${listNames(p.names)}.`;
     out.append(msg);
+    if (bad) out.append(Object.assign(document.createElement('p'), { className: 'sc-msg sc-bad', textContent: bad }));
     if (p.newer) out.append(Object.assign(document.createElement('p'), { className: 'sc-msg sc-note', textContent: 'Made by a newer Aster; some settings may not apply here.' }));
     out.append(Object.assign(document.createElement('p'), { className: 'sc-msg sc-note', textContent: 'Aster reloads to use them. You can undo this here afterwards.' }));
     const acts = document.createElement('span');
@@ -303,7 +298,7 @@ export function settingsCodeGroup(group, sw) {
   const u = undoInfo();
   if (u) {
     const when = new Date(u.at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
-    rows.push(row('Undo the last code', `Puts back the settings you had before ${when}.`, button('Undo', () => { play('tap'); undo(); })));
+    rows.push(row('Undo the last code', `Puts back the settings you had before ${when}.`, button('Undo', () => { play('tap'); putBack(); })));
   }
   return group('Back up and share', rows);
 }

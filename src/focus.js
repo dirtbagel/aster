@@ -1,7 +1,7 @@
 // Focus timer: a small button by the clock. While it runs, a soft light rises
 // from the bottom of the window and fills as the time runs out.
 // Cheap by design: the readout updates once a second, the glow steps every
-// 2 s (one transform on one gradient layer), and nothing runs while hidden.
+// 2 s (one transform on one gradient layer). Hidden, it only waits for the end.
 
 import './focus.css';
 import { toast } from './util.js';
@@ -26,7 +26,7 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const save = () => (state ? localStorage.setItem(KEY, JSON.stringify(state)) : localStorage.removeItem(KEY));
 const leftMs = () => (!state ? 0 : state.left != null ? state.left : Math.max(0, state.end - Date.now()));
 const paused = () => Boolean(state && state.left != null);
-const focusRunning = () => Boolean(state && !paused());
+export const focusRunning = () => Boolean(state && !paused());
 const fmt = (ms) => { const s = Math.ceil(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 
 export function focusStart(min = defMin) {
@@ -62,8 +62,11 @@ export function focusToggle() {
 function finish() {
   state = null;
   save();
-  if (chime) play('done', { force: true }); else play('done');
+  const away = document.hidden;
+  play('done', { force: chime, hidden: chime });
   toast('Focus time is up');
+  // Nobody saw that one: say it again when Aster is back on screen.
+  if (away) document.addEventListener('visibilitychange', () => toast('Focus time is up'), { once: true });
   btn?.classList.remove('on');
   if (glow && glowOn && !calm.matches && !document.hidden) {
     glow.style.transform = 'scaleY(1)';
@@ -95,7 +98,7 @@ function update(force = false) {
     glow.style.transform = `scaleY(${k.toFixed(3)})`;
   }
   if (!pop.hidden) renderPop();
-  if (running && !document.hidden) timer = setTimeout(update, 1000 - (leftMs() % 1000 || 0) + 20);
+  if (running) timer = setTimeout(update, document.hidden ? leftMs() + 20 : 1000 - (leftMs() % 1000 || 0) + 20);
 }
 
 // ---------- Popover ----------
@@ -157,7 +160,7 @@ export function initFocus({ mount }) {
   btn.onclick = () => (pop.hidden ? openPop() : closePop());
   pop.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); closePop(true); } });
   document.addEventListener('pointerdown', (e) => { if (!pop.hidden && !e.target.closest('.fc-wrap')) closePop(); });
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) update(true); else clearTimeout(timer); });
+  document.addEventListener('visibilitychange', () => update(true));
   window.addEventListener('aster:game', () => update(true));
   update(true);
 }

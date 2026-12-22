@@ -40,7 +40,7 @@ pub struct Saved {
     pub rule_left: bool,
 }
 
-#[derive(Serialize, Deserialize, Clone)]
+#[derive(Serialize, Deserialize, Clone, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct Device {
     pub id: String,
@@ -180,12 +180,24 @@ pub fn save(app: &AppHandle, link: &Link) {
     write(app, "link.json", &s);
 }
 
+/// Held while the list of paired phones is read or changed.
+static DEVICES: Mutex<()> = Mutex::new(());
+
 pub fn devices(app: &AppHandle) -> Vec<Device> {
+    let _one = DEVICES.lock().unwrap_or_else(|e| e.into_inner());
     read(app, "link-devices.json")
 }
 
-pub fn save_devices(app: &AppHandle, list: &[Device]) {
-    write(app, "link-devices.json", &list);
+/// Changes the list of paired phones, one change at a time like the alert log below.
+/// Saved only when it changed.
+pub fn edit_devices(app: &AppHandle, f: impl FnOnce(&mut Vec<Device>)) {
+    let _one = DEVICES.lock().unwrap_or_else(|e| e.into_inner());
+    let was: Vec<Device> = read(app, "link-devices.json");
+    let mut list = was.clone();
+    f(&mut list);
+    if list != was {
+        write(app, "link-devices.json", &list);
+    }
 }
 
 pub fn log(app: &AppHandle) -> Vec<Entry> {
@@ -349,8 +361,9 @@ pub fn start(app: &AppHandle) -> Result<(), String> {
     let exe = exe_path(app)
         .filter(|p| p.is_file())
         .ok_or("Aster Link isn't installed.")?;
-    let list: Vec<Value> = devices(app)
-        .into_iter()
+    let known = devices(app);
+    let list: Vec<Value> = known
+        .iter()
         .map(|d| json!({ "id": d.id, "name": d.name, "hash": d.hash }))
         .collect();
     let start = json!({
@@ -379,6 +392,11 @@ pub fn start(app: &AppHandle) -> Result<(), String> {
         i.error = None;
         !i.saved.on || i.paused
     };
+    // The list of phones may have changed while it was starting.
+    let now = devices(app);
+    for d in known.iter().filter(|d| !now.iter().any(|n| n.id == d.id)) {
+        link.send(&json!({ "t": "forget", "id": d.id }));
+    }
     // Switched off, or a game began, while it was starting: it doesn't get to stay.
     if unwanted {
         stop(app);

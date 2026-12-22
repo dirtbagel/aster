@@ -54,11 +54,13 @@ export function get(what, args) {
 export function command(name, args) {
   return call({ type: 'command', name, args });
 }
+// The PC never answered, so what was asked may be worth asking again (e.away).
+const noLink = (text) => Object.assign(new Error(text), { away: true });
 function call(m) {
   return new Promise((resolve, reject) => {
     const id = nextId++;
-    if (!ph.signedIn || !send({ ...m, id })) { reject(new Error('The phone isn’t connected to Aster right now.')); return; }
-    const timer = setTimeout(() => { waiting.delete(id); reject(new Error('Aster didn’t answer in time.')); }, 10_000);
+    if (!ph.signedIn || !send({ ...m, id })) { reject(noLink('The phone isn’t connected to Aster right now.')); return; }
+    const timer = setTimeout(() => { waiting.delete(id); reject(noLink('Aster didn’t answer in time.')); }, 10_000);
     waiting.set(id, { resolve, reject, timer });
   });
 }
@@ -115,6 +117,12 @@ function onText(m) {
   }
 }
 
+// The link closed: nothing asked on it will be answered now.
+function dropCalls() {
+  for (const [, w] of waiting) { clearTimeout(w.timer); w.reject(noLink('The link closed.')); }
+  waiting.clear();
+}
+
 /** Opens the link. `manual` is true when a person asked (not a reconnect by itself). */
 export function connect(manual = false) {
   clearTimeout(retry);
@@ -145,8 +153,7 @@ export function connect(manual = false) {
   ws.onclose = () => {
     const was = ph.signedIn;
     ph.signedIn = false;
-    for (const [, w] of waiting) { clearTimeout(w.timer); w.reject(new Error('The link closed.')); }
-    waiting.clear();
+    dropCalls();
     if (turnedOff) return;
     if (was || hasKey()) tell('link', { state: 'lost' });
     // Back by itself while the page is open: soon at first, then less often. Not while hidden.
@@ -158,11 +165,26 @@ export function connect(manual = false) {
 /** Lets go while the page is hidden (screen off, another app), so the phone's radio can rest. */
 export function rest() {
   clearTimeout(retry);
-  if (ws && ws.readyState <= 1) { ph.signedIn = false; ws.onclose = null; ws.close(); ws = null; }
+  if (ws && ws.readyState <= 1) { ph.signedIn = false; ws.onclose = null; ws.close(); ws = null; dropCalls(); }
 }
 
+// Something still on its way to the PC when the page hides (a note being saved): the link waits for
+// it, though not for long, as the phone may stop the page at any moment.
+const LAST_WORDS_MS = 4000;
+const lastWords = new Set();
+/** `fn` runs as the page hides, while the link is still open. It may return a promise to wait for. */
+export function beforeRest(fn) { lastWords.add(fn); }
+
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) rest();
-  else connect(false);
+  if (!document.hidden) {
+    // Back before the link was let go: the page on screen starts again all the same.
+    if (ph.signedIn && ws?.readyState === 1) tell('link', { state: 'in' }); else connect(false);
+    return;
+  }
+  const left = [...lastWords].map((fn) => fn()).filter(Boolean);
+  if (!left.length) { rest(); return; }
+  clearTimeout(retry);
+  Promise.race([Promise.allSettled(left), new Promise((done) => { setTimeout(done, LAST_WORDS_MS); })])
+    .then(() => { if (document.hidden) rest(); });
 });
 setInterval(() => { if (!document.hidden) send({ type: 'ping' }); }, 20_000);
