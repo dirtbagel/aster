@@ -354,22 +354,16 @@ The player is meant to sit on a second screen all day, so it avoids redrawing wh
 - The 1.8 sky effects are worked out on a timer, not per frame: the real stars every four minutes (one picture, faded in over the last), the moon, sky colours and frost at most once a minute and only written to the page when they changed. The aurora, storm glow and twinkle are stepped CSS layers that move only by transform and opacity; frost and the moon don't move at all. Falling stars are one short animation every few minutes (every 15 to 45 seconds on shower nights). The Aurora visualizer paints its curtains on a tiny picture about 15 times a second and stretches it, so it needs no blur; Constellation only works out a few dozen points a frame. With every effect from 1.6 to 1.8 switched on, a five-second sample in a test browser did no more main-thread work than with them all off (and less while playing with the Constellation style than with Bars), with no long tasks and nothing running while covered.
 - The phone link costs nothing while it's off (Aster Link isn't running). While a phone is connected, the PC prepares only what that phone shows: the visualizer's levels only while its visualizer is on screen, the look checked every 2 seconds and sent only when it changed, and PC stats read only while the phone shows them. The phone lets go of the link while its screen is off or you're in another app.
 
-Measured on a 60 Hz screen with a beat-heavy test signal, RTX 5060 (whole app, all WebView2 processes; RAM is private working set):
+Aster 1.9.0 measured on Windows 11 with an RTX 5060, in a 646 × 1080 window with the stars and the visualizer on and real music playing. Each figure is the average of a minute for the whole app, all its WebView2 processes included; memory is the private working set:
 
-| View | CPU | GPU | RAM |
+| State | CPU | GPU | Memory |
 |---|---|---|---|
-| Standard (wave) | ~0.8% | ~1.0% | 90–190 MB |
-| Standard (bars) | ~1.7% | ~1.1% | 90–190 MB |
-| Info (wave) | ~0.8% | ~1.3% | 90–190 MB |
-| Info (bars) | ~1.5% | ~1.5% | 90–190 MB |
-| Dense | ~0.2% | ~0.1% | ~100 MB |
-| Rest | ~0.1% | <0.1% | ~120 MB |
-| Paused, any view | ~0.1% | <0.1% | 30–120 MB |
-| Playing, displays off, locked or covered | ~0.1% | ~0.1% | 30–90 MB |
+| Music page, playing | 2.7% | 3.3% | 219 MB |
+| Music page, paused | 1.7% | 2.3% | 141 MB |
+| PC stats page, playing | 1.6% | 1.7% | 113 MB |
+| Minimised, playing | 0.1% | <0.1% | 144 MB |
 
-GPU figures are the GPU's busy share and depend on its clock and the screen's refresh rate (on a 171 Hz screen Standard measured ~3%), so compare them within one session. Most of what remains while playing is WebView2's fixed cost per frame, so savings come from drawing fewer frames rather than smaller ones: the visualizer skips any frame that would move nothing by more than half a pixel. Info costs a little more because its two glass cards sit within the blur's reach of the visualizer and get re-blurred with it. Running the visualizer at 60 fps measured 50–100% more GPU than 30 fps with the trail, for little visible gain.
-
-Before: 4–7% CPU, 7–14% GPU, 260–280 MB.
+Of that memory, Aster's own program uses about 15 MB; the rest is WebView2. The GPU figure is its busy share and depends on its clock and the screen's refresh rate, so compare figures only within one session. Much of what remains is WebView2's fixed cost per frame, so savings come from drawing fewer frames rather than smaller ones: the visualizer skips any frame that would move nothing by more than half a pixel.
 
 ## Credits
 
