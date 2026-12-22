@@ -13,9 +13,10 @@ const STORE = 'extras';
 const list = [];
 let saved = {};
 try { saved = JSON.parse(localStorage.getItem(STORE) || '{}') || {}; } catch { saved = {}; }
-// Clipboard history was removed in 1.1.8: forget its switch.
-if ('clipHistory' in saved) {
-  delete saved.clipHistory;
+// Clipboard history was removed in 1.1.8 and the game recap in 1.8.4: forget their switches.
+const GONE = ['clipHistory', 'gameRecap', 'recapMin'];
+if (GONE.some((k) => k in saved)) {
+  for (const k of GONE) delete saved[k];
   try { localStorage.setItem(STORE, JSON.stringify(saved)); } catch { /* keep in memory */ }
 }
 

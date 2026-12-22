@@ -24,7 +24,7 @@ import { DEFAULT_PALETTE } from './color.js';
 // These load first and in this order: some register their Settings rows (extras.js) as they load.
 import './extras.js';
 import { ambienceWantsWeather, gameCalm } from './ambience.js';
-import { initGaming } from './gaming.js';
+import { initGaming, linkChanged } from './gaming.js';
 import { dashOpen, initDashboard } from './dashboard.js';
 import { esc, toast, trapTab } from './util.js';
 import { showSys, sysHistoryWhen, sysPoint, sysShownWhen, sysUpdate } from './pcstats.js';
@@ -58,7 +58,7 @@ import { send, render, showArt, applyPalette, basePalette, choosePalette, vol, s
 import { openSetup } from './spotify.js';
 import { startShortcuts } from './shortcuts.js';
 import { initControl } from './control.js';
-import { initLink } from './link.js';
+import { initLink, onLink } from './link.js';
 import { initLinkUi } from './link-ui.js';
 import { renderSettings, showSetting, mediaKeys, setMediaKeys } from './settings.js';
 import { toggleKeys } from './keys.js';
@@ -114,7 +114,7 @@ initSearch({
     ['Listening history', 'heat map recap clear songs', setting('today', 'Listening')],
     ['Play time', 'hours played games clear', setting('gaming', 'Play time')],
     ['Focus timer', 'pomodoro glow chime length', setting('focus')],
-    ['Gaming', 'recap moods ticker overlay game', setting('gaming')],
+    ['Gaming', 'moods ticker overlay game', setting('gaming')],
     ['Dashboard', 'dashboard mini player small window panels layout compact wide two rows', setting('general', 'Dashboard')],
     ['PC sensors add-on', 'pawnio temperature cpu gpu power fan sensors hot celsius fahrenheit', setting('pc', 'Sensors')],
     ['Ping address', 'ping network latency jitter', setting('pc', 'Network')],
@@ -146,6 +146,7 @@ if (mediaKeys) setMediaKeys(true);
 startShortcuts();
 initControl().catch(console.error);
 // The phone link (Settings › Network access) and its status light and alert.
+onLink((l) => linkChanged(l.on));
 initLink().then(initLinkUi).catch(console.error);
 await initGaming({ repaint: () => applyPalette(basePalette), applyDull, settings: () => { if (page === 'settings') renderSettings(); } });
 await initDashboard({ settings: () => { if (page === 'settings') renderSettings(); } });

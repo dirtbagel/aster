@@ -1,13 +1,13 @@
 // Small notices on the phone: a line when something didn't work ("Aster didn't answer in
-// time"), and the PC's own notices (the sleep timer ended, a game recap is ready, the PC is
-// running hot). Each shows for a few seconds at the top and can be tapped away. Nothing here
+// time"), and the PC's own notices (the sleep timer ended, the PC is running
+// hot). Each shows for a few seconds at the top and can be tapped away. Nothing here
 // makes a sound or vibrates; the phone stays a quiet screen.
 import { icon } from './icons.js';
 import { on } from './state.js';
 import { esc } from '../util.js';
 
 const box = document.querySelector('.p-notices');
-const KINDS = { sleep: 'moon', recap: 'launcher', hot: 'pc' };
+const KINDS = { sleep: 'moon', hot: 'pc' };
 const MAX = 3;
 
 function show(title, lines, kind, ms) {

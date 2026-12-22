@@ -309,7 +309,7 @@ What you get is a small Aster in the same look as on your PC: the album colours,
 - **Launcher** lists your games. Tap one, then **Start**, and it starts on your PC.
 - **Notes** reads and edits your notes; **Save** (or leaving the note) saves the change on your PC.
 - **Desk clock** shows the clock face you chose on your PC full screen, for a phone on a stand. **Now playing** shows a big cover, the song and the visualizer. Tap to see the close button.
-- Small **notices** appear when the sleep timer ends, a game recap is ready, or your PC runs hot (90 °C or more).
+- Small **notices** appear when the sleep timer ends or your PC runs hot (90 °C or more).
 - **Add to home screen** (in the browser's menu) gives Aster its own icon and opens it full screen.
 - There is no Settings page on the phone: every choice stays on your PC. While a game runs, the phone shows just the song and its controls; the other pages come back when the game ends.
 
