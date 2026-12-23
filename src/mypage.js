@@ -18,7 +18,7 @@ import { recapHtml } from './listen-recap.js';
 import { playCardHtml } from './playtime.js';
 import { dailyCardHtml } from './daily.js';
 import { skyCardHtml } from './sky-alerts.js';
-import { fillPluginCard, isPluginCard, syncPluginCards } from './plugin-cards.js';
+import { fillPluginCard, isPluginCard, pluginWantsWeather, syncPluginCards } from './plugin-cards.js';
 import './plugins.css';
 import { clockCard, openDeskClock } from './desk-clock.js';
 import { clock, day, issPass, moonName, nextFullMoon, until, worldGet, worldPlace, km } from './world-data.js';
@@ -73,8 +73,9 @@ const grid = box.querySelector('.mp-grid');
 const sheet = box.querySelector('.mp-sheet');
 const editBtn = box.querySelector('.mp-edit');
 
-/** What the cards need while My page is open (pages.js asks). */
+/** What the cards need while My page is open (pages.js asks for these by name: `wants` and the kind). */
 export const wantsSys = () => cards.some((id) => id.startsWith('pc-'));
+export const wantsWeather = () => cards.some((id) => id.startsWith('wx-') || id === 'day-today' || pluginWantsWeather(id));
 
 // ---------- Card contents ----------
 const head = (title, src) => `<div class="mp-h"><span class="mp-t">${esc(title)}</span><span class="mp-src">${esc(src ?? '')}</span></div>`;

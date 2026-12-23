@@ -12,8 +12,9 @@ T['Damaged saved lists never stop Aster'] = async () => {
     Array.from({ length: 4 }, async () => {
       for (let j; (j = jobs.pop());) {
         const p = await main({ store: { [j[0]]: j[1] }, wait: 700 });
-        for (const pg of ['launcher', 'world', 'mine', 'settings'])
+        for (const pg of ['launcher', 'shelf', 'activity', 'world', 'mine', 'settings'])
           await p.evaluate((x) => document.querySelector(`#rail [data-page="${x}"]`).click(), pg);
+        await p.waitForTimeout(200); // the pages load when they are first opened
         if (!(await p.evaluate(() => document.getElementById('app').classList.contains('page-settings'))) || p.errs.length)
           bad.push(`${j[0]}=${j[1]}: ${p.errs[0] ?? 'dead'}`);
         await p.context().close();
@@ -74,7 +75,7 @@ T['A failed start puts the old settings back'] = async () => {
     if (localStorage.theme === 'light') {
       const q = Document.prototype.querySelector;
       Document.prototype.querySelector = function (s) {
-        if (s === '.pg-mine') throw new TypeError('boom');
+        if (s === '.mp-player') throw new TypeError('boom');
         return q.call(this, s);
       };
     }

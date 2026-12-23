@@ -307,4 +307,11 @@ T['Nothing is squashed or cut off in the smallest and the widest windows'] = asy
   }
   return bad;
 };
+T['My page asks for the weather its cards show'] = async () => {
+  const p = await main({ store: { page: 'mine' } });
+  const asked = await p.evaluate(() => window.__of('weather_locate').length + window.__of('weather').length);
+  const text = await p.evaluate(() => document.querySelector('.mp-card[data-card^="wx-"]')?.innerText ?? '');
+  await p.context().close();
+  return [asked ? '' : 'nothing asked for the forecast', /Getting the weather/.test(text) ? 'the card still says it is getting the weather' : ''].filter(Boolean);
+};
 export default T;
