@@ -208,8 +208,10 @@ T['Few map pictures near the poles'] = async () => {
   for (const [lat, most] of [[41.9, 30], [78.2, 30], [84.9, 30], [89, 0]]) {
     const p = await main({ over: { world_get: { ac: [] } }, store: { wxPlace: JSON.stringify({ name: 'Here', lat, lon: 15.6 }) } });
     await world(p, 'overhead');
+    const asked = () => window.__of('news_image').filter((a) => a.url.includes('tile.openstreetmap')).length;
+    if (most) await p.waitForFunction(asked, null, { timeout: 8000 }).catch(() => {});
     await p.waitForTimeout(400);
-    const n = await p.evaluate(() => window.__of('news_image').filter((a) => a.url.includes('tile.openstreetmap')).length);
+    const n = await p.evaluate(asked);
     if (n > most || (most && !n)) bad.push(`${lat}°: ${n} pictures`);
     bad.push(...p.errs);
   }

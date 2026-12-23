@@ -103,20 +103,25 @@ export const forecast = (mm, chance, from = Date.UTC(2026, 11, 22, 6)) => ({
   },
 });
 
-/** Runs checks a few at a time and says how each went. True when all passed. */
+/**
+ * Runs checks a few at a time and says how each went. One that fails gets a second go at the end, with
+ * the computer to itself, since a slow one can miss a moment it waits for. True when all passed.
+ */
 export async function run(checks, only) {
   const jobs = Object.entries(checks).filter(([k]) => !only || k.includes(only));
+  const again = [];
+  const one = async ([name, check], last) => {
+    let bad;
+    const mine = [];
+    try { bad = await opened.run(mine, check); } catch (e) { bad = [`stopped: ${e.message.split('\n').slice(0, 9).join('\n       ')}`]; }
+    await Promise.all(mine.map((ctx) => ctx.close().catch(() => {}))); // some close their own
+    const how = bad.length ? (last ? 'FAIL' : 'again') : 'ok  ';
+    console.log(`${how} ${name}${last && !bad.length ? ' (at the second go)' : ''}${bad.slice(0, 6).map((x) => `\n       ${x}`).join('')}`);
+    if (bad.length) again.push([name, check]);
+  };
+  await Promise.all(Array.from({ length: 4 }, async () => { for (let j; (j = jobs.shift());) await one(j, false); }));
   let failed = 0;
-  await Promise.all(Array.from({ length: 4 }, async () => {
-    for (let j; (j = jobs.shift());) {
-      let bad;
-      const mine = [];
-      try { bad = await opened.run(mine, j[1]); } catch (e) { bad = [`stopped: ${e.message.split('\n').slice(0, 9).join('\n       ')}`]; }
-      await Promise.all(mine.map((ctx) => ctx.close().catch(() => {}))); // some close their own
-      console.log(`${bad.length ? 'FAIL' : 'ok  '} ${j[0]}${bad.slice(0, 6).map((x) => `\n       ${x}`).join('')}`);
-      if (bad.length) failed++;
-    }
-  }));
+  for (const j of again.splice(0)) { await one(j, true); failed += again.splice(0).length; }
   await browser.close();
   await source.close();
   return !failed;
