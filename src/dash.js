@@ -23,6 +23,8 @@ import { emit } from '@tauri-apps/api/event';
 import { safeListen } from './listen.js';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { DEFAULT_PALETTE, paletteFromImage } from './color.js';
+import { colourEase } from './colour-ease.js';
+import { capLoops } from './loops.js';
 import { LAYOUTS, dashLayout, dashOnTop, dashPanels, isPluginPanel, setDashOnTop } from './dashcfg.js';
 import { DRAW, deg } from './dash-panels.js';
 import { initChooser } from './dash-chooser.js';
@@ -43,10 +45,12 @@ let mood = null;
 let shared = null; // the main window's colours as they are now: the album's, or your theme's
 let artKey = null;
 
+const paintColours = colourEase(root);
+capLoops();
 function paint() {
   const p = shared ?? (mood ? { ...palette, ...mood } : palette);
-  for (const k of ['c1', 'c2', 'c3', 'accent']) root.style.setProperty(`--${k}`, p[k]);
-  root.style.setProperty('--on-accent', p.onAccent);
+  const { c1, c2, c3, accent } = p;
+  paintColours({ c1, c2, c3, accent, 'on-accent': p.onAccent }, root.classList.contains('dull'));
 }
 function render(s) {
   snap = s;

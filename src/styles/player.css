@@ -17,7 +17,6 @@ button:disabled { opacity: 0.3; cursor: default; }
 #app {
   position: fixed; inset: 0; overflow: hidden; overflow: clip;
   background-color: var(--bg);
-  transition: --bg 1.5s ease, --c1 1.5s ease, --c2 1.5s ease, --c3 1.5s ease, --accent 1.2s ease, --on-accent 1.2s ease;
 }
 
 

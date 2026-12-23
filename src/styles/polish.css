@@ -114,15 +114,13 @@
 .mp-card[data-card^="sky"] { --pt: #7b8cff; } .mp-card[data-card^="day"] { --pt: #f2a33a; }
 .mp-card[data-card="day-today"] .dy-row:first-of-type { border-top: 0; }
 /* ================= Extras (see src/extras.js) ================= */
-/* Smooth song changes: the old cover fades out over the new one; the album colours ease */
+/* Smooth song changes: the old cover fades out over the new one (the colours ease in colour-ease.js) */
 .art img.art-prev { opacity: 1; transform: none; transition: opacity .7s ease; pointer-events: none; }
 .art img.art-prev.out { opacity: 0; }
 @property --bg { syntax: '<color>'; inherits: true; initial-value: #141420; }
 @property --c1 { syntax: '<color>'; inherits: true; initial-value: #5b5bd6; }
 @property --c2 { syntax: '<color>'; inherits: true; initial-value: #2b7f9e; }
 @property --c3 { syntax: '<color>'; inherits: true; initial-value: #c48b5a; }
-#app.pal-ease { transition: --bg 1.2s ease, --c1 1.2s ease, --c2 1.2s ease, --c3 1.2s ease; }
-@media (prefers-reduced-motion: reduce) { #app.pal-ease { transition: none; } }
 
 /* The album light, the living background and the Music page's stars are in sky.css (shared with the phone page). */
 

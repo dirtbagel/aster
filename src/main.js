@@ -26,6 +26,7 @@ import './night.css';
 import './sleep.css';
 import './native.js';
 import { marquee } from './marquee.js';
+import { capLoops } from './loops.js';
 
 import { invoke } from '@tauri-apps/api/core';
 import { safeListen } from './listen.js';
@@ -213,6 +214,7 @@ setInterval(driftStep, DRIFT_STEP_S * 1000);
 send({ type: 'refresh' });
 
 // Long song titles and artist names scroll when they don't fit
+capLoops();
 marquee(document.getElementById('title'));
 marquee(document.getElementById('artist'));
 

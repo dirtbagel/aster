@@ -107,7 +107,7 @@ function lookMsg() {
 // The look changes rarely; while a phone shows it, it's compared every two seconds and sent on a
 // change. While a game runs the phone gets only the song and the controls, so the look waits.
 function pushLook() {
-  if (isGaming()) return;
+  if (isGaming() || el.app.classList.contains('tinting')) return; // colours on their way: the next look has them
   const j = JSON.stringify(lookMsg());
   if (j !== lastLook) { lastLook = j; push('look', JSON.parse(j)); }
 }

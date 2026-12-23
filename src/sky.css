@@ -9,6 +9,9 @@
 @property --c3 { syntax: '<color>'; inherits: true; initial-value: #c48b5a; }
 @property --accent { syntax: '<color>'; inherits: true; initial-value: #ffffff; }
 @property --on-accent { syntax: '<color>'; inherits: true; initial-value: #141420; }
+/* While the colours ease (colour-ease.js), buttons take them as they come: a transition of their own
+   would start again at each step, and draw at every refresh of the screen. */
+.tinting :is(button, button *) { transition-property: opacity, transform, translate, scale; }
 
 /* ---------- Ambient backdrop ---------- */
 .ambient { position: absolute; inset: 0; pointer-events: none; }

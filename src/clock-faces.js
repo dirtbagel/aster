@@ -10,6 +10,7 @@
 // reduced motion. This module reads nothing of the app's state, so both windows can use it.
 import './clock.css';
 import { mk } from './util.js';
+import { takeLoop } from './loops.js';
 
 export const FACES = [['minimal', 'Minimal'], ['flip', 'Flip'], ['analogue', 'Analogue'], ['orbit', 'Orbit'], ['words', 'Words']];
 const FACE_KEYS = FACES.map(([k]) => k);
@@ -172,9 +173,8 @@ function analogueFace(box) {
     glide(mn, m * 6, first || still); // moves once a minute
     sc.style.display = p.secs ? '' : 'none';
     if (p.secs && p.smooth && !still) {
-      // The smooth hand turns by itself once a minute (an animation the graphics card runs, nothing
-      // redrawn from here); it is lined up with the real seconds when it starts or comes back into view.
-      if (!sweep) { sc.style.transform = ''; sweep = sc.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(360deg)' }], { duration: 60_000, iterations: Infinity }); first = true; }
+      // The smooth hand turns by itself once a minute (an endless animation, in loops.js's hands); it is lined up with the real seconds when it starts or comes back into view.
+      if (!sweep) { sc.style.transform = ''; sweep = sc.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(360deg)' }], { duration: 60_000, iterations: Infinity }); takeLoop(sweep); first = true; }
       if (first) sweep.currentTime = sec * 1000 + d.getMilliseconds();
       return;
     }
