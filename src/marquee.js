@@ -20,7 +20,7 @@ function fit(el) {
   const span = inner ?? document.createElement('span');
   if (!inner) { span.className = 'mq-in'; span.textContent = text; el.replaceChildren(span); }
   el.classList.add('mq-on'); // makes the span a block of its own, so it can be measured
-  const dist = Math.max(0, span.offsetWidth - el.clientWidth);
+  const dist = Math.max(0, span.offsetWidth - (el.clientWidth - (parseFloat(getComputedStyle(el).paddingLeft) || 0)));
   el.style.setProperty('--mq-dist', `${-dist}px`);
   el.style.setProperty('--mq-time', `${(2 * dist / SPEED + 6).toFixed(1)}s`);
 }
