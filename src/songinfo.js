@@ -5,11 +5,13 @@ import { flipped, setFlippedState, snap, spotify } from './state.js';
 import { el } from './dom.js';
 import { fmt } from './player.js';
 import { currentTrack, isSpotify, loadQueue } from './spotify.js';
+import { extra } from './extras.js';
+import { settled } from './song-details.js';
 
 // ---------- Song info (flip the album art) ----------
 // Click the art and it turns over: BPM, key, release, credits and more.
-// Facts come from Spotify (when connected), ReccoBeats and MusicBrainz, and
-// are only looked up while the card is turned over.
+// Facts come from Spotify (when connected), ReccoBeats and MusicBrainz, looked up
+// once a song has played for a moment (song-details.js) or when the card turns over.
 
 const infoCache = new Map(); // song key -> { info, album, error }
 let infoKey = null;
@@ -62,14 +64,14 @@ const songKey = () => (snap?.active && snap.title ? `${snap.title}|${snap.artist
 const infoTrack = () => (spotify.connected && isSpotify() ? currentTrack() : null);
 
 export function infoTrackChanged() {
-  if (!flipped) return;
+  if (!flipped && !(extra('songDetails') && settled())) return;
   const song = songKey();
   if (!song) { infoKey = null; return renderInfo(); }
   const t = infoTrack();
   // Wait briefly for Spotify's details if they're on their way.
   const waiting = spotify.connected && isSpotify() && !t && !spotify.needsReconnect;
   const key = `${song}|${t?.id ?? ''}`;
-  if (key === infoKey) return;
+  if (key === infoKey) return needAlbum(key, t);
   infoKey = key;
   renderInfo();
   if (waiting) {
@@ -79,6 +81,17 @@ export function infoTrackChanged() {
     return;
   }
   if (!infoCache.has(key)) fetchInfo(key, t);
+  needAlbum(key, t);
+}
+window.addEventListener('aster:settled', infoTrackChanged);
+window.addEventListener('aster:details-clear', () => { infoCache.clear(); });
+
+// The label and copyright line, from Spotify: only for a card that is turned over.
+function needAlbum(key, t) {
+  const entry = infoCache.get(key);
+  if (!flipped || !t?.albumId || !entry || entry.askedAlbum) return;
+  entry.askedAlbum = true;
+  invoke('spotify_album', { id: t.albumId }).then((r) => { entry.album = r; if (infoKey === key) renderInfo(); }, () => {});
 }
 
 async function fetchInfo(key, t) {
@@ -87,20 +100,14 @@ async function fetchInfo(key, t) {
   infoCache.set(key, entry);
   // Song info can stay open for days of listening: keep the last 100 songs, not every one.
   while (infoCache.size > 100) infoCache.delete(infoCache.keys().next().value);
-  const jobs = [
-    invoke('track_info', {
+  try {
+    entry.info = await invoke('track_info', {
       spotifyId: t?.id ?? null, isrc: t?.isrc ?? null,
       title: s.title, artist: s.artist ?? '', durationMs: Math.max(0, s.durationMs | 0),
-    }).then((r) => { entry.info = r; }, (e) => { entry.error = String(e); }),
-  ];
-  if (t?.albumId) {
-    jobs.push(invoke('spotify_album', { id: t.albumId }).then((r) => { entry.album = r; }, () => {}));
-  }
-  // Show whichever part lands first.
-  for (const j of jobs) j.then(() => { if (infoKey === key) renderInfo(); });
-  await Promise.allSettled(jobs);
+    });
+  } catch (e) { entry.error = String(e); }
   entry.loading = false;
-  if (!entry.info && !entry.album) infoCache.delete(key); // try again next time
+  if (!entry.info) infoCache.delete(key); // try again next time
   if (infoKey === key) renderInfo();
 }
 
@@ -123,6 +130,7 @@ function fmtDate(d) {
 }
 
 function renderInfo() {
+  if (!flipped) return;
   const body = el.infoBody;
   if (!snap?.active || !snap.title) {
     body.replaceChildren(h('p', 'info-empty', 'Play something to see its details.'));

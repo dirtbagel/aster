@@ -1,5 +1,5 @@
 // What 2.1 must not lose or bring back (check-fixes.mjs).
-import { goTo, main, setting } from './harness.mjs';
+import { goTo, main, setting, SONG } from './harness.mjs';
 
 const T = {};
 const NOTES = JSON.stringify([
@@ -239,6 +239,44 @@ T['The Shelf takes files in, hands them out and lets them go'] = async () => {
   await p.locator('button.sh-x').first().click();
   await p.waitForTimeout(500);
   if ((await asked('shelf_remove'))[0]?.path !== 'C:\\a.pdf') bad.push('× did not take the file off');
+  return bad.concat(p.errs);
+};
+T['A song is looked up after five seconds of play, and never while hidden or gaming'] = async () => {
+  const bad = [];
+  const p = await main({ clock: '2026-12-23T16:12:01-06:00', over: { track_info: { features: null, credits: [{ role: 'Producer', names: ['Kit Vale'] }], firstRelease: '2019-04-02', musicbrainz: null } } });
+  const asked = () => p.evaluate(() => window.__of('track_info').map((a) => a.title).join());
+  const song = (title, playing = true) => p.evaluate(([s, t, on]) => window.__media({ ...s, title: t, trackKey: t, playing: on, active: 'x.exe', activeName: 'X' }), [SONG, title, playing]);
+  const want = async (list, when) => { const got = await asked(); if (got !== list) bad.push(`${when}: asked about “${got}”, not “${list}”`); };
+  await song('Skipped');
+  await p.clock.runFor(4000);
+  await song('Paused');
+  await p.clock.runFor(3000);
+  await song('Paused', false);
+  await p.clock.runFor(9000);
+  await want('', 'skipped at 4 seconds, paused at 3');
+  await song('Paused');
+  await p.clock.runFor(2500);
+  await want('Paused', 'five seconds in all');
+  await p.evaluate(() => window.__hide(true));
+  await song('Hidden');
+  await p.clock.runFor(9000);
+  await want('Paused', 'hidden');
+  await p.evaluate(() => window.__hide(false));
+  await p.clock.runFor(100);
+  await want('Paused,Hidden', 'shown again');
+  // Turned over: there already, with nothing asked again.
+  await p.keyboard.press('i');
+  await p.clock.runFor(300);
+  const card = await p.locator('.info-title, .credits').allInnerTexts();
+  if (!/Hidden/.test(card[0]) || !/Kit Vale/.test(card[1])) bad.push(`the card says ${card}`);
+  await want('Paused,Hidden', 'cover turned');
+  await p.keyboard.press('i');
+  await p.evaluate(() => localStorage.setItem('extras', '{"songDetails":false}'));
+  await p.reload();
+  await p.clock.runFor(1500);
+  await song('Off');
+  await p.clock.runFor(9000);
+  await want('', 'switched off');
   return bad.concat(p.errs);
 };
 export default T;

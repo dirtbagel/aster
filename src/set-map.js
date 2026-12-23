@@ -52,6 +52,7 @@ export const CATS = [
     { id: 'effects', core: true, name: 'Effects', icon: svg.star, find: [['Song mood', 'energy lively calm tempo bpm stars dust aura speed'], ['Cover motion', 'album cover drift zoom']] },
     { id: 'playback', name: 'Playback', icon: svg.play, find: [['Media keys', 'keyboard play pause next previous'], ['Scroll for volume', 'wheel mouse']] },
     { id: 'spotify', name: 'Spotify', icon: svg.spotify, find: [['Spotify account', 'connect disconnect sign in log out login']] },
+    { id: 'details', name: 'Song details', icon: svg.info, find: [['Song details', 'credits bpm tempo key feel lookup background musicbrainz reccobeats privacy forget clear days']] },
     { id: 'history', name: 'Listening history', icon: svg.clock, find: [['Listening history', 'heat map recap clear songs delete']] },
   ] },
   { id: 'clock', name: 'Clock and timers', words: 'Clock face, focus, sleep, wake-up', tile: '#7b8cff', icon: svg.timer, topics: [

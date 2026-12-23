@@ -121,7 +121,8 @@ export function privacyGroups() {
   const privacy = document.createElement('p');
   privacy.className = 'about-p';
   privacy.textContent = 'Your settings, history and pinned apps stay on this PC. Aster has no account and sends no tracking or usage data. '
-    + 'It asks the services under Data sources only for what a page shows (your weather place, the song playing for song info or Song mood), and only while that page or setting needs it. '
+    + 'It asks the services under Data sources only for what a page shows (your weather place, the song playing for its details), and only while that page or setting needs it. '
+    + 'Song details are looked up once a song has played for 5 seconds; Settings › Music › Song details turns that off. '
     + 'A connected Spotify account talks to Spotify directly, and its sign-in is stored on this PC. '
     + 'To look for updates, Aster downloads a small file from its GitHub releases when it starts and twice a day; it sends nothing about you. '
     + 'The phone link (Settings › Shortcuts and devices) is off unless you install and switch it on; then it sends only to phones you paired on your home network, never to a server. '

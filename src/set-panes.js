@@ -35,6 +35,7 @@ import { globalKeysGroup } from './shortcuts.js';
 import { livePreviewRows } from './sky-preview.js';
 import { sleepKey, sleepSettingsRow } from './sleep.js';
 import { moodForget } from './song-mood.js';
+import { detailsClear } from './song-details.js';
 import { disconnectSpotify, openSetup } from './spotify.js';
 import { APP_VERSION, breathOn, dull, dullGaming, locked, nightDim, nightFrom, nightTo, setBreathOnState, setDullGamingState, setNightFromState, setNightToState, setVizGradientState, setVizStyleState, spotify, theme, vizGradient, vizIntensity, vizOn, vizStyle } from './state.js';
 import { DISPLAYS, display, setDisplay } from './retro-viz.js';
@@ -64,6 +65,7 @@ const EXTRAS = {
   'background/stars': ['railStars', 'starsPause', 'realStars', 'realMoon', 'meteorNights', 'auroraSky', 'eclipseMarks'],
   'background/glow': ['beatAura'],
   'music/effects': ['coverMotion', 'songMood'],
+  'music/details': ['songDetails', 'songKeep'],
   'music/history': ['listenOn', 'heatWeeks'],
   'pages/dashboard': ['miniHideMain'],
   'weather/morning': ['dailyOn', 'dailyHour'],
@@ -258,6 +260,8 @@ export const TOPIC_ROWS = {
   'music/effects': plain('music/effects'),
   'music/playback': playback,
   'music/spotify': account,
+  'music/details': () => [group('', [...extras('music/details'),
+    action('Songs looked up', 'Clear now', () => { detailsClear().then(() => cleared('Song details', 'Song details cleared'), console.error); })])],
   'music/history': history,
   'clock/face': () => [group('', clockSettingsRows(ui))],
   'clock/focus': () => [group('', focusSettingsRows(ui))],
@@ -300,6 +304,7 @@ export const NOW = {
   'music/effects': () => count('music/effects'),
   'music/playback': () => (mediaKeys ? 'Media keys go to Aster' : 'Media keys and scrolling'),
   'music/spotify': () => (spotify.connected ? 'Connected' : 'Not connected'),
+  'music/details': () => (extra('songDetails') ? `As songs play, kept ${extra('songKeep')} day${extra('songKeep') === 1 ? '' : 's'}` : 'When you turn the cover over'),
   'music/history': () => onOff(extra('listenOn')),
   'clock/face': () => `${named(FACES, clockPrefs().face)}, ${clockPrefs().hours}-hour`,
   'clock/focus': () => `${localStorage.getItem('focusLen') || 25} minutes`,

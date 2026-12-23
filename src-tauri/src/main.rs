@@ -215,6 +215,8 @@ fn main() {
             autostart_set,
             info::track_info,
             info::track_mood,
+            info::kept::song_details_keep,
+            info::kept::song_details_clear,
             info::cover_art,
             spotify::spotify_status,
             spotify::sign_in::spotify_connect,

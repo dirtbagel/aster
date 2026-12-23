@@ -52,10 +52,16 @@ service handles requests under its own privacy policy.
   search, or your coordinates to name the place Windows found.
 - Your location: if you haven't picked a city, Aster asks Windows' location
   service. You can turn that off in Windows, or pick a city instead.
-- Song info and covers (MusicBrainz, Cover Art Archive, ReccoBeats): the title,
-  artist and album of the song playing, to find credits, a cover, tempo and key.
+- Song details and covers (MusicBrainz, Cover Art Archive, ReccoBeats): the title,
+  artist, album and length of the song playing, and with Spotify connected its ISRC
+  and Spotify id, to find credits, a cover, tempo, key and feel. Details are looked
+  up once a song has played for 5 seconds, not while Aster is hidden or a game runs.
+  To look them up only when you turn the album cover over, switch off "Look up songs
+  as they play" (Settings > Music > Song details). Aster remembers the answers in
+  %APPDATA%\Aster-player\song-details.json for 1, 7, 14 or 30 days (30 unless you
+  change it), so a song heard again is not sent again. "Clear now" deletes them.
 - Song mood (ReccoBeats, only while Song mood is on and Spotify is connected): the
-  Spotify id of the song playing, once per song, for its energy, mood and tempo.
+  Spotify id of the song playing, for its energy, mood and tempo, on the same terms.
   Without Spotify, Song mood sends nothing; it guesses from what the visualizer hears.
 - Spotify (only if you connect it, through your own Spotify developer app): your
   queue, the song playing, and Liked Songs and playlists when you use the heart
