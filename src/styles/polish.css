@@ -264,23 +264,9 @@
 .nw-thumb.has-img .nw-mono { display: none; }
 
 
-/* Stars on the sidebar (Settings › Appearance › Stars and sky): behind its icons, fading out towards
-   Settings at the bottom; a steady layer drifting down and a twinkling one. */
-.rail-stars { position: fixed; left: 0; top: 0; bottom: 0; width: var(--rail-w, 72px); overflow: hidden; pointer-events: none; z-index: 2;
-  -webkit-mask-image: linear-gradient(180deg, #000 30%, rgba(0,0,0,.5) 75%, transparent 96%); mask-image: linear-gradient(180deg, #000 30%, rgba(0,0,0,.5) 75%, transparent 96%); }
+/* Stars on the sidebar (Settings › Background › Stars and sky): behind its icons (star-field.js) */
+.rail-stars { position: fixed; left: 0; top: 0; bottom: 0; width: var(--rail-w, 72px); overflow: hidden; pointer-events: none; z-index: 2; }
 .rail-stars[hidden] { display: none; }
-.rail-stars::before, .rail-stars i { content: ''; position: absolute; left: 0; right: 0; will-change: transform, opacity; }
-.rail-stars::before { --tile: var(--stars-rail-a-h); top: calc(-1 * var(--tile)); bottom: 0; opacity: .9; background: var(--stars-rail-a) 0 0 / var(--stars-rail-a-w) var(--stars-rail-a-h);
-  animation: sky-fall var(--stars-rail-a-t) linear infinite; }
-.rail-stars i { --tile: var(--stars-rail-b-h); top: calc(-1 * var(--tile)); bottom: 0; background: var(--stars-rail-b) 0 0 / var(--stars-rail-b-w) var(--stars-rail-b-h);
-  animation: sky-fall var(--stars-rail-b-t) linear infinite, rail-twinkle 3.5s ease-in-out infinite alternate; }
-@keyframes rail-twinkle { from { opacity: .35; } to { opacity: 1; } }
-#app:is(.is-hidden, .unseen) .rail-stars::before, #app:is(.is-hidden, .unseen) .rail-stars i { animation-play-state: paused; }
-/* Animation effects off: the stars keep a slow drift but stop twinkling. */
-@media (prefers-reduced-motion: reduce) {
-  .rail-stars::before { animation-duration: calc(var(--stars-rail-a-t) * 2); }
-  .rail-stars i { animation: sky-fall calc(var(--stars-rail-b-t) * 2) linear infinite; opacity: .7; }
-}
 
 /* ---- My page dragging ----
    The scrolling page never scrolls sideways (the lifted card used to widen it).

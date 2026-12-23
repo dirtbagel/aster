@@ -66,7 +66,9 @@ export async function main({ store = {}, clock = null, over = {}, wait = 1200, s
   await p.addInitScript({ path: join(root, 'scripts/fake-tauri.js') });
   await p.addInitScript(wrap);
   await p.goto(`${src ? sourceUrl : app}/${file}`, { timeout: 30000 });
-  if (clock) await p.clock.runFor(1500); else await p.waitForTimeout(wait);
+  // With a made-up clock hours pass in moments: the stars stand still, or drawing them all would take as long.
+  if (clock) { await p.evaluate(() => document.getElementById('app').classList.add('stars-held')); await p.clock.runFor(1500); }
+  else await p.waitForTimeout(wait);
   return p;
 }
 export const goTo = (p, page) => p.evaluate((x) => document.querySelector(`#rail [data-page="${x}"]`).click(), page);

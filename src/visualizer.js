@@ -10,6 +10,7 @@ import { retroVizFrame, retroVizRest, retroVizShow } from './retro-viz.js';
 import { FX_STYLES, resetFx, vizFx } from './viz-fx.js';
 import { clearFx } from './viz-paint.js';
 import { moodListen } from './song-mood.js';
+import { nudge } from './sky-clock.js';
 
 // ---------- Visualizer ----------
 // Bars of light (or a wave, rings, dust, an aurora or a constellation: see viz-fx.js and viz-sky.js) around the album art that move
@@ -429,6 +430,7 @@ function vizDraw() {
   });
   if (!fx && !still) vizTrail.unshift({ shape, item }); // the softer styles leave no trail
   vizTrail.length = Math.min(vizTrail.length, TRAIL_ALPHA.length);
+  nudge(); // the window is redrawn now anyway: the backdrop moves with it
   vizNext();
 }
 

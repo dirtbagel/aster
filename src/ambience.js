@@ -6,6 +6,7 @@ import { skyWeather, weatherCheck, weatherNow, wxOf } from './weather.js';
 import { showAllWeather } from './debug.js';
 import { isGaming } from './launcher.js';
 import { rain, skyTiles } from './sky-tiles.js';
+import { addStars, starsUpdate } from './star-field.js';
 import { applySkyLook, skyLook } from './sky-day.js';
 import { skyNightUpdate, skyPlace } from './sky-night.js';
 import { skyWxUpdate } from './sky-wx.js';
@@ -34,20 +35,17 @@ railFall.className = 'rail-fall';
 railFall.setAttribute('aria-hidden', 'true');
 app.append(railFall);
 
-// Faint stars behind the Music page (sky-tiles.js draws them; sky.css moves them)
-{
-  const stars = document.createElement('div');
-  stars.className = 'music-stars';
-  stars.setAttribute('aria-hidden', 'true');
-  stars.innerHTML = '<i></i>';
-  ambient.querySelector('.album-light')?.before(stars);
-}
-// Stars on the sidebar (Extras): the same idea in a narrow strip, behind the icons
-const railStars = document.createElement('div');
-railStars.className = 'rail-stars';
-railStars.setAttribute('aria-hidden', 'true');
-railStars.innerHTML = '<i></i>';
-app.append(railStars);
+// Faint stars behind the Music page and, on a switch, down the sidebar (star-field.js draws them)
+const starHost = (cls, place, put) => {
+  const d = document.createElement('div');
+  d.className = cls;
+  d.setAttribute('aria-hidden', 'true');
+  put(d);
+  addStars(d, place);
+  return d;
+};
+starHost('music-stars', 'music', (d) => ambient.querySelector('.album-light').before(d));
+const railStars = starHost('rail-stars', 'rail', (d) => app.append(d));
 // Rain behind the pages: fast enough that a small tile never shows its repeat
 app.style.setProperty('--rain-sky', rain(420, 420, 1700, 0.16, 0.65));
 const MIN = 60_000;
@@ -97,9 +95,11 @@ export function ambienceUpdate() {
   railFall.dataset.wx = railWx;
   railFall.hidden = !railWx;
   railStars.hidden = !extra('railStars') || quiet;
-  // The star, snow and rain tiles are cut to fit the sidebar and the window.
+  // The stars, snow and rain are cut to fit the sidebar and the window.
   app.style.setProperty('--rail-w', `${railW}px`);
-  if (isCore()) skyTiles(railW);
+  if (!isCore()) { starsUpdate(); return; }
+  skyTiles(railW);
+  starsUpdate();
 }
 
 /** Whether the sky's effects need the forecast even when no weather is on screen. */

@@ -8,6 +8,7 @@
     "dev": "vite",
     "build": "vite build && vite build --config vite.phone.config.js",
     "check": "node scripts/check-start.mjs",
+    "measure": "node scripts/measure.mjs",
     "check:fixes": "node scripts/check-fixes.mjs",
     "tauri": "tauri"
   },

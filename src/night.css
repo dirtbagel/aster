@@ -29,9 +29,8 @@
   50% { opacity: .82; animation-timing-function: steps(11); }
   100% { opacity: 1; }
 }
-.rs-sheet:not(.on) .rs-tw,
 /* Stars when paused (star-pause.js): once they have slowed to a stop they hold still where they are */
-#app.stars-held :is(.music-stars, .rail-stars)::before, #app.stars-held .music-stars::after, #app.stars-held :is(.music-stars, .rail-stars) i, #app.stars-held .rs-tw { animation-play-state: paused; }
+.rs-sheet:not(.on) .rs-tw, #app.stars-held .rs-tw { animation-play-state: paused; }
 #app:is(.gaming, .is-hidden, .unseen, .idle-on) .rs-tw, #app:not(.page-music) .rs-tw { animation-play-state: paused; }
 
 /* ---------- The moon ---------- */
@@ -139,7 +138,7 @@
 .lpv-living[data-phase="dawn"] .lpv-wash { background: linear-gradient(180deg, rgba(255,160,90,.30), rgba(255,110,130,.12) 45%, transparent 75%); }
 .lpv-living[data-phase="dusk"] .lpv-wash { background: linear-gradient(180deg, rgba(255,120,70,.28), rgba(170,70,150,.14) 50%, transparent 80%); }
 .lpv-living.lpv-real .lpv-wash { background: radial-gradient(70% 50% at var(--wsx) var(--wsy), var(--wg), transparent 72%), linear-gradient(180deg, var(--w1), var(--w2) 50%, var(--w3) 90%); }
-.lpv-stars { inset: 0; opacity: .8; background: var(--stars-a) 0 0 / var(--stars-a-w) var(--stars-a-h);
+.lpv-stars { inset: 0; opacity: .8; background: var(--lpv-stars) 0 0 / 660px 190px;
   -webkit-mask-image: linear-gradient(180deg, #000, transparent 85%); mask-image: linear-gradient(180deg, #000, transparent 85%); }
 .lpv-stars.real { background-size: 100% 100%; background-repeat: no-repeat; opacity: .95; }
 .lpv:not([data-phase="night"]) .lpv-stars:not(.real) { opacity: .35; }

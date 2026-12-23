@@ -1,10 +1,11 @@
 // Aster's look on the phone, all of it from the PC: the album (or theme, or game) colours, the
 // theme, Dull mode, glass and corners (as the same classes the desktop's #app has), the living
-// background's sky, Song mood (sky-mood.js, shared with the desktop) and the star tiles
-// (sky-tiles.js, shared too). Effects follow the PC's switch for phones and the phone's own
+// background's sky, Song mood (sky-mood.js, shared with the desktop) and the stars
+// (star-field.js, shared too). Effects follow the PC's switch for phones and the phone's own
 // reduced motion; everything stops while the page is hidden.
 import { skyTiles, rain } from '../sky-tiles.js';
 import '../sky-mood.js';
+import { addStars, starsUpdate } from '../star-field.js';
 import { effectsOn, on, ph } from './state.js';
 
 const app = document.getElementById('app');
@@ -14,6 +15,7 @@ const sky = app.querySelector('.sky-tint');
 const KEEP = /^(theme-light|dull|my-accent|glass-(clear|frosted)|corners-(square|soft)|pal-ease)$/;
 let shownClasses = [];
 
+addStars(app.querySelector('.music-stars'), 'music');
 app.style.setProperty('--rain-sky', rain(420, 420, 1700, 0.16, 0.65));
 
 function applyLook(l) {
@@ -48,13 +50,14 @@ export function fx() {
   // The breathing light, the beat on the glow: only while music plays, the effects are on and the page shows.
   app.classList.toggle('breathing', moving && l?.breath !== false && !l?.dull && Boolean(ph.status?.playing));
   if (moving) skyTiles(0);
+  starsUpdate();
 }
 
 on('look', applyLook);
 on('gaming', fx);
 on('status', (s) => { app.classList.toggle('is-playing', Boolean(s?.playing)); fx(); });
 document.addEventListener('visibilitychange', fx);
-addEventListener('resize', () => { if (effectsOn()) skyTiles(0); });
+addEventListener('resize', () => { if (effectsOn()) skyTiles(0); starsUpdate(); });
 
 // The background drift, as on the PC: each blob eases out to its far point and back, in one
 // small step every 4 s (the PC steps every 2; on a phone the slower step saves battery and

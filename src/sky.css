@@ -104,31 +104,17 @@
    spread wider and softer (the way iOS lights a lock screen behind artwork). */
 .album-light::after { left: 24%; right: 24%; top: 18%; bottom: 18%; opacity: .85;
   background: radial-gradient(closest-side, color-mix(in srgb, var(--c3) 78%, #fff) 0%, color-mix(in srgb, var(--c3) 62%, transparent) 38%, color-mix(in srgb, var(--c3) 22%, transparent) 66%, transparent); }
-/* Breathing light: the glow's bright core slowly swells and settles (9 s a breath) and drifts a
-   little side to side. Only transform and opacity move, so nothing is repainted. Runs only while
-   music plays and Aster is in view (.breathing), never with Windows' animation effects off.
-   It steps at 20 frames a second instead of the screen's refresh rate. */
-/* Eight sine-shaped segments, each stepped about 20 times a second */
-@keyframes breathe-s {
-  0.0% { transform: translateX(0.00%) scale(1.000, 1.000); opacity: 0.850; }
-  12.5% { transform: translateX(0.37%) scale(1.018, 1.029); opacity: 0.872; }
-  25.0% { transform: translateX(1.25%) scale(1.060, 1.100); opacity: 0.925; }
-  37.5% { transform: translateX(2.13%) scale(1.102, 1.171); opacity: 0.978; }
-  50.0% { transform: translateX(2.50%) scale(1.120, 1.200); opacity: 1.000; }
-  62.5% { transform: translateX(2.13%) scale(1.102, 1.171); opacity: 0.978; }
-  75.0% { transform: translateX(1.25%) scale(1.060, 1.100); opacity: 0.925; }
-  87.5% { transform: translateX(0.37%) scale(1.018, 1.029); opacity: 0.872; }
-  100.0% { transform: translateX(0.00%) scale(1.000, 1.000); opacity: 0.850; }
-}
-.breathing .album-light::after { animation: breathe-s 9s steps(23) infinite; }
+/* Breathing light: while music plays the glow's bright core slowly swells and settles (9 s a breath)
+   and drifts a little to one side. sky-mood.js moves --breath (0 to 1) on the backdrop's own clock. */
+.album-light::after { transform: translateX(calc(var(--breath, 0) * 2.5%)) scale(calc(1 + var(--breath, 0) * .12), calc(1 + var(--breath, 0) * .2)); opacity: calc(.85 + var(--breath, 0) * .15); }
+.breathing .album-light::after { will-change: transform, scale, opacity; } /* moved, never repainted */
 
 /* Glow pulses with the music: main.js sets --beat (0 to 1) on the album light */
-.album-light::after { scale: calc(1 + var(--beat, 0) * .18); transition: scale .12s linear; }
+.album-light::after { scale: calc(1 + var(--beat, 0) * .18); }
 .dull .album-light::after, .gaming .album-light::after { scale: 1; }
 /* Animation effects off: the glow holds still (after the rules above, so that it wins) */
 @media (prefers-reduced-motion: reduce) {
-  .breathing .album-light::after { animation: none; }
-  .album-light::after { scale: 1; transition: none; }
+  .album-light::after { scale: 1; }
 }
 
 /* Living background: a sky-coloured wash over the page colours */
@@ -156,50 +142,10 @@
 }
 
 /* ---- Faint stars on the Music page ----
-   Two static tiles of tiny dots under the album wash, fading out toward the
-   album light. One tile breathes in and out very slowly. Opacity only, so
-   it costs next to nothing; still while gaming, gone in Dull mode. */
-.music-stars { position: absolute; inset: 0; overflow: hidden; opacity: 0; pointer-events: none;
-  -webkit-mask-image: linear-gradient(180deg, #000 0%, rgba(0,0,0,.6) 55%, transparent 85%); mask-image: linear-gradient(180deg, #000 0%, rgba(0,0,0,.6) 55%, transparent 85%);
-  /* Off the Music page the stars leave the page altogether once they have faded out, so their
-     three window-sized layers are freed instead of being kept (and blended) at no opacity. */
-  display: none; transition: opacity .8s ease, display .8s allow-discrete; }
-.page-music .music-stars { display: block; opacity: .85; }
+   One canvas (star-field.js), fading out toward the album light. Off the Music page it leaves the
+   page altogether once it has faded out, so its picture is freed. */
+.music-stars { position: absolute; inset: 0; overflow: hidden; opacity: 0; pointer-events: none; display: none; transition: opacity .8s ease, display .8s allow-discrete; }
+.page-music .music-stars { display: block; opacity: 1; }
 @starting-style { .page-music .music-stars { opacity: 0; } }
-/* Each layer is one tile (window-sized, from sky-tiles.js) taller than the window and drifts
-   down exactly one tile per loop, so it repeats seamlessly and never shows the same stars
-   twice at once; only transform and opacity change (nothing repaints).
-   The drift is a few pixels a second: noticed when you look for it, never busy.
-   It moves in half-pixel steps and the twinkle in small steps about 16 times a second,
-   so these window-sized layers are redrawn that often rather than at every screen refresh. */
-.music-stars::before, .music-stars::after, .music-stars i { content: ''; position: absolute; left: 0; right: 0; bottom: 0; will-change: transform, opacity; }
-.music-stars::before { --th: var(--stars-a-h); top: calc(-1 * var(--th)); background: var(--stars-a) 0 0 / var(--stars-a-w) var(--stars-a-h);
-  animation: star-drift var(--stars-a-t) steps(var(--stars-a-n)) infinite; }
-.music-stars::after { --th: var(--stars-b-h); top: calc(-1 * var(--th)); background: var(--stars-b) 0 0 / var(--stars-b-w) var(--stars-b-h);
-  animation: star-drift var(--stars-b-t) steps(var(--stars-b-n)) infinite, star-twinkle 4s infinite alternate; }
-.music-stars i { --th: var(--stars-c-h); top: calc(-1 * var(--th)); background: var(--stars-c) 0 0 / var(--stars-c-w) var(--stars-c-h);
-  animation: star-drift var(--stars-c-t) steps(var(--stars-c-n)) infinite, star-twinkle 3.2s -1.6s infinite alternate-reverse; }
-@keyframes star-drift { from { transform: translateY(0); } to { transform: translateY(var(--th)); } }
-/* .3 to 1 on an eased (sine) curve: eight segments of eight small steps each */
-@keyframes star-twinkle {
-  0% { opacity: .3; animation-timing-function: steps(8); }
-  12.5% { opacity: .327; animation-timing-function: steps(8); }
-  25% { opacity: .403; animation-timing-function: steps(8); }
-  37.5% { opacity: .516; animation-timing-function: steps(8); }
-  50% { opacity: .65; animation-timing-function: steps(8); }
-  62.5% { opacity: .784; animation-timing-function: steps(8); }
-  75% { opacity: .897; animation-timing-function: steps(8); }
-  87.5% { opacity: .973; animation-timing-function: steps(8); }
-  100% { opacity: 1; }
-}
 .dull .music-stars { display: none; }
-.gaming .music-stars::before, .gaming .music-stars::after, .gaming .music-stars i,
-#app:is(.is-hidden, .unseen) .music-stars::before, #app:is(.is-hidden, .unseen) .music-stars::after, #app:is(.is-hidden, .unseen) .music-stars i,
-#app:not(.page-music) .music-stars::before, #app:not(.page-music) .music-stars::after, #app:not(.page-music) .music-stars i { animation-play-state: paused; }
-
-/* Animation effects off: the stars keep a slow drift but stop twinkling. */
-@media (prefers-reduced-motion: reduce) {
-  .music-stars::before { animation-duration: calc(var(--stars-a-t) * 2); }
-  .music-stars::after { animation: star-drift calc(var(--stars-b-t) * 2) steps(var(--stars-b-n)) infinite; opacity: .7; }
-  .music-stars i { animation: star-drift calc(var(--stars-c-t) * 2) steps(var(--stars-c-n)) infinite; opacity: .7; }
-}
+.music-stars canvas, .rail-stars canvas { display: block; width: 100%; height: 100%; }

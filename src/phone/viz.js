@@ -4,6 +4,7 @@
 // around the cover. Frames go at the PC's frame rate for phones, a frame that would move nothing
 // by half a pixel is skipped, and nothing is drawn while the page is hidden, the effects are off
 // or the music stops.
+import { nudge } from '../sky-clock.js';
 import { FX_STYLES, resetFx, vizFx } from '../viz-fx.js';
 import { clearFx } from '../viz-paint.js';
 import { dull, fps, on, ph, phoneFx } from './state.js';
@@ -187,6 +188,7 @@ function draw(h, show, now, dt) {
     if (d < 0.5 * dpr) return;
   }
   drawn.set(c, { key, shape: r.shape });
+  nudge();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, W, H);
   const p = paint(ctx, g.x0 + g.aw / 2, g.y0 + g.ah / 2);

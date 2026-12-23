@@ -29,8 +29,8 @@ h1, h2, h3, p { margin: 0; }
 .compact .album-light { opacity: 0.55; height: 34%; bottom: -14%; }
 #app:not(.is-playing) .album-light { opacity: 0; transform: translateY(18%) scale(.55, .35); }
 /* Effects off on the PC for phones, or the phone's reduced motion: nothing moves in the sky. */
-.fx-off .album-light::after { animation: none !important; scale: 1; }
-.fx-off .music-stars::before, .fx-off .music-stars::after, .fx-off .music-stars i, .fx-off .sky-fall { animation-play-state: paused !important; }
+.fx-off .album-light::after { scale: 1; }
+.fx-off .sky-fall { animation-play-state: paused !important; }
 
 /* ---------- The frame ---------- */
 .p-shell { position: absolute; inset: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; }
