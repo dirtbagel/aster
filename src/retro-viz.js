@@ -20,7 +20,24 @@ const g = canvas.getContext('2d');
 const face = document.createElement('canvas'); // what doesn't move: the dials and the grid
 const f = face.getContext('2d');
 
-const COL = 9, GAP = 4, BLOCK = 4, STEP = 6, HOLD = 9;
+// The spectrum and the song's bar under it are cut from one grid: a column is as wide as two of the
+// bar's blocks and the gap between them, and stands exactly over them. The grid is whole pixels of
+// the display, whatever Windows scales it by: a block that ends partway into a pixel can't be wiped
+// clean, and at 110% that left bright lines down the sides of the columns (fixed in 2.0.3).
+const CELL = 8, GAP = 2, BLOCK = 4, HOLD = 9;
+const grid = { pitch: 0, gap: 0, block: 0 }; // in the display's own pixels
+function setGrid() {
+  const dpr = window.devicePixelRatio || 1;
+  grid.pitch = 2 * Math.round(CELL * dpr);
+  grid.gap = Math.max(1, Math.round(GAP * dpr));
+  grid.block = Math.max(2, Math.round(BLOCK * dpr));
+  const root = document.documentElement.style;
+  root.setProperty('--cell', `${grid.pitch / 2 / dpr}px`);
+  root.setProperty('--cell-gap', `${grid.gap / dpr}px`);
+}
+setGrid();
+window.addEventListener('resize', setGrid);
+
 let w = 0, h = 0, n = 0, rows = 0, ink = '#fff', off = '#333';
 let level = new Float32Array(0), lit = [], cap = [], held = []; // one for each column
 let last = 0, falling = 0;
@@ -45,16 +62,21 @@ box.addEventListener('click', () => {
 function fresh() {
   if (!box.isConnected) return;
   const dpr = window.devicePixelRatio || 1;
-  w = canvas.clientWidth; h = canvas.clientHeight;
-  if (!w || !h) return;
-  canvas.width = face.width = Math.round(w * dpr);
-  canvas.height = face.height = Math.round(h * dpr);
+  setGrid();
+  const cs = getComputedStyle(box), pad = (k) => parseFloat(cs[k]) || 0;
+  w = box.clientWidth - pad('paddingLeft') - pad('paddingRight');
+  h = box.clientHeight - pad('paddingTop') - pad('paddingBottom');
+  if (w <= 0 || h <= 0) { w = h = 0; return; }
+  canvas.width = face.width = Math.floor(w * dpr);
+  canvas.height = face.height = Math.floor(h * dpr);
+  w = canvas.width / dpr; h = canvas.height / dpr;
+  // A size that is whole pixels of the display, or the browser stretches the picture and blurs it.
+  canvas.style.width = `${w}px`; canvas.style.height = `${h}px`;
   for (const x of [g, f]) x.setTransform(canvas.width / w, 0, 0, canvas.height / h, 0, 0);
-  const cs = getComputedStyle(box);
   ink = cs.getPropertyValue('--lcdink').trim() || ink;
   off = cs.getPropertyValue('--offbar').trim() || off;
-  n = Math.max(1, Math.floor((w + GAP) / (COL + GAP)));
-  rows = Math.max(1, Math.floor((h + STEP - BLOCK) / STEP));
+  n = Math.max(1, Math.floor((canvas.width + 1) / grid.pitch));
+  rows = Math.max(1, Math.floor((canvas.height + grid.gap) / (grid.block + grid.gap)));
   if (level.length !== n) level = new Float32Array(n);
   lit = Array(n).fill(-1); cap = Array(n).fill(0); held = Array(n).fill(0);
   drawn = [-1, -1];
@@ -72,11 +94,12 @@ function column(c, blocks) {
   if (calm.matches) top = 0;
   if (blocks === lit[c] && top === cap[c]) return;
   lit[c] = blocks; cap[c] = top;
-  const x = Math.round((w - (n * (COL + GAP) - GAP)) / 2) + c * (COL + GAP);
-  g.clearRect(x, 0, COL, h);
+  const { pitch, gap, block } = grid, x = c * pitch, H = canvas.height;
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.clearRect(x, 0, pitch, H);
   for (let r = 0; r < rows; r++) {
     g.fillStyle = r < blocks || r === top - 1 ? ink : off;
-    g.fillRect(x, h - r * STEP - BLOCK, COL, BLOCK);
+    g.fillRect(x, H - r * (block + gap) - block, pitch - gap, block);
   }
 }
 
@@ -168,6 +191,18 @@ export function retroVizRest(now = calm.matches || document.hidden || isGaming()
   paint();
   if (left || needle[0] || needle[1]) falling = setTimeout(() => retroVizRest(), 60);
 }
+// What column `c` shows. With fewer columns than bands, the loudest of its own, so none goes
+// missing; with more, a blend of the two it lies between, so a wide strip has no pairs of twins.
+function heard(bands, c) {
+  const all = bands.length;
+  if (n < all) {
+    let v = 0;
+    for (let k = Math.floor(c * all / n); k < Math.ceil((c + 1) * all / n); k++) v = Math.max(v, bands[k]);
+    return v;
+  }
+  const p = c / Math.max(1, n - 1) * (all - 1), i = Math.floor(p), s = p - i;
+  return bands[i] * (1 - s) + (bands[i + 1] ?? bands[i]) * s;
+}
 /** The sound now, one level (0..1) for each band, low to high. `quiet` while a game runs. */
 export function retroVizFrame(bands, quiet) {
   const now = performance.now();
@@ -178,9 +213,7 @@ export function retroVizFrame(bands, quiet) {
   if (!n) return;
   const fall = calm.matches ? 0.5 : 0.78; // up at once, down a little at a time
   for (let c = 0; c < n; c++) {
-    // Between two bands, a blend of both, so a wide strip has no pairs of twins.
-    const p = c / Math.max(1, n - 1) * (bands.length - 1), i = Math.floor(p), s = p - i;
-    const v = (bands[i] ?? 0) * (1 - s) + (bands[i + 1] ?? bands[i] ?? 0) * s;
+    const v = heard(bands, c);
     level[c] = Math.max(v ** 0.75, level[c] * fall); // (the power lifts quieter, higher sounds into view)
   }
   const half = bands.length >> 1;

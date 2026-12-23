@@ -14,30 +14,30 @@
 /* ---- things that open over the page: a lifted piece of the same plastic ---- */
 .st-retro :is(.sr-card, .fc-pop, .lk-panel, .app-picker, .playlists, .setup .setup-card.glass, .wel-card, .keys-card, .al-card, .dy-card, .lk-alert-card, .toast, .full-exit) {
   border: 0 !important; border-radius: 14px; background: var(--pop) !important; color: var(--ink); backdrop-filter: none !important;
-  box-shadow: inset 0 1px 0 var(--hi), inset 0 0 0 1px var(--line), 0 0 0 1px var(--edge), 0 18px 34px -6px var(--lo) !important;
+  box-shadow: var(--float) !important;
 }
 .st-retro .toast, .st-retro .full-exit { border-radius: 9px; font-weight: 600; font-size: 14px; }
 .st-retro :is(.sr-ov, .keys-ov, .setup, .dy-layer, .lk-alert) { background: rgba(20, 20, 20, .6); }
 .st-retro .sr-stars { display: none; }
 .st-retro .lk-alert { background: rgba(20, 20, 20, .92); }
-.st-retro .lk-alert-card { box-shadow: inset 0 0 0 2px var(--red), 0 18px 34px -6px var(--lo) !important; }
+.st-retro .lk-alert-card { box-shadow: inset 0 0 0 2px var(--red), var(--float) !important; }
 
 /* keys inside them, and anywhere else a button had Aster Core's pill */
 .st-retro :is(.pill-btn, .fc-pre, .fc-btn, .db-done, .mp-chip, .lk-panel .lk-p-reset, .settings .about-check, .settings .lk-pair .set-btn, .settings .sc-btns button) {
-  border: 0 !important; border-radius: 8px !important; color: var(--ink) !important; background: linear-gradient(180deg, var(--key), var(--key2)) !important;
-  box-shadow: inset 0 1px 0 var(--hi), 0 2px 0 var(--edge) !important;
+  border: 0 !important; border-radius: 8px !important; color: var(--ink) !important; background: var(--face) !important;
+  box-shadow: var(--key-s) !important;
 }
-.st-retro :is(.pill-btn, .fc-pre, .fc-btn, .db-done, .lk-panel .lk-p-reset, .settings .about-check):active:not(:disabled) { translate: 0 2px; transform: none; box-shadow: inset 0 2px 4px var(--lo) !important; }
+.st-retro :is(.pill-btn, .fc-pre, .fc-btn, .db-done, .lk-panel .lk-p-reset, .settings .about-check):active:not(:disabled) { translate: 0 2px; transform: none; box-shadow: var(--key-in) !important; }
 .st-retro :is(.setup-actions .pill-btn, .wel-card .pill-btn, .fc-main, .nw-add button, .settings .sc-btns .sc-go, .mp-edit.on) {
   background: linear-gradient(180deg, color-mix(in srgb, var(--acc) 84%, #fff), var(--acc)) !important; color: var(--onacc) !important;
 }
 .st-retro :is(.fc-pop, .setup-card, .app-picker, .playlists, .settings, .nw-add) input:is([type="text"], [type="number"], [type="url"], [type="time"], [type="search"], :not([type])):not(.set-search input),
 .st-retro .wake-input, .st-retro .pl-filter {
-  border: 0; border-radius: 8px; background: var(--well); color: var(--ink); box-shadow: inset 0 2px 4px var(--lo), 0 1px 0 var(--hi);
+  border: 0; border-radius: 8px; background: var(--well); color: var(--ink); box-shadow: var(--sink);
 }
 .st-retro.light .wake-input { color-scheme: light; }
 .st-retro :is(.keys-row kbd, .sr-k, .full-exit kbd, .set-key) {
-  border-radius: 5px; color: var(--ink); font-family: var(--f-text); font-weight: 600; background: linear-gradient(180deg, var(--key), var(--key2)); box-shadow: inset 0 1px 0 var(--hi), 0 1px 0 var(--edge);
+  border-radius: 5px; color: var(--ink); font-family: var(--f-text); font-weight: 600; background: var(--face); box-shadow: var(--key-s);
 }
 .st-retro .keys-cols h4 { color: var(--ink2); font-size: 13px; letter-spacing: 0; text-transform: none; }
 .st-retro :is(.sr-row, .pl-item, .app-tile, .lg-tile) { border-radius: 8px; }
@@ -63,8 +63,8 @@
 .st-retro .lk-alert-l li.done, .st-retro .lk-alert-l li.failed { color: var(--ink); }
 .st-retro #add[aria-expanded="true"] { background: var(--lcdink) !important; color: var(--lcd) !important; }
 .st-retro .mp-drag { background: var(--pop) !important; }
-.st-retro .empty { border-radius: 14px; background: var(--card); box-shadow: inset 0 1px 0 var(--hi), inset 0 0 0 1px var(--line); }
-.st-retro .mp-sz[aria-checked="true"] { background: linear-gradient(180deg, var(--key), var(--key2)); color: var(--ink); }
+.st-retro .empty { border-radius: 14px; background: var(--card); box-shadow: var(--plate); }
+.st-retro .mp-sz[aria-checked="true"] { background: var(--face); color: var(--ink); }
 .st-retro .explicit { background: var(--lcdink); color: var(--lcd); }
 .st-retro { --plane: #b8cfff; }
 .st-retro.light { --plane: #2b4a8a; }
@@ -99,7 +99,7 @@
 .st-retro .db-sheet { background: var(--ground); }
 .st-retro .db-sh-h { color: var(--ink2); font-size: 13px; letter-spacing: 0; text-transform: none; }
 .st-retro .db-chip { border: 0; border-radius: 8px; color: var(--ink2); box-shadow: inset 0 0 0 1px var(--line); }
-.st-retro .db-chip:is(.fits, [aria-pressed="true"], [aria-checked="true"]) { color: var(--ink); background: var(--well); box-shadow: inset 0 2px 4px var(--lo), 0 1px 0 var(--hi); }
+.st-retro .db-chip:is(.fits, [aria-pressed="true"], [aria-checked="true"]) { color: var(--ink); background: var(--well); box-shadow: var(--sink); }
 .st-retro .db-chip small, .st-retro .db-sh-note { color: var(--ink2); }
 .st-retro .db-alert { background: var(--amber); color: #1c1006; border-radius: 6px; }
 .st-retro .db-alert:is(.sev-extreme, .sev-severe) { background: #b3261e; color: #fff; }
@@ -112,6 +112,6 @@
 .st-retro .db:not([data-layout="two"]) .db-btn { height: 34px; }
 .st-retro .db:not([data-layout="two"]) :is(.db-clock, .db-wx .db-big) { font-size: 40px; }
 .st-retro :is(.sr-in, .set-search input):focus-visible { outline: 0 !important; }
-.st-retro .set-search:focus-within { box-shadow: inset 0 2px 4px var(--lo), 0 0 0 3px var(--acc2); }
+.st-retro .set-search:focus-within { box-shadow: var(--sink), 0 0 0 3px var(--acc2); }
 .st-retro .settings .set-back { border-radius: 9px; outline-offset: 0 !important; }
 .st-retro .wx-24c span:is(.lo, .hi) { color: var(--lcdink); }

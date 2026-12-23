@@ -10,6 +10,7 @@
   .st-retro .page-music h1 { font-size: 40px !important; }
   .st-retro .page-music .meta-row { padding: 16px 16px 8px; }
   .st-retro .page-music .seek-wrap { padding: 8px 16px 12px; }
+  .st-retro #app.page-music .rviz { padding-inline: 16px; }
 }
 @container xp (max-width: 330px) {
   .st-retro .page-music h1 { font-size: 30px !important; }
@@ -30,7 +31,7 @@
 .st-retro #app.page-music.lay-strip .controls .ib.small { width: 40px; }
 .st-retro #app.page-music.lay-strip .play { width: 68px; height: 44px; }
 .st-retro #app.page-music.lay-strip .set-frame { display: none; }
-.st-retro #app.page-music.lay-strip .art { width: calc(min(100cqw, 100cqh) - 20px); box-shadow: 0 0 0 9px var(--bezel), 0 0 0 10px var(--edge); }
+.st-retro #app.page-music.lay-strip .art { width: calc(min(100cqw, 100cqh) - 20px); box-shadow: 1px 1px 0 0 var(--bezhi), 0 0 0 9px var(--bezel), 0 0 0 10px var(--edge), 1px 2px 0 10px var(--hi); }
 @container main (max-width: 860px) {
   .st-retro #app.page-music.lay-strip .panel { grid-template-columns: auto minmax(0, 1fr); grid-template-rows: none; grid-template-areas: "meta meta" "viz viz" "seek seek" "ctrls vol"; }
   .st-retro #app.page-music.lay-strip :is(.controls, .volume) { margin: 18px 0 0 !important; }
@@ -51,7 +52,7 @@
   .st-retro #app.page-music.lay-strip .layout { column-gap: 10px; grid-template-columns: 0 auto minmax(0, 1fr) 0; }
 }
 @container main (max-width: 340px) {
-  .st-retro #app.page-music.lay-strip .meta-row { padding-inline: 10px; }
+  .st-retro #app.page-music.lay-strip :is(.meta-row, .rviz, .seek-wrap) { padding-inline: 10px; }
   .st-retro #app.page-music.lay-strip h1 { font-size: 20px !important; font-family: var(--f-dots) !important; }
   .st-retro #app.page-music.lay-strip .track-actions { display: none; }
 }
@@ -63,7 +64,7 @@
 /* Minimal and Across the room hide the seek bar while the mouse is away: the title's half of the
    screen gets its own bottom corners then */
 .st-retro #app.page-music.lay-minimal .panel:not(:hover, :has(:focus-visible)) .rviz,
-.st-retro #app.page-music.lay-room.room-still .panel:not(:has(:focus-visible)) .rviz { border-radius: 0 0 9px 9px; box-shadow: var(--frame); clip-path: inset(0 -10px -12px); padding-bottom: 14px; margin-bottom: -12px; }
+.st-retro #app.page-music.lay-room.room-still .panel:not(:has(:focus-visible)) .rviz { border-radius: 0 0 9px 9px; box-shadow: var(--frame-in); clip-path: inset(0 -10px -12px); padding-bottom: 14px; margin-bottom: -12px; }
 @container xp (min-width: 471px) { .st-retro #app.page-music.lay-big .play { width: 120px; height: 52px; } }
 
 /* My page */

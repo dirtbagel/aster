@@ -1,10 +1,10 @@
 /* ---- dashboard ---- */
 .st-retro .db-name { flex: 1; color: var(--ink2); font-size: 13px; }
 .st-retro .db-name::after { content: ''; width: 36px; height: 5px; margin-left: 10px; border-radius: 1px; background: var(--stripes-x); }
-.st-retro .db-wbtn[aria-pressed="true"] { background: var(--well); color: var(--acc2); box-shadow: inset 0 2px 4px var(--lo), 0 1px 0 var(--hi); }
+.st-retro .db-wbtn[aria-pressed="true"] { background: var(--well); color: var(--acc2); box-shadow: var(--sink); }
 .st-retro .db-panel { padding: 12px 13px; gap: 9px; }
 .st-retro .db-cover {
-  box-shadow: 0 0 0 8px var(--bezel), 0 -1px 0 8px var(--bezhi); width: 176px !important; height: 176px !important; margin-top: 8px;
+  box-shadow: var(--frame); width: 176px !important; height: 176px !important; margin-top: 8px;
   border-radius: 8px !important;
 }
 .st-retro .db-player { gap: 20px !important; }
@@ -19,7 +19,7 @@
 .st-retro .db-prog i { border-radius: 0; background: var(--lcdink); }
 .st-retro .db-prog::after {
   content: ''; position: absolute; inset: 2px 13px 12px;
-  background: repeating-linear-gradient(90deg, transparent 0 6px, var(--lcd) 6px 8px), var(--offbar);
+  background: repeating-linear-gradient(90deg, transparent 0 calc(var(--cell, 8px) - var(--cell-gap, 2px)), var(--lcd) calc(var(--cell, 8px) - var(--cell-gap, 2px)) var(--cell, 8px)), var(--offbar);
 }
 .st-retro .db-ctrls { margin-top: 14px; gap: 8px; display: grid; grid-template-columns: 1fr 1.5fr 1fr; }
 .st-retro .db-btn { width: auto; height: 42px; }

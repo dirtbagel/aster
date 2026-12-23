@@ -1,0 +1,39 @@
+/* One lamp lights the whole machine. It stands above and to the left, so for everything here:
+   - an edge that faces up or left is lit (--hi), one that faces down or right is shaded (--shade);
+   - what stands out throws its shadow down and to the right, about one across for two down;
+   - what is let in is dark along its top and left, and its far lip, bottom right, catches the light;
+   - a shine on glass or metal starts in the top left corner.
+   Only lamps, dials and screens make light of their own. Use these instead of writing a shadow by
+   hand, and nothing can end up lit from somewhere else. */
+.st-retro {
+  /* --cast is thrown on the case; --soft, a key's own, on the floor right under it; --side, a plate's edge */
+  --deep: rgb(0 0 0 / .6); --shade: rgb(0 0 0 / .2); --cast: rgb(0 0 0 / .56); --soft: rgb(0 0 0 / .3); --side: color-mix(in oklch, var(--edge) 80%, #000); --core: color-mix(in oklch, var(--edge) 45%, #000);
+  --bevel: inset 1px 1px 0 var(--hi), inset -1px -1px 0 var(--shade);
+  /* a part fixed to the front, a hair proud of it */
+  --plate: var(--bevel), 0 0 0 1px var(--edge), 0 2px 0 1px var(--side), 3px 6px 5px 0 var(--cast), 8px 15px 20px -3px var(--cast);
+  /* a groove, a slot or a tray */
+  --sink: inset 2px 3px 6px var(--lo), inset 0 0 0 1px var(--shade), 1px 1px 0 var(--hi);
+  /* a small key: its top, its front wall, and the shadow it throws */
+  --key-s: var(--bevel), 0 2px 0 var(--edge), 0 2px 0 1px var(--shade), 2px 4px 4px -1px var(--soft);
+  --key-in: inset 1px 2px 4px var(--lo), 0 1px 0 var(--edge), 1px 2px 2px var(--shade);
+  /* something held above the machine: a menu, a sheet */
+  --float: var(--bevel), 0 0 0 1px var(--edge), 4px 8px 12px -2px var(--cast), 12px 26px 40px -8px var(--lo);
+  /* a screen's dark frame, let into the case; --thin is the same for the small ones.
+     (The ones ending -in go round a screen made of several boxes, which has no shadow inside.) */
+  --frame-in: 1px 1px 0 0 var(--bezhi), 0 0 0 7px var(--bezel), -1px -1px 0 7px var(--core), 0 0 0 8px var(--edge), 1px 2px 0 8px var(--hi); --frame: var(--frame-in), inset 3px 6px 12px -2px var(--deep);
+  --thin-in: 1px 1px 0 0 var(--bezhi), 0 0 0 4px var(--bezel), -1px -1px 0 4px var(--core), 0 0 0 5px var(--edge), 1px 1px 0 5px var(--hi); --thin: var(--thin-in), inset 2px 5px 9px -2px var(--deep);
+  /* the frame's own shadow across the glass, and the lamp's reflection in it */
+  --glass: linear-gradient(180deg, rgb(0 0 0 / .5), rgb(0 0 0 / .16) 8px, transparent 20px), linear-gradient(90deg, rgb(0 0 0 / .38), rgb(0 0 0 / .1) 7px, transparent 15px);
+  --glare: linear-gradient(118deg, rgb(255 255 255 / .1), rgb(255 255 255 / .025) 24%, transparent 24.4%);
+  /* a key's top is dished: the near side of the hollow is shaded and the far side lit */
+  --dish: radial-gradient(75% 60% at 62% 72%, rgb(255 255 255 / .05), transparent), radial-gradient(70% 60% at 30% 22%, rgb(0 0 0 / .07), transparent 80%);
+  --gloss: radial-gradient(80% 65% at 24% 8%, rgb(255 255 255 / .2), transparent 80%); /* the coloured keys are shinier */
+  --face: linear-gradient(155deg, var(--key), var(--key2));
+  /* the light falls off across the case, away from the lamp */
+  --fall-off: radial-gradient(120% 85% at 0 0, rgb(255 255 255 / .045), transparent 62%), radial-gradient(110% 80% at 100% 100%, rgb(0 0 0 / .2), transparent 66%);
+}
+.st-retro.light {
+  --shade: rgb(96 74 36 / .2); --cast: rgb(78 54 16 / .42); --soft: rgb(84 60 22 / .24); --side: color-mix(in oklch, var(--edge) 92%, #000); --core: color-mix(in oklch, var(--edge) 58%, #000);
+  --dish: radial-gradient(75% 60% at 62% 72%, rgb(255 255 255 / .5), transparent), radial-gradient(70% 60% at 30% 22%, rgb(96 74 36 / .07), transparent 80%);
+  --fall-off: radial-gradient(120% 85% at 0 0, rgb(255 255 255 / .34), transparent 62%), radial-gradient(110% 80% at 100% 100%, rgb(96 70 24 / .13), transparent 66%);
+}

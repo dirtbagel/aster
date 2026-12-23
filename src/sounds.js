@@ -1,18 +1,19 @@
 // Soft UI sounds, made on the spot with the Web Audio API, so there are no sound
-// files to load. Off by default (Settings › General › Sounds).
+// files to load. (Retromorphism's keys are the exception: retro-clicks.js.) Off by default (Settings › General › Sounds).
 // Web Audio doesn't register a media session, so these never take over the
 // keyboard's media keys or show up in Windows' media controls.
 
 import { isGaming } from './launcher.js';
 import { extra, registerExtra } from './extras.js';
 import { click, noise, tone, vary } from './sound-kit.js';
+import { readClips } from './retro-clicks.js';
 import { RETRO_SOUNDS } from './sounds-retro.js';
 import { style } from './style.js';
 
 const LEVELS = { low: 0.05, mid: 0.1, high: 0.18 };
-registerExtra({ key: 'sounds', label: 'Soft sounds', hint: 'Quiet clicks and chimes when you switch pages, flip a switch or open a menu. Retromorphism has its own: keys, relays and beeps. Silent while a game runs', def: false });
+registerExtra({ key: 'sounds', label: 'Soft sounds', hint: 'Quiet clicks and chimes when you switch pages, flip a switch or open a menu. Retromorphism has its own: recordings of real keys. Silent while a game runs', def: false });
 registerExtra({ key: 'soundVol', label: 'Sound volume', def: 'low', parent: 'sounds', choices: [['low', 'Low'], ['mid', 'Medium'], ['high', 'High']] });
-registerExtra({ key: 'welcomeSound', label: 'Welcome sound', hint: 'A soft shimmer of light when Aster starts, or a machine warming up in Retromorphism', def: true, parent: 'sounds' });
+registerExtra({ key: 'welcomeSound', label: 'Welcome sound', hint: 'A soft shimmer of light when Aster starts, or an old television switched on in Retromorphism', def: true, parent: 'sounds' });
 let ctx = null;
 let last = 0;
 
@@ -22,6 +23,11 @@ window.addEventListener('aster:extras', (e) => {
   if (key === 'soundVol' || (key === 'sounds' && value)) setTimeout(() => play('tap'), 60);
   if (key === 'welcomeSound' && value) setTimeout(() => play('welcome'), 60);
 });
+
+// Retromorphism's are recordings: have them ready before the first press.
+const ready = () => { if (style === 'retro' && extra('sounds')) readClips(); };
+for (const e of ['aster:extras', 'aster:style']) window.addEventListener(e, ready);
+ready();
 
 // Each sound draws itself onto `out` from time `t`, at loudness `v`.
 const CORE_SOUNDS = {
@@ -85,20 +91,23 @@ function welcome(out, t, v) {
 }
 
 /** Play a named sound, if sounds are on. Quiet while a game runs, and never more than one every 40 ms.
+ *  `key`: the key being pressed or let go in Retromorphism, which is never held back.
  *  `hidden`: also while Aster is minimised (the focus chime, which is there to call you back). */
-export function play(name, { force = false, hidden = false } = {}) {
+export function play(name, { force = false, hidden = false, key = null } = {}) {
   // Quiet while a game runs, and in Dull mode unless asked for (the focus chime)
   if ((!force && (!extra('sounds') || document.getElementById('app')?.classList.contains('dull'))) || (document.hidden && !hidden) || isGaming()) return;
-  const draw = (style === 'retro' ? RETRO_SOUNDS : CORE_SOUNDS)[name];
+  const draw = (style === 'retro' && RETRO_SOUNDS[name]) || CORE_SOUNDS[name];
   if (!draw) return;
   const now = performance.now();
-  if (now - last < 40) return;
-  last = now;
+  if (!key) {
+    if (now - last < 40) return;
+    last = now;
+  }
   try {
     ctx ??= new AudioContext({ latencyHint: 'interactive' });
     if (ctx.state === 'suspended') ctx.resume();
     if (document.hidden) setTimeout(() => { if (document.hidden) ctx.suspend(); }, 3000); // let the audio device go again
-    draw(ctx.destination, ctx.currentTime + 0.005, LEVELS[extra('soundVol')] ?? LEVELS.low);
+    draw(ctx.destination, ctx.currentTime + 0.005, LEVELS[extra('soundVol')] ?? LEVELS.low, key);
   } catch { /* no audio device: stay silent */ }
 }
 

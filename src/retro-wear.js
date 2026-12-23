@@ -34,12 +34,15 @@ function wrapped(g, x, y, reach, draw) {
     g.save(); g.translate(x + dx, y + dy); draw(); g.restore();
   }
 }
-// A scratch is a groove: a mark, with the light catching one side of it.
-function scratch(g, r, long, wide, mark, shine) {
+// A scratch is a groove: a mark, and beside it the lip facing the lamp or the one facing away.
+// The lamp stands above and to the left (styles/retro/light.css), so on pale plastic, where the
+// second line is light, it lies below or to the right; on dark plastic it is shade, and lies opposite.
+function scratch(g, r, long, wide, mark, shine, light) {
   const a = r(Math.PI), bend = r(long * 0.12, -long * 0.12), x = r(SIZE), y = r(SIZE);
+  const side = (2 * Math.cos(a) > Math.sin(a)) === light ? wide : -wide;
   wrapped(g, x, y, long, () => {
     g.rotate(a);
-    for (const [colour, at] of [[shine, wide], [mark, 0]]) {
+    for (const [colour, at] of [[shine, side], [mark, 0]]) {
       const fade = g.createLinearGradient(-long / 2, 0, long / 2, 0);
       fade.addColorStop(0, 'transparent'); fade.addColorStop(0.3, colour); fade.addColorStop(0.75, colour); fade.addColorStop(1, 'transparent');
       g.strokeStyle = fade; g.lineWidth = wide;
@@ -69,8 +72,8 @@ function plastic(kind, light) {
     const set = Array.from({ length: lines }, () => [r(16, -16), r(7, -7), r(20, 6), r(0.24, 0.07)]);
     wrapped(g, x, y, 44, () => { g.rotate(a); for (const [sx, sy, l, al] of set) { g.fillStyle = mark(al); g.fillRect(sx, sy, l, 0.8); } });
   }
-  for (let i = 0; i < n.hair; i++) scratch(g, r, r(130, 24), 0.6, mark(r(0.32, 0.13)), shine(0.22));
-  for (let i = 0; i < n.deep; i++) scratch(g, r, r(110, 34), 1.15, mark(r(0.5, 0.32)), shine(0.55));
+  for (let i = 0; i < n.hair; i++) scratch(g, r, r(130, 24), 0.6, mark(r(0.32, 0.13)), shine(0.22), light);
+  for (let i = 0; i < n.deep; i++) scratch(g, r, r(110, 34), 1.15, mark(r(0.5, 0.32)), shine(0.55), light);
   for (let i = 0; i < n.dust; i++) { g.fillStyle = light ? mark(r(0.32, 0.1)) : mark(r(0.42, 0.1)); const s = r(1.5, 0.6); g.fillRect(r(SIZE), r(SIZE), s, s); }
   return c;
 }
