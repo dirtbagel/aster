@@ -314,4 +314,21 @@ T['My page asks for the weather its cards show'] = async () => {
   await p.context().close();
   return [asked ? '' : 'nothing asked for the forecast', /Getting the weather/.test(text) ? 'the card still says it is getting the weather' : ''].filter(Boolean);
 };
+T['Retromorphism draws nothing while paused, stars included'] = async () => {
+  const bad = [];
+  for (const playing of [false, true]) {
+    const p = await main({ size: [660, 1080], store: { style: 'retro' } });
+    await p.evaluate(([m, on]) => window.__media({ ...m, playing: on }), [SONG, playing]);
+    await p.waitForTimeout(1500);
+    const n = await p.evaluate(async () => {
+      let drawn = 0;
+      const real = CanvasRenderingContext2D.prototype.drawImage;
+      CanvasRenderingContext2D.prototype.drawImage = function (...a) { drawn++; return real.apply(this, a); };
+      await new Promise((r) => { setTimeout(r, 1000); });
+      return drawn;
+    });
+    if (n) bad.push(`${n} star stamps drawn in a second while ${playing ? 'playing' : 'paused'}`);
+  }
+  return bad;
+};
 export default T;

@@ -165,7 +165,7 @@ export function setStarRate(drift, twinkle) { rate = { drift, twinkle }; }
 const HELD = ['is-hidden', 'unseen', 'gaming', 'idle-on', 'stars-held', 'fx-off'];
 const has = (c) => app.classList.contains(c);
 function shows(host) {
-  if (host.hidden || has('dull')) return false;
+  if (host.hidden || has('dull') || document.documentElement.classList.contains('st')) return false; // only Aster Core has stars
   if (host === musicHost) return has('page-music') && !has('rs-night');
   return !(has('page-music') && has('lay-room') && has('room-still') && !has('room-keep-rail')); // hidden with the sidebar
 }
