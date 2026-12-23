@@ -4,6 +4,7 @@ import { invoke } from '@tauri-apps/api/core';
 import { open } from '@tauri-apps/plugin-dialog';
 import { loadPlugins, pluginList, setEnabled } from './plugins.js';
 import { COMMANDS } from './commands.js';
+import { btn } from './set-ui.js';
 import { mk, toast } from './util.js';
 import { play } from './sounds.js';
 import './plugins.css';
@@ -14,13 +15,6 @@ const PLAY_CMDS = ['play-pause', 'play', 'pause', 'next', 'previous', 'sleep-15'
 let asking = null; // { kind: 'replace' | 'remove', id, name, path } while a question is showing
 let busy = false;
 
-const btn = (text, fn, label) => {
-  const b = mk('button', 'set-btn', text);
-  b.type = 'button';
-  if (label) b.setAttribute('aria-label', label);
-  b.onclick = fn;
-  return b;
-};
 
 /** What a plugin may do, in plain words, one phrase each. */
 function accessWords(a) {
@@ -43,7 +37,7 @@ export function pluginsGroups(group, again) {
   top.append(mk('span', 'set-lab', 'Import plugin'));
   const pick = (directory) => () => importFrom(directory, again);
   const tools = mk('span', 'pl-btns');
-  tools.append(btn('Folder…', pick(true), 'Import a plugin folder'), btn('Zip file…', pick(false), 'Import a plugin zip file'));
+  tools.append(btn('Folder…', pick(true), { label: 'Import a plugin folder' }), btn('Zip file…', pick(false), { label: 'Import a plugin zip file' }));
   top.append(tools);
   const folder = mk('div', 'choice-row set-action');
   folder.append(mk('span', 'set-lab', 'Plugins folder'), btn('Open', () => invoke('plugins_open_folder').catch((e) => toast(String(e)))));
@@ -97,7 +91,7 @@ function row(p, again) {
     };
     box.append(sw);
   }
-  box.append(btn('Remove', () => { asking = { kind: 'remove', id: p.id, name: p.name || p.folder }; again(); }, `Remove ${p.name || p.folder}`));
+  box.append(btn('Remove', () => { asking = { kind: 'remove', id: p.id, name: p.name || p.folder }; again(); }, { label: `Remove ${p.name || p.folder}` }));
   r.append(box);
   return r;
 }

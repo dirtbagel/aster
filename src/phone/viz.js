@@ -6,7 +6,7 @@
 // or the music stops.
 import { nudge } from '../sky-clock.js';
 import { FX_STYLES, resetFx, vizFx } from '../viz-fx.js';
-import { clearFx } from '../viz-paint.js';
+import { BAR, bandAt, barsAlong, clearFx } from '../viz-paint.js';
 import { dull, fps, on, ph, phoneFx } from './state.js';
 import { wantViz } from './link.js';
 
@@ -23,13 +23,6 @@ const light = document.querySelector('.album-light');
 let beat = 0, beatSet = -1;
 
 const wanted = () => phoneFx() && !document.hidden && !ph.gaming && ph.look?.viz?.on !== false;
-
-function bandAt(list, at) {
-  const n = list.length;
-  const i = Math.min(n - 1, Math.max(0, Math.floor(at))), j = Math.min(n - 1, i + 1);
-  const f = Math.min(1, Math.max(0, at - i));
-  return list[i] * (1 - f) + list[j] * f;
-}
 
 let pal = { at: 0, list: ['#fff'] };
 function colours() {
@@ -53,18 +46,9 @@ function paint(ctx, cx, cy) {
 
 function bars(g, level) {
   const { x0, y0, aw, ah, dpr, maxLen, out } = g;
-  const bw = 3 * dpr, gap = 3.5 * dpr;
+  const bw = BAR * dpr;
   const list = [];
-  const edge = (len, place) => {
-    const count = Math.max(4, Math.floor((len - 24 * dpr) / (bw + gap)));
-    const first = (len - (count * (bw + gap) - gap)) / 2;
-    for (let k = 0; k < count; k++) {
-      const pos = (k + 0.5) / count;
-      const v = level(pos);
-      const e = Math.min(1, Math.min(pos, 1 - pos) / 0.16);
-      if (v > 0) place(first + k * (bw + gap), v * maxLen + 2 * dpr, 0.55 + 0.45 * e * e * (3 - 2 * e));
-    }
-  };
+  const edge = (len, place) => barsAlong(len, dpr, level, maxLen, place);
   edge(aw, (p, l, f) => list.push([x0 + p, y0 + ah + out, bw, l, f]));
   edge(aw, (p, l, f) => list.push([x0 + p, y0 - out - l, bw, l, f]));
   edge(ah, (p, l, f) => list.push([x0 - out - l, y0 + p, l, bw, f]));

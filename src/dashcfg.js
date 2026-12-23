@@ -14,7 +14,7 @@ export const LAYOUTS = {
   desk: { label: 'Desk clock', w: 800, h: 480, cap: 0 },
 };
 /** The panels, in the order they stand in. `big` ones get a row of their own first. */
-export const PANELS = [
+const PANELS = [
   { id: 'today', label: 'Today', about: 'Time, weather, next hours', big: true },
   { id: 'pc', label: 'Your PC', about: 'CPU, GPU, memory, drive, network', big: true },
   { id: 'focus', label: 'Focus timer' },

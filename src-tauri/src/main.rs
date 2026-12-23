@@ -32,6 +32,7 @@ mod update;
 mod viz;
 mod volume;
 mod volume_watch;
+mod win;
 mod world;
 mod xbox;
 

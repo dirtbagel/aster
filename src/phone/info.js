@@ -3,12 +3,12 @@
 // sensors only while a phone or its own window shows them).
 import { dataPage, empty } from './data-page.js';
 import { iconFor, wxOf, wxSvg } from '../wx-icons.js';
+import { ago } from '../ago.js';
 import { esc } from '../util.js';
 
 const r = (v) => Math.round(Number(v));
 const hour = (iso) => new Date(iso).toLocaleTimeString([], { hour: 'numeric' });
 const dayName = (iso, i) => (i === 0 ? 'Today' : new Date(`${iso}T12:00`).toLocaleDateString([], { weekday: 'short' }));
-const ago = (ms) => { const m = Math.round((Date.now() - ms) / 60_000); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : `${Math.round(m / 60)} h ago`; };
 
 // ---------- Weather ----------
 function weather(box, d) {

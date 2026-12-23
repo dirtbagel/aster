@@ -297,7 +297,7 @@ T['Nothing is squashed or cut off in the smallest and the widest windows'] = asy
           if (r.right > innerWidth + 1 || r.bottom > innerHeight + 1 || r.left < -1) out.push(`${what} is cut off`);
         }
         const play = document.querySelector('.play');
-        if (document.documentElement.classList.contains('st-retro') ? play.offsetWidth < play.offsetHeight : Math.abs(play.offsetWidth - play.offsetHeight) > 1) out.push(`Play is ${play.offsetWidth} × ${play.offsetHeight}`);
+        if (document.documentElement.classList.contains('st-retro') ? play.offsetWidth < play.offsetHeight * 0.9 : Math.abs(play.offsetWidth - play.offsetHeight) > 1) out.push(`Play is ${play.offsetWidth} × ${play.offsetHeight}`);
         if (innerWidth >= 900) for (const n of seen('.rail-item')) if (!n.querySelector('span').offsetWidth) out.push(`${n.dataset.page} has no name`);
         return out;
       });

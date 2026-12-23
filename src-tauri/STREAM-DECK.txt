@@ -3,8 +3,8 @@ ASTER: CONTROLLERS AND STREAM DECK
 
 WHAT THIS IS
 Aster can be controlled by other programs running on the same PC, such as a
-Stream Deck plugin. Turn it on in Settings, under "Stream Deck and other
-controllers" (the switch "Let controllers on this PC control Aster").
+Stream Deck plugin. Turn it on in Settings › Shortcuts and devices ›
+Controllers (the switch "Let controllers on this PC control Aster").
 It is off until you turn it on.
 
 Aster does not review, list or recommend Stream Deck plugins. This file is for
@@ -94,8 +94,7 @@ Run a command:
        phone-link-reset               disconnect every phone, forget their
                                       pairings and show a new code
    Nothing can turn the phone link on except its switch in Aster's
-   Settings › Shortcuts and devices ›
-   Phone link.
+   Settings › Shortcuts and devices › Phone link.
 
 Get now-playing updates:
    Send:   {"type":"subscribe"}

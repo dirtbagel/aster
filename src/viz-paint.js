@@ -4,6 +4,31 @@ import { moodTint } from './sky-mood.js';
 
 export const smooth = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
 
+// A level between two bands, blended by how far between them `at` falls, so neighbouring bars
+// and points ease into each other instead of stepping in pairs and threes.
+export function bandAt(list, at) {
+  const n = list.length;
+  const i = Math.min(n - 1, Math.max(0, Math.floor(at))), j = Math.min(n - 1, i + 1);
+  const f = Math.min(1, Math.max(0, at - i));
+  return list[i] * (1 - f) + list[j] * f;
+}
+
+// The Bars style along one edge of the cover: `place` gets each bar's position, length and
+// strength. Bars toward the corners are a little fainter, so an edge tapers off rather than
+// stopping at a hard last bar.
+export const BAR = 3;
+const BAR_GAP = 3.5;
+export function barsAlong(len, dpr, level, maxLen, place) {
+  const step = (BAR + BAR_GAP) * dpr;
+  const count = Math.max(4, Math.floor((len - 24 * dpr) / step));
+  const first = (len - (count * step - BAR_GAP * dpr)) / 2;
+  for (let k = 0; k < count; k++) {
+    const pos = (k + 0.5) / count;
+    const v = level(pos);
+    if (v > 0) place(first + k * step, v * maxLen + 2 * dpr, 0.55 + 0.45 * smooth(Math.min(pos, 1 - pos) / 0.16));
+  }
+}
+
 // One soft dot per colour, made once and stamped, rather than blurred live every frame.
 const sprites = new Map();
 export function sprite(color, soft) {

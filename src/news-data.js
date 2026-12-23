@@ -37,7 +37,7 @@ const images = new Map(); // picture address -> data URL (or null)
 
 const changed = () => window.dispatchEvent(new Event('aster:news'));
 
-export const hostOf = (url) => { try { return new URL(url).hostname; } catch { return url; } };
+const hostOf = (url) => { try { return new URL(url).hostname; } catch { return url; } };
 
 export function ago(ms) {
   if (!ms) return '';

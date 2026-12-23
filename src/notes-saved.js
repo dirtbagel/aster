@@ -8,7 +8,7 @@ import { notice } from './notice.js';
 const text = (v) => (typeof v === 'string' ? v : '');
 
 /** The saved notes as { name, text } files, leaving out ones with nothing in them. */
-export function noteFiles(raw) {
+function noteFiles(raw) {
   let list;
   try { list = JSON.parse(raw); } catch { list = null; }
   // Not readable as notes: kept word for word rather than thrown away.

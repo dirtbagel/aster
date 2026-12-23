@@ -148,7 +148,6 @@
 .wd-news[hidden], .pg-world:not(.on-news) .nw-head-r, .on-news .wd-where { display: none; }
 .nw-head-r { display: flex; align-items: center; gap: 4px; }
 .nw-chip.on { background: rgba(123,140,255,0.34); }
-.nw-src-btn { border-style: dashed; border-color: rgb(var(--w) / 0.3); background: transparent; }
 .nw-sources { display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 16px; background: rgba(123,140,255,0.13); border: 1px solid rgb(var(--w) / 0.12); }
 .nw-sources[hidden] { display: none; }
 .nw-src-list { display: flex; flex-direction: column; gap: 2px; }

@@ -33,7 +33,7 @@ export function themeId() {
 // Changing one of the three leaves the other two looking the same, which RGB can't do.
 const lin = (v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
 const gam = (v) => (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055);
-export function toLch(hex) {
+function toLch(hex) {
   const [r, g, b] = [1, 3, 5].map((i) => lin(parseInt(hex.slice(i, i + 2), 16) / 255));
   const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
   const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
@@ -54,7 +54,7 @@ export function fromLch(L, C, h) {
 }
 
 /** A whole set from one colour: darker, lighter, stronger and softer versions of it. */
-export function fromAccent(accent, light) {
+function fromAccent(accent, light) {
   const [L, C, h] = toLch(accent);
   const at = (l, c) => fromLch(Math.min(0.93, Math.max(0.25, l)), c, h);
   const strong = Math.min(1, C / 0.1); // a grey stays grey all the way through

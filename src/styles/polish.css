@@ -43,10 +43,6 @@
   margin: 0 8px; border-radius: 10px; padding-left: 10px; padding-right: 10px;
 }
 .settings .set-card > :is(button, .choice-row):hover { box-shadow: none; }
-.set-card:nth-child(1) { --sc: #f2a33a; } .set-card:nth-child(2) { --sc: #a066f2; } .set-card:nth-child(3) { --sc: #3b8fe0; }
-.set-card:nth-child(4) { --sc: #6b7280; } .set-card:nth-child(5) { --sc: #1db954; } .set-card:nth-child(6) { --sc: #ef5a6f; }
-/* Settings fixes from the first look on Luke's PC */
-.pg-settings .pg-title { padding-left: 0; }
 .settings .wx-pick > .choice-row { padding-left: 0; padding-right: 0; }
 /* Straight dividers (a shadow on a rounded row curled at the ends) */
 .settings .set-card > :is(button, .choice-row, .wx-pick) + :is(button, .choice-row, .wx-pick) { box-shadow: none; position: relative; }

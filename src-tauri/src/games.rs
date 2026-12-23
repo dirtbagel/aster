@@ -12,6 +12,7 @@
 //! games this scan found. `game_cover` reads a Steam game's cover from
 //! Steam's own picture cache.
 
+use crate::sys::game::{manifest_field, manifests};
 use base64::Engine;
 use serde::Serialize;
 use serde_json::Value;
@@ -56,23 +57,8 @@ pub(crate) fn steam_library() -> Vec<LibGame> {
     let mut out = Vec::new();
     for lib in libraries {
         let apps = lib.join("steamapps");
-        let Ok(rd) = std::fs::read_dir(&apps) else {
-            continue;
-        };
-        for entry in rd.flatten() {
-            let fname = entry.file_name().to_string_lossy().to_lowercase();
-            if !(fname.starts_with("appmanifest_") && fname.ends_with(".acf")) {
-                continue;
-            }
-            let Ok(text) = std::fs::read_to_string(entry.path()) else {
-                continue;
-            };
-            let field = |k: &str| {
-                text.lines().find_map(|l| {
-                    let rest = l.trim().strip_prefix(&format!("\"{k}\""))?.trim();
-                    Some(rest.trim_matches('"').to_string())
-                })
-            };
+        for text in manifests(&apps) {
+            let field = |k: &str| manifest_field(&text, k);
             let (Some(id), Some(name), Some(dir)) =
                 (field("appid"), field("name"), field("installdir"))
             else {

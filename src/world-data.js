@@ -57,12 +57,6 @@ async function fetchKind(kind, key, c) {
 export const valid = (d) => d != null && !isNaN(new Date(d));
 export const clock = (d) => (valid(d) ? new Date(d).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '–');
 export const day = (d) => new Date(d).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
-export function ago(ms) {
-  const m = Math.max(1, Math.round((Date.now() - ms) / 60_000));
-  if (m < 60) return `${m} min ago`;
-  const h = Math.round(m / 60);
-  return h < 24 ? `${h} h ago` : `${Math.round(h / 24)} d ago`;
-}
 export function until(ms) {
   const m = Math.round((ms - Date.now()) / 60_000);
   if (m < 0) return 'now';

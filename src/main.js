@@ -37,7 +37,7 @@ import { initGaming, linkChanged } from './gaming.js';
 import { dashOpen, initDashboard } from './dashboard.js';
 import { esc, redrawSettings, toast, trapTab } from './util.js';
 import { showSys, sysHistoryWhen, sysPoint, sysShownWhen, sysUpdate } from './pcstats.js';
-import { weatherCheck, weatherShownWhen } from './weather.js';
+import { weatherShownWhen } from './weather.js';
 import { initLauncher, setGame } from './launcher.js';
 import { initSearch } from './search-keys.js';
 import { loadPlugins } from './plugins.js';

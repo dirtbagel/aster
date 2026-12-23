@@ -3,12 +3,9 @@
 // and summaries only (no pictures or links, which would make the phone reach the internet).
 import { dataPage, empty } from './data-page.js';
 import { moonSvg } from '../moon-svg.js';
+import { ago } from '../ago.js';
 import { esc } from '../util.js';
 
-const ago = (ms) => {
-  const m = Math.round((Date.now() - ms) / 60_000);
-  return m < 60 ? `${Math.max(1, m)} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`;
-};
 
 // ---------- News ----------
 let topic = '';

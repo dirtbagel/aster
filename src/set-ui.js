@@ -5,8 +5,16 @@
 // syncRows() asks every row on screen. So one changed setting never means drawing the others anew,
 // which made buttons flicker and the page jump to the top (2.0).
 import { play } from './sounds.js';
+import { mk } from './util.js';
 
 export const svg = (inner, size = 16) => `<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${inner}</svg>`;
+
+/** A plain button for a row. `label` is what a screen reader hears where the words alone don't say enough. */
+export const btn = (text, fn, { cls = 'set-btn', label } = {}) => {
+  const b = Object.assign(mk('button', cls, text), { type: 'button', onclick: fn });
+  if (label) b.setAttribute('aria-label', label);
+  return b;
+};
 
 /** Adds something a row checks again whenever a setting changes. */
 export const onSync = (row, fn) => { const first = row.sync; row.sync = () => { first?.(); fn(); }; return row; };

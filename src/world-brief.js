@@ -2,7 +2,8 @@
 // read through its cache (world-data.js keeps each kind for a while, so a phone asking never goes over
 // a service's limits), boiled down to plain numbers and words. Pictures, maps and links stay on the PC.
 import SunCalc from 'suncalc';
-import { ago, clock, day, issPass, km, moonName, nextFullMoon, until, worldGet, worldPlace } from './world-data.js';
+import { ago } from './ago.js';
+import { clock, day, issPass, km, moonName, nextFullMoon, until, worldGet, worldPlace } from './world-data.js';
 
 const rad = Math.PI / 180;
 

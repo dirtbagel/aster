@@ -82,7 +82,7 @@
 }
 
 /* ---- every other page: parts fitted to the front ---- */
-.st-retro :is(.queue, .mp-card, .db-player, .db-panel, .wx-24, .wx-hours, .wx-days, .wx-stat, .pc-card, .pc-net, .pc-rings .dial, .set-card, .set-cats, .nw-top, .nw-list, .wd-card, .wd-tile, .lp-apps, .launcher) {
+.st-retro :is(.queue, .mp-card, .db-player, .db-panel, .wx-24, .wx-hours, .wx-days, .wx-stat, .pc-card, .pc-net, .pc-rings .dial, .set-card, .set-cats, .nw-top, .nw-list, .wd-card, .wd-tile, .launcher) {
   background: var(--screw) 4px 4px/9px 9px no-repeat, var(--screw2) calc(100% - 4px) 4px/9px 9px no-repeat,
     var(--screw2) 4px calc(100% - 4px)/9px 9px no-repeat, var(--screw) calc(100% - 4px) calc(100% - 4px)/9px 9px no-repeat,
     var(--tex), var(--card) !important;

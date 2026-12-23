@@ -18,7 +18,7 @@ h1, h2, h3, p { margin: 0; }
 #app {
   position: fixed; inset: 0; overflow: hidden; overflow: clip; background-color: var(--bg);
   transition: --bg 1.5s ease, --c1 1.5s ease, --c2 1.5s ease, --c3 1.5s ease, --accent 1.2s ease, --on-accent 1.2s ease;
-  --nav-h: 64px; --safe-b: env(safe-area-inset-bottom, 0px); --safe-t: env(safe-area-inset-top, 0px);
+  --safe-b: env(safe-area-inset-bottom, 0px); --safe-t: env(safe-area-inset-top, 0px);
   --safe-l: env(safe-area-inset-left, 0px); --safe-r: env(safe-area-inset-right, 0px);
 }
 .page-music { --pt: var(--c1); }

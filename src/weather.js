@@ -167,11 +167,7 @@ export async function weatherCheck(force = false) {
   wxTried = Date.now();
   if (!wx && (force || !wxError)) { wxError = null; renderWeather(); } // show the loading shapes, not a blank page
   try {
-    if (!wxPlace) {
-      wxPlace = { ...(await invoke('weather_locate')), auto: true };
-      localStorage.setItem('wxPlace', JSON.stringify(wxPlace));
-    }
-    const asked = wxPlace;
+    const asked = await ensurePlace();
     const got = fromMet(await invoke('weather', { lat: asked.lat, lon: asked.lon }), asked.lat, asked.lon);
     // The place changed while this was loading: don't file it under the new one.
     if (asked !== wxPlace) { wxBusy = false; return weatherCheck(true); }
@@ -302,11 +298,15 @@ window.addEventListener('aster:debug', (e) => {
 });
 
 /** Where you are, as the Weather page knows it (from Windows' location service until you pick a place). */
+let locating = null; // one question at a time, so everything that asks gets the same place
 export async function ensurePlace() {
-  if (!wxPlace) {
-    wxPlace = { ...(await invoke('weather_locate')), auto: true };
+  if (wxPlace) return wxPlace;
+  locating ??= invoke('weather_locate').then((p) => {
+    if (wxPlace) return; // you picked one meanwhile
+    wxPlace = { ...p, auto: true };
     localStorage.setItem('wxPlace', JSON.stringify(wxPlace));
-  }
+  }).finally(() => { locating = null; });
+  await locating;
   return wxPlace;
 }
 

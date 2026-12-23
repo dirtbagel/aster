@@ -169,10 +169,7 @@ impl CpuTemp {
                 return None;
             }
             let mut zones = PDH_HCOUNTER::default();
-            let path: Vec<u16> = "\\Thermal Zone Information(*)\\Temperature"
-                .encode_utf16()
-                .chain(std::iter::once(0))
-                .collect();
+            let path = crate::win::wide("\\Thermal Zone Information(*)\\Temperature");
             if PdhAddEnglishCounterW(query, PCWSTR(path.as_ptr()), 0, &mut zones) != 0 {
                 let _ = PdhCloseQuery(query);
                 return None;

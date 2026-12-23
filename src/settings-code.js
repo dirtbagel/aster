@@ -13,6 +13,7 @@ import { invoke } from '@tauri-apps/api/core';
 import { open, save } from '@tauri-apps/plugin-dialog';
 import { APP_VERSION } from './state.js';
 import { extraLabel } from './extras.js';
+import { btn as button } from './set-ui.js';
 import { toast } from './util.js';
 import { play } from './sounds.js';
 import { TRIAL, UNDO, mend, putBack, undoInfo } from './saved.js';
@@ -197,14 +198,6 @@ export function apply(p) {
 
 // ---------- Settings › About › Back up and share ----------
 
-const button = (text, fn, cls = 'set-btn') => {
-  const b = document.createElement('button');
-  b.type = 'button';
-  b.className = cls;
-  b.textContent = text;
-  b.onclick = fn;
-  return b;
-};
 const row = (label, desc, ...right) => {
   const r = document.createElement('div');
   r.className = 'choice-row set-action';
@@ -258,7 +251,7 @@ export function settingsCodeGroup(group, sw) {
     out.append(Object.assign(document.createElement('p'), { className: 'sc-msg sc-note', textContent: 'Aster reloads to use them. You can undo this here afterwards.' }));
     const acts = document.createElement('span');
     acts.className = 'sc-btns';
-    acts.append(button('Apply', () => { play('tap'); apply(p); }, 'set-btn sc-go'), button('Cancel', () => { out.replaceChildren(); play('tap'); }));
+    acts.append(button('Apply', () => { play('tap'); apply(p); }, { cls: 'set-btn sc-go' }), button('Cancel', () => { out.replaceChildren(); play('tap'); }));
     out.append(acts);
   }
 

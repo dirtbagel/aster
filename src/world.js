@@ -20,7 +20,8 @@ import { eclipseNow } from './sky-night.js';
 import { extra } from './extras.js';
 import { page } from './state.js';
 import { newsMinute, newsShown } from './news.js';
-import { ago, clock, day, get, issPass, km, latestPicture, locate, moonName, nextFullMoon, picOf, until, valid } from './world-data.js';
+import { ago } from './ago.js';
+import { clock, day, get, issPass, km, latestPicture, locate, moonName, nextFullMoon, picOf, until, valid } from './world-data.js';
 
 const VIEWS = ['news', 'sky', 'earth', 'window', 'launches', 'overhead'];
 let view = VIEWS.includes(localStorage.getItem('worldView')) ? localStorage.getItem('worldView') : 'news';

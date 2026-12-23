@@ -3,6 +3,7 @@
 // that adds them). Aster itself checks what may be opened (src-tauri/src/pins.rs).
 
 import { invoke } from '@tauri-apps/api/core';
+import { ago } from './ago.js';
 import { $, emptyState, loadingState, pixels, readJson, setAttr, setText, toast } from './util.js';
 import { flip, leave } from './motion.js';
 import { playSet, setPlayKey, sortControl, sortGames } from './playtime.js';
@@ -316,7 +317,7 @@ function match(name) {
   const n = name.toLowerCase();
   return library.find((g) => g.name.toLowerCase() === n || g.folder.toLowerCase() === n) ?? null;
 }
-// Play time is kept under the game's path on the Games page, or its name if it isn't there.
+// Play time is kept under the game's path in the Launcher, or its name if it isn't there.
 setPlayKey((name) => match(name)?.path ?? `~${name.toLowerCase()}`);
 
 const clock = (ms) => new Date(ms).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
@@ -325,15 +326,6 @@ const span = (ms) => {
   const hrs = Math.floor(mins / 60);
   return hrs ? `${hrs}h ${String(mins % 60).padStart(2, '0')}m` : `${mins}m`;
 };
-function ago(ms) {
-  const mins = Math.floor((Date.now() - ms) / 60_000);
-  if (mins < 1) return 'just now';
-  if (mins < 60) return `${mins} min ago`;
-  const hrs = Math.floor(mins / 60);
-  if (hrs < 24) return `${hrs} h ago`;
-  const days = Math.floor(hrs / 24);
-  return days === 1 ? 'yesterday' : `${days} days ago`;
-}
 
 let artFor = null;
 let gameKey = '';

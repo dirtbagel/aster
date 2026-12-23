@@ -140,7 +140,7 @@ function glow() {
   const breath = describe(sw('Breathing light', () => breathOn, (on) => { setBreathOnState(on); save('breath', on); vizUpdate(); }), 'The glow behind the player slowly breathes while music plays.');
   return [group('', [showWhen(breath, () => !dull), ...extras('background/glow')])]; // nothing to show in Dull mode
 }
-const withPreview = (build) => () => [group('', livePreviewRows({ sw })), ...build()];
+const withPreview = (build) => (ctx) => [...(ctx.searching ? [] : [group('', livePreviewRows({ sw }))]), ...build(ctx)];
 
 // ---------- Music ----------
 function visualizer() {

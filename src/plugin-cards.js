@@ -29,7 +29,6 @@ export function fillPluginCard(el, id, size, tools) {
   mountCard(body, pid, cid, size);
 }
 
-export const pluginWantsWeather = (id) => isPluginCard(id) && Boolean(pluginOf(split(id)[0])?.access?.weather);
 
 // No work off-screen: frames go when My page is left (mypage.js draws them again).
 window.addEventListener('aster:page', () => { if (page !== 'mine') unmountAll(); });

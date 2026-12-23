@@ -6,7 +6,7 @@ import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { COMMANDS, nowPlaying, onStatus, runCommand } from './commands.js';
 import { mk, toast } from './util.js';
-import { describe, sw } from './set-ui.js';
+import { btn, describe, sw } from './set-ui.js';
 import './plugins.css';
 
 let state = { on: false, port: null, connected: 0 };
@@ -113,13 +113,6 @@ export async function initControl() {
   else state = await invoke('control_state').catch(() => state);
 }
 
-const btn = (text, fn, label) => {
-  const b = mk('button', 'set-btn', text);
-  b.type = 'button';
-  if (label) b.setAttribute('aria-label', label);
-  b.onclick = fn;
-  return b;
-};
 const action = (label, ...buttons) => {
   const r = mk('div', 'choice-row set-action');
   r.append(mk('span', 'set-lab', label));
@@ -166,12 +159,12 @@ export function controlGroup(group, again) {
     for (const p of paired) {
       if (asking?.id === p.id) {
         const q = mk('div', 'choice-row set-action');
-        q.append(mk('span', 'set-lab', `Remove ${p.name}? It will need pairing again.`));
+        q.append(mk('span', 'set-lab', { label: `Remove ${p.name}? It will need pairing again.` }));
         const t = mk('span', 'pl-btns');
         t.append(btn('Remove', async () => { asking = null; await invoke('control_remove', { id: p.id }).catch((e) => toast(errText(e))); await refreshPaired(); redraw(); }), btn('Keep', () => { asking = null; redraw(); }));
         q.append(t);
         rows.push(q);
-      } else rows.push(action(p.name, btn('Remove', () => { asking = { id: p.id }; redraw(); }, `Remove ${p.name}`)));
+      } else rows.push(action(p.name, btn('Remove', () => { asking = { id: p.id }; redraw(); }, { label: `Remove ${p.name}` })));
     }
     refreshPaired();
   }

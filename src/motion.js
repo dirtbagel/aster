@@ -119,14 +119,3 @@ export function flip(box, key, change) {
     el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: 280, easing: EASE, composite: 'add' });
   }
 }
-
-// ---------- Widening ----------
-// Run `change`, then ease `el`'s width from what it was to what it is now.
-export function widen(el, change) {
-  if (!el || calm()) { change(); return; }
-  const w = el.getBoundingClientRect().width;
-  change();
-  const n = el.getBoundingClientRect().width;
-  if (Math.abs(n - w) < 1) return;
-  el.animate([{ width: `${w}px` }, { width: `${n}px` }], { duration: 220, easing: EASE });
-}

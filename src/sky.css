@@ -102,7 +102,7 @@
 /* Polish: the core glows instead of glaring. A light source should read as
    colour, never as a white-hot bulb, so the white is cut back and the core is
    spread wider and softer (the way iOS lights a lock screen behind artwork). */
-.album-light::after { left: 24%; right: 24%; top: 18%; bottom: 18%; opacity: .85;
+.album-light::after { left: 24%; right: 24%; top: 18%; bottom: 18%;
   background: radial-gradient(closest-side, color-mix(in srgb, var(--c3) 78%, #fff) 0%, color-mix(in srgb, var(--c3) 62%, transparent) 38%, color-mix(in srgb, var(--c3) 22%, transparent) 66%, transparent); }
 /* Breathing light: while music plays the glow's bright core slowly swells and settles (9 s a breath)
    and drifts a little to one side. sky-mood.js moves --breath (0 to 1) on the backdrop's own clock. */
