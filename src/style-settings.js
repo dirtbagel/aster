@@ -2,12 +2,13 @@
 import { RETRO, keysFaint, retroColours, retroVars, saveRetroColours } from './retro-colours.js';
 import { MINE, THEMES, accentNow, themeColours, themeId } from './retro-themes.js';
 import { play } from './sounds.js';
+import { WEARS, wear } from './retro-wear.js';
 import { STYLES, restyle, setStyle, style } from './style.js';
 import { theme } from './state.js';
 
 const ABOUT = {
   core: 'The look Aster has always had: lit by the album cover, with the sky and the weather behind it.',
-  retro: 'A modern machine that remembers early home electronics: plastic, glowing screens and keys to press. It has no sky or weather effects, and a level meter in place of the visualizers.',
+  retro: 'A modern machine that remembers early home electronics: plastic, glowing screens and keys to press. It has a visualizer of its own, and no sky or weather effects.',
 };
 
 /** Which style, with a line about the one in use. redraw() draws Settings again. */
@@ -18,6 +19,13 @@ export function styleRow({ choice }, redraw) {
     document.querySelector('.settings [aria-label="Style"] .on')?.focus({ preventScroll: true }); // the row was made again
   });
   row.dataset.desc = ABOUT[style];
+  return row;
+}
+
+/** How many years the machine has had. */
+export function wearRow({ choice }) {
+  const row = choice('Wear', WEARS, wear, (v) => { localStorage.setItem('retroWear', v); restyle(); });
+  row.dataset.desc = 'Clean is fresh from the box. Loved has fine marks and keys gone smooth, Used is scratched and scuffed, and Vintage has yellowed too. Words stay as clear as ever.';
   return row;
 }
 
@@ -36,7 +44,7 @@ function dress(n, colours) {
 }
 const usual = (t) => Object.fromEntries(RETRO.map((r) => [r[0], r[t === 'light' ? 3 : 2]]));
 
-const wear = (id) => { localStorage.setItem('retroTheme', id); saveRetroColours({}); restyle(); };
+const dressIn = (id) => { localStorage.setItem('retroTheme', id); saveRetroColours({}); restyle(); };
 
 /** Twelve ready-made sets, and one worked out from a main colour of your own. */
 export function retroThemeRows(redraw) {
@@ -49,7 +57,7 @@ export function retroThemeRows(redraw) {
     b.append(swatch(themeColours(id, light)), Object.assign(document.createElement('span'), { className: 'rt-name', textContent: name }));
     b.setAttribute('aria-pressed', String(now === id));
     b.onclick = () => {
-      wear(id);
+      dressIn(id);
       play('tap');
       redraw();
       document.querySelector('.rt-tile[aria-pressed="true"]')?.focus({ preventScroll: true }); // the tiles were made again
@@ -67,7 +75,7 @@ export function retroThemeRows(redraw) {
   let queued = 0;
   const pick = () => {
     localStorage.setItem('retroAccent', input.value.toLowerCase());
-    wear(MINE);
+    dressIn(MINE);
     dress(mini, themeColours(MINE, light));
     row.classList.add('on');
     for (const b of grid.children) b.setAttribute('aria-pressed', 'false');

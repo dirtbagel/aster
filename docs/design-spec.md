@@ -11,14 +11,16 @@ Settings › Appearance › Style picks what Aster is made of. Every style share
 **Retromorphism** (2.0) is a second set of rules over the same pages, in `src/styles/retro/`, loaded only while it is on.
 
 - Three materials, one rule each: **plastic** holds things (rail, cards), **screens** show live readings (the song, time, weather, PC), **keys** are for pressing. A thing never mixes two.
-- Type: IBM Plex Sans for menus, labels and text, and Aster's own dot type only for readings on a screen, at multiples of 10px so the dots stay even. A title the dot type has no letters for is set in Plex.
+- Type: IBM Plex Mono for menus, labels and text, in capitals on the sidebar's keys, and Aster's own dot type only for readings on a screen, at multiples of 10px so the dots stay even. A title the dot type has no letters for is set in Plex.
 - Colours are the tokens in `tokens.css`: `--acc` for the main keys and lights, `--lcd` and `--lcdink` for the screens, four for the stripes. Those are the ones people can change (`src/retro-colours.js`), and that file keeps text readable whatever is picked.
 - Themes (`src/retro-themes.js`): twelve ready-made sets, or one main colour that the rest is worked out from. A theme also tints the plastic through `--bh` and `--bt`. A colour picked by itself sits on top of the theme.
 - Light is warm cream plastic with pale keys and a green-grey screen, never plain white or cold grey.
 - Movement (`src/styles/retro/motion.css`, `src/retro-motion.js`): short and mechanical, in steps or with a knock at the end, once per press. Nothing loops. All of it stops for reduced motion and while a game runs.
 - Sounds (`src/sounds-retro.js`): made in code like Core's, by the same names, plus `key` for the deck's keys and `turn` for the cover turning over.
 - Progress on a screen is blocks with no handle; the lit edge is the position. Keyboard focus draws a ring round the whole bar.
-- No sky, weather, album glow or visualizers. The level meter beside the title stands in for them.
+- No sky, weather, album glow or Core visualizers. Its own (`src/retro-viz.js`) is a strip of the main screen: Spectrum, Needles or Trace.
+- Hardware (`hardware.css`, `rail.css`): everything is a part of one case. Screens are let into it in a dark frame, keys stand in a slot and travel down, cards are screwed on. Nothing floats.
+- Wear (`src/retro-wear.js`, `wear.css`): Clean, Loved, Used, Vintage. The marks lie under the words, never over them, are drawn once and don't move. Anything new made of plastic takes `var(--tex)`, a key `var(--wear-key)` and a screen `var(--wear-glass)`.
 - Dull mode turns the lights off: grey screens, no glow, grey stripes.
 - Aster Core's own rules write white as `rgb(var(--w) / alpha)`, so another style can swap it. New rules should too.
 

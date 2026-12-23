@@ -1,0 +1,27 @@
+/* What the years do to the edges, keys, screws and stripes (Settings › Appearance › Wear). The
+   scratches themselves are drawn by retro-wear.js. */
+/* keys go shiny where fingers land, and lose their paint along the bottom edge */
+.st-retro.wear-loved { --wear-key: radial-gradient(46% 42% at 50% 46%, rgb(255 255 255 / calc(.2 * var(--rub))), transparent 75%), radial-gradient(11px 3px at 13% 100%, var(--bare) 50%, transparent 60%); }
+.st-retro.wear-used { --wear-key: radial-gradient(46% 42% at 50% 46%, rgb(255 255 255 / calc(.24 * var(--rub))), transparent 72%), radial-gradient(16px 5px at 12% 100%, var(--bare) 55%, transparent 62%), radial-gradient(9px 4px at 97% 6%, var(--bare) 55%, transparent 62%); }
+.st-retro.wear-vintage { --wear-key: radial-gradient(48% 44% at 50% 46%, rgb(255 255 255 / calc(.26 * var(--rub))), transparent 72%), radial-gradient(22px 6px at 14% 100%, var(--bare) 55%, transparent 60%), radial-gradient(12px 5px at 96% 4%, var(--bare) 55%, transparent 60%), radial-gradient(5px 10px at 0 30%, var(--bare) 50%, transparent 58%), radial-gradient(14px 4px at 78% 100%, var(--bare) 50%, transparent 58%); }
+.st-retro { --bare: rgb(196 190 176 / .42); --rub: .45; } /* dark keys shine less, or their names would fade */
+.st-retro.light { --bare: rgb(112 92 62 / .34); --rub: 1; }
+
+/* metal dulls, then rusts */
+.st-retro.wear-used { --screw: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 11 11'%3E%3ClinearGradient id='a' x2='.6' y2='1'%3E%3Cstop stop-color='%23b3aa98'/%3E%3Cstop offset='1' stop-color='%236a6355'/%3E%3C/linearGradient%3E%3Ccircle cx='5.5' cy='5.5' r='5' fill='%23000' opacity='.34'/%3E%3Ccircle cx='5.5' cy='5.5' r='4' fill='url(%23a)'/%3E%3Cpath d='M3.3 7.3l4.4-3.6' stroke='%23332d22' stroke-width='1.3'/%3E%3C/svg%3E"); }
+.st-retro.wear-vintage { --screw: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 11 11'%3E%3ClinearGradient id='a' x2='.6' y2='1'%3E%3Cstop stop-color='%23b0824f'/%3E%3Cstop offset='1' stop-color='%235e3a1f'/%3E%3C/linearGradient%3E%3Ccircle cx='5.5' cy='5.5' r='5' fill='%23000' opacity='.34'/%3E%3Ccircle cx='5.5' cy='5.5' r='4' fill='url(%23a)'/%3E%3Cpath d='M3.3 7.3l4.4-3.6' stroke='%232a190c' stroke-width='1.3'/%3E%3C/svg%3E"); }
+
+/* printed stripes rub off */
+.st-retro:is(.wear-used, .wear-vintage) .rail-mark::after { background: var(--wear, none), var(--stripes); }
+.st-retro.wear-used .rail-mark::after { filter: saturate(.86); }
+.st-retro.wear-vintage .rail-mark::after { filter: saturate(.66) contrast(.94); }
+.st-retro.wear-vintage .set-frame i::before { filter: saturate(.7); }
+
+/* dirt gathers in the corners of the case and round the edges of the glass */
+.st-retro.wear-used #app { background: radial-gradient(140px 90px at 100% 100%, rgb(0 0 0 / .13), transparent), var(--tex), var(--ground); }
+.st-retro.wear-vintage #app {
+  background: radial-gradient(260px 150px at 100% 100%, rgb(60 34 4 / .24), transparent), radial-gradient(200px 160px at 100% 0, rgb(60 34 4 / .15), transparent), var(--tex), var(--ground);
+}
+.st-retro.wear-vintage .page-music :is(.art, .art.no-art)::after { box-shadow: inset 0 0 0 2px rgb(0 0 0 / .5), inset 0 0 46px rgb(30 16 0 / .5) !important; }
+.st-retro.wear-vintage .art::after { background: var(--wear-glass), linear-gradient(118deg, rgb(255 255 255 / .12), rgb(255 255 255 / .03) 24%, transparent 24.4%) !important; }
+.st-retro.wear-used .art::after { background: var(--wear-glass), linear-gradient(118deg, rgb(255 255 255 / .12), rgb(255 255 255 / .03) 24%, transparent 24.4%) !important; }
