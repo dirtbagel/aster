@@ -136,18 +136,20 @@ function warm() {
   for (const st of stories.slice(1, 13)) if (st.image) fetchPicture(st.image, true);
 }
 
-export function picture(slot, url) {
-  if (!url) return;
+/** Puts a story's picture in its place on the page. Answers false when there is none to show. */
+export async function picture(slot, url) {
+  if (!url) return false;
   const small = slot.classList.contains('nw-thumb');
   const show = (data) => {
-    if (!data || !slot.isConnected) return;
+    if (!data) return false;
     const img = document.createElement('img');
     img.src = data; img.alt = '';
     img.decoding = 'async';
     slot.replaceChildren(img);
     slot.classList.add('has-img');
+    return true;
   };
-  fetchPicture(url, small).then(show);
+  return show(await fetchPicture(url, small));
 }
 
 export function open(st) {

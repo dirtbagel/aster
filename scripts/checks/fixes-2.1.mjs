@@ -394,4 +394,17 @@ T['Rain falls in 30 pictures a second at most, snow in 12, and neither unseen'] 
   }
   return bad;
 };
+T['Top story leaves no empty box when its picture will not load'] = async () => {
+  const bad = [];
+  const news = { title: 'A paper', stories: [{ title: 'A story', link: 'https://a.example/1', summary: '', publishedMs: Date.now(), image: 'https://a.example/i.jpg' }] };
+  for (const pic of [null, 'data:image/gif;base64,R0lGODlhAQABAIAAAP8AAP///yH5BAAAAAAALAAAAAABAAEAAAICRAEAOw==']) {
+    const p = await main({ store: { page: 'mine', myCards: '["news-top"]' }, over: { news_fetch: news, news_image: pic } });
+    await p.waitForTimeout(600);
+    const [story, box, img] = await p.evaluate(() => ['.mp-story', '.mp-thumb', '.mp-thumb img'].map((q) => !!document.querySelector(q)));
+    if (!story) bad.push('the story is missing');
+    if (box !== !!pic || img !== !!pic) bad.push(pic ? 'the picture is missing' : 'an empty box is left');
+    await p.context().close();
+  }
+  return bad;
+};
 export default T;

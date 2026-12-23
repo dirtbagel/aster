@@ -267,7 +267,7 @@ function fillCard(el, id) {
   if (id === 'news-top') {
     const st = newsState().stories[Number(el.querySelector('.mp-story')?.dataset.i)];
     const slot = el.querySelector('.mp-thumb');
-    if (st?.image && slot) picture(slot, st.image); else slot?.remove();
+    if (slot) picture(slot, st?.image).then((shown) => { if (!shown) slot.remove(); });
   }
   if (id === 'game-last') {
     const g = gameNow().g;
