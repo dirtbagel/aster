@@ -1,7 +1,7 @@
 // Keyboard shortcuts and the shortcuts overlay (press ?).
 import { PAGE_NAMES } from './page-list.js';
 import { redrawSettings, toast, trapTab } from './util.js';
-import { searchOpen } from './search.js';
+import { searchOpen } from './search-keys.js';
 import { play } from './sounds.js';
 import { dull, flipped, page } from './state.js';
 import { el } from './dom.js';

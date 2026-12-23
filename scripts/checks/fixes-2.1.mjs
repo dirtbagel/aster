@@ -127,4 +127,28 @@ T['Settings search knows other words'] = async () => {
   if (!(await p.locator('.set-pane').count())) bad.push('Esc does not clear');
   return bad.concat(p.errs);
 };
+T['My page and search work the first time they are opened'] = async () => {
+  const bad = [];
+  const p = await main({ store: { page: 'mine', myCards: JSON.stringify(['pc-rings', 'wx-now', 'world-moon']) } });
+  await p.locator('.mp-card').nth(2).waitFor();
+  if (!(await p.evaluate(() => window.__of('sys_enable').at(-1)?.on))) bad.push('no PC readings for its cards');
+  await p.locator('.mp-edit').click();
+  await p.waitForTimeout(400);
+  const order = () => p.locator('.mp-card').evaluateAll((all) => all.map((c) => c.dataset.card).join());
+  const [a, b] = [await p.locator('.mp-card').first().boundingBox(), await p.locator('.mp-card').last().boundingBox()];
+  await p.mouse.move(a.x + 60, a.y + 60);
+  await p.mouse.down();
+  await p.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 12 });
+  await p.waitForTimeout(300);
+  await p.mouse.up();
+  await p.waitForTimeout(400);
+  if ((await order()).startsWith('pc-rings')) bad.push('a card did not move');
+  await p.locator('.mp-edit').click();
+  await p.keyboard.press('Control+k');
+  await p.keyboard.type('launch');
+  await p.waitForTimeout(300);
+  await p.keyboard.press('Enter');
+  if ((await p.evaluate(() => localStorage.getItem('page'))) !== 'launcher') bad.push('search did not open the Launcher');
+  return bad.concat(p.errs);
+};
 export default T;

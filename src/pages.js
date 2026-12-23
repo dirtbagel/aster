@@ -2,9 +2,8 @@
 import { $, setText } from './util.js';
 import { sysUpdate } from './pcstats.js';
 import { weatherCheck } from './weather.js';
-import { mineShown } from './mypage.js';
 import { launcherShown, renderGame } from './launcher.js';
-import { searchOpen } from './search.js';
+import { searchOpen } from './search-keys.js';
 import { play } from './sounds.js';
 import './window.js'; // runs before this module (load order: see main.js)
 import { PAGES } from './page-list.js';
@@ -60,9 +59,13 @@ window.addEventListener('aster:game', applyDull); // applyDull → ambienceUpdat
 
 // Pages whose code loads when they first open.
 const LAZY = {
+  mine: () => import('./mypage.js'),
   world: () => import('./world.js'),
   settings: () => import('./settings.js'),
 };
+const loaded = {};
+/** Whether the open page needs PC readings ('Sys') or the weather ('Weather'). */
+export const pageWants = (what) => page === (what === 'Sys' ? 'pc' : 'weather') || Boolean(loaded[page]?.[`wants${what}`]?.());
 // Names from before 2.1 (My page's cards, plugins, Stream Deck) that are now a view of a page.
 const VIEWS = { news: 'world:news' };
 
@@ -90,10 +93,12 @@ export function setPage(to) {
   requestAnimationFrame(placeRailInd);
   if (p === 'launcher') launcherShown();
   LAZY[p]?.().then((m) => {
+    loaded[p] = m;
     if (view) m.showView(view);
-    if (page === p) m.shown();
+    if (page !== p) return;
+    m.shown();
+    if (m.wantsSys) { sysUpdate(); weatherCheck(); } // now that its cards are known
   }, (e) => console.error('page', p, e));
-  if (p === 'mine') mineShown();
   updateClocks();
   sysUpdate();
   weatherCheck();

@@ -18,7 +18,7 @@ const svg = (k, s = 18) => `<svg aria-hidden="true" width="${s}" height="${s}" v
 const GROUPS = [['page', 'Pages'], ['game', 'Games'], ['setting', 'Settings'], ['action', 'Actions']];
 const LIMIT = { page: 5, game: 6, setting: 6, action: 5 };
 
-let opts = { go() {}, pages: [], settings: [], actions: [] };
+let opts = null; // { go, pages, settings, actions } from main.js
 let ov = null, input = null, list = null, results = [], sel = 0, back = null;
 
 export const searchOpen = () => Boolean(ov && !ov.hidden);
@@ -140,12 +140,14 @@ function build() {
   document.getElementById('app').append(ov);
 }
 
-function openSearch() {
+/** Opens the box, or picks up its text if it's open already. */
+export function openSearch(o, text = '') {
+  opts = o;
   if (!ov) build();
   if (searchOpen()) { input.select(); return; }
   back = document.activeElement;
   ensureLibrary();
-  input.value = '';
+  input.value = text;
   sel = 0;
   ov.hidden = false;
   render();
@@ -153,32 +155,13 @@ function openSearch() {
   play('open');
 }
 
-function closeSearch(restore = true) {
+export function closeSearch(restore = true) {
   if (!searchOpen()) return;
   ov.hidden = true;
   stopStars();
   play('close');
   if (restore && back?.isConnected) back.focus?.({ preventScroll: true });
   back = null;
-}
-
-/** Shortcuts: Ctrl+K anywhere (even while typing in a field); / when not typing. */
-export function initSearch(o) {
-  opts = { ...opts, ...o };
-  document.addEventListener('keydown', (e) => {
-    const k = e.key.toLowerCase();
-    if (k === 'k' && (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey) {
-      e.preventDefault();
-      e.stopPropagation();
-      searchOpen() ? closeSearch() : openSearch();
-      return;
-    }
-    if (e.key === '/' && !e.ctrlKey && !e.altKey && !e.metaKey && !searchOpen()
-      && !e.target.closest('input, textarea, select, [contenteditable], .menu, .setup, .keys-ov, .mp-sheet')) {
-      e.preventDefault();
-      openSearch();
-    }
-  }, true);
 }
 
 // ---------- Easter egg: type "aster" ----------

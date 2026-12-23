@@ -38,9 +38,10 @@ import { dashOpen, initDashboard } from './dashboard.js';
 import { esc, redrawSettings, toast, trapTab } from './util.js';
 import { showSys, sysHistoryWhen, sysPoint, sysShownWhen, sysUpdate } from './pcstats.js';
 import { weatherCheck, weatherShownWhen } from './weather.js';
-import { initMine, mineWantsSys, mineWantsWeather } from './mypage.js';
 import { initLauncher, setGame } from './launcher.js';
-import { initSearch } from './search.js';
+import { initSearch } from './search-keys.js';
+import { loadPlugins } from './plugins.js';
+import './dash-plugin-relay.js';
 import { initFocus, focusStart, focusToggle } from './focus.js';
 import './themes.js';
 import { playWelcome } from './sounds.js';
@@ -77,17 +78,16 @@ import { vizUpdate, vizFrame } from './visualizer.js';
 import { isCore } from './style.js';
 import { applyDull, applyDrag, setLocked, setAutostartState } from './window.js';
 import { runAndTell } from './commands.js';
-import { setPage, railBtns } from './pages.js';
+import { pageWants, setPage, railBtns } from './pages.js';
 // ---------- Start ----------
 
 // Readings are only fetched while their page is open (the weather also while the
 // living background shows rain and snow; it is fetched at most every 15 minutes).
-sysShownWhen(() => (page === 'pc' || (page === 'mine' && mineWantsSys())) && seen);
+sysShownWhen(() => seen && pageWants('Sys'));
 sysHistoryWhen(() => seen);
-weatherShownWhen(() => dashOpen() || page === 'weather' || (page === 'mine' && mineWantsWeather()) || dailyWantsWeather() || ambienceWantsWeather());
+weatherShownWhen(() => dashOpen() || pageWants('Weather') || dailyWantsWeather() || ambienceWantsWeather());
 // Sky alerts, the Overhead card and the morning card (they check on their own, only while Aster is seen).
 for (const init of [initDaily, initSkyAlerts, initOverhead]) init({ seen: () => seen, go: (p) => setPage(p) });
-initMine({ go: (p) => setPage(p), shown: () => page === 'mine', wants: () => { sysUpdate(); weatherCheck(); } });
 initLauncher(el.launcher);
 initFocus({ mount: el.topRight });
 // Ctrl+K or / : search pages, games, settings and actions
@@ -108,6 +108,7 @@ initSearch({
     ['Show keyboard shortcuts', 'keys help', () => toggleKeys(true)],
   ],
 });
+loadPlugins();
 if (mediaKeys) setMediaKeys(true);
 startShortcuts();
 initControl().catch(console.error);

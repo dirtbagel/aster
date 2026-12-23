@@ -1,8 +1,7 @@
 // Plugin cards on My page (1.3). They sit in the same list as Aster's own cards, saved as
 // "plugin:<id>/<card>". mypage.js asks this file for their entries and for the card body.
-import { loadPlugins, mountCard, pluginList, pluginOf, unmountAll } from './plugins.js';
+import { mountCard, pluginList, pluginOf, unmountAll } from './plugins.js';
 import { page } from './state.js';
-import './dash-plugin-relay.js'; // dashboard panels share the same plugin list
 
 const PREFIX = 'plugin:';
 export const isPluginCard = (id) => id.startsWith(PREFIX);
@@ -32,6 +31,5 @@ export function fillPluginCard(el, id, size, tools) {
 
 export const pluginWantsWeather = (id) => isPluginCard(id) && Boolean(pluginOf(split(id)[0])?.access?.weather);
 
-// No work off-screen: frames go when My page is left (mineShown draws them again).
+// No work off-screen: frames go when My page is left (mypage.js draws them again).
 window.addEventListener('aster:page', () => { if (page !== 'mine') unmountAll(); });
-loadPlugins();

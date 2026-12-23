@@ -1,6 +1,6 @@
 // The bugs fixed in 2.0.4, in the main window and the dashboard (check-fixes.mjs). The phone's are
 // in fixes-2.0.4-phone.mjs, and Aster Link's own in src-tauri/link/src/hub.rs.
-import { goTo, main, SONG } from './harness.mjs';
+import { goTo, main, setting, SONG } from './harness.mjs';
 
 const T = {};
 const CHICAGO = '{"name":"Chicago","lat":41.9,"lon":-87.6}';
@@ -12,8 +12,7 @@ T['Credits are readable in a narrow window'] = async () => {
   const bad = [];
   for (const style of ['core', 'retro']) {
     const p = await main({ size: [420, 800], store: { style } });
-    await p.evaluate(() => document.querySelector('.rail-mark').click()); // the logo opens About
-    await p.waitForTimeout(700);
+    await setting(p, 'about/sources');
     const links = p.locator('.about-credits .about-link');
     if (!(await links.count())) bad.push(`${style}: no credits`);
     for (const h of await links.evaluateAll((all) => all.map((a) => a.getBoundingClientRect().height))) if (!h || h > 60) bad.push(`${style}: a link is ${Math.round(h)} px tall`);
@@ -26,7 +25,8 @@ T['Next full moon on the day itself'] = async () => {
   const bad = [];
   for (const [now, want] of [['2026-12-23T09:00:00-06:00', /Dec(ember)? 23|23 Dec/], ['2026-12-24T09:00:00-06:00', /Jan(uary)? 22|22 Jan/]]) {
     const p = await main({ clock: now, store: { wxPlace: CHICAGO } });
-    await goTo(p, 'world');
+    await p.evaluate(() => window.dispatchEvent(new CustomEvent('aster:go', { detail: 'world:sky' })));
+    await p.locator('.wd-tile').first().waitFor({ state: 'attached' });
     await p.clock.runFor(2000);
     const t = await p.locator('.wd-tile', { hasText: 'Next full moon' }).innerText();
     if (!want.test(t)) bad.push(`${now}: ${t.replace(/\n/g, ' ')}`);
