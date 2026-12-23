@@ -1,4 +1,4 @@
-// How worn Retromorphism's machine is (Settings › Appearance › Wear): Clean, as it left the
+// How worn Retromorphism's machine is (Settings › Look › Style and theme): Clean, as it left the
 // factory; Loved, a few hairlines and keys gone smooth; Used, scratched and scuffed; Vintage,
 // yellowed, stained and dusty as well.
 //

@@ -94,7 +94,7 @@ pub fn add_rule(name: &str, exe: &Path) -> Result<(), String> {
     let args = format!(
         "advfirewall firewall add rule name=\"{name}\" dir=in action=allow enable=yes \
          program=\"{}\" profile=private protocol=TCP localport={FIRST_PORT}-{LAST_PORT} \
-         remoteip=localsubnet description=\"Aster's phone link. Remove it in Aster's Settings › Network access.\"",
+         remoteip=localsubnet description=\"Aster's phone link. Remove it in Aster's Settings › Shortcuts and devices › Phone link.\"",
         exe.display()
     );
     match netsh_elevated(&args)? {

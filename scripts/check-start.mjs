@@ -54,20 +54,25 @@ async function walkMain(name, saved = {}) {
     await main.waitForTimeout(250);
     expect(await main.evaluate((id) => document.getElementById('app').classList.contains(`page-${id}`), p), `The ${p} page does not open`);
   }
-  // Every Settings category, then search, which builds them all
-  for (const c of await main.locator('.set-cat').allTextContents()) {
-    await main.locator('.set-cat', { hasText: c }).first().click();
-    const shown = await main.locator('.set-pane:not([hidden]) .set-group').count();
-    expect(shown > 0, `Settings › ${c} is empty`);
-    expect(await main.locator('.set-pane').count() === 1, `Settings › ${c} built other categories too`);
+  // Every Settings topic, then search, which builds them all
+  const cats = main.locator('.set-cat:visible');
+  for (let c = 0; c < await cats.count(); c++) {
+    await cats.nth(c).click();
+    for (let t = 0, n = await main.locator('.set-sub:visible').count(); t < Math.max(1, n); t++) {
+      if (n) await main.locator('.set-sub:visible').nth(t).click();
+      const name = await main.locator('.set-dt').textContent();
+      expect(await main.locator('.set-pane .set-card > :not([hidden])').count() > 0, `Settings › ${name} is empty`);
+      expect(await main.locator('.set-pane').count() === 1, `Settings › ${name} built other topics too`);
+    }
   }
   await main.locator('.set-search input').fill('rain');
-  expect(await main.locator('.set-pane:not([hidden]) .set-card > :not(.set-miss):not([hidden])').count() > 0, 'Searching Settings for "rain" finds nothing');
+  expect(await main.locator('.set-hit:not([hidden]) .set-card > :not(.set-miss):not([hidden])').count() > 0, 'Searching Settings for "rain" finds nothing');
   expect(!(await main.locator('.set-gt').allTextContents()).includes('More'), 'A setting has no place in set-panes.js and landed under General › More');
-  // A narrow window after a search: a category still has its way back, and it stays put while you scroll
+  // A narrow window after a search: a topic still has its way back, and it stays put while you scroll
   await main.setViewportSize({ width: 637, height: 700 });
   await main.locator('.rail-mark').click();
   await main.locator('.set-detail').evaluate((d) => d.scrollTo(0, 9999));
+  await main.locator('.set-back').click();
   await main.locator('.set-back').click();
   expect(await main.locator('.set-cats').isVisible(), 'Settings has no way back to its list in a narrow window');
 }
@@ -95,4 +100,4 @@ if (problems.length) {
   console.error(`Aster has ${problems.length} problem${problems.length === 1 ? '' : 's'}:\n- ${problems.join('\n- ')}`);
   process.exit(1);
 }
-console.log('Aster starts, and every page and Settings category opens.');
+console.log('Aster starts, and every page and Settings topic opens.');

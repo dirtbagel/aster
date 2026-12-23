@@ -136,7 +136,7 @@ fn main() {
         .plugin(tauri_plugin_dialog::init())
         // Updates from tagged releases (update.rs).
         .plugin(tauri_plugin_updater::Builder::new().build())
-        // Media keys (Settings › General › Playback): the page registers them while the switch is on.
+        // Media keys (Settings › Music › Playback): the page registers them while the switch is on.
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         // Plugin card files: http://asterplugin.localhost/<id>/<file> (plugins.rs).
         // Files are read off the main thread, so a big picture can't stall the window.

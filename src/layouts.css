@@ -87,7 +87,7 @@
 #app.page-music.lay-room :is(.rail, .rail-stars, .rail-fall, .seek-wrap, .controls, .volume, .track-actions) { transition: opacity .6s ease; }
 #app.page-music.lay-room.room-still :is(.seek-wrap, .controls, .volume, .track-actions) { opacity: 0; }
 /* The stars, snow and rain drawn over the sidebar go with it (and stop moving
-   once gone), unless Settings › Appearance › Layout › Hide the sidebar too is off. */
+   once gone), unless Settings › Music › Page layout › Hide the sidebar too is off. */
 #app.page-music.lay-room.room-still:not(.room-keep-rail) :is(.rail, .rail-stars, .rail-fall) { opacity: 0; }
 #app.page-music.lay-room.room-still:not(.room-keep-rail) .rail-fall::after { animation-play-state: paused; }
 #app.page-music.lay-room.room-still .panel:has(:focus-visible) :is(.seek-wrap, .controls, .volume, .track-actions),

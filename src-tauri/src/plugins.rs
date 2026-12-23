@@ -47,7 +47,7 @@ pub struct Access {
     commands: Vec<String>,
 }
 
-/// A colour preset a plugin offers for Settings › Appearance › Background colour.
+/// A colour preset a plugin offers for Settings › Look › Colours.
 #[derive(Deserialize, Serialize, Clone, Default)]
 #[serde(rename_all = "camelCase", default)]
 pub struct ThemePreset {

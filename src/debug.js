@@ -1,4 +1,4 @@
-// Settings › Debug: test values that stand in for the real weather and the real moon, so you can see
+// Settings › About › Test tools: test values that stand in for the real weather and the real moon, so you can see
 // how Aster looks in a storm or under a full moon without waiting for one. Kept only until Aster
 // closes (sessionStorage), and nothing here is saved, sent or able to do harm. This module only
 // holds the values: weather.js and sky-night.js read them, debug-settings.js shows the controls.

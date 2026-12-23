@@ -1,7 +1,7 @@
 // Listening history, kept only on this PC: minutes of music per hour of each
 // day (for the heat map), the first song played each day (for the morning
 // card) and, from 1.5, seconds per song (for the Listening recap card). Nothing
-// is sent anywhere. Settings › Today and listening turns it off or clears it.
+// is sent anywhere. Settings › Music › Listening history turns it off or clears it.
 //
 // player.js passes every media update to listenNote(); a 30-second tick adds the
 // time played since the last one. It is saved at most once a minute.
@@ -149,7 +149,7 @@ function heatGrid(weeks = pref('heatWeeks', 4)) {
 
 /** The heat map: 7 rows of 24 cells, darker to brighter with more listening. */
 export function heatHtml(weeks = pref('heatWeeks', 4)) {
-  if (!listenOn()) return '<p class="mp-wait">Listening history is off (Settings › Today and listening).</p>';
+  if (!listenOn()) return '<p class="mp-wait">Listening history is off (Settings › Music › Listening history).</p>';
   const { grid, total } = heatGrid(weeks);
   if (total < 60) return '<p class="mp-wait">Play some music and your listening pattern shows up here.</p>';
   let max = 0, top = null;

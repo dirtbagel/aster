@@ -68,8 +68,14 @@
 @media (max-height: 560px) and (min-width: 900px) { .st-retro #app.bar-rail .rail-item:last-of-type { margin-bottom: 9px; } }
 
 /* ---- Settings' list ---- */
-.st-retro .set-cats { gap: 7px; padding: 14px; }
-.st-retro .settings .set-cat { flex: none; min-height: 44px; padding: 0 13px 4px; }
+.st-retro .set-list { gap: 7px; padding: 0; background: none; border: 0; }
+.st-retro .settings .set-cat { flex: none; min-height: 46px; padding: 0 13px 4px; }
+.st-retro .set-cat-n b { font-size: 13px; letter-spacing: -.02em; font-weight: inherit; }
+.st-retro .set-cat-n small { color: var(--ink2); }
+.st-retro .set-cats .set-gt { padding: 0 2px; }
+.st-retro .settings .set-sub { margin-left: 34px; color: var(--ink2); }
+.st-retro .settings .set-sub[aria-current] { color: var(--ink); background: var(--well); box-shadow: var(--sink); }
+@container main (max-width: 640px) { .st-retro .settings .set-cat { min-height: 60px; } .st-retro .set-cat-n b { font-size: 14.5px; letter-spacing: 0; } }
 
 /* quiet: the keys still go down, all at once */
 @media (prefers-reduced-motion: reduce) { .st-retro :is(.rail-item, .set-cat), .st-retro :is(.rail-item, .set-cat)::before, .st-retro :is(.rail-item, .set-cat) > * { transition: none !important; } }

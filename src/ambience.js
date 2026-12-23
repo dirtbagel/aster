@@ -66,14 +66,14 @@ function falling() {
   return k === 'rain' || k === 'storm' ? 'rain' : k === 'snow' ? 'snow' : k === 'cloud' || k === 'fog' ? 'grey' : '';
 }
 
-/** Whether a running game should calm Aster down (Settings › Gaming › Keep effects during games). */
+/** Whether a running game should calm Aster down (Settings › Gaming › While you play › Keep effects during games). */
 export const gameCalm = () => isGaming() && !extra('gameEffects');
 
 export function ambienceUpdate() {
   const now = new Date();
   app.classList.toggle('gaming', gameCalm());
   const quiet = gameCalm() || app.classList.contains('dull') || !isCore(); // the sky belongs to Aster Core
-  // A test sky (Settings › Debug) shows its effects even where their own switches are off.
+  // A test sky (Settings › About › Test tools) shows its effects even where their own switches are off.
   const wants = (key) => extra(key) || showAllWeather();
   const on = wants('livingBg') && !quiet;
   sky.hidden = !on;

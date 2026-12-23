@@ -73,6 +73,12 @@ export async function main({ store = {}, clock = null, over = {}, wait = 1200, s
 }
 export const goTo = (p, page) => p.evaluate((x) => document.querySelector(`#rail [data-page="${x}"]`).click(), page);
 
+/** Opens Settings at a topic, such as "about/backup" (src/set-map.js). */
+export async function setting(p, topic) {
+  await p.evaluate((t) => window.dispatchEvent(new CustomEvent('aster:go', { detail: `settings:${t}` })), topic);
+  await p.locator(`.set-pane[data-path="${topic}"]`).waitFor();
+}
+
 /** Runs checks a few at a time and says how each went. True when all passed. */
 export async function run(checks, only) {
   const jobs = Object.entries(checks).filter(([k]) => !only || k.includes(only));

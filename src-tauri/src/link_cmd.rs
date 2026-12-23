@@ -1,4 +1,4 @@
-//! The phone link's commands for the page (Settings › Network access, the top
+//! The phone link's commands for the page (Settings › Shortcuts and devices › Phone link, the top
 //! bar's link light and the command layer). link.rs has the link itself.
 //! `link_switch` is the only one that can turn the link on, and only the switch
 //! in Settings calls it; everything else can only turn it off or disconnect.
@@ -63,7 +63,7 @@ pub async fn link_remove(app: AppHandle) -> Result<LinkState, String> {
     Ok(state(&app))
 }
 
-/// The switch in Settings › Network access. The only way to turn the link on.
+/// The switch in Settings › Shortcuts and devices › Phone link. The only way to turn the link on.
 #[tauri::command]
 pub async fn link_switch(
     app: AppHandle,
@@ -72,7 +72,7 @@ pub async fn link_switch(
 ) -> Result<LinkState, String> {
     // Only Aster's own main window (its Settings) may flip it.
     if window.label() != "main" {
-        return Err("The phone link can only be switched in Settings › Network access.".into());
+        return Err("The phone link can only be switched in Settings › Shortcuts and devices › Phone link.".into());
     }
     let held = mine(&app)?;
     let a = app.clone();

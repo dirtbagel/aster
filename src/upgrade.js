@@ -9,6 +9,7 @@ function pages21() {
   const page = localStorage.getItem('page');
   if (page === 'news') { set('page', 'world'); set('worldView', 'news'); }
   if (page === 'notes') set('page', 'music');
+  localStorage.removeItem('setCat'); // Settings' old categories
   const hidden = readJson('railHidden');
   if (Array.isArray(hidden) && hidden.some((p) => p === 'news' || p === 'notes')) {
     // World stays in the sidebar if either of the two pages did.

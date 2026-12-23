@@ -1,5 +1,5 @@
 // The twelve bugs fixed in 1.9.1 (check-fixes.mjs).
-import { main, SONG } from './harness.mjs';
+import { main, setting, SONG } from './harness.mjs';
 
 const booted = (p) => p.evaluate(() => document.querySelectorAll('.rail-item.on').length > 0 && document.getElementById('app').className.includes('page-'));
 const T = {};
@@ -48,8 +48,7 @@ const crcCode = async (p, s) =>
     return `ASTER1-${t}-${((c ^ 0xffffffff) >>> 0).toString(16).padStart(8, '0')}`;
   }, s);
 const applyCode = async (p, code) => {
-  await p.evaluate(() => document.querySelector('#rail [data-page="settings"]').click());
-  await p.locator('.set-cat', { hasText: 'About' }).first().click();
+  await setting(p, 'about/backup');
   await p.locator('.sc-input').fill(code);
   await p.getByText('Check code').click();
   await p.waitForTimeout(300);
@@ -91,8 +90,7 @@ T['A failed start puts the old settings back'] = async () => {
   return (await booted(p)) && s[0] === 'dark' && s[1] === null && s[2] === null && /old settings are back/.test(s[3]) ? [] : [JSON.stringify(s)];
 };
 const toKeys = async (p) => {
-  await p.evaluate(() => document.querySelector('#rail [data-page="settings"]').click());
-  await p.locator('.set-cat', { hasText: 'Keyboard' }).first().click();
+  await setting(p, 'devices/global');
 };
 const row = (p, t) => p.locator('.choice-row', { hasText: t }).locator('button').first();
 T['Setting shortcuts'] = async () => {
@@ -123,6 +121,7 @@ T['Setting shortcuts'] = async () => {
   }
   await row(p, 'Mute').click();
   await p.locator('.set-cat', { hasText: 'About' }).first().click();
+  await p.locator('.set-sub:visible', { hasText: 'Back up' }).click();
   await p.waitForTimeout(100);
   if (!(await p.locator('.sc-input').count())) bad.push('click on another category was swallowed');
   await p.keyboard.press('Control+Alt+m');
@@ -228,8 +227,7 @@ T['Wake-up'] = async () => {
   const p = await main({ clock: '2026-12-22T07:02:00-06:00', store: { wake: day([0, 1, 2, 3, 4, 5, 6]) } });
   const plays = () => p.evaluate(() => window.__of('media_command').filter((a) => /play/i.test(a.cmd.type)).length);
   await p.evaluate((s) => window.__media(s), { ...SONG, playing: false });
-  await p.evaluate(() => document.querySelector('#rail [data-page="settings"]').click());
-  await p.locator('.set-cat', { hasText: 'Today' }).first().click();
+  await setting(p, 'clock/wake');
   const set = (v) =>
     p.evaluate((x) => {
       const i = document.querySelector('.wake-input');

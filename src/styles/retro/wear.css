@@ -1,4 +1,4 @@
-/* What the years do to the edges, keys, screws and stripes (Settings › Appearance › Wear). The
+/* What the years do to the edges, keys, screws and stripes (Settings › Look › Style and theme). The
    scratches themselves are drawn by retro-wear.js. */
 /* keys go shiny where fingers land, and lose their paint along the bottom edge */
 .st-retro.wear-loved { --wear-key: radial-gradient(46% 42% at 50% 46%, rgb(255 255 255 / calc(.2 * var(--rub))), transparent 75%), radial-gradient(11px 3px at 13% 100%, var(--bare) 50%, transparent 60%); }

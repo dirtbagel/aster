@@ -1,4 +1,4 @@
-// Settings › Plugins (1.3): the import buttons and one row per plugin. Everything a plugin
+// Settings › Shortcuts and devices › Plugins (1.3): the import buttons and one row per plugin. Everything a plugin
 // wrote (name, author, description, error) is put in with textContent, never as HTML.
 import { invoke } from '@tauri-apps/api/core';
 import { open } from '@tauri-apps/plugin-dialog';

@@ -10,7 +10,7 @@ export const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', 
 export const mk = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
 export const readJson = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
 
-// Settings draws itself again if it's open (settings.js), for a change made somewhere else.
+// Settings, if it's open, looks at its values again (settings.js), after a change made somewhere else.
 export const redrawSettings = () => window.dispatchEvent(new Event('aster:settings'));
 
 // A dialog that covers the page keeps Tab inside it: past the last control

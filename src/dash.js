@@ -166,7 +166,7 @@ function arrange() {
   if (!sheet.hidden) drawSheet();
 }
 
-// Settings › General › Dashboard and this window's own sheet both change it.
+// Settings › Pages and dashboard › Dashboard and this window's own sheet both change it.
 await safeListen('dash-config', async () => { await loadDashPlugins(); arrange(); });
 
 // ---------- The sheet: what's in it (right-click, or the sliders button) ----------
@@ -321,7 +321,7 @@ setInterval(() => {
   draw('time');
   draw('focus');
 }, 1000);
-// The Music page's layout (Settings › Appearance › Layout) carries over where it
+// The Music page's layout (Settings › Music › Page layout) carries over where it
 // can: Minimal and Across the room show the controls only under the pointer.
 // (The dashboard's player is already a slim row, much like Strip.)
 function followLayout() {

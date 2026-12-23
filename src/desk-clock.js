@@ -1,4 +1,4 @@
-// Desk clock (1.6), the main window's side: Settings › Appearance › Clock (a live preview of
+// Desk clock (1.6), the main window's side: Settings › Clock and timers (a live preview of
 // every face, the clock's choices and when the idle screen comes up) and My page's Clock card.
 // The faces themselves are in clock-faces.js and the idle screen in idle.js.
 import { FACES, clockPrefs, createClock, setClockPref } from './clock-faces.js';
@@ -6,11 +6,12 @@ import { idleAfter, setIdleAfter, showIdleNow, songLine, sunToday } from './idle
 import { isGaming } from './launcher.js';
 import { play } from './sounds.js';
 import { el } from './dom.js';
+import { changed, showWhen } from './set-ui.js';
 import { toast } from './util.js';
 
-// ---------- Settings › Appearance › Clock ----------
-/** The Clock group's rows, built with Settings' own helpers. */
-export function clockSettingsRows({ choice, sw }) {
+// ---------- Settings ----------
+/** The rows for Clock and idle screen, built with Settings' own helpers. */
+export function clockSettingsRows({ choice, sw, action }) {
   // Each face as a small live tile, ticking with the real time in your colours. Pick one.
   const pick = document.createElement('div');
   pick.className = 'ck-pick';
@@ -25,7 +26,7 @@ export function clockSettingsRows({ choice, sw }) {
     const screen = document.createElement('span');
     screen.className = 'ck-screen';
     b.append(screen, Object.assign(document.createElement('span'), { className: 'ck-name', textContent: name }));
-    b.onclick = () => { if (clockPrefs().face === k) return; setClockPref('face', k); mark(); showSub(); play('tap'); };
+    b.onclick = () => { if (clockPrefs().face === k) return; setClockPref('face', k); mark(); play('tap'); changed(b); };
     // Previews are drawn once they're in the page (they size themselves to the tile).
     requestAnimationFrame(() => createClock(screen, { size: 'tile', face: k, sun: sunToday, still: isGaming }));
     return b;
@@ -40,7 +41,7 @@ export function clockSettingsRows({ choice, sw }) {
 
   const hours = choice('Hours', [['12', '12-hour'], ['24', '24-hour']], () => clockPrefs().hours, (v) => setClockPref('hours', v));
   const date = sw('Show the date', () => clockPrefs().date, (v) => setClockPref('date', v));
-  const secs = sw('Show seconds', () => clockPrefs().secs, (v) => { setClockPref('secs', v); showSub(); });
+  const secs = sw('Show seconds', () => clockPrefs().secs, (v) => setClockPref('secs', v));
   const smooth = sw('Smooth seconds hand', () => clockPrefs().smooth, (v) => setClockPref('smooth', v));
   smooth.dataset.desc = 'The Analogue face’s seconds hand sweeps instead of ticking.';
   smooth.classList.add('x-sub');
@@ -50,15 +51,8 @@ export function clockSettingsRows({ choice, sw }) {
   idleRow.dataset.desc = 'After this long with nothing playing on the Music page, the clock fills the window. Music, a click or a key brings the player back.';
   const bg = choice('Background', [['nasa', 'NASA'], ['plain', 'Plain'], ['album', 'Album']], () => clockPrefs().bg, (v) => setClockPref('bg', v));
   bg.dataset.desc = 'NASA’s picture of the day, your page colours, or the last album cover, softly blurred.';
-  const showNow = document.createElement('div');
-  showNow.className = 'choice-row set-action';
-  showNow.append(Object.assign(document.createElement('span'), { textContent: 'Desk clock' }));
-  showNow.dataset.desc = 'Bring it up now. Clicking the time in the top bar does too, and so can a global shortcut or a Stream Deck key.';
-  const go = Object.assign(document.createElement('button'), { type: 'button', className: 'set-btn', textContent: 'Show it now' });
-  go.onclick = () => showIdleNow();
-  showNow.append(go);
-  function showSub() { smooth.hidden = !clockPrefs().secs || clockPrefs().face !== 'analogue'; }
-  showSub();
+  const showNow = action('Desk clock', 'Show it now', () => showIdleNow(), 'Bring it up now. Clicking the time in the top bar does too, and so can a global shortcut or a Stream Deck key.');
+  showWhen(smooth, () => clockPrefs().secs && clockPrefs().face === 'analogue');
   return [head, pick, hours, date, secs, smooth, song, idleRow, bg, showNow];
 }
 

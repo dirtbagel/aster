@@ -119,7 +119,7 @@ export function rainToday(d) {
 export let wxPlace = readJson('wxPlace'); // { name, lat, lon, auto }
 let wx = null;                      // last forecast
 export { iconFor, wxOf, wxSvg };
-// What the app shows: the real forecast, or the same one under a test sky (Settings › Debug).
+// What the app shows: the real forecast, or the same one under a test sky (Settings › About › Test tools).
 const shownWx = () => (wx && testingWeather() ? { ...wx, current: withTestWeather(wx.current) } : wx);
 export const weatherNow = () => ({ wx: shownWx(), place: wxPlace, err: wxError, at: wxAt, tried: wxTried, kind: wxKind() });
 /** The weather right now for the backdrop: a test sky works even before a forecast has arrived. */
@@ -141,7 +141,7 @@ const ago = (t) => {
 };
 /** One line saying how fresh the weather is, for the Weather page and My page. */
 export function wxStatus() {
-  if (testingWeather()) return { kind: 'ok', text: 'Test weather · Settings › Debug' };
+  if (testingWeather()) return { kind: 'ok', text: 'Test weather · Settings › About › Test tools' };
   if (!wxError) return { kind: 'ok', text: `Updated ${ago(wxAt)}${isGaming() ? ' · every 30 min while you play' : ''}` };
   const why = wxKind() === 'offline' ? 'Offline' : wxKind() === 'setup' ? 'No place set' : "Can't reach MET Norway";
   return { kind: wxKind(), text: wx ? `${why} · from ${new Date(wxAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` : why };
@@ -201,7 +201,7 @@ function renderWeather() {
     if (!wx) {
       box.classList.remove('st-stale');
       box.innerHTML = wxError?.includes('where you are')
-        ? emptyState('cloud', 'Where should the weather be for?', 'Search a city under Settings › Weather, or turn on location in Windows.', '<button type="button" class="empty-b" data-go="settings">Open Settings</button>')
+        ? emptyState('cloud', 'Where should the weather be for?', 'Search a city under Settings › Weather and alerts › Place, or turn on location in Windows.', '<button type="button" class="empty-b" data-go="settings:weather/place">Open Settings</button>')
         : wxError
         ? emptyState('cloud', "Weather isn't available right now", wxKind() === 'offline'
           ? 'Aster can\'t reach the internet. It tries again by itself every 2 minutes and fills in as soon as it can.'
@@ -294,7 +294,7 @@ function renderStatus() {
   }
 }
 
-// A test sky picked or cleared in Settings › Debug: everything that follows the weather looks again.
+// A test sky picked or cleared in Settings › About › Test tools: everything that follows the weather looks again.
 window.addEventListener('aster:debug', (e) => {
   if (!e.detail?.wx) return;
   if (wx) renderWeather();

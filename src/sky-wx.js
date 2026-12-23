@@ -1,4 +1,4 @@
-// Weather that moves (1.8, under Living background in Settings › Appearance › Background and weather, all off
+// Weather that moves (1.8, under Living background in Settings › Background › Weather outside, all off
 // at first). Nothing new is fetched: MET Norway's forecast already carries the wind.
 // - With the wind: rain and snow, behind the pages and down the sidebar, fall at the slant the
 //   real wind gives them (direction and speed).
@@ -71,7 +71,7 @@ function frostEl() {
   return frost;
 }
 
-// Its own switch, or a test sky showing everything (Settings › Debug).
+// Its own switch, or a test sky showing everything (Settings › About › Test tools).
 const wants = (key) => extra(key) || showAllWeather();
 
 /** The wind as the backdrop sees it: across (-1 left .. 1 right, times its speed in m/s). */

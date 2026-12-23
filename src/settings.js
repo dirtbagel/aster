@@ -1,238 +1,234 @@
-// The Settings page: a list of categories with search, and the chosen one's settings in grouped
-// rows beside it (in a narrow window: the list, then the category with a back arrow). What each
-// category holds is in set-panes.js; only the one showing is built, until you search.
+// The Settings page: a menu of categories with a search box, and the chosen topic's settings beside
+// it. In a narrow window the menu, a category's topics and a topic take turns, with a way back at
+// the top. The menu comes from set-map.js, and what a topic holds from set-panes.js.
+//
+// Only the topic on screen is built. When a setting changes, the rows look at their values again
+// (set-ui.js › syncRows): nothing is drawn anew, so the page never flickers or jumps.
 import { calm, el } from './dom.js';
 import { resetLinkAsk } from './link-settings.js';
 import { onLink } from './link.js';
-import { PANES } from './set-panes.js';
-import { svg } from './set-ui.js';
+import { CATS, TOPICS } from './set-map.js';
+import { NOW, TOPIC_ROWS } from './set-panes.js';
+import { svg, syncRows } from './set-ui.js';
 import { play } from './sounds.js';
-import { esc } from './util.js';
+import { page } from './state.js';
+import { isCore } from './style.js';
+import { mk } from './util.js';
 
-// ---------- Categories ----------
-// Three blocks in the list: how Aster looks and behaves, its features, then
-// accounts and info. `tile` is the colour of the small icon square.
-const CATS = [
-  { id: 'general', name: 'General', tile: '#8a8a96', icon: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>' },
-  { id: 'appearance', name: 'Appearance', tile: '#5b8def', icon: '<path d="M12 3a9 9 0 1 0 0 18 4.5 4.5 0 0 0 0-9 4.5 4.5 0 0 1 0-9z"/>' },
-  { id: 'sidebar', name: 'Sidebar', tile: '#2fb8ac', icon: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 4v16"/>' },
-  { id: 'visualizer', name: 'Visualizer', tile: '#e0609a', icon: '<path d="M4 14v4M8 10v8M12 6v12M16 10v8M20 13v5"/>' },
-  { id: 'weather', name: 'Weather', tile: '#4f8fe0', gap: true, icon: '<path d="M7 18h10a4 4 0 0 0 .5-7.97A6 6 0 0 0 6.1 11 3.5 3.5 0 0 0 7 18z"/>' },
-  { id: 'today', name: 'Today and listening', tile: '#e0a83a', icon: '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2"/>' },
-  { id: 'focus', name: 'Focus', tile: '#7b8cff', icon: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9.5 2.5h5"/>' },
-  { id: 'gaming', name: 'Gaming', tile: '#d8409c', icon: '<path d="M7 8h10a4 4 0 0 1 4 4.5l-.6 4a2.5 2.5 0 0 1-4.3 1.3L14.5 16h-5l-1.6 1.8a2.5 2.5 0 0 1-4.3-1.3l-.6-4A4 4 0 0 1 7 8z"/><path d="M7.5 11v3M6 12.5h3"/>' },
-  { id: 'pc', name: 'PC stats', tile: '#1fb894', icon: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>' },
-  { id: 'spotify', name: 'Spotify', tile: '#1db954', gap: true, icon: '<circle cx="12" cy="12" r="9"/><path d="M7.5 9.5c3-1 6.5-.7 9 .8M8 12.6c2.5-.7 5.3-.4 7.4.8M8.6 15.4c2-.5 4-.3 5.6.6"/>' },
-  { id: 'keyboard', name: 'Keyboard', tile: '#6b6b78', icon: '<rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6.5 10h.01M10 10h.01M14 10h.01M17.5 10h.01M7.5 14h9"/>' },
-  { id: 'plugins', name: 'Plugins', tile: '#9b7bd8', icon: '<path d="M9 3v4M15 3v4M6 7h12v4a6 6 0 0 1-12 0zM12 17v4"/>' },
-  { id: 'network', name: 'Network access', tile: '#3a8fb7', icon: '<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>' },
-  { id: 'about', name: 'About', tile: '#ff9a6b', gap: true, icon: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>' },
-  { id: 'debug', name: 'Debug', tile: '#5f6b7a', icon: '<path d="M9 3h6M10 3v6l-5 8.6A2.3 2.3 0 0 0 7 21h10a2.3 2.3 0 0 0 2-3.4L14 9V3M7.5 15h9"/>' },
-];
+const CHEVRON = '<path d="M9 6l6 6-6 6"/>';
+const NARROW = 640; // as in styles/settings.css
+const button = (cls, text = '') => Object.assign(mk('button', cls, text), { type: 'button' });
+const allowed = (t) => isCore() || !t.core;
+const find = (path) => TOPICS.find((t) => t.path === path && allowed(t));
+const topicsOf = (cat) => TOPICS.filter((t) => t.cat === cat && cat.topics && allowed(t));
 
+// ---------- Where you are ----------
 // Settings comes back where you left it, so you can pop out to see what a setting changed and
-// straight back in. After five minutes away it starts again from the top (General, or the list
-// in a narrow window), since by then the old place is more surprising than useful.
+// straight back in. After five minutes away it starts again from the top, since by then the old
+// place is more surprising than useful.
 const FRESH_AFTER = 5 * 60_000;
 const awayTooLong = () => Date.now() - (Number(localStorage.getItem('setLeftAt')) || 0) > FRESH_AFTER;
-let cat = CATS.some((c) => c.id === localStorage.getItem('setCat')) && !awayTooLong() ? localStorage.getItem('setCat') : 'general';
-let narrowView = 'list'; // in a narrow window: 'list' or 'detail'
+const HOME = { cat: CATS[0], topic: null };
+let at = HOME;        // the category, and the topic inside it (null: its first, or its list when narrow)
+let menu = true;      // narrow window: the menu is showing
 let query = '';
+let wide = true;
 let inSettings = false;
-function startFresh() {
-  cat = 'general';
-  narrowView = 'list';
-  query = '';
-  localStorage.setItem('setCat', cat);
-  shownView = null; // no slide-in for this first view
+
+const saved = () => {
+  const t = find(localStorage.getItem('setAt'));
+  return t && !awayTooLong() ? { cat: t.cat, topic: t.cat.topics ? t : null } : HOME;
+};
+function leave() {
+  if (!inSettings) return;
+  inSettings = false;
+  localStorage.setItem('setLeftAt', String(Date.now()));
+  resetLinkAsk();
+  close(); // nothing in Settings goes on working out of sight
 }
-window.addEventListener('aster:page', () => {
-  // Sent as the page changes, before the page's class is set; the saved page is already the new one.
-  const on = localStorage.getItem('page') === 'settings';
-  if (on === inSettings) return;
-  inSettings = on;
-  if (!on) { localStorage.setItem('setLeftAt', String(Date.now())); resetLinkAsk(); }
-  else if (awayTooLong()) startFresh();
-});
+window.addEventListener('aster:page', () => { if (localStorage.getItem('page') !== 'settings') leave(); });
 // Closing Aster while Settings is open counts as leaving it.
-window.addEventListener('pagehide', () => { if (inSettings) localStorage.setItem('setLeftAt', String(Date.now())); });
+window.addEventListener('pagehide', leave);
 
-/** Opens Settings at a category (and optionally scrolls to one of its groups). */
-export function openSettingsAt(id, group) {
-  // Go to the page first: coming back after a while resets Settings, and the place asked for wins.
-  window.dispatchEvent(new CustomEvent('aster:go', { detail: 'settings' }));
-  if (CATS.some((c) => c.id === id)) { cat = id; localStorage.setItem('setCat', id); }
-  narrowView = 'detail';
-  query = '';
-  renderSettings();
-  if (group) showSetting(id, group);
+/** The page opened (pages.js). */
+export function shown() {
+  if (inSettings) return;
+  inSettings = true;
+  if (awayTooLong()) { at = HOME; menu = true; query = input.value = ''; }
+  measure();
+  draw();
+}
+/** Opens at a topic, such as "devices/phone", or "devices/phone#Alert log" for one of its groups. */
+export function showView(where) {
+  const [path, title] = where.split('#');
+  const t = find(path);
+  if (!t) return;
+  inSettings = true;
+  measure();
+  go({ cat: t.cat, topic: t.cat.topics ? t : null }, { quiet: true });
+  if (title) flash(title);
 }
 
-// ---------- Settings page ----------
-// Background changes (a controller connecting, a plugin loading) redraw Settings only while it's
-// open; opening Settings draws it fresh anyway.
-const redrawIfShown = () => { if (el.app.classList.contains('page-settings')) renderSettings(); };
-// Other parts of Aster ask for a redraw with this event (util.js › redrawSettings).
-window.addEventListener('aster:settings', redrawIfShown);
-let renderScope = null;
-function renderSettings() {
-  // Opening Aster straight onto Settings sends no page change; note that it is showing.
-  if (el.app.classList.contains('page-settings')) inSettings = true;
-  // Rows that watch the window or the update state stop when Settings is drawn again (the old rows are gone).
-  renderScope?.abort();
-  renderScope = new AbortController();
-  const onDull = [];
-  const ctx = {
-    signal: renderScope.signal,
-    redraw: renderSettings,
-    redrawIfShown,
-    redrawIfOn: (id) => { if (cat === id) redrawIfShown(); },
-    onDull: (fn) => { onDull.push(fn); fn(); },
-    dullChanged: () => onDull.forEach((fn) => fn()),
-  };
+function go(to, { back = false, quiet = false, list = false } = {}) {
+  at = to;
+  menu = list;
+  query = input.value = '';
+  localStorage.setItem('setAt', (at.topic ?? topicsOf(at.cat)[0] ?? find(at.cat.id)).path);
+  if (!quiet) play('tap');
+  draw({ slide: !quiet, back });
+}
 
-  const side = document.createElement('div');
-  side.className = 'set-side';
-  side.append(Object.assign(document.createElement('h2'), { className: 'set-title', textContent: 'Settings' }));
-  const search = document.createElement('label');
-  search.className = 'set-search';
-  search.innerHTML = svg('<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>', 15);
-  const input = document.createElement('input');
-  input.type = 'search';
-  input.placeholder = 'Search settings';
-  input.setAttribute('aria-label', 'Search settings');
-  input.spellcheck = false;
-  input.value = query;
-  search.append(input);
-  const list = document.createElement('nav');
-  list.className = 'set-cats';
-  list.setAttribute('aria-label', 'Settings categories');
-  for (const c of CATS) {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'set-cat';
-    if (c.gap) b.classList.add('gap');
-    b.style.setProperty('--tile', c.tile);
-    b.innerHTML = `<span class="set-tile">${svg(c.icon, 14)}</span><span class="set-cat-n">${esc(c.name)}</span>${svg('<path d="M9 6l6 6-6 6"/>', 14).replace('<svg', '<svg class="set-chev"')}`;
-    if (c.id === cat) b.setAttribute('aria-current', 'true');
-    b.onclick = () => { cat = c.id; localStorage.setItem('setCat', cat); narrowView = 'detail'; query = ''; renderSettings(); play('tap'); step('.set-back'); };
-    list.append(b);
+// ---------- The menu ----------
+const side = mk('div', 'set-side');
+const searchBox = mk('label', 'set-search');
+searchBox.innerHTML = svg('<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>', 15);
+const input = Object.assign(mk('input'), { type: 'search', placeholder: 'Search settings', spellcheck: false });
+input.setAttribute('aria-label', 'Search settings');
+searchBox.append(input);
+const nav = mk('nav', 'set-cats');
+nav.setAttribute('aria-label', 'Settings categories');
+side.append(mk('h2', 'set-title', 'Settings'), searchBox, nav);
+
+let card = null;
+const items = CATS.map((cat) => {
+  if (cat.block) {
+    card = mk('div', 'set-list');
+    nav.append(mk('h4', 'set-gt', cat.block), card);
   }
-  side.append(search, list);
-
-  const detail = document.createElement('div');
-  detail.className = 'set-detail';
-  const head = document.createElement('div');
-  head.className = 'set-dhead';
-  const back = document.createElement('button');
-  back.type = 'button';
-  back.className = 'set-back';
-  back.setAttribute('aria-label', 'All settings');
-  back.innerHTML = svg('<path d="M15 6l-6 6 6 6"/>', 18);
-  back.onclick = () => { narrowView = 'list'; renderSettings(); step('.set-cat[aria-current]'); };
-  const cur = CATS.find((c) => c.id === cat);
-  const h = document.createElement('h3');
-  h.className = 'set-dt';
-  h.style.setProperty('--tile', cur.tile);
-  h.innerHTML = `<span class="set-tile">${svg(cur.icon, 16)}</span>${esc(cur.name)}`;
-  head.append(back, h);
-  // One category's groups, built the first time they're needed and kept in the list's order.
-  const panes = new Map();
-  const pane = (c) => {
-    if (panes.has(c.id)) return;
-    const p = document.createElement('div');
-    p.className = 'set-pane';
-    p.dataset.cat = c.id;
-    p.dataset.name = c.name;
-    p.hidden = c.id !== cat;
-    p.append(...PANES[c.id](ctx));
-    panes.set(c.id, p);
-    const next = CATS.slice(CATS.indexOf(c) + 1).find((x) => panes.has(x.id));
-    detail.insertBefore(p, next ? panes.get(next.id) : none);
-  };
-  const none = Object.assign(document.createElement('p'), { className: 'set-none', textContent: 'No settings match.' });
-  none.hidden = true;
-  detail.append(none);
-  pane(cur);
-
-  // Search: every category's rows whose words match, under their category's name.
-  const filter = () => {
-    const q = query.trim().toLowerCase();
-    if (q) for (const c of CATS) pane(c); // everything, now that it has to be looked through
-    el.settings.classList.toggle('searching', Boolean(q));
-    let any = false;
-    for (const pane of detail.querySelectorAll('.set-pane')) {
-      let paneHit = false;
-      for (const g of pane.querySelectorAll('.set-group')) {
-        const gt = g.querySelector('.set-gt')?.textContent.toLowerCase() ?? '';
-        let groupHit = false;
-        for (const r of g.querySelector('.set-card').children) {
-          const hit = !q || gt.includes(q) || r.textContent.toLowerCase().includes(q) || pane.dataset.name.toLowerCase().includes(q);
-          r.classList.toggle('set-miss', !hit);
-          groupHit ||= hit && !r.hidden;
-        }
-        g.classList.toggle('set-miss', !groupHit);
-        // The first row that shows has no divider above it.
-        const rowsShown = [...g.querySelector('.set-card').children].filter((r) => !r.hidden && !r.classList.contains('set-miss'));
-        g.querySelectorAll('.set-first').forEach((r) => r.classList.remove('set-first'));
-        if (q && rowsShown[0]) rowsShown[0].classList.add('set-first');
-        paneHit ||= groupHit;
-      }
-      pane.hidden = q ? !paneHit : pane.dataset.cat !== cat;
-      any ||= paneHit;
-    }
-    none.hidden = !q || any;
-    for (const b of list.children) b.classList.toggle('dim', Boolean(q));
-  };
-  // In a narrow window the matches take the list's place, and clearing the box brings the list back.
-  const showView = () => { el.settings.dataset.view = query.trim() ? 'detail' : narrowView; };
-  input.oninput = () => { query = input.value; narrowView = 'list'; filter(); showView(); };
-  input.onkeydown = (e) => { e.stopPropagation(); if (e.key === 'Escape') { input.value = ''; input.oninput(); } };
-
-  // The name and its back arrow sit above the part that scrolls, so the way back is always there.
-  el.settings.replaceChildren(side, head, detail);
-  showView();
-  // Also after a search: its look hides the back arrow, and used to stay on when a match, a
-  // shortcut or the logo opened a category (2.0).
-  el.settings.classList.toggle('searching', Boolean(query.trim()));
-  if (query) { filter(); requestAnimationFrame(() => input.focus()); }
-  // A new category (or the list/category step in a narrow window) slides its groups in.
-  // A redraw of the same view stays still. Rows that appear later (a switch's sub-rows,
-  // search matches) fade in once the page has settled (styles/settings.css › Settings motion).
-  const view = `${cat}|${narrowView}`;
-  el.settings.classList.toggle('set-switch', shownView !== null && view !== shownView);
-  shownView = view;
-  el.settings.classList.remove('settled');
-  requestAnimationFrame(() => requestAnimationFrame(() => el.settings.classList.add('settled')));
+  const b = button('set-cat');
+  b.style.setProperty('--tile', cat.tile);
+  b.innerHTML = `<span class="set-tile">${svg(cat.icon, 16)}</span><span class="set-cat-n"><b></b><small></small></span>${svg(CHEVRON, 14).replace('<svg', '<svg class="set-chev"')}`;
+  b.querySelector('b').textContent = cat.name;
+  b.querySelector('small').textContent = cat.words;
+  b.onclick = () => { go({ cat, topic: null }); focusOn('.set-back'); };
+  card.append(b);
+  // A wide window opens the topics right under their category.
+  const subs = TOPICS.filter((t) => t.cat === cat && cat.topics).map((t) => {
+    const s = button('set-sub', t.topic.name);
+    s.onclick = () => go({ cat, topic: t });
+    card.append(s);
+    return [t, s];
+  });
+  return { cat, b, subs };
+});
+function drawMenu() {
+  const now = query || !wide ? null : at; // a narrow window has the title to say where you are
+  const first = now && (now.topic ?? topicsOf(now.cat)[0]);
+  const mark = (b, on) => { if (on) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); };
+  for (const { cat, b, subs } of items) {
+    b.hidden = cat.core && !isCore();
+    mark(b, now?.cat === cat);
+    for (const [t, s] of subs) { s.hidden = now?.cat !== cat || !allowed(t); mark(s, t === first); }
+  }
 }
-let shownView = null;
-// In a narrow window the list and a category swap places, so the keyboard's place goes along.
-function step(to) {
+
+// ---------- The chosen topic ----------
+const head = mk('div', 'set-dhead');
+const back = button('set-back');
+const title = mk('h3', 'set-dt');
+head.append(back, title);
+const detail = mk('div', 'set-detail');
+let open = []; // the topics built now: { topic, pane, stop }
+
+function close() {
+  for (const o of open) o.stop.abort();
+  open = [];
+  detail.replaceChildren();
+}
+/** Builds one topic's groups into a pane of their own. */
+function build(topic, searching = false) {
+  const o = { topic, pane: mk('div', 'set-pane'), stop: null };
+  o.pane.dataset.path = topic.path;
+  const fill = () => {
+    o.stop?.abort();
+    o.stop = new AbortController();
+    o.pane.replaceChildren(...TOPIC_ROWS[topic.path]({ signal: o.stop.signal, searching, redraw }));
+  };
+  // For a topic that gains or loses rows: just this one is built again, and the page stays where it is.
+  const redraw = () => {
+    if (!open.includes(o)) return;
+    const top = detail.scrollTop;
+    const had = document.activeElement?.closest('.set-pane') === o.pane ? place(o.pane, document.activeElement) : null;
+    settle(false);
+    fill();
+    if (query) filter();
+    detail.scrollTop = top;
+    if (had) (byPlace(o.pane, had) ?? back).focus({ preventScroll: true });
+    settle(true);
+  };
+  o.redraw = redraw;
+  fill();
+  open.push(o);
+  return o;
+}
+// The same control in a pane built again: the one with the same name, or else in the same position.
+const FOCUS = 'button, input, select, textarea, [tabindex]';
+const nameOf = (n) => n.getAttribute('aria-label') || n.textContent;
+const place = (pane, n) => ({ name: nameOf(n), i: [...pane.querySelectorAll(FOCUS)].indexOf(n) });
+const byPlace = (pane, { name, i }) => { const all = [...pane.querySelectorAll(FOCUS)]; return all.find((n) => nameOf(n) === name) ?? all[Math.min(i, all.length - 1)]; };
+
+function topicList(cat) {
+  const card = mk('div', 'set-card');
+  for (const t of topicsOf(cat)) {
+    const b = button('choice-row set-topic');
+    b.innerHTML = `<span class="set-pi">${svg(t.topic.icon, 18)}</span><span class="set-lab"><span></span><small class="set-desc"></small></span>${svg(CHEVRON, 14)}`;
+    b.querySelector('.set-lab span').textContent = t.topic.name;
+    b.sync = () => { b.querySelector('small').textContent = t.topic.words ?? NOW[t.path]?.() ?? ''; };
+    b.sync();
+    b.onclick = () => { go({ cat, topic: t }); focusOn('.set-back'); };
+    card.append(b);
+  }
+  const group = mk('section', 'set-group');
+  group.append(card);
+  const pane = mk('div', 'set-pane');
+  pane.append(group);
+  return pane;
+}
+
+function draw({ slide = false, back: backwards = false } = {}) {
+  close();
+  drawMenu();
+  if (!el.settings.contains(side)) el.settings.replaceChildren(side, head, detail);
+  settle(false);
+  if (query) { search(); settle(true); return; }
+  const { cat } = at;
+  const topic = at.topic ?? (cat.topics ? (wide ? topicsOf(cat)[0] : null) : find(cat.id));
+  const shownAs = topic?.topic ?? cat;
+  title.style.setProperty('--tile', cat.tile);
+  title.innerHTML = `<span class="set-tile">${svg(shownAs.icon, 16)}</span>`;
+  title.append(shownAs.name);
+  back.innerHTML = `${svg('<path d="M15 6l-6 6 6 6"/>', 18)}<span></span>`;
+  back.lastChild.textContent = at.topic ? cat.name : 'Settings';
+  detail.append(topic ? build(topic).pane : topicList(cat));
+  detail.scrollTop = 0;
+  el.settings.dataset.view = menu ? 'list' : 'detail';
+  el.settings.classList.remove('searching', 'set-switch');
+  el.settings.classList.toggle('set-back-way', backwards);
+  if (slide) { void el.settings.offsetWidth; el.settings.classList.add('set-switch'); }
+  settle(true);
+}
+back.onclick = () => {
+  const was = at;
+  if (at.topic) go({ cat: at.cat, topic: null }, { back: true });
+  else go(at, { back: true, list: true });
+  if (was.topic) focusOn(`.set-topic:nth-child(${topicsOf(was.cat).indexOf(was.topic) + 1})`); else items.find((i) => i.cat === was.cat).b.focus({ preventScroll: true });
+};
+// Rows that appear later (a switch's own rows, search matches) fade in once the page has settled
+// (styles/settings.css › Settings motion).
+let settling = 0;
+function settle(on) {
+  cancelAnimationFrame(settling);
+  if (!on) { el.settings.classList.remove('settled'); return; }
+  settling = requestAnimationFrame(() => { settling = requestAnimationFrame(() => el.settings.classList.add('settled')); });
+}
+// In a narrow window the pages swap places, so the keyboard's place goes along.
+function focusOn(to) {
   const b = el.settings.querySelector(to);
   if (b?.offsetParent) b.focus({ preventScroll: true });
 }
-
-// Right-click the sidebar (not the player docked in it) to arrange it.
-el.rail.addEventListener('contextmenu', (e) => {
-  if (el.panel.contains(e.target)) return;
-  e.preventDefault();
-  openSettingsAt('sidebar');
-});
-// The logo opens About.
-const mark = el.rail.querySelector('.rail-mark');
-if (mark) {
-  mark.addEventListener('click', () => openSettingsAt('about'));
-  mark.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openSettingsAt('about'); } });
-}
-// Keep the switch and button in step when the pin or F11 change them.
-for (const ev of ['aster:pin', 'aster:full']) window.addEventListener(ev, () => { if (el.app.classList.contains('page-settings') && cat === 'general' && !query) renderSettings(); });
-
-// Search (Ctrl+K) entries open a category and bring one of its groups into view.
-export function showSetting(id, groupTitle) {
-  if (id !== cat || query) { cat = id; query = ''; narrowView = 'detail'; localStorage.setItem('setCat', id); renderSettings(); }
-  if (!groupTitle) return;
+function flash(group) {
   requestAnimationFrame(() => {
-    const g = [...el.settings.querySelectorAll(`.set-pane[data-cat="${id}"] .set-group`)].find((x) => x.querySelector('.set-gt')?.textContent.trim() === groupTitle);
+    const g = [...detail.querySelectorAll('.set-group')].find((x) => x.querySelector('.set-gt')?.textContent.trim() === group);
     if (!g) return;
     g.scrollIntoView({ block: 'start', behavior: calm.matches ? 'auto' : 'smooth' });
     g.classList.remove('set-flash');
@@ -241,8 +237,84 @@ export function showSetting(id, groupTitle) {
   });
 }
 
-// The phone link changed (switched, a phone came or went): redraw Network access if it is showing.
-onLink(() => { if (cat === 'network' && !query) redrawIfShown(); });
+// ---------- Search ----------
+// Every topic is built once as you start to type, and what doesn't match is hidden. A match says
+// where it lives, and works right there.
+const none = mk('p', 'set-none');
+function search() {
+  for (const t of TOPICS.filter(allowed)) {
+    const { pane } = build(t, true);
+    const path = button('set-path');
+    path.append(...(t.cat.topics ? [mk('span', '', `${t.cat.name} › `), mk('b', '', t.topic.name)] : [mk('b', '', t.cat.name)]));
+    path.onclick = () => go({ cat: t.cat, topic: t.cat.topics ? t : null });
+    const hit = mk('div', 'set-hit');
+    hit.append(path, pane);
+    detail.append(hit);
+  }
+  detail.append(none);
+  el.settings.dataset.view = 'detail';
+  el.settings.classList.remove('set-switch');
+  el.settings.classList.add('searching');
+  filter();
+}
+function filter() {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  const has = (text) => words.every((w) => text.toLowerCase().includes(w));
+  let any = false;
+  for (const { topic, pane } of open) {
+    const whole = has(topic.name);
+    // Other words for a setting ("color", "backup") find it by its name or its group.
+    const known = (topic.topic.find ?? []).filter(([label, also]) => has(`${label} ${also}`));
+    const groups = [...pane.querySelectorAll('.set-group')];
+    const rowsOf = (g) => [...g.querySelector('.set-card').children];
+    const direct = groups.map((g) => rowsOf(g).map((r) => whole || has(`${g.querySelector('.set-gt')?.textContent ?? ''} ${r.textContent}`)));
+    const found = direct.some((g) => g.some(Boolean));
+    let hits = 0;
+    groups.forEach((g, i) => {
+      const name = g.querySelector('.set-gt')?.textContent;
+      const all = !found && known.some(([, , where]) => !where || where === name);
+      let first = true;
+      rowsOf(g).forEach((r, j) => {
+        const hit = all || direct[i][j];
+        r.classList.toggle('set-miss', !hit);
+        const seen = hit && !r.hidden;
+        r.classList.toggle('set-first', seen && first); // no line above the first one that shows
+        if (seen) { first = false; hits++; }
+      });
+      g.classList.toggle('set-miss', first);
+    });
+    pane.parentElement.hidden = !hits;
+    any ||= hits > 0;
+  }
+  none.textContent = `Nothing matches “${query}”.`;
+  none.hidden = any;
+}
+input.oninput = () => {
+  const was = query;
+  query = input.value.trim();
+  if (query && was) { filter(); detail.scrollTop = 0; } else if (query || was) { menu = true; draw(); }
+};
+input.onkeydown = (e) => { e.stopPropagation(); if (e.key === 'Escape' && input.value) { input.value = ''; input.oninput(); } };
 
-// A plugin turned on or off, imported or removed: redraw its list if it is showing.
-window.addEventListener('aster:plugins', () => { if (cat === 'plugins') redrawIfShown(); });
+// ---------- Keeping up ----------
+function sync() {
+  if (!inSettings) return;
+  syncRows(detail);
+  if (query) filter();
+}
+const redrawTopic = (path) => { for (const o of open) if (o.topic.path === path) o.redraw(); };
+el.settings.addEventListener('aster:set', sync);
+// Changed somewhere else: a shortcut, the pin, a phone, another part of Aster (util.js › redrawSettings).
+for (const ev of ['aster:settings', 'aster:pin', 'aster:full', 'aster:dull', 'aster:sleep', 'aster:extras']) window.addEventListener(ev, sync);
+window.addEventListener('aster:style', () => { if (at.cat.core) at = HOME; drawMenu(); }); // Background is Aster Core's
+onLink(() => redrawTopic('devices/phone'));
+window.addEventListener('aster:plugins', () => redrawTopic('devices/plugins'));
+
+function measure() { wide = (el.settings.closest('.main')?.clientWidth ?? 0) > NARROW; }
+new ResizeObserver(() => {
+  const was = wide;
+  measure();
+  if (inSettings && page === 'settings' && wide !== was) { const t = detail.scrollTop; draw(); detail.scrollTop = t; }
+}).observe(el.settings.closest('.main'));
+
+at = saved();

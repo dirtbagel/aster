@@ -29,7 +29,7 @@ const DENY = new Set([
   // Tied to this PC: pinned programs on the Launcher, and the Stream Deck / plugin connection.
   'launch', 'controlOn',
   // Where windows sit, and where you were in the app.
-  'dashX', 'dashY', 'page', 'setCat',
+  'dashX', 'dashY', 'page', 'setCat', 'setAt',
   // One-time markers (welcome shown, today's card shown, alerts already sent, invite dismissed)
   // and a running focus timer: they describe this PC's day, not how you like Aster.
   'welcomed', 'dailyShown', 'skyAlerted', 'pcInviteNo', 'focus', 'wakeFired',
@@ -195,7 +195,7 @@ export function apply(p) {
   location.reload();
 }
 
-// ---------- Settings › About group ----------
+// ---------- Settings › About › Back up and share ----------
 
 const button = (text, fn, cls = 'set-btn') => {
   const b = document.createElement('button');
@@ -300,5 +300,5 @@ export function settingsCodeGroup(group, sw) {
     const when = new Date(u.at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
     rows.push(row('Undo the last code', `Puts back the settings you had before ${when}.`, button('Undo', () => { play('tap'); putBack(); })));
   }
-  return group('Back up and share', rows);
+  return group('', rows);
 }

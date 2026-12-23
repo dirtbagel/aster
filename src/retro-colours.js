@@ -1,4 +1,4 @@
-// Retromorphism's colours (Settings › Appearance › Retromorphism colours). Out of the box they
+// Retromorphism's colours (Settings › Look › Colours). Out of the box they
 // live in styles/retro/tokens.css. A ready-made set, or one worked out from your main colour
 // (retro-themes.js), is laid over those, and any single colour you change goes on top. Each is
 // worked out here into every shade the style draws with it, and set on <html>.

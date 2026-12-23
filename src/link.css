@@ -1,4 +1,4 @@
-/* The phone link: the top bar's status light and panel, Settings › Network access, and the alert. */
+/* The phone link: the top bar's status light and panel, Settings › Shortcuts and devices › Phone link, and the alert. */
 
 /* ---- Status light: only while the switch is on ---- */
 .lk-wrap { position: relative; flex: none; display: flex; }
@@ -57,7 +57,7 @@
 .lk-panel .lk-p-more { align-self: center; min-height: 26px; font-size: 12px; color: var(--text-3); text-decoration: underline; text-underline-offset: 3px; }
 .lk-panel .lk-p-more:hover { color: var(--text); }
 
-/* ---- Settings › Network access ---- */
+/* ---- Settings › Shortcuts and devices › Phone link ---- */
 .settings .lk-intro { padding-top: 12px; }
 .lk-warn {
   display: flex; flex-direction: column; gap: 8px; margin: 8px 12px 12px; padding: 14px 16px; border-radius: var(--r-sm);

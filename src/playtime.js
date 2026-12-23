@@ -12,7 +12,7 @@ import { esc, readJson } from './util.js';
 import { dayKey, hrs, playSince, playWeek } from './stats.js';
 import './recap.css';
 
-registerExtra({ key: 'playOn', label: 'Keep play time', def: true, hint: 'How long you play each game, kept only on this PC. Sorts the Games page and fills the Play time card' });
+registerExtra({ key: 'playOn', label: 'Keep play time', def: true, hint: 'How long you play each game, kept only on this PC. Sorts the Launcher page and fills the Play time card' });
 
 const KEEP_DAYS = 400;
 let log = readJson('playLog');

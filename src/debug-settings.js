@@ -1,4 +1,4 @@
-// Settings › Debug: set the weather and the moon by hand to see what they do to Aster. The values are
+// Settings › About › Test tools: set the weather and the moon by hand to see what they do to Aster. The values are
 // debug.js's and last until Aster closes. Other harmless testing tools belong here too.
 import { TEST_WEATHER, debugNow, resetDebug, setDebug, testMoon, testingWeather } from './debug.js';
 import { moonSvg } from './moon-svg.js';
@@ -20,7 +20,7 @@ function slider(label, get, set, says) {
   return row;
 }
 
-/** The groups of Settings › Debug. */
+/** The groups of Settings › About › Test tools. */
 export function debugGroups(group, { sw, choice, action }, redraw) {
   const look = () => action('Take a look', 'Show me', () => window.dispatchEvent(new CustomEvent('aster:go', { detail: 'music' })), 'Goes to the Music page, where it all shows.');
 
@@ -30,7 +30,7 @@ export function debugGroups(group, { sw, choice, action }, redraw) {
   const wind = choice('Wind', [['', 'Real'], ['calm', 'Calm'], ['breeze', 'Breeze'], ['strong', 'Strong']], () => debugNow().wind, (v) => setDebug({ wind: v }));
   wind.dataset.desc = 'Leans the rain and snow, with “Weather moves with the wind”.';
   const all = sw('Show every weather effect', () => debugNow().all, (on) => setDebug({ all: on }));
-  all.dataset.desc = 'Rain, snow, wind, storm glow and frost show while you test, whatever is switched on in Appearance. Off: only the ones you use.';
+  all.dataset.desc = 'Rain, snow, wind, storm glow and frost show while you test, whatever is switched on under Background. Off: only the ones you use.';
   const wxRows = testingWeather() ? [wx, wind, all, look()] : [wx];
 
   const moon = choice('Moon', [['real', 'Real'], ['test', 'Set by hand']], () => (debugNow().moon ? 'test' : 'real'), (v) => { setDebug({ moon: v === 'test' }); redraw(); });

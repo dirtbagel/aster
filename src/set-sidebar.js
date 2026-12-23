@@ -1,26 +1,27 @@
-// Settings › Sidebar: each page with arrows (or drag the handle) to move it, and a switch to hide it.
+// Settings › Pages and dashboard › Sidebar pages: each page with arrows (or drag the handle) to move it, and a switch to hide it.
 import { PAGE_NAMES } from './page-list.js';
 import { el } from './dom.js';
-import { group, svg, sw } from './set-ui.js';
+import { describe, group, onSync, svg, sw } from './set-ui.js';
 import { moveRailPage, railHidden, railOrder, railShown, resetRail, setRailHidden } from './sidebar.js';
 import { play } from './sounds.js';
 import { esc } from './util.js';
 
-
+/** Its rows. A new order draws them again; hiding one only changes the numbers beside them. */
 export function sidebarGroups({ redraw }) {
   const ICONS = {};
   for (const b of el.rail.querySelectorAll('.rail-item[data-page]')) ICONS[b.dataset.page] = b.querySelector('svg')?.innerHTML ?? '';
-  const shown = railShown();
   const rows = railOrder().map((p, i, all) => {
-    const row = sw(PAGE_NAMES[p], () => !railHidden(p), (on) => { setRailHidden(p, !on); queueMicrotask(redraw); });
+    const row = sw(PAGE_NAMES[p], () => !railHidden(p), (on) => setRailHidden(p, !on));
     row.classList.add('set-page');
     row.dataset.page = p;
-    const n = shown.indexOf(p);
     const lab = row.querySelector(':scope > span');
     lab.classList.add('set-lab');
     lab.innerHTML = `<span class="set-pi">${svg(ICONS[p], 18)}</span><span>${esc(PAGE_NAMES[p])}</span>`;
-    if (n < 0) row.dataset.desc = 'Hidden. Still in search (Ctrl+K).';
-    const key = Object.assign(document.createElement('kbd'), { className: 'set-key', textContent: n >= 0 ? String(n + 1) : '' });
+    describe(row, () => (railHidden(p) ? 'Hidden. Still in search (Ctrl+K).' : ''));
+    const key = Object.assign(document.createElement('kbd'), { className: 'set-key' });
+    const number = () => { key.textContent = String(railShown().indexOf(p) + 1 || ''); };
+    number();
+    onSync(row, number);
     const arrows = document.createElement('span');
     arrows.className = 'set-arrows';
     for (const [d, label, path] of [[-1, 'up', 'M6 15l6-6 6 6'], [1, 'down', 'M6 9l6 6 6-6']]) {
@@ -53,7 +54,7 @@ export function sidebarGroups({ redraw }) {
   reset.className = 'set-link';
   reset.textContent = 'Back to the usual order';
   reset.onclick = () => { resetRail(); redraw(); };
-  const g = group('Pages', [...rows, settingsRow], 'Drag the handle, or use the arrows, to change the order. Number keys 1 to 8 follow it. Right-click the sidebar to come back here.');
+  const g = group('', [...rows, settingsRow], 'Drag the handle, or use the arrows, to change the order. The number keys follow it. Right-click the sidebar to come back here.');
   g.append(reset);
   return [g];
 }

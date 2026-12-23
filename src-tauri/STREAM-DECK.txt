@@ -94,7 +94,8 @@ Run a command:
        phone-link-reset               disconnect every phone, forget their
                                       pairings and show a new code
    Nothing can turn the phone link on except its switch in Aster's
-   Settings › Network access.
+   Settings › Shortcuts and devices ›
+   Phone link.
 
 Get now-playing updates:
    Send:   {"type":"subscribe"}

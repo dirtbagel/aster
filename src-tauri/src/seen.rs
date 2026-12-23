@@ -4,7 +4,7 @@
 //! nothing is drawn for nobody.
 //! Anything uncertain counts as seen.
 //!
-//! It also keeps pinned windows on top (the pin, Settings › Keep on top, and the
+//! It also keeps pinned windows on top (the pin, Settings › General › Keep on top, and the
 //! dashboard's Keep on top): see `window_pin`.
 
 use std::ffi::c_void;

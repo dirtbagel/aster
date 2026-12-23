@@ -143,7 +143,7 @@
 .mp-card[data-card="clock"] { --pt: var(--accent); cursor: pointer; }
 .editing .mp-card[data-card="clock"] .mp-ck { opacity: .7; }
 
-/* Settings › Appearance › Clock: each face as a small live screen to pick from */
+/* Settings › Clock and timers › Clock and idle screen: each face as a small live screen to pick from */
 .ck-pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(82px, 1fr)); gap: 10px; padding: 2px 12px 12px; }
 .ck-tile { display: flex; flex-direction: column; align-items: stretch; gap: 6px; height: auto; min-width: 0; padding: 0; border-radius: 14px; text-align: center; }
 .ck-screen {

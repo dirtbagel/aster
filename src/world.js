@@ -287,7 +287,7 @@ async function draw() {
   body.hidden = news;
   box.classList.toggle('on-news', news);
   if (news) { newsShown(); return; }
-  try { place = await locate(); } catch { body.innerHTML = emptyState('pin', 'Where are you?', "Aster couldn't work out your location. Pick a city under Settings › Weather.", '<button type="button" class="empty-b" data-go="settings">Open Settings</button>'); return; }
+  try { place = await locate(); } catch { body.innerHTML = emptyState('pin', 'Where are you?', "Aster couldn't work out your location. Pick a city under Settings › Weather and alerts › Place.", '<button type="button" class="empty-b" data-go="settings:weather/place">Open Settings</button>'); return; }
   setText(box.querySelector('.wd-where'), place.name ? `From ${place.name}` : '');
   if (!body.children.length) body.innerHTML = note('Loading…');
   await RENDER[view]();

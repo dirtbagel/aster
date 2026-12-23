@@ -38,7 +38,7 @@ if (!moods || typeof moods !== 'object') moods = {};
 const saveMoods = () => localStorage.setItem('moods', JSON.stringify(moods));
 
 // ---------- What the main window tells us ----------
-let hooks = { repaint() {}, applyDull() {}, settings() {} };
+let hooks = { repaint() {}, applyDull() {} };
 let snap = null;
 let art = null;
 let temps = { cpu: null, gpu: null };
@@ -205,9 +205,8 @@ function select(label, options, get, set) {
   return sel;
 }
 const SWATCHES = ['#ff5a5f', '#ff9f43', '#ffd166', '#3ddc84', '#2ec4f1', '#5b8cff', '#a66cff', '#ff5fa2'];
-const MOOD_ICON = '<path d="M12 3a9 9 0 1 0 9 9c0-1.7-1.3-2-2.5-2H16a2 2 0 0 1-1.5-3.3c.9-1 .3-3.7-2.5-3.7z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7.5" r="1"/>';
 
-/** The Game moods card for Settings (hidden while Game moods is off). `card` is Settings' own builder. */
+/** Each game's colour and look, for Settings (hidden while Game moods is off). `card` is Settings' own builder. */
 export function moodsCard(card) {
   const list = document.createElement('div');
   list.className = 'gm-list';
@@ -248,7 +247,7 @@ export function moodsCard(card) {
     r.append(head, ctrls);
     list.append(r);
   });
-  const c = card('Game moods', MOOD_ICON, list);
+  const c = card(list);
   c.classList.add('sc-mood');
   c.hidden = !extra('autoMoods');
   return c;

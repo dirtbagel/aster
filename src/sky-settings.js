@@ -1,6 +1,6 @@
 // Settings for the morning card, sky alerts, the Overhead card and listening
 // history. The switches and choices live in the shared Extras store; Settings ›
-// Today and listening shows them, with its two buttons (show the morning card
+// Weather and alerts shows them, with its two buttons (show the morning card
 // now, clear the history).
 
 import { registerExtra } from './extras.js';

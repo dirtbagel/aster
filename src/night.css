@@ -123,7 +123,7 @@
   .sky-storm::before, .sky-storm::after { animation: none; opacity: .14; }
 }
 
-/* ---------- Live preview (Settings › Appearance) ---------- */
+/* ---------- Live preview (Settings › Look) ---------- */
 .lpv-wrap:empty { display: none; }
 .lpv-wrap { padding: 4px 8px 6px; }
 .lpv { position: relative; height: 190px; border-radius: 14px; overflow: hidden; isolation: isolate; background: var(--bg, #141420); }
@@ -174,7 +174,7 @@
 /* Six visualizer styles: two to a row in a very narrow window, so "Constellation" fits. */
 @media (max-width: 380px) { .settings .choice-row.viz-pick > .seg { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
-/* ---------- Settings › Debug (debug-settings.js) ---------- */
+/* ---------- Settings › About › Test tools (debug-settings.js) ---------- */
 .dbg-moon { display: grid; place-items: center; padding: 10px 0 4px; }
 .settings .dbg-row { gap: 12px; }
 .settings .dbg-row > :first-child { flex: 0 0 84px; }

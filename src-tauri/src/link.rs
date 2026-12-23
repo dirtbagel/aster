@@ -1,4 +1,4 @@
-//! The phone link (Settings › Network access): Aster on your phone over home
+//! The phone link (Settings › Shortcuts and devices › Phone link): Aster on your phone over home
 //! Wi-Fi, hard off by default.
 //!
 //! The listening is done by a separate program, Aster Link (link/), which is
@@ -468,7 +468,7 @@ pub fn remove_rule(app: &AppHandle) -> Result<(), String> {
     };
     set_rule_left(app, r.is_err());
     emit_state(app);
-    r.map_err(|_| "The phone link is off, but its firewall rule is still there. Remove it in Settings › Network access.".into())
+    r.map_err(|_| "The phone link is off, but its firewall rule is still there. Remove it in Settings › Shortcuts and devices › Phone link.".into())
 }
 
 /// A visualizer frame from viz.rs, for phones that want it.

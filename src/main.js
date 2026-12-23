@@ -66,10 +66,10 @@ import { el, calm } from './dom.js';
 import { send, render, tick, showArt, applyPalette, basePalette, choosePalette, volumeIs } from './player.js';
 import { openSetup } from './spotify.js';
 import { startShortcuts } from './shortcuts.js';
+import { TOPICS } from './set-map.js';
 import { initControl } from './control.js';
 import { initLink, onLink } from './link.js';
 import { initLinkUi } from './link-ui.js';
-import { showSetting } from './settings.js';
 import { mediaKeys, setMediaKeys } from './media-keys.js';
 import { toggleKeys } from './keys.js';
 import { setFlipped } from './songinfo.js';
@@ -91,56 +91,10 @@ initMine({ go: (p) => setPage(p), shown: () => page === 'mine', wants: () => { s
 initLauncher(el.launcher);
 initFocus({ mount: el.topRight });
 // Ctrl+K or / : search pages, games, settings and actions
-const setting = (cat, group) => () => { setPage('settings'); showSetting(cat, group); };
 initSearch({
   go: (p) => setPage(p),
   pages: railBtns.map((b) => [b.dataset.page, b.querySelector('span').textContent]),
-  settings: [
-    ['Keep on top', 'pin window always above', setting('general', 'Window')],
-    ['Full screen', 'fullscreen f11 maximise', setting('general', 'Window')],
-    ['Lock position and size', 'window move resize', setting('general', 'Window')],
-    ['Open at login', 'startup autostart boot', setting('general', 'Window')],
-    ['Media keys', 'keyboard play pause next previous', setting('general', 'Playback')],
-    ['Scroll for volume', 'wheel mouse volume', setting('general', 'Playback')],
-    ['Soft sounds', 'ui sound clicks chime volume', setting('general', 'Sounds')],
-    ['Style', 'retromorphism retro aster core look skin design', setting('appearance', 'Look')],
-    ['Theme', 'dark light look', setting('appearance', 'Look')],
-    ['Wear', 'retromorphism retro clean loved used vintage scratches old age', setting('appearance', 'Look')],
-    ['Dull mode', 'quiet plain grey look colours', setting('appearance', 'Look')],
-    ['Background colours', 'theme album game cover space photo nasa preset', setting('appearance', 'Background colour')],
-    ['Breathing light', 'glow animation pulse', setting('appearance', 'Glow')],
-    ['Dim at night', 'night dark hours brightness', setting('appearance', 'Night')],
-    ['Clock', 'desk clock idle screen face flip analogue orbit words 12 24 hour seconds date', setting('appearance', 'Clock')],
-    ['Song mood', 'mood energy lively calm tempo stars dust aura speed', setting('appearance', 'Music')],
-    ['Living background', 'effects rain snow wind storm frost real-time sky', setting('appearance', 'Background and weather')],
-    ['Stars and sky', 'effects constellations moon meteor aurora eclipse', setting('appearance', 'Stars and sky')],
-    ['Cover motion', 'effects album cover drift zoom', setting('appearance', 'Music')],
-    ['Stars when paused', 'stars slow stop still pause', setting('appearance', 'Stars and sky')],
-    ['Debug', 'test weather moon phase rain snow storm fog try sky', setting('debug')],
-    ['Sidebar', 'pages order hide reorder menu', setting('sidebar')],
-    ['Visualizer', 'bars wave intensity gradient spectrum needles trace meter', setting('visualizer')],
-    ['Weather place', 'city location', setting('weather')],
-    ['Morning card and sky alerts', 'daily planes overhead space station meteor aurora', setting('today', 'Today')],
-    ['Sleep timer', 'sleep pause stop fade minutes night end of song', setting('today', 'Sleep timer')],
-    ['Wake-up', 'wake alarm morning play music time days', setting('today', 'Wake-up')],
-    ['Listening history', 'heat map recap clear songs', setting('today', 'Listening')],
-    ['Play time', 'hours played games clear', setting('gaming', 'Play time')],
-    ['Focus timer', 'pomodoro glow chime length', setting('focus')],
-    ['Gaming', 'moods ticker overlay game', setting('gaming')],
-    ['Dashboard', 'dashboard mini player small window panels layout compact wide two rows', setting('general', 'Dashboard')],
-    ['PC sensors add-on', 'pawnio temperature cpu gpu power fan sensors hot celsius fahrenheit', setting('pc', 'Sensors')],
-    ['Ping address', 'ping network latency jitter', setting('pc', 'Network')],
-    ['Spotify account', 'connect disconnect sign in', setting('spotify')],
-    ['Keyboard shortcuts', 'keys hotkeys', setting('keyboard')],
-    ['Global shortcuts', 'hotkeys keys any app play pause next volume', setting('keyboard', 'Global shortcuts')],
-    ['Stream Deck and controllers', 'elgato stream deck pair controller', setting('keyboard', 'Stream Deck and other controllers')],
-    ['Phone link', 'phone mobile network access wifi pair qr code aster link remote', setting('network', 'Phone link')],
-    ['Connected devices', 'phone paired forget disconnect devices alert log', setting('network', 'Connected devices')],
-    ['Plugins', 'plugin import add remove cards extensions', setting('plugins')],
-    ['Import plugin', 'plugin folder zip add', setting('plugins')],
-    ['About', 'version credits privacy', setting('about')],
-    ['Check for updates', 'update new version release', setting('about', 'Updates')],
-  ],
+  settings: TOPICS.flatMap((t) => (t.topic.find ?? []).map(([label, also, group]) => ({ label, also: `${also} ${t.name}`, where: `Settings › ${t.name}`, core: t.core, to: `settings:${t.path}${group ? `#${group}` : ''}` }))),
   actions: [
     ['Play or pause', 'music toggle', () => runAndTell('play-pause')],
     ['Next song', 'skip track', () => runAndTell('next')],
@@ -157,10 +111,10 @@ initSearch({
 if (mediaKeys) setMediaKeys(true);
 startShortcuts();
 initControl().catch(console.error);
-// The phone link (Settings › Network access) and its status light and alert.
+// The phone link (Settings › Shortcuts and devices › Phone link) and its status light and alert.
 onLink((l) => linkChanged(l.on));
 initLink().then(initLinkUi).catch(console.error);
-await initGaming({ repaint: () => applyPalette(basePalette), applyDull, settings: redrawSettings });
+await initGaming({ repaint: () => applyPalette(basePalette), applyDull });
 await initDashboard({ settings: redrawSettings });
 
 applyPalette(DEFAULT_PALETTE);

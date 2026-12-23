@@ -1,6 +1,6 @@
 // Sky alerts: a notice when the space station is about to pass over in the
 // dark, on the night a meteor shower peaks, and when an aurora is likely where
-// you are. Each kind can be turned off in Settings › Today and listening › Sky alerts.
+// you are. Each kind can be turned off in Settings › Weather and alerts › Sky alerts.
 //
 // - Station: its orbit (CelesTrak, the same data the World page uses), worked
 //   out here with satellite.js. A notice 10 minutes before a pass in the dark.

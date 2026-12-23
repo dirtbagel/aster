@@ -1,5 +1,5 @@
 // What 2.1 must not lose or bring back (check-fixes.mjs).
-import { goTo, main } from './harness.mjs';
+import { goTo, main, setting } from './harness.mjs';
 
 const T = {};
 const NOTES = JSON.stringify([
@@ -60,6 +60,71 @@ T['World opens on the view asked for'] = async () => {
   await goTo(p, 'world');
   await p.waitForTimeout(300);
   if ((await shown())[0] !== 'news') bad.push('forgot the view');
+  return bad.concat(p.errs);
+};
+// The same buttons must still be there after a change, not new ones in their place, and the page must not move.
+T['A changed setting leaves the others alone'] = async () => {
+  const bad = [];
+  const tries = [
+    ['core', 'general', 'Keep on top'], ['core', 'general', 'Full screen'], ['core', 'general', 'Soft sounds'], ['core', 'look/style', 'Light'], ['core', 'look/style', 'Dull mode'],
+    ['core', 'pages/sidebar', 'Weather'], ['core', 'clock/face', '24-hour'], ['core', 'gaming/ticker', 'Overlay ticker'],
+    ['retro', 'look/colours', 'Reset'], ['retro', 'look/colours', '.rt-tile:nth-child(9)'], ['retro', 'look/style', 'Light'], ['retro', 'look/style', 'Vintage'],
+  ];
+  for (const [style, topic, press] of tries) {
+    const p = await main({ store: { style, retroColours: '{"keys":"#3366cc"}' }, size: [420, 420] });
+    await setting(p, topic);
+    const b = press.startsWith('.') ? p.locator(press) : p.locator('.set-pane button', { hasText: press }).first();
+    await b.scrollIntoViewIfNeeded();
+    const before = await p.evaluate(() => {
+      window.__rows = [...document.querySelectorAll('.set-pane .set-card > *')];
+      return document.querySelector('.set-detail').scrollTop;
+    });
+    await b.evaluate((n) => n.click());
+    await p.waitForTimeout(300);
+    const [same, top] = await p.evaluate(() => {
+      const now = [...document.querySelectorAll('.set-pane .set-card > *')];
+      return [now.length === window.__rows.length && now.every((r, i) => r === window.__rows[i]), document.querySelector('.set-detail').scrollTop];
+    });
+    if (!same) bad.push(`${style} ${topic} ${press}: drawn again`);
+    if (Math.abs(top - before) > 1) bad.push(`${style} ${topic} ${press}: moved from ${before} to ${top}`);
+    bad.push(...p.errs);
+    await p.context().close();
+  }
+  return bad;
+};
+T['Settings keeps up with changes made elsewhere'] = async () => {
+  const bad = [];
+  const p = await main();
+  await setting(p, 'general');
+  const on = (name) => p.locator('.set-pane button', { hasText: name }).first().getAttribute('aria-checked');
+  const was = await on('Keep on top');
+  await p.evaluate(() => document.getElementById('pin').click());
+  if ((await on('Keep on top')) === was) bad.push('the pin');
+  await setting(p, 'look/style');
+  await p.keyboard.press('d');
+  if ((await on('Dull mode')) !== 'true') bad.push('the D key');
+  await p.locator('.set-pane button', { hasText: 'Retromorphism' }).click();
+  if (await p.locator('.set-cat', { hasText: 'Background' }).isVisible()) bad.push('Background shows in Retromorphism');
+  if (!(await p.locator('.set-pane', { hasText: 'Wear' }).isVisible())) bad.push('no Wear');
+  return bad.concat(p.errs);
+};
+T['Settings search knows other words'] = async () => {
+  const bad = [];
+  const p = await main();
+  await goTo(p, 'settings');
+  for (const [say, where] of [['color', 'Colours'], ['backup', 'Back up and share'], ['startup', 'General'], ['pomodoro', 'Focus timer'], ['screensaver', 'Clock and idle screen']]) {
+    await p.locator('.set-search input').fill(say);
+    await p.waitForTimeout(100);
+    const got = await p.locator('.set-hit:visible .set-path b').allTextContents();
+    if (!got.includes(where)) bad.push(`${say}: ${got}`);
+  }
+  await p.locator('.set-search input').fill('open at login');
+  const sw = p.locator('.set-hit:visible button[role="switch"]:visible');
+  if ((await sw.count()) !== 1) bad.push(`open at login: ${await sw.allInnerTexts()}`);
+  await p.locator('.set-search input').fill('zzzz');
+  if (!(await p.locator('.set-none').isVisible())) bad.push('nothing said when nothing matches');
+  await p.locator('.set-search input').press('Escape');
+  if (!(await p.locator('.set-pane').count())) bad.push('Esc does not clear');
   return bad.concat(p.errs);
 };
 export default T;

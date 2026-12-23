@@ -5,6 +5,7 @@ import './search.css';
 import { esc } from './util.js';
 import { coverFor, ensureLibrary, gameLibrary, isGaming, launch } from './launcher.js';
 import { play } from './sounds.js';
+import { isCore } from './style.js';
 
 const ICONS = {
   page: '<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/>',
@@ -48,7 +49,7 @@ function collect(q) {
   for (const [id, label] of opts.pages) add('page', label, '', q ? best(q, label, id) : 1, () => opts.go(id));
   if (q) {
     for (const g of gameLibrary() ?? []) add('game', g.name, g.source ?? '', best(q, g.name), () => launch(g), g);
-    for (const [label, keys, run] of opts.settings) add('setting', label, '', best(q, label, keys), () => { opts.go('settings'); run?.(); });
+    for (const s of opts.settings) if (!s.core || isCore()) add('setting', s.label, s.where, best(q, s.label, s.also), () => opts.go(s.to));
     for (const [label, keys, run] of opts.actions) add('action', label, '', best(q, label, keys), run);
   }
   const res = [];

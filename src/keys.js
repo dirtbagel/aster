@@ -47,7 +47,7 @@ document.addEventListener('keydown', (e) => {
 });
 
 // ---------- Shortcuts overlay (press ?) ----------
-// Pages follow the sidebar's order (Settings › Sidebar), so the list is built each time it opens.
+// Pages follow the sidebar's order (Settings › Pages and dashboard › Sidebar pages), so the list is built each time it opens.
 const shortcuts = () => [
   ['Playback', [['Space', 'Play or pause'], ['I', 'Turn the cover over for song info']]],
   ['Pages', [...railShown().map((p, i) => [String(i + 1), PAGE_NAMES[p]]), ['9', 'Settings']]],

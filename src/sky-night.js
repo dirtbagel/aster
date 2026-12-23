@@ -1,4 +1,4 @@
-// The night sky on the backdrop (1.8, each its own switch under Settings › Appearance › Stars and sky,
+// The night sky on the backdrop (1.8, each its own switch under Settings › Background › Stars and sky,
 // all off at first):
 // - Real constellations: at night the stars behind the Music page are the bright stars really
 //   above your weather place, with faint lines joining the main constellations (sky-real.js).
@@ -149,7 +149,7 @@ function clearSpot(x, y, r, rail) {
   }
   return best.map(Math.round);
 }
-// The test moon (Settings › Debug) in the shape SunCalc gives: it rises in the east (place 0), stands
+// The test moon (Settings › About › Test tools) in the shape SunCalc gives: it rises in the east (place 0), stands
 // highest in the middle and sets in the west (1), whatever the time.
 function moonAt(now, p) {
   const t = testMoon();

@@ -6,10 +6,11 @@ import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { COMMANDS, nowPlaying, onStatus, runCommand } from './commands.js';
 import { mk, toast } from './util.js';
-import { play } from './sounds.js';
+import { describe, sw } from './set-ui.js';
 import './plugins.css';
 
 let state = { on: false, port: null, connected: 0 };
+export const controlOn = () => state.on;
 let paired = []; // [{ id, name, pairedAt }]
 let pairing = null; // { code, until } while a code is showing
 let asking = null; // { id, name } while a Remove question is showing
@@ -147,18 +148,10 @@ async function startPairing() {
   redraw();
 }
 
-/** The "Stream Deck and other controllers" group for Settings › Keyboard. */
+/** The "Stream Deck and other controllers" group for Settings › Shortcuts and devices. */
 export function controlGroup(group, again) {
   redraw = again;
-  const sw = mk('button', 'toggle-item');
-  sw.type = 'button';
-  sw.setAttribute('role', 'switch');
-  sw.setAttribute('aria-checked', String(state.on));
-  sw.dataset.desc = 'Controllers can press Aster\'s buttons and see what\'s playing. The connection stays on this PC.';
-  sw.append(mk('span', '', 'Let controllers on this PC control Aster'), mk('span', 'switch'));
-  sw.querySelector('.switch').setAttribute('aria-hidden', 'true');
-  sw.onclick = async () => { await enable(!state.on); play(state.on ? 'on' : 'off'); };
-  const rows = [sw];
+  const rows = [describe(sw('Let controllers on this PC control Aster', () => state.on, enable), 'Controllers can press Aster’s buttons and see what’s playing. The connection stays on this PC.')];
   if (state.on) {
     const port = mk('div', 'choice-row set-value');
     port.append(mk('span', '', 'Connection'), mk('span', 'set-val', `${state.port ? `Port ${state.port}` : 'Starting…'}${state.connected ? `, ${state.connected} connected` : ''}`));
@@ -183,5 +176,5 @@ export function controlGroup(group, again) {
     refreshPaired();
   }
   rows.push(action('Stream Deck guide', btn('Open', () => invoke('about_open', { what: 'streamdeck' }).catch((e) => toast(errText(e))))));
-  return group('Stream Deck and other controllers', rows, 'Aster doesn\'t review or list plugins for controllers. The guide is for people who make them.');
+  return group('', rows, 'Aster doesn\'t review or list plugins for controllers. The guide is for people who make them.');
 }

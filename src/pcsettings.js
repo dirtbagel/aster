@@ -1,5 +1,5 @@
 // Settings rows for two 1.2 features:
-// - General › Dashboard: its layout, what's in it, keep on top.
+// - Pages and dashboard › Dashboard: its layout, what's in it, keep on top.
 // - PC stats: the PC sensors add-on (PawnIO), the hot warning, °F or °C, and
 //   where the ping goes.
 // Plus the hot warning itself: a notice when the CPU or GPU stays above 90 °C
@@ -17,9 +17,9 @@ import { play } from './sounds.js';
 registerExtra({ key: 'hotWarn', label: 'Warn when it runs hot', def: true,
   hint: () => `A notice when the CPU or GPU stays above ${fmtTemp(90)} for a minute, while PC stats or the dashboard is open` });
 
-// ---------- General › Dashboard ----------
+// ---------- Dashboard ----------
 export function dashSettingsRows({ sw, choice, action, signal }) {
-  const layout = choice('Layout', Object.entries(LAYOUTS).map(([k, v]) => [k, v.label]), () => dashLayout(), (k) => { setDashLayout(k); paintChips(); });
+  const layout = choice('Layout', Object.entries(LAYOUTS).map(([k, v]) => [k, v.label]), () => dashLayout(), setDashLayout);
   layout.dataset.desc = 'Compact fits the player and 2 panels, Wide 3, Two rows 6. Desk clock makes it one big clock, for a second screen or the bedside.';
   const top = sw('Keep the dashboard on top', () => dashOnTop(), (on) => setDashOnTop(on));
   // The panels, as chips in two groups; the ones that don't fit the layout say so.
@@ -41,8 +41,9 @@ export function dashSettingsRows({ sw, choice, action, signal }) {
     paintChips();
   });
   paintChips();
+  chips.sync = paintChips;
   window.addEventListener('aster:plugins', () => { if (chips.isConnected) paintChips(); }, { signal });
-  const openRow = action('The dashboard', dashOpen() ? 'Close it' : 'Open it', () => toggleDash(), 'The player and the panels you pick in a small window. Press M, or use the button by the pin. Right-click it to change what’s in it.');
+  const openRow = action('The dashboard', () => (dashOpen() ? 'Close it' : 'Open it'), () => toggleDash(), 'The player and the panels you pick in a small window. Press M, or use the button by the pin. Right-click it to change what’s in it.');
   return [openRow, layout, chips, top];
 }
 

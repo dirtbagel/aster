@@ -62,7 +62,7 @@ on('link', (s) => {
       showGate(s.reason || 'Pair this phone with Aster on your PC.', { pairing: true });
       break;
     case 'off':
-      showGate(`${s.reason} Turn it on again in Aster’s Settings › Network access, then try again.`, { retry: true });
+      showGate(`${s.reason} Turn it on again in Aster’s Settings › Shortcuts and devices › Phone link, then try again.`, { retry: true });
       break;
     case 'lost':
       // A short drop (Wi-Fi roaming, the PC busy) shouldn't flash the sign-in screen.

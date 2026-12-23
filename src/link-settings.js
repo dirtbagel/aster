@@ -1,4 +1,4 @@
-// Settings › Network access: the phone link's install (with its warning), the switch, pairing,
+// Settings › Shortcuts and devices › Phone link: the phone link's install (with its warning), the switch, pairing,
 // Connected devices with Forget, the alert log, the phone's own settings and Remove. Only the
 // switch here can turn the link on (link.js › switchLink).
 import { invoke } from '@tauri-apps/api/core';
@@ -141,7 +141,7 @@ function ruleRows() {
 /** Forgets a half-answered question (and the risk tick) when Settings is left. */
 export function resetLinkAsk() { if (working) return; asking = ''; ticked = false; }
 
-/** The groups of Settings › Network access. */
+/** The groups of Settings › Shortcuts and devices › Phone link. */
 export function linkSettingsGroups(group, { sw, choice }, redraw) {
   load(redraw);
   const intro = mk('p', 'set-note lk-intro', 'Aster on your phone: the song, controls, visualizer and pages, in the phone’s browser over your home Wi-Fi. No app, no account, nothing through the internet.');

@@ -1,4 +1,4 @@
-// Settings › General › Playback › Media keys control Aster.
+// Settings › Music › Playback › Media keys control Aster.
 import { register as registerKey, unregister as unregisterKey } from '@tauri-apps/plugin-global-shortcut';
 import { runCommand } from './commands.js';
 import { snap } from './state.js';

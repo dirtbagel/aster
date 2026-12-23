@@ -65,14 +65,14 @@ service handles requests under its own privacy policy.
 - Updates (GitHub): shortly after Aster starts and twice a day, it downloads a
   small file from Aster's GitHub releases to see if a new version is out. It
   sends nothing about you.
-- Plugins (only ones you add and turn on yourself): a plugin can ask Aster to fetch web pages, but only from the hosts its plugin.json lists, shown in Settings › Plugins. Those sites see your IP address and the address requested. A plugin that can read what's playing or the weather can use that in its requests. Aster never downloads plugins or sends anything about them.
+- Plugins (only ones you add and turn on yourself): a plugin can ask Aster to fetch web pages, but only from the hosts its plugin.json lists, shown in Settings › Shortcuts and devices › Plugins. Those sites see your IP address and the address requested. A plugin that can read what's playing or the weather can use that in its requests. Aster never downloads plugins or sends anything about them.
 - Links you click (a story, a credit, a store page) open in your own browser.
 
 ## Aster on your phone (the phone link)
 
 The phone link shows Aster on your own phone over your home network. It is a
 separate small program, Aster Link, that is only on your PC if you install it
-(Settings › Network access, or the installer's question, which defaults to No),
+(Settings › Shortcuts and devices › Phone link, or the installer's question, which defaults to No),
 and only runs while you have switched it on in Settings. While it's off, nothing
 listens and nothing can connect: no program runs, no port is open and there is
 no firewall rule.
@@ -94,7 +94,7 @@ no firewall rule.
 - The firewall rule Aster adds allows only Aster Link, only on private networks,
   only from your local subnet and only on its own ports. The link turns itself
   off on a Public network.
-- Remove network access (Settings › Network access) deletes Aster Link, its
+- Remove network access (Settings › Shortcuts and devices › Phone link) deletes Aster Link, its
   firewall rule and every pairing. Uninstalling Aster deletes Aster Link and its
   firewall rule; tick "Delete the application data" to delete the pairings too.
 
@@ -111,7 +111,7 @@ Aster to devices on your home network, which carries a security risk.
 - You can disconnect Spotify at any time in Settings.
 - Uninstalling Aster from Windows Settings removes the app; tick "Delete the
   application data" in the uninstaller to remove your settings and history too.
-- The phone link can be switched off, or removed, in Settings > Network access.
+- The phone link can be switched off, or removed, in Settings > Shortcuts and devices › Phone link.
 - The PC sensors add-on can be removed in Settings > PC stats. Uninstalling
   Aster removes its sensor service; PawnIO stays (other apps may use it) and can
   be removed from Windows Settings > Apps.

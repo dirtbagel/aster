@@ -1,4 +1,4 @@
-// Live preview (1.8): a small window at the top of Settings › Appearance showing the player and
+// Live preview (1.8): a small window at the top of Settings › Background showing the player and
 // the background as they look with your choices: the sky (with a slider to try any time of day),
 // the stars, the moon, the album glow, Song mood's tint, the visualizer style, the clock face and
 // the theme. The slider changes only the preview, never the real window.

@@ -1,5 +1,5 @@
 // Desk clock faces (1.6): one clock that the idle screen, the dashboard's Desk clock layout,
-// My page's Clock card and the previews in Settings › Appearance › Clock all draw from.
+// My page's Clock card and the previews in Settings › Clock and timers › Clock and idle screen all draw from.
 // Five faces: Minimal, Flip, Analogue, Orbit and Words. The choices live in localStorage, so
 // the dashboard window (which shares it) follows the main window's Settings.
 //

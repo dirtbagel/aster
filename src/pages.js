@@ -1,5 +1,5 @@
 // Pages: the side menu (rail), where the player sits on each page, and the clocks.
-import { $, redrawSettings, setText } from './util.js';
+import { $, setText } from './util.js';
 import { sysUpdate } from './pcstats.js';
 import { weatherCheck } from './weather.js';
 import { mineShown } from './mypage.js';
@@ -61,13 +61,14 @@ window.addEventListener('aster:game', applyDull); // applyDull → ambienceUpdat
 // Pages whose code loads when they first open.
 const LAZY = {
   world: () => import('./world.js'),
+  settings: () => import('./settings.js'),
 };
 // Names from before 2.1 (My page's cards, plugins, Stream Deck) that are now a view of a page.
-const VIEWS = { news: ['world', 'news'] };
+const VIEWS = { news: 'world:news' };
 
-export function setPage(p) {
-  let view = null;
-  if (VIEWS[p]) [p, view] = VIEWS[p];
+/** Shows a page, or one place in it: "world:launches", "settings:music/visualizer". */
+export function setPage(to) {
+  let [p, view] = (VIEWS[to] ?? to).split(':');
   p = PAGES.includes(p) ? p : 'music';
   const changed = p !== page;
   setPageState(p);
@@ -85,7 +86,6 @@ export function setPage(p) {
   }
   // The song info card belongs to the Music page.
   if (changed && p !== 'music' && flipped) setFlipped(false);
-  redrawSettings();
   if (changed && booted && !el.app.classList.contains('gaming')) enterAnim();
   requestAnimationFrame(placeRailInd);
   if (p === 'launcher') launcherShown();
@@ -102,8 +102,17 @@ export function setPage(p) {
 for (const b of railBtns) b.onclick = () => setPage(b.dataset.page);
 // Buttons elsewhere that open a page (for example "Open Settings" on an empty state)
 document.addEventListener('click', (e) => { const g = e.target.closest('[data-go]'); if (g) setPage(g.dataset.go); });
-// Other modules ask for a page without importing this one (Settings › Sidebar, the logo)
+// Other modules ask for a page without importing this one (Settings, the logo)
 window.addEventListener('aster:go', (e) => setPage(e.detail));
+// Right-click the sidebar (not the player docked in it) to arrange it; the logo opens About.
+el.rail.addEventListener('contextmenu', (e) => {
+  if (el.panel.contains(e.target)) return;
+  e.preventDefault();
+  setPage('settings:pages/sidebar');
+});
+const mark = el.rail.querySelector('.rail-mark');
+mark.addEventListener('click', () => setPage('settings:about/version'));
+mark.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setPage('settings:about/version'); } });
 // One lit marker that slides to the active page instead of each item having its own
 railInd = Object.assign(document.createElement('span'), { className: 'rail-ind' });
 el.rail.append(railInd);
@@ -120,7 +129,7 @@ document.addEventListener('keydown', (e) => {
   if (searchOpen() || e.target.closest('input, textarea, select, .menu, .setup, .keys-ov, .mp-sheet, [aria-modal="true"]') || e.ctrlKey || e.altKey || e.metaKey) return;
   const m = /^(?:Digit|Numpad)([1-9])$/.exec(e.code);
   if (!m) return;
-  // 1–8 follow the sidebar's order (Settings › Sidebar); 9 is always Settings.
+  // 1–8 follow the sidebar's order; 9 is always Settings.
   const n = Number(m[1]);
   const p = n === 9 ? 'settings' : railShown()[n - 1];
   if (p) setPage(p);

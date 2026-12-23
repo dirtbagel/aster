@@ -22,7 +22,7 @@ export function recapHtml() {
   const span = recapSpan();
   const sw = `<span class="lr-sw" role="radiogroup" aria-label="Recap covers">${[['week', 'This week', 'Week'], ['month', 'This month', 'Month']].map(([k, n, short]) => `<button type="button" class="lr-b" role="radio" aria-checked="${k === span}" aria-label="${n}" data-act="recap" data-span="${k}"><span class="lr-long">${n}</span><span class="lr-short">${short}</span></button>`).join('')}</span>`;
   const top = `<div class="mp-h"><span class="mp-t">Listening recap</span>${sw}</div>`;
-  if (!listenOn()) return `${top}<p class="mp-wait">Listening history is off (Settings › Today and listening).</p>`;
+  if (!listenOn()) return `${top}<p class="mp-wait">Listening history is off (Settings › Music › Listening history).</p>`;
   const { days, songs } = listenData();
   const r = recap(days, songs, span);
   const when = span === 'week' ? 'this week' : 'this month';

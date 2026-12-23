@@ -29,7 +29,7 @@ export function createBroker(host, call) {
     unmount(box);
     const p = host.plugin(pluginId);
     const card = p?.enabled && !p.error ? p.cards.find((c) => c.id === cardId) : null;
-    if (!card) { box.replaceChildren(note('This card isn\'t available. Check Settings › Plugins.')); return null; }
+    if (!card) { box.replaceChildren(note('This card isn\'t available. Check Settings › Shortcuts and devices › Plugins.')); return null; }
     const frame = document.createElement('iframe');
     frame.className = `pl-frame pl-${size}`;
     frame.title = `${p.name}: ${card.name}`;

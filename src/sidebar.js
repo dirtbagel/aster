@@ -1,4 +1,4 @@
-// The sidebar's order and which pages it shows (Settings › Sidebar).
+// The sidebar's order and which pages it shows (Settings › Pages and dashboard › Sidebar pages).
 // Settings always sits last, on 9. Number keys 1–8 follow the order of the pages
 // that show; a hidden page can still be opened from search (Ctrl+K).
 import { el } from './dom.js';

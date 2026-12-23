@@ -7,7 +7,7 @@ A plugin adds cards to Aster, such as a clock, a lyrics view or a scoreboard. An
 ## What Aster does and doesn't do
 
 - Aster never downloads, lists, reviews or approves plugins. There is no store. You get a plugin from whoever made it, so only add ones you trust.
-- **Settings › Plugins › Import plugin** copies a folder or a `.zip` into Aster and leaves it **off**. You turn it on yourself.
+- **Settings › Shortcuts and devices › Plugins › Import plugin** copies a folder or a `.zip` into Aster and leaves it **off**. You turn it on yourself.
 - Each card runs in a sandboxed frame. It has no file access and can't launch programs.
 - Web requests go only to the hosts the plugin lists, and only through Aster: GET only, about 1 MB at most, text or JSON.
 - A plugin can run only the commands it lists.
@@ -51,7 +51,7 @@ The folder name is the plugin's `id`. Card files sit beside `plugin.json`.
 | Field | Meaning |
 | --- | --- |
 | `id` | Lowercase letters, digits and hyphens. Must match the folder name. |
-| `name`, `version`, `author`, `description` | Shown in Settings › Plugins. |
+| `name`, `version`, `author`, `description` | Shown in Settings › Shortcuts and devices › Plugins. |
 | `minAster` | The oldest Aster that can run it, such as `"1.3.0"`. |
 | `cards` | The cards it adds. Each has an `id`, a `name`, a `file` (an HTML file in the folder) and the `sizes` it supports. |
 | `sizes` | `S` small, `W` wide, `T` tall, `L` large. |
@@ -65,7 +65,7 @@ Anything not under `access` is off. Aster shows what a plugin asks for before yo
 
 ### Colour presets
 
-`themes` (optional, Aster 1.4 or newer) adds colour presets to Settings › Appearance › Background colour › Preset. They need no access and no card: a plugin can be only `themes`, with an empty `cards` list. Aster 1.3 ignores the field, but rejects a plugin with no cards, so set `minAster` to `"1.4.0"` for a themes-only plugin.
+`themes` (optional, Aster 1.4 or newer) adds colour presets to Settings › Look › Colours › Preset. They need no access and no card: a plugin can be only `themes`, with an empty `cards` list. Aster 1.3 ignores the field, but rejects a plugin with no cards, so set `minAster` to `"1.4.0"` for a themes-only plugin.
 
 - At most 4 presets per plugin.
 - `name`: 1 to 40 characters. Settings shows it with the plugin's name, such as "Neon night (Big clock)".
@@ -73,7 +73,7 @@ Anything not under `access` is off. Aster shows what a plugin asks for before yo
 - Keep `bg` dark and the glow colours middling (not near white), so white text stays readable over them. Aster picks dark or light text on the accent by itself.
 - The presets show only while the plugin is on. If someone is using one and turns the plugin off or removes it, Aster goes back to the first built-in preset; turning the plugin back on brings their pick back.
 
-A plugin whose `themes` break any of these rules can't be turned on, and Settings › Plugins says why.
+A plugin whose `themes` break any of these rules can't be turned on, and Settings › Shortcuts and devices › Plugins says why.
 
 ## Commands
 
@@ -102,7 +102,7 @@ Each command returns success, or a plain sentence saying why it didn't run (for 
 | `sleep-cancel` | none | Stops the sleep timer. |
 | `show-hide` | `state`: `show`, `hide` or `toggle` (default) | Shows Aster, or hides it by minimising. |
 | `desk-clock` | `state`: `show` (default), `hide` or `toggle` | Brings Aster forward with the desk clock filling the window, or closes it. Refused while a game is running. |
-| `phone-link-off` | none | Turns the phone link off. There is no command to turn it on: only its switch in Settings › Network access can. |
+| `phone-link-off` | none | Turns the phone link off. There is no command to turn it on: only its switch in Settings › Shortcuts and devices › Phone link can. |
 | `phone-link-reset` | none | Disconnects every phone, forgets their pairings and shows a new code. Refused while the phone link is off. |
 
 Numbers outside their range are brought back into range. Unknown commands and values are refused.
@@ -173,4 +173,4 @@ Every message is an object with `aster: 1` and a `type`. Requests carry a `reqId
 
 `fetch` only works for `https` addresses on a host in `access.hosts` (exact match), once the plugin is turned on. It is limited to 30 requests a minute, and it returns text and JSON up to about 1 MB.
 
-My page only shows a card while it's on screen: when the person leaves My page the frames are removed, and load again (with a new `hello`) when they come back. Keep your state in storage, not in the page. Cards can also be added as panels in the dashboard (Settings › General › Dashboard, under Plugins, or the dashboard's own chooser). They use the same messages. The dashboard relays commands to the main Aster window, which checks `access.commands` again before running them, and it only receives now playing or weather for the plugins it shows. A panel is hidden, not forgotten, while its plugin is off. The panel is the card's `S` size if it has one, and always dark (`look.theme` is `dark`).
+My page only shows a card while it's on screen: when the person leaves My page the frames are removed, and load again (with a new `hello`) when they come back. Keep your state in storage, not in the page. Cards can also be added as panels in the dashboard (Settings › Pages and dashboard › Dashboard, under Plugins, or the dashboard's own chooser). They use the same messages. The dashboard relays commands to the main Aster window, which checks `access.commands` again before running them, and it only receives now playing or weather for the plugins it shows. A panel is hidden, not forgotten, while its plugin is off. The panel is the card's `S` size if it has one, and always dark (`look.theme` is `dark`).
