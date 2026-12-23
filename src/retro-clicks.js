@@ -19,15 +19,32 @@ const KINDS = {
   slideOff: [['off'], 0.94, 0.75],
 };
 
+const read = (file) => file
+  .then((m) => Uint8Array.from(atob(m.default.split(',')[1]), (c) => c.charCodeAt(0)).buffer)
+  .then((data) => new OfflineAudioContext(1, 1, 48000).decodeAudioData(data));
 let clips = null, asked = null;
 /** Reads the recordings, without opening the sound device. */
 export function readClips() {
-  asked ??= import('./audio/keys.ogg?inline')
-    .then((m) => Uint8Array.from(atob(m.default.split(',')[1]), (c) => c.charCodeAt(0)).buffer)
-    .then((data) => new OfflineAudioContext(1, 1, 48000).decodeAudioData(data))
+  asked ??= read(import('./audio/keys.ogg?inline'))
     .then((b) => { clips = b; })
     .catch(() => { asked = null; }); // try again at the next press
   return asked;
+}
+
+// The Shelf's save cards (2.1): a real game cartridge going in and coming out, on the same terms.
+// Read with the Shelf page, as nothing else plays them.
+const CARD = 0.55; // seconds each
+let cards = null;
+export function readCards() {
+  if (!cards) read(import('./audio/cards.ogg?inline')).then((b) => { cards = b; }, () => {});
+}
+export function card(out, t, { gain, which }) {
+  if (!cards) return;
+  const s = out.context.createBufferSource(), g = out.context.createGain();
+  s.buffer = cards;
+  g.gain.value = gain;
+  s.connect(g).connect(out);
+  s.start(t, which * CARD, CARD - 0.005);
 }
 
 let take = 0;

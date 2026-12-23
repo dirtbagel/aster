@@ -24,6 +24,7 @@ mod plugins;
 mod seen;
 mod sensors;
 mod settings_file;
+mod shelf;
 mod sky;
 mod spotify;
 mod sys;
@@ -164,6 +165,7 @@ fn main() {
             // The phone link: off unless its switch was left on; its watchdog starts here.
             link::setup(app.handle());
             if let Some(w) = app.get_webview_window("main") {
+                shelf::listen(&w);
                 if let Ok(h) = w.hwnd() {
                     seen::spawn(app.handle().clone(), h.0 as isize);
                 }
@@ -260,6 +262,14 @@ fn main() {
             news::news_open,
             notes::notes_save,
             notes::notes_folder,
+            shelf::shelf_get,
+            shelf::shelf_add,
+            shelf::shelf_remove,
+            shelf::shelf_open,
+            shelf::shelf_drag,
+            shelf::shelf_picture,
+            shelf::shelf_downloads,
+            shelf::shelf_downloads_open,
             world::world_get,
             world::world_image,
             sky::sky_kp,

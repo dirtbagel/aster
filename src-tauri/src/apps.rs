@@ -105,7 +105,7 @@ fn icon_for(path: &str) -> Result<Icon, String> {
     }
 }
 
-unsafe fn read_bitmap(bmp: windows::Win32::Graphics::Gdi::HBITMAP) -> Result<Icon, String> {
+pub(crate) unsafe fn read_bitmap(bmp: windows::Win32::Graphics::Gdi::HBITMAP) -> Result<Icon, String> {
     let dc = GetDC(None);
     let mut bi = BITMAPINFO::default();
     bi.bmiHeader.biSize = std::mem::size_of::<BITMAPINFOHEADER>() as u32;
@@ -148,6 +148,24 @@ unsafe fn read_bitmap(bmp: windows::Win32::Graphics::Gdi::HBITMAP) -> Result<Ico
         h,
         rgba: base64::engine::general_purpose::STANDARD.encode(px),
     })
+}
+
+/// Opens a file or folder the way double-clicking it would.
+pub fn shell_open(what: &std::ffi::OsStr) -> Result<(), String> {
+    let r = unsafe {
+        ShellExecuteW(
+            None,
+            &HSTRING::from("open"),
+            &HSTRING::from(what),
+            PCWSTR::null(),
+            PCWSTR::null(),
+            SW_SHOWNORMAL,
+        )
+    };
+    if r.0 as isize <= 32 {
+        return Err("Windows couldn't open it".into());
+    }
+    Ok(())
 }
 
 #[tauri::command]

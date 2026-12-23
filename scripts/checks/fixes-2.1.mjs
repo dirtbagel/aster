@@ -199,4 +199,46 @@ T['The Activity page adds up this week and this month'] = async () => {
   if (await p.locator('.pg-activity').evaluate((n) => n.scrollHeight > n.clientHeight + 1)) bad.push('it scrolls at 660 × 800');
   return bad.concat(p.errs);
 };
+T['The Shelf takes files in, hands them out and lets them go'] = async () => {
+  const bad = [];
+  const file = (name, more) => ({ path: `C:\\${name}`, name, kind: name.split('.').pop().toUpperCase(), folder: false, missing: false, size: 2048, count: 0, at: Date.now() - 60_000, ...more });
+  const p = await main({ size: [660, 1000], over: { shelf_get: [file('a.pdf'), file('gone.txt', { missing: true })], shelf_downloads: [file('a.pdf'), file('b.zip')], shelf_remove: null, shelf_add: null, shelf_drag: true, shelf_open: null } });
+  await p.evaluate(() => { window.__posted = []; window.chrome ??= {}; window.chrome.webview = { postMessageWithAdditionalObjects: (m, f) => window.__posted.push([m, f.length]) }; });
+  const asked = (cmd) => p.evaluate((c) => window.__of(c), cmd);
+  // Another app's file over the window: turned away on Music, and Shelf opens when it is held there.
+  const drag = (type, on, names) => p.evaluate(([t, sel, n]) => {
+    const d = new DataTransfer();
+    for (const x of n) d.items.add(new File(['x'], x));
+    const e = new DragEvent(t, { dataTransfer: d, bubbles: true, cancelable: true });
+    document.querySelector(sel).dispatchEvent(e);
+    return e.defaultPrevented;
+  }, [type, on, names]);
+  if (!(await drag('drop', '#app', ['x.png']))) bad.push('a file dropped on Music would open in the window');
+  if ((await p.evaluate(() => window.__posted.length))) bad.push('Music took a file');
+  await drag('dragover', '.rail-item[data-page="shelf"]', ['x.png']);
+  await p.locator('.sh-cell[data-i]').first().waitFor();
+  await drag('dragover', '.pg-shelf', ['x.png', 'y.png']);
+  if (!(await p.locator('.held').innerText()).includes('2 files')) bad.push('it does not say how many files are held');
+  await drag('drop', '.pg-shelf', ['x.png', 'y.png']);
+  const posted = await p.evaluate(() => JSON.stringify(window.__posted));
+  if (posted !== '[[{"aster":"shelf"},2]]') bad.push(`dropped files went as ${posted}`);
+  if (await p.locator('.held').count()) bad.push('still waiting after the drop');
+  // A press opens, a pull drags and opens nothing.
+  await p.locator('.sh-card').first().click();
+  await p.locator('.sh-card').nth(1).click();
+  await p.locator('.sh-card').first().hover();
+  await p.mouse.down();
+  await p.mouse.move(400, 500, { steps: 4 });
+  await p.mouse.up();
+  await p.waitForTimeout(200);
+  if (JSON.stringify([await asked('shelf_open'), await asked('shelf_drag')]) !== '[[{"path":"C:\\\\a.pdf"}],[{"path":"C:\\\\a.pdf"}]]') bad.push(`opened ${JSON.stringify(await asked('shelf_open'))}, dragged ${JSON.stringify(await asked('shelf_drag'))}`);
+  if (await p.locator('.sh-add').first().isEnabled()) bad.push('a file on the shelf can be added again');
+  await p.locator('.sh-add').nth(1).click();
+  if ((await asked('shelf_add'))[0]?.path !== 'C:\\b.zip') bad.push('Add to shelf did not');
+  await p.locator('.sh-cell').first().hover();
+  await p.locator('button.sh-x').first().click();
+  await p.waitForTimeout(500);
+  if ((await asked('shelf_remove'))[0]?.path !== 'C:\\a.pdf') bad.push('× did not take the file off');
+  return bad.concat(p.errs);
+};
 export default T;

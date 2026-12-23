@@ -1,0 +1,68 @@
+/* ---- Shelf: save cards in a bay of slots, each with its lamp and eject key ----
+   A card is 108 × 156 and stands 10 px down in a bay 166 px deep; the lip hides its contacts. */
+.st-retro .pg-shelf .in-retro { display: inline; }
+.st-retro .pg-shelf :is(.in-core, .sh-none, .sh-times, .sh-plus) { display: none; }
+.st-retro .pg-shelf .sh-grid { display: grid; gap: 14px 0; }
+.st-retro .pg-shelf.none .sh-board::after { display: none; }
+.st-retro .pg-shelf .wd-card.sh-board { padding: 18px 16px 16px; overflow: visible; }
+.st-retro .pg-shelf.over .sh-board { border-color: transparent; box-shadow: var(--plate); outline: 2px solid var(--acc); outline-offset: -1px; }
+
+.st-retro .pg-shelf .sh-cell { gap: 2px; padding: 0; }
+.st-retro .pg-shelf .sh-bay { display: block; height: 166px; margin-bottom: 11px; padding: 0; background: var(--tex), var(--tray); box-shadow: inset 0 3px 6px var(--lo), 0 1px 0 var(--hi); }
+.st-retro .pg-shelf .sh-cell:nth-child(4n + 1) .sh-bay { border-radius: 10px 0 0 10px; box-shadow: inset 3px 3px 6px var(--lo), 0 1px 0 var(--hi); }
+.st-retro .pg-shelf .sh-cell:nth-child(4n) .sh-bay { border-radius: 0 10px 10px 0; box-shadow: inset 0 3px 6px var(--lo), 1px 1px 0 var(--hi); }
+/* The rib between two slots, and the socket at the bottom of each */
+.st-retro .pg-shelf .sh-cell:not(:nth-child(4n + 1)) .sh-bay::before { content: ''; position: absolute; left: 0; top: 14px; bottom: 24px; width: 2px; background: linear-gradient(90deg, var(--lo), var(--hi)); opacity: .7; }
+.st-retro .pg-shelf .sh-bay::after { content: ''; position: absolute; left: calc(50% - 37px); width: 74px; bottom: 24px; height: 9px; border-radius: 3px 3px 0 0; background: repeating-linear-gradient(90deg, #a98436 0 5px, transparent 5px 9px) 2px 3px / 70px 4px no-repeat, #070707; box-shadow: inset 1px 1px 3px #000, 1px 0 0 var(--hi); }
+.st-retro .pg-shelf .sh-lip { position: absolute; z-index: 3; inset: auto 0 0; height: 24px; margin: 0; display: grid; place-items: center; border-radius: 0; background: var(--tex), var(--key2); box-shadow: inset 0 1px 0 var(--hi), inset 0 -1px 0 var(--shade), 0 -1px 0 var(--edge), 0 -5px 8px -2px var(--lo); clip-path: inset(-12px 0 0); }
+.st-retro .pg-shelf .sh-cell:nth-child(4n + 1) .sh-lip { border-radius: 0 0 0 10px; }
+.st-retro .pg-shelf .sh-cell:nth-child(4n) .sh-lip { border-radius: 0 0 10px 0; }
+.st-retro .pg-shelf .sh-lip::before { content: ''; width: 20px; height: 5px; border-radius: 2.5px; background: var(--track); box-shadow: inset 1px 1px 2px var(--lo), 1px 1px 0 var(--hi); }
+.st-retro .pg-shelf .sh-cell[data-i]:not(.up, .gone) .sh-lip::before { background: var(--acc); box-shadow: 0 0 8px var(--acc), 0 0 0 1px rgb(0 0 0 / .45); }
+.st-retro .pg-shelf .sh-cell > b { color: var(--ink); }
+.st-retro .pg-shelf .sh-cell > small { color: var(--ink2); }
+.st-retro .pg-shelf .vacant > b { visibility: visible; }
+
+.st-retro .pg-shelf .sh-card { position: absolute; z-index: 1; left: calc(50% - 54px); top: 10px; width: 108px; height: 156px; border: 0; border-radius: 0; background: none; box-shadow: none; opacity: 1; filter: drop-shadow(0 0 .6px rgb(0 0 0 / .9)) drop-shadow(3px 0 3px var(--cast)); transition: translate .13s cubic-bezier(.5, 0, .9, .6); }
+.st-retro .pg-shelf button.sh-card:hover { translate: none; }
+.st-retro .pg-shelf .up .sh-card, .st-retro .pg-shelf .held .sh-card { translate: 0 -34px; filter: drop-shadow(0 0 .6px rgb(0 0 0 / .9)) drop-shadow(3px 5px 4px var(--cast)); transition: translate .2s cubic-bezier(.2, .9, .3, 1); }
+.st-retro .pg-shelf .sh-cell:is(.up, .held) { z-index: 4; }
+.st-retro .pg-shelf .new .sh-card { animation: sh-plug .13s cubic-bezier(.5, 0, .9, .6) backwards; }
+@keyframes sh-plug { from { translate: 0 -34px; } }
+.st-retro .pg-shelf .vacant:not(.held) .sh-card { display: none; }
+.st-retro .pg-shelf .held .sh-card { display: block; }
+.st-retro .pg-shelf .sh-gold { display: block; position: absolute; left: 14px; right: 14px; bottom: 0; height: 20px; border-radius: 0 0 4px 4px; background: repeating-linear-gradient(90deg, #c39a45 0 5px, transparent 5px 9px) 5px 100% / 70px 12px no-repeat, var(--mod2); box-shadow: var(--bevel); }
+.st-retro .pg-shelf .sh-body { display: block; position: absolute; inset: 0 0 16px; height: auto; border-radius: 7px 7px 4px 4px; background: var(--tex), var(--face); box-shadow: var(--bevel);
+  mask: radial-gradient(circle at 0 121px, transparent 5px, #000 5.5px) 0 0 / 51% 100% no-repeat, radial-gradient(circle at 100% 121px, transparent 5px, #000 5.5px) 100% 0 / 51% 100% no-repeat; }
+.st-retro .pg-shelf .sh-body::after { content: ''; position: absolute; left: calc(50% - 6px); bottom: 10px; width: 12px; height: 7px; background: var(--lo); clip-path: polygon(0 0, 100% 0, 50% 100%); }
+.st-retro .pg-shelf .sh-grip { display: block; position: absolute; left: 24px; right: 24px; top: 7px; height: 11px; border-radius: 6px; background: linear-gradient(180deg, var(--lo), transparent 85%), var(--mod2); box-shadow: inset 1px 1px 2px var(--lo), 1px 1px 0 var(--hi); }
+.st-retro .pg-shelf .sh-screen { position: absolute; left: 12px; right: 12px; top: 28px; height: 80px; border-radius: 3px; overflow: visible; background: var(--glass), var(--glare), var(--lines), var(--lcdb); box-shadow: var(--thin); }
+.st-retro .pg-shelf .sh-art { inset: 4px 0 auto; height: 50px; background: var(--lcdink); mask: var(--dots) 0 0 / 84px 50px no-repeat; image-rendering: pixelated; transition: opacity .12s; }
+.st-retro.light .pg-shelf .sh-art.pic { mask-image: var(--dots-lit); }
+.st-retro .pg-shelf .sh-art svg { display: none; }
+.st-retro .pg-shelf .sh-screen em { display: block; inset: 57px 0 auto; font: 400 20px/1 var(--f-dots); letter-spacing: 0; color: var(--lcdink); transition: opacity .12s; }
+/* Out, or its file gone: the screen dims, and still says what it holds */
+.st-retro .pg-shelf :is(.up, .gone, .held) .sh-art { opacity: .42; }
+.st-retro .pg-shelf :is(.up, .gone, .held) .sh-screen em { opacity: .62; }
+.st-retro .pg-shelf .gone .sh-card { opacity: 1; }
+.st-retro .pg-shelf .sh-n { display: grid; place-items: center; position: absolute; top: -11px; right: -11px; width: 24px; height: 24px; border-radius: 50%; background: var(--acc); color: #1c1008; font: 700 13px/1 var(--f-text); }
+.st-retro .pg-shelf .sh-cell > .sh-x { position: relative; inset: auto; display: grid; width: 56px; height: 28px; margin: 8px 0 2px; border-radius: 6px; background: var(--dish), var(--tex), var(--face); box-shadow: var(--key-s); color: var(--ink); opacity: 1; }
+.st-retro .pg-shelf button.sh-x:active { translate: 0 2px; box-shadow: var(--key-in); }
+.st-retro .pg-shelf .sh-ej { display: block; }
+.st-retro .pg-shelf .sh-cell > span.sh-x { opacity: .45; color: var(--ink3); }
+
+.st-retro .pg-shelf :is(.sh-btn, .sh-add) { border-radius: 6px; background: var(--dish), var(--tex), var(--face); box-shadow: var(--key-s); color: var(--ink); }
+.st-retro .pg-shelf :is(.sh-btn, .sh-add):active:not(:disabled) { translate: 0 2px; box-shadow: var(--key-in); }
+.st-retro .pg-shelf .sh-add:disabled { background: none; box-shadow: none; color: var(--ink2); }
+.st-retro .pg-shelf .sh-down .wd-ch { --cat: var(--yellow, #eab43a); }
+.st-retro .pg-shelf .sh-k { border-radius: 5px; background: var(--well); box-shadow: var(--sink); font-family: var(--f-text); }
+.st-retro .pg-shelf .sh-foot { color: var(--ink2); }
+@container main (max-width: 440px) {
+  .st-retro .pg-shelf .wd-card.sh-board { padding: 14px 12px; }
+  .st-retro .pg-shelf .sh-cell:nth-child(2n + 1) .sh-bay { border-radius: 10px 0 0 10px; }
+  .st-retro .pg-shelf .sh-cell:nth-child(2n + 1) .sh-bay::before { display: none; }
+  .st-retro .pg-shelf .sh-cell:nth-child(2n) .sh-bay { border-radius: 0 10px 10px 0; }
+  .st-retro .pg-shelf .sh-cell:nth-child(2n + 1) .sh-lip { border-radius: 0 0 0 10px; }
+  .st-retro .pg-shelf .sh-cell:nth-child(2n) .sh-lip { border-radius: 0 0 10px 0; }
+}
+@media (prefers-reduced-motion: reduce) { .st-retro .pg-shelf .sh-card { transition: none; } .st-retro .pg-shelf .new .sh-card { animation: none; } }

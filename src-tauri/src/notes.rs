@@ -6,9 +6,6 @@ use std::fs::{self, OpenOptions};
 use std::io::{ErrorKind, Write};
 use std::path::{Path, PathBuf};
 use tauri::{AppHandle, Manager};
-use windows::core::{HSTRING, PCWSTR};
-use windows::Win32::UI::Shell::ShellExecuteW;
-use windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
 
 #[derive(Deserialize)]
 pub struct Note {
@@ -102,21 +99,7 @@ pub fn notes_save(app: AppHandle, files: Vec<Note>) -> Result<Saved, String> {
 /// Opens the folder the notes went to.
 #[tauri::command]
 pub fn notes_folder(app: AppHandle) -> Result<(), String> {
-    let dir = folder(&app)?;
-    let r = unsafe {
-        ShellExecuteW(
-            None,
-            &HSTRING::from("open"),
-            &HSTRING::from(dir.as_os_str()),
-            PCWSTR::null(),
-            PCWSTR::null(),
-            SW_SHOWNORMAL,
-        )
-    };
-    if r.0 as isize <= 32 {
-        return Err("Windows couldn't open the folder".into());
-    }
-    Ok(())
+    crate::apps::shell_open(folder(&app)?.as_os_str())
 }
 
 #[cfg(test)]

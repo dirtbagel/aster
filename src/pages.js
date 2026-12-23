@@ -59,6 +59,7 @@ window.addEventListener('aster:game', applyDull); // applyDull → ambienceUpdat
 
 // Pages whose code loads when they first open.
 const LAZY = {
+  shelf: () => import('./shelf.js'),
   activity: () => import('./activity.js'),
   mine: () => import('./mypage.js'),
   world: () => import('./world.js'),

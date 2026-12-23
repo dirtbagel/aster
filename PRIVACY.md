@@ -16,6 +16,9 @@ server of its own and no tracking. What you put in it stays on your PC.
   Settings deletes it.
 - The game tracker, play times, listening history and PC stats are worked out
   and kept on your PC. Aster never reads your clipboard.
+- The Shelf keeps where its files are in %APPDATA%\Aster-player\shelf.json, and
+  lists the five newest files in your Downloads folder while you look at it.
+  It never copies, changes or sends a file.
 - Average PC stats (on by default): one total a day for CPU, GPU and memory
   use, kept in %APPDATA%\Aster-player\averages.json. Settings › PC stats turns
   them off or clears them.

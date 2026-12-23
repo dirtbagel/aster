@@ -1,7 +1,7 @@
 // Retromorphism's own sounds: recordings of real keys and switches (retro-clicks.js), with the
 // style's first clicks, made in code, laid quietly under them for a rounder knock. No beeps. Named as Aster Core's are, so whatever plays a sound needn't know which style is on;
 // any that is missing here (the timer's chime) is Core's.
-import { strike } from './retro-clicks.js';
+import { card, strike } from './retro-clicks.js';
 import { noise, tone, vary } from './sound-kit.js';
 
 // A burst of noise through one band: the body of every knock and clack here.
@@ -59,6 +59,9 @@ export const RETRO_SOUNDS = {
   close: whole('key'),
   on: (out, t, v) => hit(out, t, v, 'slideOn'),
   off: (out, t, v) => hit(out, t, v, 'slideOff'),
+  // The Shelf's save cards
+  plug: (out, t, v) => card(out, t, { gain: v * LOUD, which: 0 }),
+  eject: (out, t, v) => card(out, t, { gain: v * LOUD, which: 1 }),
   // The set turns round on its stand (styles/retro/motion.css times the picture), and knocks home
   turn: (out, t, v) => hit(out, t + 0.57, v * 0.8, 'deckDown', 0.92),
   // Switched on: the television's own button, and its transformer humming as it warms

@@ -63,6 +63,7 @@ import './retro-motion.js';
 // and state, for use later: a module that needs one of the others while it loads can stop
 // Aster from starting, which scripts/check-start.mjs looks for in every build.
 import './pages.js';
+import './shelf-drop.js';
 import { dull, page, seen, spotify, locked, appName, setSpotifyState, setSeenState, setBootedState } from './state.js';
 import { el, calm } from './dom.js';
 import { send, render, tick, showArt, applyPalette, basePalette, choosePalette, volumeIs } from './player.js';

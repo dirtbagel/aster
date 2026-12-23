@@ -11,6 +11,13 @@ export const mk = (tag, cls, text) => { const n = document.createElement(tag); i
 export const readJson = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
 
 // Settings, if it's open, looks at its values again (settings.js), after a change made somewhere else.
+/** The pixels Windows gave for an icon or a small picture ({ w, h, rgba }), on a canvas. */
+export function pixels(p) {
+  const cv = mk('canvas');
+  cv.width = p.w; cv.height = p.h;
+  cv.getContext('2d').putImageData(new ImageData(Uint8ClampedArray.from(atob(p.rgba), (ch) => ch.charCodeAt(0)), p.w, p.h), 0, 0);
+  return cv;
+}
 export const redrawSettings = () => window.dispatchEvent(new Event('aster:settings'));
 
 // A dialog that covers the page keeps Tab inside it: past the last control

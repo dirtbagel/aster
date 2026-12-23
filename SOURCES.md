@@ -33,6 +33,7 @@ redistribution, and add it here and to the credits list in Settings › About (`
 | News | Feeds the user picks. Defaults: NASA (public domain), The Conversation (CC BY-ND; headline, summary and link only, unchanged) | Each story belongs to its publisher | Source name on every story |
 | Spotify | Spotify Web API with the user's own Client ID | Spotify Developer Terms apply to each user's own app | – |
 | Key and switch sounds in Retromorphism (2.0.3) | Recordings on Freesound, cut and evened out into `src/audio/keys.ogg`: [Tape Deck Buttons and Switches](https://freesound.org/people/Nekkowe/sounds/403247/) by Nekkowe (a Sony CFD-9) and [On/Off Button](https://freesound.org/people/Fission9/sounds/693859/) by Fission9 (a CRT television). Built in, nothing fetched | CC0 | Not required; listed here |
+| Save card sounds on the Shelf in Retromorphism (2.1) | A recording on Freesound, cut into `src/audio/cards.ogg`: [Inserting and Removing GBA Cartridge](https://freesound.org/people/DexD73/sounds/677386/) by DexD73. Built in, nothing fetched | CC0 | Not required; listed here |
 | CPU temperature and power (optional add-on) | [PawnIO](https://pawnio.eu) setup 2.2.0, downloaded from its GitHub release only when the add-on is chosen, and its IntelMSR and AMDFamily17 modules 0.2.11, part of Aster | The setup is fetched unmodified and checked against its SHA-256; the modules are LGPL 2.1 (COPYING.modules beside them). Runs on the PC; nothing sent | "PawnIO" in Settings › About |
 
 Removed because their terms forbid commercial use or they need a key:

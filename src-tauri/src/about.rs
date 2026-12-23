@@ -2,10 +2,6 @@
 //! data from (updates are in update.rs), and the privacy policy and licences
 //! installed beside it. Only the fixed addresses and files below can be opened.
 
-use windows::core::{HSTRING, PCWSTR};
-use windows::Win32::UI::Shell::ShellExecuteW;
-use windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
-
 use crate::net::REPO;
 
 /// Opens one of Aster's own links in the browser, or one of the text files
@@ -57,18 +53,5 @@ pub fn about_open(app: tauri::AppHandle, what: String) -> Result<(), String> {
             _ => return Err("Unknown link".into()),
         }
     };
-    let r = unsafe {
-        ShellExecuteW(
-            None,
-            &HSTRING::from("open"),
-            &HSTRING::from(url),
-            PCWSTR::null(),
-            PCWSTR::null(),
-            SW_SHOWNORMAL,
-        )
-    };
-    if r.0 as isize <= 32 {
-        return Err("Windows couldn't open your browser".into());
-    }
-    Ok(())
+    crate::apps::shell_open(url.as_ref()).map_err(|_| "Windows couldn't open your browser".into())
 }

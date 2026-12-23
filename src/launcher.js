@@ -3,7 +3,7 @@
 // that adds them). Aster itself checks what may be opened (src-tauri/src/pins.rs).
 
 import { invoke } from '@tauri-apps/api/core';
-import { $, emptyState, loadingState, readJson, setAttr, setText, toast } from './util.js';
+import { $, emptyState, loadingState, pixels, readJson, setAttr, setText, toast } from './util.js';
 import { flip, leave } from './motion.js';
 import { playSet, setPlayKey, sortControl, sortGames } from './playtime.js';
 
@@ -16,12 +16,7 @@ const saveApps = () => localStorage.setItem('launch', JSON.stringify(apps));
 
 async function iconUrl(path) {
   try {
-    const ic = await invoke('app_icon', { path });
-    const bytes = Uint8ClampedArray.from(atob(ic.rgba), (ch) => ch.charCodeAt(0));
-    const cv = document.createElement('canvas');
-    cv.width = ic.w; cv.height = ic.h;
-    cv.getContext('2d').putImageData(new ImageData(bytes, ic.w, ic.h), 0, 0);
-    return cv.toDataURL('image/png');
+    return pixels(await invoke('app_icon', { path })).toDataURL();
   } catch (e) {
     console.error('icon', e);
     return null;
