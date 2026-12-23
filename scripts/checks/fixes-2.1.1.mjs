@@ -80,4 +80,21 @@ T['Endless animations keep to 60 a second, and rest unseen'] = async () => {
   for (const [name, , times] of await moved()) if (times > 1) bad.push(`${name} moves unseen`);
   return bad.concat(p.errs);
 };
+T['Each star drifts at a speed of its own'] = async () => {
+  const p = await main({ store: { page: 'music' } });
+  const speeds = await p.evaluate(async () => {
+    const at = new Map(); // a star keeps its place across → where it was down the page, and when
+    const draw = CanvasRenderingContext2D.prototype.drawImage;
+    CanvasRenderingContext2D.prototype.drawImage = function note(pic, x, y, ...more) {
+      if (this.canvas.closest('.music-stars')) at.set(x, [...(at.get(x) ?? []), [performance.now(), y]]);
+      return draw.call(this, pic, x, y, ...more);
+    };
+    await new Promise((r) => { setTimeout(r, 2500); });
+    CanvasRenderingContext2D.prototype.drawImage = draw;
+    return [...at.values()].filter((s) => s.length > 20 && s.at(-1)[1] > s[0][1]).map((s) => ((s.at(-1)[1] - s[0][1]) / (s.at(-1)[0] - s[0][0])) * 1000);
+  });
+  speeds.sort((a, b) => a - b);
+  const slow = speeds[Math.floor(speeds.length * 0.1)], quick = speeds[Math.floor(speeds.length * 0.9)];
+  return speeds.length > 20 && quick > slow * 1.5 ? p.errs : [`${speeds.length} stars, most between ${slow?.toFixed(1)} and ${quick?.toFixed(1)} pixels a second`];
+};
 export default T;

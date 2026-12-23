@@ -1,11 +1,11 @@
 // The colours of a window easing from one song's to the next's. Every part of the page takes them
 // from its root, so each change of them styles the whole page again. A CSS transition would do that
 // at every refresh of the screen, some 200 times a song on a fast one, and leave a hundred or more MB
-// behind for the engine to tidy up. Here it is about 18 times, on the backdrop's own clock.
+// behind for the engine to tidy up. Here it is about 17 times, on the backdrop's own clock.
 import { setMoving } from './sky-clock.js';
 
 const LASTS = 1.2; // seconds
-const STEP_MS = 1000 / 15;
+const STEP_MS = 1000 / 14;
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
 const rgb = (hex) => { const n = parseInt(hex.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };

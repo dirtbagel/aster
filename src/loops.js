@@ -2,12 +2,12 @@
 // draw the window at every refresh of the screen, 170 times a second on some and only 60 on others.
 // They are written in CSS as usual; here their time is moved along on the backdrop's own clock
 // instead: 60 times a second for what slides quickly, 30 for what drifts.
-import { setMoving } from './sky-clock.js';
+import { setMoving, SIXTY } from './sky-clock.js';
 
 const QUICK = new Set(['mq-slide', 'sk-shine', 'spin']);
 const app = document.getElementById('app') ?? document.documentElement;
 
-const kinds = [{ every: 1000 / 60, loops: new Map() }, { every: 1000 / 30, loops: new Map() }];
+const kinds = [{ every: SIXTY, loops: new Map() }, { every: 1000 / 30, loops: new Map() }];
 for (const kind of kinds) {
   kind.move = (seconds) => {
     for (const [a, on] of kind.loops) {

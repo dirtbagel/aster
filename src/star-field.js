@@ -1,13 +1,15 @@
 // The faint stars behind the Music page and down the sidebar. Each place is one canvas: a steady
 // field and one or two sparser ones that twinkle out of step, all drifting slowly down. They were
-// five window-sized layers for the graphics card to blend; now it is one picture, drawn about 12
+// five window-sized layers for the graphics card to blend; now it is one picture, drawn about 24
 // times a second on the backdrop's own clock (sky-clock.js) from small stamps made once.
+// Every star has a speed of its own: the small faint ones hang back, the bright ones pass them.
 // Shared with the phone page.
 import { setMoving } from './sky-clock.js';
 
 const app = document.getElementById('app');
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const TAU = Math.PI * 2;
+const DRAW_MS = 1000 / 24; // often enough that the fastest star slides rather than steps
 
 // ---------- Stamps ----------
 // A star is a crisp core with a faint halo; the brightest get two thin crossed glints. A little
@@ -56,13 +58,14 @@ function scatter(w, h, { per, max, lo, halo = 0.45 }) {
       x: Math.random() * w, y: Math.random() * h,
       r: Math.round((0.45 + t * (max - 0.45)) * 10) / 10, // tenths, so few stamps are needed
       tint: k < 0.72 ? 0 : k < 0.92 ? 1 : 2, halo, glints: t > 0.72,
+      pace: 0.55 + t * 0.6 + Math.random() * 0.55, // of its layer's speed: about 1 on average
       a: Math.min(1, lo + (1 - lo) * (0.35 + 0.65 * t) * (0.8 + Math.random() * 0.2)),
     };
   });
 }
 
 // ---------- Fields ----------
-// `speed` is css pixels a second; `twinkle` [low, seconds from low to full, where it starts (0 to 1)].
+// `speed` is css pixels a second, more or less for each star (scatter); `twinkle` [low, seconds from low to full, where it starts (0 to 1)].
 // `fade`: how much of a star is left at each height, so the field thins out towards the bottom.
 const PLACES = {
   music: {
@@ -105,7 +108,10 @@ class Field {
     this.time = 0;
     this.move = (dt) => {
       const slow = calm.matches ? 0.5 : 1; // animation effects off: half the drift, no twinkle
-      for (const l of this.layers) l.off = (l.off + l.speed * rate.drift * slow * dt) % this.tall;
+      for (const l of this.layers) {
+        const by = l.speed * rate.drift * slow * dt;
+        for (const s of l.stars) s.y = (s.y + by * s.pace) % this.tall;
+      }
       this.time += dt * rate.twinkle;
       this.draw();
     };
@@ -121,13 +127,13 @@ class Field {
     const wide = this.place === PLACES.rail ? w : roomy(w), tall = roomy(h) + SIZE;
     if (wide !== this.wide || tall !== this.tall) {
       Object.assign(this, { wide, tall });
-      this.layers = this.place.layers.map((l) => ({ ...l, off: 0, stars: scatter(wide, tall, l) }));
+      this.layers = this.place.layers.map((l) => ({ ...l, stars: scatter(wide, tall, l) }));
     }
     this.draw();
   }
 
   draw() {
-    const { ctx, w, h, dpr, tall, place } = this;
+    const { ctx, w, h, dpr, place } = this;
     if (!w || !h) return;
     ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
     for (const l of this.layers) {
@@ -137,7 +143,7 @@ class Field {
         bright = calm.matches ? 0.7 : low + (1 - low) * (0.5 - 0.5 * Math.cos(Math.PI * (this.time / secs + at)));
       }
       for (const s of l.stars) {
-        const y = ((s.y + l.off) % tall) - SIZE / 2; // leaves below the edge before it comes back above it
+        const y = s.y - SIZE / 2; // leaves below the edge before it comes back above it
         if (y > h || s.x > w) continue;
         const a = s.a * bright * fadeAt(place.fade, y / h);
         if (a < 0.02) continue;
@@ -177,7 +183,7 @@ export function starsUpdate() {
   for (const [host, f] of fields) {
     const on = shows(host);
     if (on && !document.hidden) f.fit(host.clientWidth, host.clientHeight);
-    setMoving(f.move, on && !held);
+    setMoving(f.move, on && !held, DRAW_MS);
   }
 }
 new MutationObserver(starsUpdate).observe(app, { attributes: true, attributeFilter: ['class'] });
