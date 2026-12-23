@@ -30,33 +30,44 @@ export function showerNight(lat, now = new Date()) {
   // `at` is local midnight starting the peak day; its night runs into the next morning.
   return s && nightsFrom(night, s.at) <= 1 ? s : null;
 }
+/** Nights from tonight to the shower's peak night: 0 from that evening until the morning after. */
+export const nightsTo = (s, now = new Date()) => nightsFrom(nightOf(now), s.at);
+/** The shower whose peak night this is or comes next. */
+export const comingShower = (lat, now = new Date()) => nextShower(lat, nightOf(now));
 /** The small note for the Weather page, or ''. */
 export function showerNote(lat, now = new Date()) {
   const s = showerNight(lat, now);
   if (!s) return '';
-  const left = nightsFrom(nightOf(now), s.at);
+  const left = nightsTo(s, now);
   const peak = left === 0 ? 'peak tonight' : left > 0 ? 'peak tomorrow night' : 'are still busy tonight';
   return `The ${s.name} ${peak}: up to about ${s.zhr} meteors an hour from a dark place, fewer near city lights.`;
 }
 
 // ---------- Aurora ----------
-let kp = readJson('kpNow'); // { at, kp }
+const KP_STALE = 6 * H; // a reading older than this says nothing about tonight
+const KP_WAIT = 60_000;
+let kp = readJson('kpNow'); // { at: when to count an hour from, kp, read: when the reading arrived }
 let kpBusy = false;
+const kpGood = () => {
+  const age = Date.now() - (kp?.read ?? kp?.at ?? 0);
+  return age > -60_000 && age < KP_STALE ? kp?.kp ?? null : null;
+};
 /** The latest K index, fetched at most once an hour (only when asked). Null until it arrives. */
 export async function kpNow() {
-  if (kp && Date.now() - kp.at < H) return kp.kp;
-  if (kpBusy) return kp?.kp ?? null;
+  if (kp && Date.now() - kp.at < H && kp.at <= Date.now() + 60_000) return kpGood();
+  if (kpBusy) return kpGood();
   kpBusy = true;
   try {
-    const v = await invoke('sky_kp_now');
+    // An answer that never comes must not stop it asking again.
+    const v = await Promise.race([invoke('sky_kp_now'), new Promise((_, no) => { setTimeout(() => no(new Error('no answer')), KP_WAIT); })]);
     if (typeof v !== 'number' || !Number.isFinite(v)) throw new Error('no reading');
-    kp = { at: Date.now(), kp: v };
+    kp = { at: Date.now(), kp: v, read: Date.now() };
     localStorage.setItem('kpNow', JSON.stringify(kp));
   } catch (e) {
     console.error('kp now', e);
-    kp = { at: Date.now() - H + 15 * 60_000, kp: kp?.kp ?? null }; // try again in a quarter of an hour
+    kp = { at: Date.now() - H + 15 * 60_000, kp: kp?.kp ?? null, read: kp?.read ?? kp?.at ?? 0 }; // try again in a quarter of an hour
   } finally { kpBusy = false; }
-  return kp.kp;
+  return kpGood();
 }
 /** How strong the aurora would look here at `k`: 0 (not seen) to 1. */
 export function auroraStrength(k, lat, lon) {

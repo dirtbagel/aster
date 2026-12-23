@@ -137,3 +137,19 @@
   .st-retro .settings .seg :is(button, span) { padding-inline: 4px; font-size: 12px; }
   .st-retro .chip #source-name { display: none; }
 }
+
+/* With the pointer over a narrow window the window's buttons need the row. The source's name used to
+   be squeezed to one letter; now it steps aside whole, leaving the lamp and arrow (screen readers
+   still get it). The dot clock is wider than Core's, so it makes room sooner too. */
+@container main (max-width: 460px) {
+  .st-retro :is(.layout:hover, .top:has(.win-btns:focus-within)) #source-name { position: absolute; width: 1px; opacity: 0; }
+}
+@container main (max-width: 380px) {
+  .st-retro .layout:hover .clock, .st-retro .top-right:has(.win-btns:focus-within) .clock { max-width: 0; padding: 0; opacity: 0; }
+}
+
+/* The docked song may run up to the heart itself, not just to the edge of its larger click area. */
+@media (max-width: 560px) { .st-retro #app.bar-bottom .meta { margin-right: -14px; } }
+/* A sliding title fades at both ends; the fades fall outside the text, so its first and last letters are whole when it rests. */
+.st-retro #app .mq-on { margin-left: -8px; padding-left: 8px; }
+.st-retro #app .mq-on > .mq-in { padding-right: 24px; }

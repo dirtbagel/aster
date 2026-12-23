@@ -136,8 +136,9 @@ pub fn spawn(app: AppHandle) {
             .ok()
             .map(|n| n.get() as u32);
         let mut last_game: Option<Option<Game>> = None;
-        let mut game_at = Instant::now() - Duration::from_secs(60);
-        let mut slow_at = Instant::now() - Duration::from_secs(60);
+        // None until the first time. (Counting back from now fails in the first minute after the PC starts.)
+        let mut game_at: Option<Instant> = None;
+        let mut slow_at: Option<Instant> = None;
         let mut slow: (Option<u64>, Option<(f64, f64)>) = (None, None);
         let mut gpu_last: Option<(f64, f64)> = None;
         let mut tick: u64 = 0;
@@ -160,8 +161,8 @@ pub fn spawn(app: AppHandle) {
             tick += 1;
             // The game check runs whatever page is open: the rest of the app
             // (Last played, the glow pausing while you play) depends on it.
-            if game_at.elapsed() >= GAME_EVERY {
-                game_at = Instant::now();
+            if game_at.is_none_or(|t| t.elapsed() >= GAME_EVERY) {
+                game_at = Some(Instant::now());
                 let g = find_game().or_else(fullscreen_game);
                 if last_game.as_ref() != Some(&g) {
                     let _ = app.emit("game", g.clone());
@@ -247,15 +248,17 @@ pub fn spawn(app: AppHandle) {
                 l.sample(&mut s);
             }
             // Uptime and drive space change slowly: read them every 30 seconds.
-            if slow_at.elapsed() >= Duration::from_secs(30) {
-                slow_at = Instant::now();
+            if slow_at.is_none_or(|t| t.elapsed() >= Duration::from_secs(30)) {
+                slow_at = Some(Instant::now());
                 if let Some(p) = pc.as_mut() {
                     slow = p.sample();
                 }
             }
             {
                 let (uptime, drive) = slow;
-                s.uptime_s = uptime.map(|u| u + slow_at.elapsed().as_secs()).unwrap_or(0);
+                s.uptime_s = uptime
+                    .map(|u| u + slow_at.map_or(0, |t| t.elapsed().as_secs()))
+                    .unwrap_or(0);
                 if let Some((free_gb, free_pct)) = drive {
                     s.drive = Some((100.0 - free_pct).clamp(0.0, 100.0));
                     s.drive_free_gb = Some(free_gb);

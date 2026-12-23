@@ -254,7 +254,8 @@ fn run(app: AppHandle, rx: Receiver<Cmd>, teller: Teller) {
     let mut target = String::new();
     // Devices and sessions come and go (headphones plugged in, an app starting
     // to play), so look them up again now and then.
-    let mut scan_at = Instant::now() - Duration::from_secs(60);
+    // None: due now. (Counting back from now fails in the first minute after the PC starts.)
+    let mut scan_at: Option<Instant> = None;
     let mut last: Option<VolState> = None;
     let mut again = true; // look again soon: the first look, or a session just went away
     let mut set_at: Option<Instant> = None;
@@ -276,7 +277,7 @@ fn run(app: AppHandle, rx: Receiver<Cmd>, teller: Teller) {
         }
         let (id, name) = TARGET.lock().map(|t| t.clone()).unwrap_or_default();
         let id = id.to_lowercase();
-        if rescan || id != target || scan_at.elapsed() > SCAN[unseen] {
+        if rescan || id != target || scan_at.is_none_or(|t| t.elapsed() > SCAN[unseen]) {
             target = id;
             watch.clear(); // the old announcements stop before the new ones start
             sessions = app_sessions(&target, &mut watch);
@@ -284,7 +285,7 @@ fn run(app: AppHandle, rx: Receiver<Cmd>, teller: Teller) {
             if let Some(e) = &ep {
                 watch.endpoint(e);
             }
-            scan_at = Instant::now();
+            scan_at = Some(Instant::now());
         }
 
         let mut force = false;
@@ -350,7 +351,7 @@ fn run(app: AppHandle, rx: Receiver<Cmd>, teller: Teller) {
         });
         if read_app.is_none() && !sessions.is_empty() {
             sessions.clear(); // the session went away; rescan next time
-            scan_at = Instant::now() - Duration::from_secs(60);
+            scan_at = None;
             again = true;
         }
         let now = read_app

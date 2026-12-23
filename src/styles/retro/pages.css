@@ -144,3 +144,9 @@
   opacity: .5;
 }
 .st-retro .pg-notes :is(input, textarea)::placeholder, .st-retro .pg-notes [data-placeholder]::before { color: var(--ink3) !important; opacity: 1; }
+
+/* A page's scrolling box used to end where its cards do, which sliced their shadows off in a
+   straight line. It now reaches over the empty margin on both sides; the cards don't move. */
+.st-retro .compact:not(.page-mine) .pages { width: calc(min(100%, var(--col)) + 40px); margin-inline: -20px; padding-inline: 20px; }
+.st-retro .page-settings .pg-settings { margin-inline: -20px; padding-inline: 20px; }
+.st-retro .set-detail { margin-left: -8px; padding-left: 8px; margin-right: -20px; padding-right: 24px; }

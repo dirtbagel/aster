@@ -55,9 +55,8 @@ function heat(n, v) {
 }
 function temps(t) { heat($('tk-cpu'), t?.cpu); heat($('tk-gpu'), t?.gpu); }
 
-const hm = new Intl.DateTimeFormat([], { hour: 'numeric', minute: '2-digit' });
 function clock() {
-  setText($('tk-clock'), hm.format(new Date()));
+  setText($('tk-clock'), new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }));
   // Next tick on the minute.
   setTimeout(clock, 60_000 - (Date.now() % 60_000) + 50);
 }

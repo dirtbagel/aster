@@ -340,7 +340,15 @@ async fn serve(
                 {
                     let mut i = ctl.lock();
                     if i.conns.len() + i.opening >= MAX_CONNS {
-                        continue; // dropped: too many controllers
+                        // Full: the one that has gone longest without pairing or signing in
+                        // makes room, so silent programs can't keep a real controller out.
+                        let silent = i.conns.iter().filter(|(_, c)| c.id.is_none());
+                        let Some(cid) = silent.map(|(cid, _)| *cid).min() else {
+                            continue; // dropped: too many controllers
+                        };
+                        if let Some(c) = i.conns.remove(&cid) {
+                            let _ = c.tx.try_send(Out::Close);
+                        }
                     }
                     i.opening += 1;
                 }

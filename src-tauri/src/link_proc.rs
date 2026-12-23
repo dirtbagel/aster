@@ -127,8 +127,12 @@ impl Proc {
     }
 
     /// Asks Aster Link to say goodbye to the phones and stop; makes sure it has.
-    pub fn stop(mut self) {
-        let _ = self.tx.try_send(json!({ "t": "stop" }).to_string());
+    /// `pause`: it will be back (a game is running), so the phones keep trying.
+    pub fn stop(mut self, pause: bool) {
+        let why = if pause { "pause" } else { "off" };
+        let _ = self
+            .tx
+            .try_send(json!({ "t": "stop", "why": why }).to_string());
         drop(self.tx);
         for _ in 0..20 {
             if matches!(self.child.try_wait(), Ok(Some(_))) {

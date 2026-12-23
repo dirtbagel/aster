@@ -23,13 +23,23 @@ import { extra } from './extras.js';
 const VIEWS = ['sky', 'earth', 'window', 'launches', 'overhead'];
 const TTL = { quakes: 10, storms: 30, iotd: 360, launches: 60, iss: 720, planes: 1.5 }; // minutes
 let view = VIEWS.includes(localStorage.getItem('worldView')) ? localStorage.getItem('worldView') : 'sky';
+// What a good answer looks like. A sign-in page or a half-sent file is a failed download, never
+// "no storms", and it must not replace a good answer kept from before.
+const SHAPE = {
+  quakes: (d) => Array.isArray(d?.features),
+  storms: (d) => Array.isArray(d?.activeStorms),
+  launches: (d) => Array.isArray(d?.results),
+  iss: (d) => /^1 .+\r?\n\s*2 /m.test(String(d)),
+  planes: (d) => Array.isArray(d?.ac ?? d?.aircraft),
+};
+const readable = (kind, d) => SHAPE[kind]?.(d) ?? d != null;
 const cache = {}; // kind -> { at, data, err }
 // The station's orbit and the launch list are also kept between runs, so
 // restarting Aster never asks again early: CelesTrak asks for one download per
 // update (every few hours), and Launch Library 2 allows 15 requests an hour.
 const KEEP = ['iss', 'launches'];
 for (const k of KEEP) {
-  try { const v = JSON.parse(localStorage.getItem(`worldKeep:${k}`)); if (v?.at && v.data) cache[k] = v; } catch { /* none kept */ }
+  try { const v = JSON.parse(localStorage.getItem(`worldKeep:${k}`)); if (v?.at && readable(k, v.data)) cache[k] = v; } catch { /* none kept */ }
 }
 let place = null;
 
@@ -41,7 +51,8 @@ function get(kind) {
   // Planes depend on where you are, so a new place starts a new entry.
   const key = kind === 'planes' ? `planes@${place.lat},${place.lon}` : kind;
   const c = cache[key];
-  if (c && Date.now() - c.at < TTL[kind] * 60_000) return Promise.resolve(c);
+  const age = c ? Date.now() - c.at : Infinity;
+  if (age > -60_000 && age < TTL[kind] * 60_000) return Promise.resolve(c); // one from the future (the PC's clock was put back) is asked for again
   return (pending[key] ??= fetchKind(kind, key, c).finally(() => { delete pending[key]; }));
 }
 async function fetchKind(kind, key, c) {
@@ -49,6 +60,7 @@ async function fetchKind(kind, key, c) {
     const data = kind === 'iotd'
       ? iotdItems(await invoke('news_fetch', { url: 'https://www.nasa.gov/feeds/iotd-feed/' }))
       : await invoke('world_get', { what: kind, lat: place?.lat ?? 0, lon: place?.lon ?? 0 }); // space pictures need no place
+    if (!readable(kind, data)) throw 'The service sent something Aster couldn’t read.';
     cache[key] = { at: Date.now(), data };
     if (KEEP.includes(key)) {
       try { localStorage.setItem(`worldKeep:${key}`, JSON.stringify(cache[key])); } catch { /* full: kept for this run only */ }
@@ -86,14 +98,15 @@ function moonName(phase) {
   return names[Math.round(phase * 8) % 8];
 }
 function nextFullMoon(from) {
-  // Step forward a day at a time to the phase nearest 0.5.
-  let best = null;
-  for (let d = 0; d < 31; d++) {
-    const t = new Date(from.getTime() + d * 86_400_000);
-    const p = SunCalc.getMoonIllumination(t).phase;
-    if (!best || Math.abs(p - 0.5) < best.diff) best = { t, diff: Math.abs(p - 0.5) };
-  }
-  return best.t;
+  // The moment the phase passes 0.5, looking from the start of today, so a full moon later (or
+  // earlier) today still counts: the quarter of a day it happens in, then narrowed to a minute.
+  const phase = (t) => SunCalc.getMoonIllumination(new Date(t)).phase;
+  const STEP = 6 * 3_600_000;
+  let a = new Date(from.getFullYear(), from.getMonth(), from.getDate()).getTime();
+  for (let k = 0; k < 125 && !(phase(a) < 0.5 && phase(a + STEP) >= 0.5); k++) a += STEP;
+  let b = a + STEP;
+  while (b - a > 60_000) { const m = (a + b) / 2; if (phase(m) < 0.5) a = m; else b = m; }
+  return new Date(b);
 }
 // The station's next pass above 10° in the coming day: rise, peak, set, and its path.
 function issPass(tle, lat, lon) {
@@ -138,8 +151,13 @@ const STARS = (() => {
   return Array.from({ length: 70 }, () => [rnd() * W, rnd() * (HOR - 8), 0.4 + rnd() * 1.1, 0.35 + rnd() * 0.65]);
 })();
 const starsSvg = (o) => o <= 0 ? '' : `<g opacity="${o}">${STARS.map(([x, y, r, a]) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(2)}" fill="#fff" opacity="${a.toFixed(2)}"/>`).join('')}</g>`;
+// The sun, moon and planets cross the south of the sky, or the north of it south of the equator, so
+// the drawing faces whichever way they are.
+const facesNorth = () => place?.lat < 0;
 function skyXY(azFromSouth, alt) {
-  const x = W / 2 + (azFromSouth / Math.PI) * (W / 2 - 20);
+  let a = azFromSouth;
+  if (facesNorth()) a = ((a % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI) - Math.PI;
+  const x = W / 2 + (a / Math.PI) * (W / 2 - 20);
   const y = HOR - (alt / (Math.PI / 2)) * (HOR - 24);
   return [x.toFixed(1), y.toFixed(1)];
 }
@@ -197,12 +215,12 @@ async function renderSky() {
   const moonSub = [mt.rise && mt.rise > now ? `rises ${clock(mt.rise)}` : '', mt.set && mt.set > now ? `sets ${clock(mt.set)}` : ''].filter(Boolean).join(', ');
   body.innerHTML = `
     <div class="wd-sky" style="background: ${sky}">
-      <svg role="img" aria-label="The sky from where you are, facing south" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">
+      <svg role="img" aria-label="The sky from where you are, facing ${facesNorth() ? 'north' : 'south'}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">
         ${(extra('realStars') ? (o) => skyViewStars(now, lat, lon, skyXY, o, W) : starsSvg)(sun.altitude < -12 * Math.PI / 180 ? 1 : dark ? 0.6 : sun.altitude < 0 ? 0.25 : 0)}
         <path d="M20 ${HOR} Q${W / 2} ${-HOR + 48} ${W - 20} ${HOR}" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="1.5" stroke-dasharray="4 6"/>
         <path d="M0 ${HOR} H${W}" stroke="rgba(255,255,255,0.4)"/>
         ${parts.join('')}
-        <text x="14" y="${H - 8}" class="wd-svg-t">E</text><text x="${W / 2 - 4}" y="${H - 8}" class="wd-svg-t">S</text><text x="${W - 24}" y="${H - 8}" class="wd-svg-t">W</text>
+        <text x="14" y="${H - 8}" class="wd-svg-t">${facesNorth() ? 'W' : 'E'}</text><text x="${W / 2 - 4}" y="${H - 8}" class="wd-svg-t">${facesNorth() ? 'N' : 'S'}</text><text x="${W - 24}" y="${H - 8}" class="wd-svg-t">${facesNorth() ? 'E' : 'W'}</text>
       </svg>
     </div>
     <div class="wd-tiles">
@@ -340,9 +358,13 @@ function saveTile(key, src) {
 const tiles = new Map();
 const MAP_Z = 8;
 function mapLayer(lat, lon) {
-  const n = 2 ** MAP_Z;
-  const kmPerTile = 40075 * Math.cos(lat * Math.PI / 180) / n;
-  const size = 1.1 * kmPerTile; // drawing units per tile (110 units = 100 km)
+  if (Math.abs(lat) > 85) return []; // the map's own edge
+  // Map pictures cover less ground toward the poles, so a wider zoom keeps their number down.
+  let z = MAP_Z;
+  const sizeAt = (zoom) => 1.1 * 40075 * Math.cos(lat * Math.PI / 180) / 2 ** zoom; // drawing units per tile (110 units = 100 km)
+  while (z > 3 && sizeAt(z) < 50) z--;
+  const n = 2 ** z;
+  const size = sizeAt(z);
   const fx = (lon + 180) / 360 * n;
   const lr = lat * Math.PI / 180;
   const fy = (1 - Math.log(Math.tan(lr) + 1 / Math.cos(lr)) / Math.PI) / 2 * n;
@@ -352,7 +374,7 @@ function mapLayer(lat, lon) {
     for (let tx = Math.floor(fx - reach); tx <= Math.floor(fx + reach); tx++) {
       if (ty < 0 || ty >= n) continue;
       const wx = ((tx % n) + n) % n;
-      out.push({ key: `${MAP_Z}/${wx}/${ty}`, x: 120 + (tx - fx) * size, y: 120 + (ty - fy) * size, size });
+      out.push({ key: `${z}/${wx}/${ty}`, x: 120 + (tx - fx) * size, y: 120 + (ty - fy) * size, size });
     }
   }
   return out;

@@ -85,8 +85,14 @@ export function vizUpdate() {
   if (isCore()) vizNext();
 }
 window.addEventListener('aster:style', () => vizUpdate());
+// Levels come about 30 times a second while there is sound, and one last frame of zeros when it
+// stops. If they just end (listening failed), the bars settle instead of standing still.
+const VIZ_LOST_MS = 1000;
+let vizLost = 0;
 export function vizFrame(levels) {
   if (!vizRunning) return;
+  clearTimeout(vizLost);
+  if (levels.some((v) => v > 0)) vizLost = setTimeout(() => vizFrame(new Array(levels.length).fill(0)), VIZ_LOST_MS);
   if (!isCore()) { retroVizFrame(levels.map((v) => v / 255), isGaming()); return; } // Retromorphism has a visualizer of its own
   moodListen(levels); // Song mood's guess for songs Spotify can't describe (song-mood.js)
   if (levels.length !== vizTarget.length) vizTarget = new Float32Array(levels.length);

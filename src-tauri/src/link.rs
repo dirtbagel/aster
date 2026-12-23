@@ -390,7 +390,7 @@ pub fn start(app: &AppHandle) -> Result<(), String> {
         i.starting = false;
         i.proc = Some(r?);
         i.error = None;
-        !i.saved.on || i.paused
+        (!i.saved.on || i.paused).then_some(i.saved.on)
     };
     // The list of phones may have changed while it was starting.
     let now = devices(app);
@@ -398,14 +398,14 @@ pub fn start(app: &AppHandle) -> Result<(), String> {
         link.send(&json!({ "t": "forget", "id": d.id }));
     }
     // Switched off, or a game began, while it was starting: it doesn't get to stay.
-    if unwanted {
-        stop(app);
+    if let Some(back_later) = unwanted {
+        stop(app, back_later);
     }
     Ok(())
 }
 
 /// Stops Aster Link if it runs. The switch is left as it is.
-pub fn stop(app: &AppHandle) {
+pub fn stop(app: &AppHandle, pause: bool) {
     let link = app.state::<Link>();
     let p = {
         let mut i = link.lock();
@@ -419,7 +419,7 @@ pub fn stop(app: &AppHandle) {
     crate::viz::BELL.ring();
     if let Some(p) = p {
         crate::link_watch::stopping(&link, p.pid);
-        p.stop();
+        p.stop(pause);
     }
     emit_state(app);
 }
@@ -430,7 +430,7 @@ pub fn shut(app: &AppHandle) {
     let link = app.state::<Link>();
     link.lock().saved.on = false;
     save(app, &link);
-    stop(app);
+    stop(app, false);
 }
 
 /// Turns the link off: saves the switch, stops it and removes the firewall rule

@@ -16,7 +16,8 @@ import SunCalc from 'suncalc';
 import { invoke } from '@tauri-apps/api/core';
 import { esc, readJson } from './util.js';
 import { issPass, worldGet, clock, day } from './world.js';
-import { magLat, nextShower, reachAt } from './sky-sums.js';
+import { magLat, reachAt } from './sky-sums.js';
+import { comingShower, nightsTo } from './sky-events.js';
 import { ensurePlace } from './weather.js';
 import { isGaming } from './launcher.js';
 import { notice, pref } from './notice.js';
@@ -115,11 +116,9 @@ async function check() {
   }
 
   if (pref('skyMeteors', true) && dark(now, p)) {
-    const s = nextShower(p.lat);
-    const today = new Date(); today.setHours(0, 0, 0, 0);
     // The peak night, from dusk until dawn the next morning.
-    const night = s && (s.at.getTime() === today.getTime() || (s.at.getTime() === today.getTime() - 86_400_000 && new Date().getHours() < 12));
-    if (night && once(`meteor:${s.name}:${s.at.getFullYear()}`)) {
+    const s = comingShower(p.lat);
+    if (s && nightsTo(s) === 0 && once(`meteor:${s.name}:${s.at.getFullYear()}`)) {
       const moon = Math.round(SunCalc.getMoonIllumination(new Date()).fraction * 100);
       notice({
         id: 'meteor', kind: 'meteor', label: 'Meteor shower',
@@ -151,9 +150,9 @@ export async function skyCardHtml(head) {
     const ps = await nextPass(p).catch(() => null);
     rows.push(['Station', ps ? `${clock(ps.start)}${ps.start - Date.now() > 20 * 3_600_000 ? ` ${day(ps.start)}` : ''}` : 'No pass today', ps ? `up to ${Math.round(ps.peak)}°${ps.dark ? ', in the dark' : ', in daylight'}` : '']);
   }
-  const s = nextShower(p.lat);
+  const s = comingShower(p.lat);
   if (s) {
-    const days = Math.round((s.at - new Date(new Date().toDateString())) / 86_400_000);
+    const days = nightsTo(s);
     rows.push(['Meteors', s.name, days === 0 ? 'peak tonight' : days === 1 ? 'peak tomorrow night' : `peak ${day(s.at)}`]);
   }
   const a = await auroraTonight(p).catch(() => null);

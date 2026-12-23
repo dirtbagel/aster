@@ -327,8 +327,23 @@ impl Hub {
             if d.is_none() {
                 i.gate.strike(ip, now);
             }
-            if let (Some(d), Some(p)) = (&d, i.phones.get_mut(&conn)) {
-                p.device = Some(d.id.clone());
+            if let Some(d) = &d {
+                // A phone that keeps losing its Wi-Fi leaves dead connections behind. Its newest
+                // two stay (two windows on a tablet), so it can't fill every place by itself.
+                let mut old: Vec<u64> = i
+                    .phones
+                    .iter()
+                    .filter(|(c, p)| **c != conn && p.device.as_ref() == Some(&d.id))
+                    .map(|(c, _)| *c)
+                    .collect();
+                old.sort_unstable();
+                old.pop();
+                for p in old.iter().filter_map(|c| i.phones.get(c)) {
+                    let _ = p.tx.try_send(Out::Close);
+                }
+                if let Some(p) = i.phones.get_mut(&conn) {
+                    p.device = Some(d.id.clone());
+                }
             }
             d
         };
@@ -377,7 +392,8 @@ impl Hub {
         let s = |k: &str| v.get(k).and_then(Value::as_str).unwrap_or("").to_string();
         match s("t").as_str() {
             "stop" => {
-                self.bye("off", |_| true);
+                // "pause": Aster is closing or a game is running, so the phones keep trying.
+                self.bye(if s("why") == "pause" { "pause" } else { "off" }, |_| true);
                 return false;
             }
             "devices" => {
@@ -523,6 +539,45 @@ mod tests {
             }
         }
         out
+    }
+
+    #[test]
+    fn one_phone_keeps_two_places_and_a_pause_says_so() {
+        let now = Instant::now();
+        let (hub, mut aster) = setup();
+        let ip: IpAddr = "192.168.1.30".parse().unwrap();
+        let (ptx, mut first) = mpsc::channel(64);
+        let c = hub.add_phone(ip, ptx);
+        hub.on_aster(r#"{"t":"code"}"#, now);
+        let code = drain(&mut aster)
+            .into_iter()
+            .find(|m| m["t"] == "code")
+            .unwrap()["code"]
+            .as_str()
+            .unwrap()
+            .to_string();
+        let m = json!({ "type": "pair", "code": code, "name": "Pixel" }).to_string();
+        let (r, _) = hub.on_phone(c, &m, now);
+        let paired: Value = serde_json::from_str(&r.unwrap()).unwrap();
+        let hello = json!({ "type": "hello", "key": paired["key"] }).to_string();
+        // Its Wi-Fi drops twice; the old connections never said goodbye.
+        let again = || {
+            let (tx, rx) = mpsc::channel(64);
+            let c = hub.add_phone(ip, tx);
+            assert!(hub.on_phone(c, &hello, now).0.unwrap().contains("ready"));
+            rx
+        };
+        let mut second = again();
+        assert!(!closed(&mut first), "two windows can stay");
+        let mut third = again();
+        assert!(closed(&mut first), "the oldest makes room");
+        assert!(!closed(&mut second));
+        hub.on_aster(r#"{"t":"stop","why":"pause"}"#, now);
+        assert_eq!(texts(&mut third).last().unwrap()["reason"], "pause");
+    }
+
+    fn closed(rx: &mut mpsc::Receiver<Out>) -> bool {
+        std::iter::from_fn(|| rx.try_recv().ok()).any(|o| matches!(o, Out::Close))
     }
 
     #[test]

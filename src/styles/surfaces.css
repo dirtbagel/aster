@@ -173,7 +173,7 @@ h1, .wx-temp, .mp-t { font-feature-settings: 'ss01'; }
 .rm-rest { display: none; }
 @media (min-width: 900px) { .rm-rest { display: inline-flex; } }
 /* Music page: a long title takes two lines before it's cut short */
-.page-music h1 { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; text-wrap: balance; padding-bottom: 0.06em; }
+.page-music h1 { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; text-wrap: balance; overflow-wrap: anywhere; padding-bottom: 0.06em; }
 /* World › Sky: today's daylight as one bar */
 .wd-day { gap: 10px; }
 .wd-dbar { position: relative; height: 14px; border-radius: 99px; box-shadow: inset 0 0 0 1px rgb(var(--w) / 0.08); }

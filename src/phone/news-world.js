@@ -50,8 +50,8 @@ function sky(d) {
 }
 function earth(d) {
   if (!d) return noPlace();
-  const q = d.quakes.length ? d.quakes.map((x) => `<div class="wd-q"><b class="wd-mag" style="--m:${Math.min(1, Math.max(0, (x.mag - 4) / 4)).toFixed(2)}">${x.mag.toFixed(1)}</b><span>${esc(x.place)}</span><em>${esc(x.ago)}</em></div>`).join('') : '<p class="p-muted">No big earthquakes just now.</p>';
-  const s = d.storms.length ? d.storms.map((x) => row(x.name, x.mph ? `${x.mph} mph` : '')).join('') : '<p class="p-muted">No named storms just now.</p>';
+  const q = d.quakes.length ? d.quakes.map((x) => `<div class="wd-q"><b class="wd-mag" style="--m:${Math.min(1, Math.max(0, (x.mag - 4) / 4)).toFixed(2)}">${x.mag.toFixed(1)}</b><span>${esc(x.place)}</span><em>${esc(x.ago)}</em></div>`).join('') : `<p class="p-muted">${d.noQuakes ? 'Earthquakes couldn’t be loaded.' : 'No big earthquakes just now.'}</p>`;
+  const s = d.storms.length ? d.storms.map((x) => row(x.name, x.mph ? `${x.mph} mph` : '')).join('') : `<p class="p-muted">${d.noStorms ? 'Storms couldn’t be loaded.' : 'No named storms just now.'}</p>`;
   return `<section class="p-card"><h3 class="p-card-h">Earthquakes</h3>${q}</section><section class="p-card"><h3 class="p-card-h">Storms</h3>${s}</section>${d.err ? `<p class="p-foot">${esc(d.err)}</p>` : ''}`;
 }
 function launches(d) {

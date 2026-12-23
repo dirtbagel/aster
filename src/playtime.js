@@ -19,6 +19,8 @@ let log = readJson('playLog');
 if (!log || !log.d || typeof log.d !== 'object') log = { d: {}, n: {}, l: {} };
 log.n ??= {};
 log.l ??= {};
+// Time taken off by a clock that was put back, before 2.0.4.
+for (const day of Object.values(log.d)) for (const k of Object.keys(day ?? {})) if (day[k] < 0) delete day[k];
 let now = null;      // { name } while a game runs
 let last = 0;
 let dirty = false;
@@ -34,7 +36,7 @@ export function setPlayKey(fn) { keyOf = fn; }
 function add() {
   const t = Date.now();
   if (now && last && playOn()) {
-    const sec = Math.min(120, (t - last) / 1000); // a sleeping PC doesn't count
+    const sec = Math.max(0, Math.min(120, (t - last) / 1000)); // a sleeping PC doesn't count, nor does a clock put back
     const k = keyOf(now.name);
     const day = (log.d[dayKey(new Date(t))] ??= {});
     day[k] = (day[k] ?? 0) + sec;

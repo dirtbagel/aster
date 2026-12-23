@@ -190,6 +190,8 @@ Each of these can be turned off under Settings › Today and listening › Today
 - `src/styles/`: the main window's styles, loaded in the order `main.js` lists them.
 - `npm run check` (after `npm run build`) opens the built pages in a hidden Edge window with a stand-in for
   Windows and fails if Aster doesn't start or a page or Settings category doesn't open. Every build on GitHub runs it.
+- `npm run check:fixes` (after `npm run build`) does what used to go wrong in bugs that were fixed, so none of
+  them comes back unnoticed. The build runs it too. `node scripts/check-fixes.mjs "seek bar"` runs just one.
 
 ## Music page layouts
 

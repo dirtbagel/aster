@@ -15,7 +15,7 @@ use serde_json::{json, Value};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
-/// The last K index read and when, so the service is asked at most once an hour.
+/// The last K index read and how long it counts for, so the service is asked at most once an hour.
 static KP_NOW: Mutex<Option<(Instant, f64)>> = Mutex::new(None);
 const KP_EVERY: Duration = Duration::from_secs(60 * 60);
 
@@ -40,8 +40,8 @@ pub async fn sky_kp() -> Result<Value, String> {
 /// fallback. Both have changed shape over the years (rows of strings, or objects), so either is read.
 #[tauri::command]
 pub async fn sky_kp_now() -> Result<f64, String> {
-    if let Some((at, v)) = *KP_NOW.lock().map_err(|_| "busy".to_string())? {
-        if at.elapsed() < KP_EVERY {
+    if let Some((until, v)) = *KP_NOW.lock().map_err(|_| "busy".to_string())? {
+        if Instant::now() < until {
             return if v.is_nan() {
                 Err("No reading yet".into())
             } else {
@@ -58,7 +58,7 @@ pub async fn sky_kp_now() -> Result<f64, String> {
             Ok(v) => {
                 if let Some(kp) = latest_kp(&v) {
                     if let Ok(mut g) = KP_NOW.lock() {
-                        *g = Some((Instant::now(), kp));
+                        *g = Some((Instant::now() + KP_EVERY, kp));
                     }
                     return Ok(kp);
                 }
@@ -70,10 +70,7 @@ pub async fn sky_kp_now() -> Result<f64, String> {
     // Remember the miss too, so a service that's down isn't asked again every few minutes.
     if let Ok(mut g) = KP_NOW.lock() {
         if g.is_none() {
-            *g = Some((
-                Instant::now() - KP_EVERY + Duration::from_secs(15 * 60),
-                f64::NAN,
-            ));
+            *g = Some((Instant::now() + Duration::from_secs(15 * 60), f64::NAN));
         }
     }
     Err(last_err)

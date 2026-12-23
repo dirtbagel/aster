@@ -68,6 +68,9 @@ pub fn spawn(app: AppHandle) {
                     failed = (pid, 0);
                 }
                 if capture(&app, pid).is_err() {
+                    // Listening can end part way (a device unplugged): the last levels must not stay up.
+                    let _ = app.emit("viz", vec![0u8; BANDS]);
+                    crate::link::viz(&app, &[0u8; BANDS]);
                     failed.1 = failed.1.saturating_add(1);
                     let secs = 1u64 << (failed.1 - 1).min(5);
                     rest(Duration::from_secs(secs.min(30)), pid);

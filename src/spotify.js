@@ -12,10 +12,20 @@ import { infoTrackChanged } from './songinfo.js';
 // Windows doesn't expose queues. For Spotify, a connected account fills it in.
 
 let queue = null; // { current, items } from Spotify, or null
+// Two songs can share a title, so the artist has to match too. Windows and Spotify may write the
+// artists differently (one name, or all of them), so a shared name is enough, and one that still
+// differs after a few looks is taken to be the same song written another way.
+let artistMiss = 0;
+const names = (s) => String(s ?? '').toLowerCase().split(/\s*(?:,|;|&| feat\.? | x )\s*/).filter(Boolean);
+function sameSong(title, artist) {
+  if (title !== snap?.title) return false;
+  const a = names(artist), b = names(snap.artist);
+  return !a.length || !b.length || artistMiss >= 3 || a.some((n) => b.includes(n));
+}
 let current = null; // { id, uri, title, liked } of Spotify's current track
 let queueError = null;
 export let lastQueueKey = null;
-export function setLastQueueKeyState(v) { lastQueueKey = v; }
+export function setLastQueueKeyState(v) { lastQueueKey = v; artistMiss = 0; }
 export let queueTimer = null;
 export function setQueueTimerState(v) { queueTimer = v; }
 
@@ -51,7 +61,7 @@ export async function loadQueue() {
       // Spotify's API catches up a beat after Windows does. If it still
       // reports the previous song, ask again shortly. (An empty queue is
       // real: DJ mode and some radio stations don't expose one.)
-      soon = Boolean(q.current && snap?.title && q.current !== snap.title);
+      soon = Boolean(q.current && snap?.title && !sameSong(q.current, q.currentArtist));
       queue = q;
       queueError = null;
       queueFails = 0;
@@ -63,8 +73,9 @@ export async function loadQueue() {
     }
     if (cr.status === 'fulfilled') {
       current = cr.value;
+      if (current && current.title === snap?.title && !sameSong(current.title, current.artist)) artistMiss++;
       window.dispatchEvent(new CustomEvent('aster:spotify-current', { detail: current })); // the player's sharper art
-      if (current && snap?.title && current.title !== snap.title) soon = true;
+      if (current && snap?.title && !currentTrack()) soon = true;
     }
     renderQueue();
     renderTrackActions();
@@ -209,7 +220,7 @@ for (const [which, node] of Object.entries(linkEls)) {
 // ---------- Like & add to playlist (Spotify) ----------
 
 // Spotify's idea of the current track, only if it matches what Windows shows.
-export const currentTrack = () => (current && snap?.title === current.title ? current : null);
+export const currentTrack = () => (current && sameSong(current.title, current.artist) ? current : null);
 
 export function renderTrackActions() {
   renderLinks();

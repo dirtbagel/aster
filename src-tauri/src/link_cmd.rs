@@ -8,7 +8,7 @@ use std::sync::atomic::Ordering;
 
 use serde::Serialize;
 use serde_json::{json, Value};
-use tauri::{AppHandle, Manager};
+use tauri::{AppHandle, Emitter, Manager};
 
 use crate::link::{
     claim, copy_in, devices, edit_devices, edit_log, emit_state, exe_path, log, remove_rule,
@@ -130,11 +130,16 @@ pub async fn link_off(app: AppHandle) -> Result<(), String> {
     }
     let held = mine(&app)?;
     let a = app.clone();
-    blocking(move || {
+    blocking(move || shut(&a)).await?;
+    // It's off now. Windows may wait a long time for an answer about the firewall rule, so
+    // whoever asked (a Stream Deck key, say) isn't kept waiting for that.
+    std::thread::spawn(move || {
         let _held = held;
-        turn_off(&a)
-    })
-    .await?
+        if let Err(e) = remove_rule(&app) {
+            let _ = app.emit_to("main", "link-error", json!({ "reason": e }));
+        }
+    });
+    Ok(())
 }
 
 /// Disconnect all and new codes: every phone dropped and its key forgotten, a new code.
@@ -241,7 +246,7 @@ pub fn link_pause(app: AppHandle, paused: bool) -> Result<(), String> {
         i.saved.on
     };
     if paused {
-        stop(&app);
+        stop(&app, true);
     } else if on {
         start(&app)?;
         emit_state(&app);
