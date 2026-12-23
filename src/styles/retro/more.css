@@ -5,7 +5,7 @@
 
 /* ---- over a picture: the words stay light, whichever plastic is on ---- */
 .st-retro :is(.info, .idle:is(.has-pic, .has-art), .lp-hero, .dy-cap) {
-  --w: 255 255 255; --ink: #fff; --ink2: #e2e0da; --ink3: #cfcdc6; --text: #fff; --text-1: #fff; --text-2: #e2e0da; --text-3: #cfcdc6; color: #fff;
+  --w: 255 255 255; --ink: var(--onpic, #fff); --ink2: #e2e0da; --ink3: #cfcdc6; --text: var(--onpic, #fff); --text-1: var(--onpic, #fff); --text-2: #e2e0da; --text-3: #cfcdc6; color: var(--onpic, #fff);
 }
 .st-retro .info { border-radius: 12px; }
 .st-retro .info :is(.stat, .info-close) { border-radius: 8px; }

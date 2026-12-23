@@ -10,12 +10,6 @@
 .st-retro .rail { box-shadow: inset 1px 1px 0 var(--hi), 6px 0 18px -10px var(--lo); }
 .st-retro .rail-mark { position: relative; margin-bottom: 26px; padding-bottom: 10px; }
 .st-retro .rail-mark::after { content: ''; position: absolute; left: -14px; right: -14px; bottom: -14px; height: 16px; background: var(--stripes); }
-.st-retro .rail-item { border-radius: 9px; font-size: 12.5px; font-weight: 500; margin-bottom: 2px; }
-.st-retro .rail-item:hover { background: color-mix(in srgb, var(--well) 45%, transparent); color: var(--ink); }
-.st-retro .rail-item.on, .st-retro .rail-item[data-page="music"].on {
-  background: var(--well); font-weight: 600; box-shadow: inset 0 2px 5px var(--lo), 0 1px 0 var(--hi);
-}
-.st-retro .rail-item.on svg { color: var(--acc2); }
 .st-retro .rail-ind { display: none; }
 .st-retro .is-playing .rail-item[data-page="music"]::after {
   background: var(--acc) !important; box-shadow: 0 0 7px var(--acc), inset 0 0 0 1px rgba(0, 0, 0, .25) !important;
@@ -100,14 +94,6 @@
   width: 40px; height: 40px; border-radius: 8px; background: none !important; box-shadow: none !important; color: var(--lcdink) !important;
 }
 .st-retro .track-actions .ib.small:hover { background: var(--offbar) !important; }
-.xmeter { display: none; }
-.page-music .xmeter { contain: strict; width: 136px; flex: none; display: flex; gap: 4px; align-items: flex-end; height: 54px; margin-right: 10px; }
-.xmeter i {
-  width: 10px; height: 54px;
-  /* a loose cap on each column's last peak, the lit blocks, and the unlit ones */
-  background: linear-gradient(var(--lcdink), var(--lcdink)) 0 calc(56px - var(--pk, 0) * 6px)/100% 4px no-repeat,
-    repeating-linear-gradient(0deg, var(--lcdink) 0 4px, transparent 4px 6px) bottom/100% var(--h) no-repeat, repeating-linear-gradient(0deg, var(--offbar) 0 4px, transparent 4px 6px);
-}
 
 /* ---- keys ---- */
 .st-retro :is(.controls .ib, .play, .db-btn, .mp-play, .mp-edit, .lp-play, .set-btn, .empty-b, .queue .pill-btn) {

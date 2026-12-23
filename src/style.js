@@ -6,6 +6,7 @@
 // the dashboard hears about it through the store the two share. <html> carries the classes the
 // sheets are written against: 'st st-retro' with 'dark' or 'light', and 'st-dull' in Dull mode.
 import { coloursNow, ownKeys, retroVars } from './retro-colours.js';
+import { applyWear } from './retro-wear.js';
 import retroSheet from './styles/retro/index.css?url';
 
 const SHEETS = { retro: retroSheet };
@@ -43,6 +44,8 @@ function apply() {
   for (const t of ['dark', 'light']) root.classList.toggle(t, !isCore() && themeNow() === t);
   paintColours();
   root.classList.toggle('my-keys', style === 'retro' && ownKeys());
+  applyWear(root, style === 'retro', themeNow() === 'light');
+  window.dispatchEvent(new Event('aster:worn')); // what draws with the style's colours takes them again
 }
 const tell = () => window.dispatchEvent(new Event('aster:style'));
 
@@ -58,7 +61,7 @@ export const styleDull = (on) => root.classList.toggle('st-dull', on);
 
 // Another window changed it (null: everything was cleared).
 window.addEventListener('storage', (e) => {
-  if (!['style', 'theme', 'retroColours', 'retroTheme', 'retroAccent', null].includes(e.key)) return;
+  if (!['style', 'theme', 'retroColours', 'retroTheme', 'retroAccent', 'retroWear', null].includes(e.key)) return;
   style = saved();
   apply();
   tell();

@@ -1,0 +1,50 @@
+/* The side panel: a column of real keys. Each is a moulded cap standing in a dark slot, with
+   a dished face, thick sides and its name printed in capitals. Pressing one pushes it down into
+   the slot; the page you are on stays latched down, with its lamp lit. */
+.st-retro .rail {
+  background: linear-gradient(90deg, var(--hi), transparent 3px, transparent calc(100% - 10px), rgb(0 0 0 / .1)), var(--wear, none), var(--grain, none), var(--rail);
+  box-shadow: inset -1px 0 0 var(--edge), inset 1px 1px 0 var(--hi), 6px 0 18px -10px var(--lo);
+}
+.st-retro .rail-item {
+  --fall: 5px; /* how far the cap stands out of its slot */
+  border-radius: 8px; margin: 0 0 5px; padding: 7px 0 6px; color: var(--ink);
+  font-size: 11px; font-weight: 500; letter-spacing: .1px; text-transform: uppercase; translate: 0 0;
+  background: radial-gradient(90% 75% at 50% 38%, rgb(0 0 0 / .055), transparent 78%), var(--wear-key, none), var(--grain, none), linear-gradient(180deg, var(--key), var(--key2));
+  box-shadow: inset 0 1.5px 0 var(--hi), inset 1px 0 0 var(--hi), inset -1px 0 0 rgb(0 0 0 / .1), inset 0 -2px 2px -1px rgb(0 0 0 / .16),
+    0 var(--fall) 0 var(--edge), 0 var(--fall) 0 2px var(--slot), 0 0 0 2px var(--slot), 0 calc(var(--fall) + 1px) 0 2px var(--hi);
+  transition: translate .09s ease-out, box-shadow .09s ease-out, filter .15s;
+}
+.st-retro { --slot: rgb(0 0 0 / .62); }
+.st-retro.light { --slot: oklch(.52 calc(.05 * var(--bt)) var(--bh)); }
+.st-retro .rail-item:hover { background-color: transparent; color: var(--ink); filter: brightness(1.03); }
+.st-retro.dark .rail-item:hover { filter: brightness(1.14); }
+.st-retro .rail-item svg { stroke-width: 1.9; }
+.st-retro .rail-item:hover svg { transform: none; }
+.st-retro .rail-item:active, .st-retro .rail-item.on, .st-retro .rail-item[data-page="music"].on {
+  translate: 0 4px; transform: none; color: var(--ink); font-weight: 600;
+  background: radial-gradient(90% 75% at 50% 38%, rgb(0 0 0 / .1), rgb(0 0 0 / .05)), var(--wear-key, none), var(--grain, none), linear-gradient(180deg, var(--key2), var(--key2));
+  box-shadow: inset 0 2px 5px var(--lo), inset 0 -1px 0 var(--hi), 0 1px 0 var(--edge), 0 -4px 0 2px var(--slot), 0 1px 0 2px var(--slot), 0 2px 0 2px var(--hi);
+}
+.st-retro .rail-item:active { translate: 0 5px; }
+.st-retro .rail-item.on svg { color: var(--acc2); }
+/* the lamp: a small window in the corner of the cap, lit on the key that is down */
+.st-retro .rail-item::before {
+  display: block; left: 7px; right: auto; top: 7px; width: 5px; height: 5px; margin: 0; border-radius: 50%; opacity: 1; transform: none; transition: background .12s;
+  background: rgb(0 0 0 / .28); box-shadow: inset 0 1px 1px rgb(0 0 0 / .4), 0 1px 0 var(--hi);
+}
+.st-retro .rail-item.on::before { background: var(--acc); box-shadow: 0 0 6px var(--acc), inset 0 0 0 1px rgb(0 0 0 / .25); }
+.st-retro.st-dull .rail-item.on::before { box-shadow: inset 0 0 0 1px rgb(0 0 0 / .25); }
+.st-retro .is-playing .rail-item[data-page="music"]::after { background: var(--acc) !important; box-shadow: 0 0 7px var(--acc), inset 0 0 0 1px rgb(0 0 0 / .25) !important; }
+@media (min-width: 900px) {
+  .st-retro .rail-item { padding: 0 14px 0 26px; gap: 12px; font-size: 13.5px; letter-spacing: .3px; margin-bottom: 6px; }
+  .st-retro .rail-item::before { left: 11px; top: 50%; margin-top: -3px; }
+}
+@media (max-height: 740px) { .st-retro .rail-item { --fall: 4px; margin-bottom: 4px; padding: 5px 0 4px; min-height: 0; height: 53px; } }
+@media (max-height: 740px) and (min-width: 900px) { .st-retro .rail-item { height: 42px; padding: 0 14px 0 26px; } }
+@media (max-height: 700px) and (max-width: 899px) { .st-retro .rail-item { padding: 4px 0; } }
+@media (max-height: 700px) { .st-retro .rail-item { --fall: 3px; margin-bottom: 4px; } .st-retro .rail-item:is(.on, :active) { translate: 0 2px; } }
+/* the wide panel's keys keep their names in a short window: they have the room beside the picture */
+@media (max-height: 560px) and (min-width: 900px) { .st-retro .rail-item span { display: inline; } .st-retro .rail-item { height: 34px; min-height: 0; } }
+/* quiet: the keys still go down, all at once */
+@media (prefers-reduced-motion: reduce) { .st-retro :is(.rail-item, .set-cat) { transition: none !important; } }
+.st-retro #app.gaming :is(.rail-item, .set-cat) { transition: none !important; }
