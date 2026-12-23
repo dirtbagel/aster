@@ -18,6 +18,7 @@ mod link_watch;
 mod media;
 mod net;
 mod news;
+mod notes;
 mod pins;
 mod plugins;
 mod seen;
@@ -250,6 +251,8 @@ fn main() {
             news::news_fetch,
             news::news_image,
             news::news_open,
+            notes::notes_save,
+            notes::notes_folder,
             world::world_get,
             world::world_image,
             sky::sky_kp,

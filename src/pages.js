@@ -2,15 +2,13 @@
 import { $, redrawSettings, setText } from './util.js';
 import { sysUpdate } from './pcstats.js';
 import { weatherCheck } from './weather.js';
-import { notesShown } from './notes.js';
-import { newsShown } from './news.js';
-import { worldShown } from './world.js';
 import { mineShown } from './mypage.js';
 import { launcherShown, renderGame } from './launcher.js';
 import { searchOpen } from './search.js';
 import { play } from './sounds.js';
 import './window.js'; // runs before this module (load order: see main.js)
-import { PAGES, booted, flipped, mode, page, setModeState, setPageState } from './state.js';
+import { PAGES } from './page-list.js';
+import { booted, flipped, mode, page, setModeState, setPageState } from './state.js';
 import { el } from './dom.js';
 import { closeMenu, tick } from './player.js';
 import { closePlaylists } from './spotify.js';
@@ -60,7 +58,16 @@ function enterAnim() {
 }
 window.addEventListener('aster:game', applyDull); // applyDull → ambienceUpdate sets .gaming
 
+// Pages whose code loads when they first open.
+const LAZY = {
+  world: () => import('./world.js'),
+};
+// Names from before 2.1 (My page's cards, plugins, Stream Deck) that are now a view of a page.
+const VIEWS = { news: ['world', 'news'] };
+
 export function setPage(p) {
+  let view = null;
+  if (VIEWS[p]) [p, view] = VIEWS[p];
   p = PAGES.includes(p) ? p : 'music';
   const changed = p !== page;
   setPageState(p);
@@ -82,9 +89,10 @@ export function setPage(p) {
   if (changed && booted && !el.app.classList.contains('gaming')) enterAnim();
   requestAnimationFrame(placeRailInd);
   if (p === 'launcher') launcherShown();
-  if (p === 'notes') notesShown();
-  if (p === 'news') newsShown();
-  if (p === 'world') worldShown();
+  LAZY[p]?.().then((m) => {
+    if (view) m.showView(view);
+    if (page === p) m.shown();
+  }, (e) => console.error('page', p, e));
   if (p === 'mine') mineShown();
   updateClocks();
   sysUpdate();

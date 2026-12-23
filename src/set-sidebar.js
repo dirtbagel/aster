@@ -1,11 +1,11 @@
 // Settings › Sidebar: each page with arrows (or drag the handle) to move it, and a switch to hide it.
+import { PAGE_NAMES } from './page-list.js';
 import { el } from './dom.js';
 import { group, svg, sw } from './set-ui.js';
 import { moveRailPage, railHidden, railOrder, railShown, resetRail, setRailHidden } from './sidebar.js';
 import { play } from './sounds.js';
 import { esc } from './util.js';
 
-const PAGE_NAMES = { music: 'Music', weather: 'Weather', pc: 'PC stats', launcher: 'Launcher', notes: 'Notes', news: 'News', world: 'World', mine: 'My page' };
 
 export function sidebarGroups({ redraw }) {
   const ICONS = {};

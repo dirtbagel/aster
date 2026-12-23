@@ -11,7 +11,7 @@ import { flip } from './motion.js';
 import { ensurePlace, iconFor, weatherCheck, weatherNow, wxOf, wxStatus, wxSvg } from './weather.js';
 import { dialRow, gb, mbps, ms, onSys, pct, uptime } from './pcstats.js';
 import { coverFor, gameNow, launch, launcherShown } from './launcher.js';
-import { newsEnsure, newsState, open as openStory, picture } from './news.js';
+import { newsEnsure, newsState, open as openStory, picture } from './news-data.js';
 import { heatHtml } from './listening.js';
 import { recapHtml } from './listen-recap.js';
 import { playCardHtml } from './playtime.js';
@@ -20,7 +20,9 @@ import { skyCardHtml } from './sky-alerts.js';
 import { fillPluginCard, isPluginCard, pluginWantsWeather, syncPluginCards } from './plugin-cards.js';
 import './plugins.css';
 import { clockCard, openDeskClock } from './desk-clock.js';
-import { clock, day, daylight, issPass, moonName, moonSvg, nextFullMoon, until, worldGet, worldPlace, km, ago } from './world.js';
+import { clock, day, issPass, moonName, nextFullMoon, until, worldGet, worldPlace, km, ago } from './world-data.js';
+import { daylight } from './daylight.js';
+import { moonSvg } from './moon-svg.js';
 
 // Every card: which page it comes from, its name, whether it spans both columns.
 const CARDS = {
@@ -32,7 +34,6 @@ const CARDS = {
   'pc-drive': { page: 'pc', group: 'PC stats', name: 'Memory and drive' },
   'game-last': { page: 'launcher', group: 'Launcher', name: 'Last played', wide: true },
   'game-time': { page: 'launcher', group: 'Launcher', name: 'Play time', async: async () => playCardHtml(head) },
-  note: { page: 'notes', group: 'Notes', name: 'A note', wide: true },
   'news-top': { page: 'news', group: 'News', name: 'Top story', wide: true },
   'news-list': { page: 'news', group: 'News', name: 'Headlines', wide: true },
   'world-moon': { page: 'world', group: 'World', name: 'Moon' },
@@ -48,7 +49,7 @@ const CARDS = {
   // A live clock that draws itself (desk-clock.js); a click opens the desk clock.
   clock: { page: 'music', group: 'Today', name: 'Clock', mount: clockCard, open: openDeskClock },
 };
-const DEFAULT = ['wx-now', 'pc-rings', 'world-moon', 'world-launch', 'news-top', 'note', 'game-last'];
+const DEFAULT = ['wx-now', 'pc-rings', 'world-moon', 'world-launch', 'news-top', 'game-last'];
 
 const saved = readJson('myCards');
 let cards = (Array.isArray(saved) ? saved : DEFAULT).filter((id) => CARDS[id] || isPluginCard(id));
@@ -174,16 +175,6 @@ function gameHtml() {
   return head(g.live ? 'Playing now' : 'Last played', 'Launcher') + `<div class="mp-row mp-game"><span class="mp-cover"></span><span class="mp-col"><span class="mp-name">${esc(g.name)}</span><span class="mp-s">${esc([g.dur, g.since].filter(Boolean).join(' · '))}</span></span>${g.g && !g.live ? '<button type="button" class="mp-play">Play</button>' : ''}</div>`;
 }
 
-function noteHtml() {
-  const notes = readJson('notes') ?? [];
-  const n = [...notes].sort((a, b) => (b.edited ?? 0) - (a.edited ?? 0))[0];
-  if (!n) return head('Note', 'Notes') + wait('No notes yet');
-  const title = n.title?.trim() || 'Untitled note';
-  const items = (n.items ?? []).slice(0, 5).map((it) => `<div class="mp-check${it.done ? ' done' : ''}"><span class="mp-box" aria-hidden="true"></span>${esc(it.text)}</div>`).join('');
-  const text = (n.text ?? '').trim();
-  return head(`Note · ${title}`, 'Notes') + (text ? `<p class="mp-note">${esc(text.slice(0, 220))}</p>` : '') + (items ? `<div class="mp-checks">${items}</div>` : '') + (!text && !items ? wait('Empty note') : '');
-}
-
 function newsHtml(id) {
   const { stories, fetchedAt, failed, offline } = newsState();
   if (!stories.length) {
@@ -217,7 +208,7 @@ async function worldHtml(id) {
   if (id === 'world-iss') {
     const t = await worldGet('iss');
     const p = worldPlace();
-    const pass = t.data && p ? issPass(t.data, p.lat, p.lon) : null;
+    const pass = t.data && p ? await issPass(t.data, p.lat, p.lon) : null;
     return head('Space station', 'Sky') + (pass
       ? `<span class="mp-big2">${esc(clock(pass.start))}</span><span class="mp-s">${Math.max(1, Math.round((pass.end - pass.start) / 60_000))} min, up to ${Math.round(pass.peak)}° high${pass.dark ? ', in the dark' : ''}</span>`
       : wait(t.err ?? 'No pass in the next day'));
@@ -249,7 +240,6 @@ function html(id) {
   if (id.startsWith('wx-')) return weatherHtml(id);
   if (id.startsWith('pc-')) return pcHtml(id);
   if (id === 'game-last') return gameHtml();
-  if (id === 'note') return noteHtml();
   if (id.startsWith('news-')) return newsHtml(id);
   return head(CARDS[id].name, '') + wait();
 }
@@ -461,7 +451,6 @@ setInterval(() => {
   refresh('world-');
   refresh('sky-');
   refresh('game-');
-  refresh('note');
   refresh('music-recap');
   refresh('day-'); // the date and the sun times (the forecast itself refreshes it when it changes)
 }, 60_000);

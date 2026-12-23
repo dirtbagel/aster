@@ -175,24 +175,13 @@ export function rest() {
   if (ws && ws.readyState <= 1) { ph.signedIn = false; ws.onclose = null; ws.close(); ws = null; dropCalls(); }
 }
 
-// Something still on its way to the PC when the page hides (a note being saved): the link waits for
-// it, though not for long, as the phone may stop the page at any moment.
-const LAST_WORDS_MS = 4000;
-const lastWords = new Set();
-/** `fn` runs as the page hides, while the link is still open. It may return a promise to wait for. */
-export function beforeRest(fn) { lastWords.add(fn); }
-
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) {
     // Back before the link was let go: the page on screen starts again all the same.
     if (ph.signedIn && ws?.readyState === 1) tell('link', { state: 'in' }); else connect(false);
     return;
   }
-  const left = [...lastWords].map((fn) => fn()).filter(Boolean);
-  if (!left.length) { rest(); return; }
-  clearTimeout(retry);
-  Promise.race([Promise.allSettled(left), new Promise((done) => { setTimeout(done, LAST_WORDS_MS); })])
-    .then(() => { if (document.hidden) rest(); });
+  rest();
 });
 // A connection can die without closing (Wi-Fi gone, the PC asleep). A ping with no answer by the
 // next one means it has, and a new one is tried.

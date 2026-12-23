@@ -1,5 +1,5 @@
 // The twelve bugs fixed in 1.9.1 (check-fixes.mjs).
-import { browser, main, phone, SONG } from './harness.mjs';
+import { main, SONG } from './harness.mjs';
 
 const booted = (p) => p.evaluate(() => document.querySelectorAll('.rail-item.on').length > 0 && document.getElementById('app').className.includes('page-'));
 const T = {};
@@ -12,7 +12,7 @@ T['Damaged saved lists never stop Aster'] = async () => {
     Array.from({ length: 4 }, async () => {
       for (let j; (j = jobs.pop());) {
         const p = await main({ store: { [j[0]]: j[1] }, wait: 700 });
-        for (const pg of ['launcher', 'notes', 'news', 'mine', 'settings'])
+        for (const pg of ['launcher', 'world', 'mine', 'settings'])
           await p.evaluate((x) => document.querySelector(`#rail [data-page="${x}"]`).click(), pg);
         if (!(await p.evaluate(() => document.getElementById('app').classList.contains('page-settings'))) || p.errs.length)
           bad.push(`${j[0]}=${j[1]}: ${p.errs[0] ?? 'dead'}`);
@@ -25,12 +25,12 @@ T['Damaged saved lists never stop Aster'] = async () => {
 T['The good parts of a damaged list survive'] = async () => {
   const p = await main({
     store: {
-      notes: JSON.stringify([null, { id: 'n1', title: 'Keep', text: 'me', items: [null, { text: 'x', done: true }], edited: 5 }]),
-      railHidden: '["news",null]',
+      newsSources: JSON.stringify([null, { url: 'https://keep.example/rss', topic: 'Tech' }]),
+      railHidden: '["pc",null]',
     },
   });
-  const s = await p.evaluate(() => [localStorage.notes, localStorage.railHidden]);
-  return s[0].includes('Keep') && s[0].includes('"x"') && s[1] === '["news"]' ? [] : [JSON.stringify(s)];
+  const s = await p.evaluate(() => [localStorage.newsSources, localStorage.railHidden]);
+  return s[0].includes('keep.example') && s[1] === '["pc"]' ? [] : [JSON.stringify(s)];
 };
 const crcCode = async (p, s) =>
   p.evaluate(async (s2) => {
@@ -75,7 +75,7 @@ T['A failed start puts the old settings back'] = async () => {
     if (localStorage.theme === 'light') {
       const q = Document.prototype.querySelector;
       Document.prototype.querySelector = function (s) {
-        if (s === '.pg-notes') throw new TypeError('boom');
+        if (s === '.pg-mine') throw new TypeError('boom');
         return q.call(this, s);
       };
     }
@@ -101,7 +101,7 @@ T['Setting shortcuts'] = async () => {
   await toKeys(p);
   const keys = () => p.evaluate(() => localStorage.globalKeys ?? '{}');
   await row(p, 'Next song').click();
-  await p.evaluate(() => document.querySelector('#rail [data-page="notes"]').click());
+  await p.evaluate(() => document.querySelector('#rail [data-page="pc"]').click());
   await p.keyboard.press('Control+c');
   if ((await keys()) !== '{}') bad.push('page change: ' + (await keys()));
   await p.evaluate(() => {
@@ -179,42 +179,6 @@ T['Volume when the player goes away'] = async () => {
   await p.mouse.up();
   await p.waitForTimeout(100);
   if ((await sent()).length <= n) bad.push('a new drag does nothing');
-  return bad.concat(p.errs);
-};
-T['A very long note'] = async () => {
-  const bad = [];
-  const notes = [
-    { id: 'a', title: 'Small', text: 'one', items: [], edited: 1 },
-    { id: 'b', title: 'Big', text: 'two', items: [], edited: 1 },
-  ];
-  const p = await main({ store: { notes: JSON.stringify(notes), noteOpen: 'b', page: 'notes' } });
-  await p.evaluate(() => {
-    const t = document.querySelector('.nt-text');
-    t.value = 'x'.repeat(5_300_000);
-    t.dispatchEvent(new Event('input'));
-  });
-  await p.waitForTimeout(700);
-  await p.locator('.nt-tab', { hasText: 'Small' }).click();
-  await p.locator('.nt-text').fill('changed');
-  await p.waitForTimeout(800);
-  const s = JSON.parse(await p.evaluate(() => localStorage.notes));
-  if (s[0].text !== 'changed') bad.push('small note not saved');
-  if (s[1]?.text !== 'two') bad.push('big note lost its last saved text');
-  if (s[0].text === 'changed') {
-    await p.locator('.nt-tab', { hasText: 'Big' }).click();
-    await p.evaluate(() => {
-      const t = document.querySelector('.nt-text');
-      t.value = 'short';
-      t.dispatchEvent(new Event('input'));
-    });
-    await p.waitForTimeout(700);
-    if (JSON.parse(await p.evaluate(() => localStorage.notes))[1].text !== 'short') bad.push('not saved after shortening');
-  }
-  await p.locator('.nt-text').fill('');
-  await p.locator('.nt-text').focus();
-  await p.evaluate(() => document.execCommand('insertText', false, 'y'.repeat(120000)));
-  const len = (await p.locator('.nt-text').inputValue()).length;
-  if (len !== 100000) bad.push('paste kept ' + len);
   return bad.concat(p.errs);
 };
 T['Sleep at the end of the song'] = async () => {
@@ -352,70 +316,4 @@ T['Updates found while hidden or offline'] = async () => {
   if ((await n(p, 'update_install')) !== 1) bad.push('normal start');
   return bad;
 };
-T['A note typed on the phone as it locks'] = async () => {
-  const bad = [];
-  for (const mode of ['ok', 'dead']) {
-    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
-    const p = await ctx.newPage();
-    p.on('pageerror', (e) => bad.push(String(e)));
-    const saves = [];
-    let answer = true,
-      socks = 0,
-      closed = 0;
-    let noteText = 'old';
-    await p.routeWebSocket(/\/link/, (ws) => {
-      socks++;
-      ws.onClose(() => {
-        closed++;
-      });
-      ws.onMessage((m) => {
-        const d = JSON.parse(m);
-        if (d.type === 'hello') ws.send(JSON.stringify({ type: 'ready', name: 'Phone', version: '1' }));
-        if (d.type === 'get')
-          ws.send(
-            JSON.stringify({
-              type: 'data',
-              id: d.id,
-              ok: true,
-              data: d.what === 'notes' ? [{ id: 'n1', title: 'List', text: noteText, items: [], edited: 1 }] : null,
-            }),
-          );
-        if (d.type === 'command' && answer) {
-          saves.push(d.args.text);
-          noteText = d.args.text;
-          ws.send(JSON.stringify({ type: 'result', id: d.id, ok: true }));
-        }
-      });
-    });
-    await p.addInitScript(() => {
-      localStorage.asterLinkKey = 'a'.repeat(64);
-      window.__hidden = false;
-      Object.defineProperty(document, 'hidden', { get: () => window.__hidden });
-      window.__hide = (h) => {
-        window.__hidden = h;
-        document.dispatchEvent(new Event('visibilitychange'));
-      };
-    });
-    await p.goto(`${phone}/phone.html`);
-    await p.waitForTimeout(500);
-    await p.evaluate(() => document.querySelector('[data-go="notes"]').click());
-    await p.waitForTimeout(300);
-    await p.locator('[data-note]').click();
-    await p.locator('.nt-text').fill('typed on the phone');
-    if (mode === 'dead') answer = false;
-    await p.evaluate(() => window.__hide(true));
-    await p.waitForTimeout(mode === 'dead' ? 4600 : 500);
-    if (!closed) bad.push(mode + ': link stayed open');
-    answer = true;
-    await p.evaluate(() => window.__hide(false));
-    await p.waitForTimeout(700);
-    if (saves.at(-1) !== 'typed on the phone' || saves.length !== 1) bad.push(`${mode}: saves ${JSON.stringify(saves)}`);
-    if (!(await p.locator('.pg-notes').innerText()).includes(mode === 'ok' ? 'typed on the phone' : ''))
-      bad.push(mode + ': page ' + (await p.locator('.pg-notes').innerText()));
-    if (mode === 'dead' && !(await p.locator('.nt-text').count())) bad.push('dead: editor gone');
-  }
-  // back within a moment, before the link closes: the page still works
-  return bad;
-};
-
 export default T;

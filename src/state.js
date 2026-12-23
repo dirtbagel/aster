@@ -2,6 +2,7 @@
 // Other modules import these live bindings to read them, and change them only through
 // the set…State functions at the bottom (an imported binding can't be assigned directly).
 import { getName, getVersion } from '@tauri-apps/api/app';
+import { PAGES } from './page-list.js';
 
 // Window and view state used across sections (declared early: some setters run at load).
 export let flipped = false;                                     // album art turned over to song info
@@ -17,7 +18,6 @@ export let nightDim = localStorage.getItem('nightDim') === '1';
 const hourOr = (k, d) => { const n = Number(localStorage.getItem(k) ?? d); return Number.isFinite(n) ? n : d; };
 export let nightFrom = hourOr('nightFrom', 23);
 export let nightTo = hourOr('nightTo', 7);
-export const PAGES = ['music', 'weather', 'pc', 'launcher', 'notes', 'news', 'world', 'mine', 'settings'];
 export let page = PAGES.includes(localStorage.getItem('page')) ? localStorage.getItem('page') : 'music'; // change it with setPage (pages.js)
 export let mode = 1;                                            // 1: the Music page (big art); 3: any other page (player docked)
 // "Aster", or "Aster Sunrise" for test builds.

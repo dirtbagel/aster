@@ -24,7 +24,7 @@ const MAX_VALUE = 4096;          // longer values are caches or pictures, not se
 
 // Never in a code, by group:
 const DENY = new Set([
-  // Private: your notes, which note is open, and what you listen to and play.
+  // Private: notes from before 2.1, and what you listen to and play.
   'notes', 'noteOpen', 'listenLog', 'listenSongs', 'playLog', 'lastGame', 'moods', 'notGames', 'songMoods',
   // Tied to this PC: pinned programs on the Launcher, and the Stream Deck / plugin connection.
   'launch', 'controlOn',
@@ -289,7 +289,7 @@ export function settingsCodeGroup(group, sw) {
   const weather = sw('Include my weather place', () => withWeather, (on) => { withWeather = on; });
   weather.dataset.desc = 'Off: the code leaves out where you are, so it is safe to share.';
   const rows = [
-    row('Copy settings code', 'One line of text with your settings. Paste it into Aster on another PC, or share it. It never has your Spotify sign-in, notes, pinned apps or history.', copy),
+    row('Copy settings code', 'One line of text with your settings. Paste it into Aster on another PC, or share it. It never has your Spotify sign-in, pinned apps or history.', copy),
     weather,
     row('Use a settings code', 'Shows what will change before anything does.'),
     box,

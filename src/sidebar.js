@@ -2,14 +2,13 @@
 // Settings always sits last, on 9. Number keys 1–8 follow the order of the pages
 // that show; a hidden page can still be opened from search (Ctrl+K).
 import { el } from './dom.js';
+import { RAIL_PAGES } from './page-list.js';
+import { readJson } from './util.js';
 
-const RAIL_PAGES = ['music', 'weather', 'pc', 'launcher', 'notes', 'news', 'world', 'mine'];
-
-const read = (k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch { return null; } };
-let order = read('railOrder');
+let order = readJson('railOrder');
 // Keep only known pages, once each, and add any page a newer version brought in.
 order = [...new Set([...(Array.isArray(order) ? order : []).filter((p) => RAIL_PAGES.includes(p)), ...RAIL_PAGES])];
-let hidden = new Set((read('railHidden') ?? []).filter((p) => RAIL_PAGES.includes(p)));
+let hidden = new Set((readJson('railHidden') ?? []).filter((p) => RAIL_PAGES.includes(p)));
 
 export const railOrder = () => [...order];
 export const railHidden = (p) => hidden.has(p);

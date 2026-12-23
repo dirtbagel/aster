@@ -17,8 +17,8 @@ import { addPage, buildNav, go, refresh } from './pages.js';
 import { musicPage } from './music.js';
 import { minePage } from './mine.js';
 import { pcPage, weatherPage } from './info.js';
-import { launcherPage, notesPage } from './games-notes.js';
-import { newsPage, worldPage } from './news-world.js';
+import { launcherPage } from './games.js';
+import { worldPage } from './world.js';
 import { closeMode } from './modes.js';
 import { on, ph } from './state.js';
 import './look.js';
@@ -33,7 +33,7 @@ const code = form.querySelector('#p-code');
 const retryBtn = gate.querySelector('.p-retry');
 
 // Upright, the bar holds Music, My page, Weather and PC stats; the rest are under More.
-for (const p of [musicPage, minePage, weatherPage, pcPage, launcherPage, notesPage, newsPage, worldPage]) addPage(p);
+for (const p of [musicPage, minePage, weatherPage, pcPage, launcherPage, worldPage]) addPage(p);
 buildNav();
 go('music');
 

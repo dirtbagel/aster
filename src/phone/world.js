@@ -1,7 +1,6 @@
-// The phone's News and World pages, from what the PC already fetched for its own pages.
-// News brings headlines and summaries only (no pictures or links, which would make the phone
-// reach the internet). World has the same four views as the desktop's: the sky tonight, the
-// Earth (earthquakes and storms), rocket launches and planes overhead.
+// The phone's World page, from what the PC already fetched for its own: the news, the sky tonight,
+// the Earth (earthquakes and storms), rocket launches and planes overhead. The news brings headlines
+// and summaries only (no pictures or links, which would make the phone reach the internet).
 import { dataPage, empty } from './data-page.js';
 import { moonSvg } from '../moon-svg.js';
 import { esc } from '../util.js';
@@ -16,7 +15,7 @@ let topic = '';
 let stories = [];
 function newsList(box, list) {
   stories = Array.isArray(list) ? list : stories;
-  if (!stories.length) { box.innerHTML = empty('news', 'No headlines yet', 'Open News in Aster on your PC once, and the headlines show here too.'); return; }
+  if (!stories.length) { box.innerHTML = empty('news', 'No headlines yet', 'Open World in Aster on your PC once, and the headlines show here too.'); return; }
   const topics = [...new Set(stories.map((s) => s.topic).filter(Boolean))];
   if (topic && !topics.includes(topic)) topic = '';
   const shown = stories.filter((s) => !topic || s.topic === topic);
@@ -30,11 +29,9 @@ document.addEventListener('click', (e) => {
   topic = c.dataset.topic;
   newsList(c.closest('.p-content'), null);
 });
-export const newsPage = dataPage({ id: 'news', title: 'News', icon: 'news', what: 'news', every: 5 * 60_000, render: newsList });
-
 // ---------- World ----------
-const VIEWS = [['sky', 'Sky'], ['earth', 'Earth'], ['launches', 'Launches'], ['overhead', 'Overhead']];
-let view = 'sky';
+const VIEWS = [['news', 'News'], ['sky', 'Sky'], ['earth', 'Earth'], ['launches', 'Launches'], ['overhead', 'Overhead']];
+let view = 'news';
 const row = (k, v, sub = '') => `<div class="p-row"><span>${esc(k)}</span><b>${esc(v)}</b>${sub ? `<em>${esc(sub)}</em>` : ''}</div>`;
 const noPlace = () => empty('world', 'No place set on the PC', 'Choose your town in Aster on your PC, and World shows here too.');
 
@@ -73,16 +70,18 @@ function overhead(d) {
 const DRAW = { sky, earth, launches, overhead };
 
 export const worldPage = dataPage({
-  id: 'world', title: 'World', icon: 'world', what: 'world', args: () => ({ kind: view }), every: 60_000,
-  render: (box, d) => { box.innerHTML = DRAW[view](d); },
+  id: 'world', title: 'World', icon: 'world', what: () => (view === 'news' ? 'news' : 'world'), args: () => ({ kind: view }), every: 60_000,
+  render: (box, d) => { if (view === 'news') newsList(box, d); else box.innerHTML = DRAW[view](d); },
   head(h, again) {
     h.innerHTML = `<div class="p-tabs" role="tablist">${VIEWS.map(([k, n]) => `<button type="button" role="tab" class="p-tab${k === view ? ' on' : ''}" data-view="${k}" aria-selected="${k === view}">${n}</button>`).join('')}</div>`;
-    h.addEventListener('click', (e) => {
-      const b = e.target.closest('[data-view]');
-      if (!b || b.dataset.view === view) return;
-      view = b.dataset.view;
+    const pick = (v) => {
+      if (v === view) return;
+      view = v;
       for (const t of h.querySelectorAll('.p-tab')) { const on = t.dataset.view === view; t.classList.toggle('on', on); t.setAttribute('aria-selected', String(on)); }
       again();
-    });
+    };
+    h.addEventListener('click', (e) => { const b = e.target.closest('[data-view]'); if (b) pick(b.dataset.view); });
+    // A card on My page opens the view it came from.
+    document.addEventListener('click', (e) => { const g = e.target.closest('[data-world]'); if (g) pick(g.dataset.world); }, true);
   },
 });

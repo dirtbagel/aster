@@ -47,7 +47,7 @@ export async function installUpdate() {
   progress = null;
   closeNotice();
   changed();
-  // Save open notes and anything else waiting to be written: Aster closes next.
+  // Save anything still waiting to be written: Aster closes next.
   window.dispatchEvent(new Event('pagehide'));
   try {
     await invoke('update_install');

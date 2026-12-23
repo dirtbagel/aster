@@ -26,8 +26,6 @@
 .rail-item[data-page="weather"] { --pc: #4f8fe0; }
 .rail-item[data-page="pc"] { --pc: #1fb894; }
 .rail-item[data-page="launcher"] { --pc: #d8409c; }
-.rail-item[data-page="notes"] { --pc: #e0a83a; }
-.rail-item[data-page="news"] { --pc: #ff6b4a; }
 .rail-item[data-page="world"] { --pc: #7b8cff; }
 .rail-item[data-page="mine"] { --pc: #4fd1c5; }
 .rail-item[data-page="settings"] { --pc: rgb(var(--w) / 0.6); }
@@ -53,7 +51,7 @@
 .pages::-webkit-scrollbar { display: none; }
 .pg { display: none; flex: none; }
 .page-weather .pg-weather, .page-settings .pg-settings { display: flex; flex-direction: column; overflow: hidden; padding: 0; }
-.page-launcher .pg-launcher, .page-notes .pg-notes, .page-news .pg-news, .page-world .pg-world, .page-mine .pg-mine { display: flex; flex-direction: column; gap: 16px; }
+.page-launcher .pg-launcher, .page-world .pg-world, .page-mine .pg-mine { display: flex; flex-direction: column; gap: 16px; }
 .pg-title { margin: 0; padding: 16px 16px 4px; font-family: var(--f-display); line-height: 1.1; }
 
 /* Settings: the old menu's rows, laid out as a page */

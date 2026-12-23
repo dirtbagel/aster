@@ -2,7 +2,7 @@
 // debug.js's and last until Aster closes. Other harmless testing tools belong here too.
 import { TEST_WEATHER, debugNow, resetDebug, setDebug, testMoon, testingWeather } from './debug.js';
 import { moonSvg } from './moon-svg.js';
-import { moonName } from './world.js';
+import { moonName } from './world-data.js';
 import { mk } from './util.js';
 
 

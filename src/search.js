@@ -1,23 +1,21 @@
 // Search from anywhere: Ctrl+K (or / when you're not typing) opens one box that
-// finds pages, games, notes, settings and actions. Typing "aster" shows a starfield.
+// finds pages, games, settings and actions. Typing "aster" shows a starfield.
 
 import './search.css';
 import { esc } from './util.js';
 import { coverFor, ensureLibrary, gameLibrary, isGaming, launch } from './launcher.js';
-import { notesList, openNote } from './notes.js';
 import { play } from './sounds.js';
 
 const ICONS = {
   page: '<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/>',
   game: '<path d="M6 9h12a4 4 0 0 1 4 4v1a3 3 0 0 1-5.3 1.9L15 14H9l-1.7 1.9A3 3 0 0 1 2 14v-1a4 4 0 0 1 4-4z"/><path d="M7 12v2M6 13h2M16.5 12.5h.01M18 14h.01"/>',
-  note: '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>',
   setting: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>',
   action: '<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>',
   search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',
 };
 const svg = (k, s = 18) => `<svg aria-hidden="true" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">${ICONS[k]}</svg>`;
-const GROUPS = [['page', 'Pages'], ['game', 'Games'], ['note', 'Notes'], ['setting', 'Settings'], ['action', 'Actions']];
-const LIMIT = { page: 5, game: 6, note: 5, setting: 6, action: 5 };
+const GROUPS = [['page', 'Pages'], ['game', 'Games'], ['setting', 'Settings'], ['action', 'Actions']];
+const LIMIT = { page: 5, game: 6, setting: 6, action: 5 };
 
 let opts = { go() {}, pages: [], settings: [], actions: [] };
 let ov = null, input = null, list = null, results = [], sel = 0, back = null;
@@ -50,7 +48,6 @@ function collect(q) {
   for (const [id, label] of opts.pages) add('page', label, '', q ? best(q, label, id) : 1, () => opts.go(id));
   if (q) {
     for (const g of gameLibrary() ?? []) add('game', g.name, g.source ?? '', best(q, g.name), () => launch(g), g);
-    for (const n of notesList()) add('note', n.title, n.text.slice(0, 60), best(q, n.title, n.text), () => { opts.go('notes'); openNote(n.id); });
     for (const [label, keys, run] of opts.settings) add('setting', label, '', best(q, label, keys), () => { opts.go('settings'); run?.(); });
     for (const [label, keys, run] of opts.actions) add('action', label, '', best(q, label, keys), run);
   }
@@ -119,7 +116,7 @@ function build() {
   ov.setAttribute('aria-modal', 'true');
   ov.setAttribute('aria-label', 'Search');
   ov.innerHTML = `<canvas class="sr-stars" aria-hidden="true"></canvas><div class="sr-card">
-    <label class="sr-bar">${svg('search', 20)}<input class="sr-in" type="text" placeholder="Search pages, games, notes and settings" spellcheck="false" autocomplete="off"
+    <label class="sr-bar">${svg('search', 20)}<input class="sr-in" type="text" placeholder="Search pages, games and settings" spellcheck="false" autocomplete="off"
       role="combobox" aria-expanded="true" aria-controls="sr-list" aria-autocomplete="list" aria-label="Search"><kbd class="sr-k">Esc</kbd></label>
     <div class="sr-list" id="sr-list" role="listbox" aria-label="Results"></div></div>`;
   input = ov.querySelector('.sr-in');

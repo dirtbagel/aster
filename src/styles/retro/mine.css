@@ -28,9 +28,6 @@
 .st-retro .q-thumb, .st-retro .mp-thumb { border-radius: 6px; }
 .st-retro .mp-card:is([data-card="game-last"], [data-card="news-top"]) > .mp-row, .st-retro .mp-card .mp-game { flex: 1; align-items: center; }
 .st-retro .mp-game .mp-cover { width: 60px; height: 82px; border-radius: 6px; box-shadow: 0 0 0 1px var(--edge); }
-.st-retro .mp-check { font-size: 15px; }
-.st-retro .mp-checks { gap: 9px; flex: 1; justify-content: center; }
-.st-retro .mp-box { border-radius: 3px; }
 .st-retro .lp-title { font-weight: 700; letter-spacing: -.02em; }
 
 /* ---- the player in the sidebar, on every other page ---- */

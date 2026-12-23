@@ -8,7 +8,7 @@ server of its own and no tracking. What you put in it stays on your PC.
 
 ## What stays on your PC
 
-- Your settings, notes, checklists, pinned apps, My page layout, news sources and
+- Your settings, history, pinned apps, My page layout, news sources and
   dashboard choices. They are kept in Aster's own folders under your Windows
   user account (%APPDATA% and %LOCALAPPDATA%\Aster-player).
 - If you connect Spotify, its sign-in (access and refresh tokens) is kept in
@@ -83,8 +83,8 @@ no firewall rule.
   (with your clock face and the order of your My page cards), small notices (the
   sleep timer ended, the PC is running hot), and, when the
   phone asks, what the PC already has for Up next, Weather, News (headlines and
-  summaries, no pictures or links), World, PC stats, the Launcher's game names
-  and your Notes. It never sends file paths,
+  summaries, no pictures or links), World, PC stats and the Launcher's game
+  names. It never sends file paths,
   your Spotify sign-in, or anything to a server or the internet; phones fetch
   nothing online through it.
 - What it keeps: each paired phone's name, when it was last seen, and a hash of
@@ -110,7 +110,7 @@ Aster to devices on your home network, which carries a security risk.
 - Most features can be turned off in Settings; then their data isn't fetched.
 - You can disconnect Spotify at any time in Settings.
 - Uninstalling Aster from Windows Settings removes the app; tick "Delete the
-  application data" in the uninstaller to remove your settings and notes too.
+  application data" in the uninstaller to remove your settings and history too.
 - The phone link can be switched off, or removed, in Settings > Network access.
 - The PC sensors add-on can be removed in Settings > PC stats. Uninstalling
   Aster removes its sensor service; PawnIO stays (other apps may use it) and can

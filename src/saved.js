@@ -34,12 +34,6 @@ const RULES = {
   retroColours: (v) => entries(v, (c) => HEX.test(c)),
   moods: (v) => entries(v, (m) => obj(m) && str(m.name)),
   focus: (v) => (obj(v) && num(v.total) && v.total > 0 && (num(v.end) || num(v.left)) ? v : null),
-  notes: list((n) => (obj(n) ? {
-    ...n,
-    title: text(n.title),
-    text: text(n.text),
-    items: (Array.isArray(n.items) ? n.items : []).filter(obj).map((i) => ({ ...i, text: text(i.text), done: Boolean(i.done) })),
-  } : null)),
 };
 
 /** A saved value with any damaged parts taken out: the same text when it's fine, null when it can't be used. */

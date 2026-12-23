@@ -1,4 +1,5 @@
 import { started } from './saved.js'; // first: it checks what is saved before anything reads it
+import './upgrade.js'; // then: settings from an older Aster, brought up to date
 import './style.js'; // the style's sheet, asked for as early as possible
 import '@fontsource/bricolage-grotesque/600.css';
 import '@fontsource/bricolage-grotesque/700.css';
@@ -37,9 +38,6 @@ import { dashOpen, initDashboard } from './dashboard.js';
 import { esc, redrawSettings, toast, trapTab } from './util.js';
 import { showSys, sysHistoryWhen, sysPoint, sysShownWhen, sysUpdate } from './pcstats.js';
 import { weatherCheck, weatherShownWhen } from './weather.js';
-import './notes.js';
-import { newsShownWhen } from './news.js';
-import { worldShownWhen } from './world.js';
 import { initMine, mineWantsSys, mineWantsWeather } from './mypage.js';
 import { initLauncher, setGame } from './launcher.js';
 import { initSearch } from './search.js';
@@ -90,11 +88,9 @@ weatherShownWhen(() => dashOpen() || page === 'weather' || (page === 'mine' && m
 // Sky alerts, the Overhead card and the morning card (they check on their own, only while Aster is seen).
 for (const init of [initDaily, initSkyAlerts, initOverhead]) init({ seen: () => seen, go: (p) => setPage(p) });
 initMine({ go: (p) => setPage(p), shown: () => page === 'mine', wants: () => { sysUpdate(); weatherCheck(); } });
-newsShownWhen(() => page === 'news');
-worldShownWhen(() => page === 'world');
 initLauncher(el.launcher);
 initFocus({ mount: el.topRight });
-// Ctrl+K or / : search pages, games, notes, settings and actions
+// Ctrl+K or / : search pages, games, settings and actions
 const setting = (cat, group) => () => { setPage('settings'); showSetting(cat, group); };
 initSearch({
   go: (p) => setPage(p),
@@ -186,6 +182,8 @@ applyDrag();
 if (locked) setLocked(true);
 setBootedState(true);
 initUpdates();
+// Notes from before 2.1 become text files in Documents (notes-saved.js).
+if (localStorage.getItem('notes') !== null) import('./notes-saved.js').then((m) => m.saveNotes()).catch(console.error);
 // The welcome sound, a moment after start-up so a game already running has been noticed.
 setTimeout(playWelcome, 600);
 

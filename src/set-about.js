@@ -98,7 +98,7 @@ export function aboutGroups({ signal }) {
   }
   const privacy = document.createElement('p');
   privacy.className = 'about-p';
-  privacy.textContent = 'Your settings, notes and pinned apps stay on this PC. Aster has no account and sends no tracking or usage data. '
+  privacy.textContent = 'Your settings, history and pinned apps stay on this PC. Aster has no account and sends no tracking or usage data. '
     + 'It asks the services above only for what a page shows (your weather place, the song playing for song info or Song mood), and only while that page or setting needs it. '
     + 'A connected Spotify account talks to Spotify directly, and its sign-in is stored on this PC. '
     + 'To look for updates, Aster downloads a small file from its GitHub releases when it starts and twice a day; it sends nothing about you. '

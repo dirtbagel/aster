@@ -49,7 +49,7 @@ export function applyDull() {
 // ---------- Window ----------
 
 const win = getCurrentWindow();
-el.close.onclick = () => { window.dispatchEvent(new Event('pagehide')); win.close(); }; // save open notes first
+el.close.onclick = () => { window.dispatchEvent(new Event('pagehide')); win.close(); }; // save what is waiting first
 el.minimize.onclick = () => win.minimize();
 export let pinned = localStorage.getItem('pinned') === '1';
 // Keep on top goes through Aster's own command (seen.rs), which tells Windows directly,

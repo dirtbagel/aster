@@ -1,7 +1,7 @@
-// The World page: five views picked at the top. Only the view on screen
-// fetches or draws anything, and each kind of data is kept for a while
-// (see TTL) so the free services' limits are never reached.
+// The World page: the news and five views of the world, picked at the top. Only the view on screen
+// fetches or draws anything (world-data.js and news-data.js keep what they fetched for a while).
 //
+// - News: headlines from the feeds you choose (news.js).
 // - Sky: the sun, moon and space station from where you are. Sun and moon
 //   come from SunCalc; the station's passes are worked out with satellite.js
 //   from its published orbit.
@@ -12,135 +12,27 @@
 
 import { invoke } from '@tauri-apps/api/core';
 import SunCalc from 'suncalc';
-import * as sat from 'satellite.js';
 import { emptyState, esc, setText } from './util.js';
-import { ensurePlace } from './weather.js';
+import { daylight } from './daylight.js';
 import { moonSvg } from './moon-svg.js';
 import { skyViewStars } from './sky-real.js';
 import { eclipseNow } from './sky-night.js';
 import { extra } from './extras.js';
+import { page } from './state.js';
+import { newsMinute, newsShown } from './news.js';
+import { ago, clock, day, get, issPass, km, latestPicture, locate, moonName, nextFullMoon, picOf, until, valid } from './world-data.js';
 
-const VIEWS = ['sky', 'earth', 'window', 'launches', 'overhead'];
-const TTL = { quakes: 10, storms: 30, iotd: 360, launches: 60, iss: 720, planes: 1.5 }; // minutes
-let view = VIEWS.includes(localStorage.getItem('worldView')) ? localStorage.getItem('worldView') : 'sky';
-// What a good answer looks like. A sign-in page or a half-sent file is a failed download, never
-// "no storms", and it must not replace a good answer kept from before.
-const SHAPE = {
-  quakes: (d) => Array.isArray(d?.features),
-  storms: (d) => Array.isArray(d?.activeStorms),
-  launches: (d) => Array.isArray(d?.results),
-  iss: (d) => /^1 .+\r?\n\s*2 /m.test(String(d)),
-  planes: (d) => Array.isArray(d?.ac ?? d?.aircraft),
-};
-const readable = (kind, d) => SHAPE[kind]?.(d) ?? d != null;
-const cache = {}; // kind -> { at, data, err }
-// The station's orbit and the launch list are also kept between runs, so
-// restarting Aster never asks again early: CelesTrak asks for one download per
-// update (every few hours), and Launch Library 2 allows 15 requests an hour.
-const KEEP = ['iss', 'launches'];
-for (const k of KEEP) {
-  try { const v = JSON.parse(localStorage.getItem(`worldKeep:${k}`)); if (v?.at && readable(k, v.data)) cache[k] = v; } catch { /* none kept */ }
-}
+const VIEWS = ['news', 'sky', 'earth', 'window', 'launches', 'overhead'];
+let view = VIEWS.includes(localStorage.getItem('worldView')) ? localStorage.getItem('worldView') : 'news';
 let place = null;
 
 const box = document.querySelector('.pg-world');
 const body = box.querySelector('.wd-body');
-
-const pending = {}; // kind -> download in progress, so two views never ask twice
-function get(kind) {
-  // Planes depend on where you are, so a new place starts a new entry.
-  const key = kind === 'planes' ? `planes@${place.lat},${place.lon}` : kind;
-  const c = cache[key];
-  const age = c ? Date.now() - c.at : Infinity;
-  if (age > -60_000 && age < TTL[kind] * 60_000) return Promise.resolve(c); // one from the future (the PC's clock was put back) is asked for again
-  return (pending[key] ??= fetchKind(kind, key, c).finally(() => { delete pending[key]; }));
-}
-async function fetchKind(kind, key, c) {
-  try {
-    const data = kind === 'iotd'
-      ? iotdItems(await invoke('news_fetch', { url: 'https://www.nasa.gov/feeds/iotd-feed/' }))
-      : await invoke('world_get', { what: kind, lat: place?.lat ?? 0, lon: place?.lon ?? 0 }); // space pictures need no place
-    if (!readable(kind, data)) throw 'The service sent something Aster couldn’t read.';
-    cache[key] = { at: Date.now(), data };
-    if (KEEP.includes(key)) {
-      try { localStorage.setItem(`worldKeep:${key}`, JSON.stringify(cache[key])); } catch { /* full: kept for this run only */ }
-    }
-  } catch (e) {
-    // Keep showing older data if there is some; try again in a minute.
-    cache[key] = { at: Date.now() - TTL[kind] * 60_000 + 60_000, data: c?.data, err: String(e) };
-  }
-  return cache[key];
-}
-
-// A time of day, or a dash when there is none (the sun doesn't rise or set that day, far north or south).
-const valid = (d) => d != null && !isNaN(new Date(d));
-const clock = (d) => (valid(d) ? new Date(d).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '–');
-const day = (d) => new Date(d).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
-function ago(ms) {
-  const m = Math.max(1, Math.round((Date.now() - ms) / 60_000));
-  if (m < 60) return `${m} min ago`;
-  const h = Math.round(m / 60);
-  return h < 24 ? `${h} h ago` : `${Math.round(h / 24)} d ago`;
-}
-function until(ms) {
-  const m = Math.round((ms - Date.now()) / 60_000);
-  if (m < 0) return 'now';
-  if (m < 60) return `in ${m} min`;
-  const h = Math.floor(m / 60);
-  return h < 48 ? `in ${h} h ${m % 60} min` : `in ${Math.round(h / 24)} days`;
-}
+const newsBox = box.querySelector('.wd-news');
 const tile = (label, value, sub) => `<div class="wd-tile"><span class="wd-l">${esc(label)}</span><span class="wd-v">${esc(value)}</span><span class="wd-s">${esc(sub)}</span></div>`;
 const note = (t) => `<p class="lp-empty">${esc(t)}</p>`;
 
 // ---------- Sky ----------
-function moonName(phase) {
-  const names = ['New moon', 'Waxing crescent', 'First quarter', 'Waxing gibbous', 'Full moon', 'Waning gibbous', 'Last quarter', 'Waning crescent'];
-  return names[Math.round(phase * 8) % 8];
-}
-function nextFullMoon(from) {
-  // The moment the phase passes 0.5, looking from the start of today, so a full moon later (or
-  // earlier) today still counts: the quarter of a day it happens in, then narrowed to a minute.
-  const phase = (t) => SunCalc.getMoonIllumination(new Date(t)).phase;
-  const STEP = 6 * 3_600_000;
-  let a = new Date(from.getFullYear(), from.getMonth(), from.getDate()).getTime();
-  for (let k = 0; k < 125 && !(phase(a) < 0.5 && phase(a + STEP) >= 0.5); k++) a += STEP;
-  let b = a + STEP;
-  while (b - a > 60_000) { const m = (a + b) / 2; if (phase(m) < 0.5) a = m; else b = m; }
-  return new Date(b);
-}
-// The station's next pass above 10° in the coming day: rise, peak, set, and its path.
-function issPass(tle, lat, lon) {
-  const lines = String(tle).trim().split(/\r?\n/).map((l) => l.trim());
-  const i = lines.findIndex((l) => l.startsWith('1 '));
-  if (i < 0 || !lines[i + 1]) return null;
-  const rec = sat.twoline2satrec(lines[i], lines[i + 1]);
-  const obs = { latitude: sat.degreesToRadians(lat), longitude: sat.degreesToRadians(lon), height: 0.2 };
-  const look = (t) => {
-    const pv = sat.propagate(rec, t);
-    if (!pv.position) return null;
-    const ecf = sat.eciToEcf(pv.position, sat.gstime(t));
-    return sat.ecfToLookAngles(obs, ecf);
-  };
-  const now = Date.now();
-  let pass = null;
-  for (let s = 0; s < 86_400; s += 20) {
-    const t = new Date(now + s * 1000);
-    const a = look(t);
-    if (!a) continue;
-    const el = a.elevation * 180 / Math.PI;
-    if (el >= 10) {
-      if (!pass) pass = { start: t, path: [], peak: 0 };
-      pass.path.push({ az: a.azimuth, el: a.elevation });
-      if (el > pass.peak) { pass.peak = el; pass.peakAt = t; }
-      pass.end = t;
-    } else if (pass) break;
-  }
-  if (pass) {
-    // Seen best when it's dark where you are.
-    pass.dark = SunCalc.getPosition(pass.peakAt, lat, lon).altitude < -6 * Math.PI / 180;
-  }
-  return pass;
-}
 // Facing south: east on the left, west on the right, the zenith at the top.
 const W = 520, H = 240, HOR = 210;
 
@@ -234,30 +126,6 @@ async function renderSky() {
     <span class="wd-s wd-credit">Space station orbit: CelesTrak</span>`;
 }
 
-/** Today from midnight to midnight: night, twilight and daylight as one bar, with now marked. */
-export function daylight(now, t) {
-  const mid = new Date(now); mid.setHours(0, 0, 0, 0);
-  const at = (d) => (d instanceof Date && !isNaN(d) ? Math.min(100, Math.max(0, ((d - mid) / 864e5) * 100)) : null);
-  const p = { dawn: at(t.nauticalDawn), rise: at(t.sunrise), gold: at(t.goldenHour), set: at(t.sunset), dusk: at(t.nauticalDusk), now: at(now) };
-  if (p.rise == null || p.set == null) return ''; // polar day or night: nothing to draw
-  const dawn = p.dawn ?? p.rise, dusk = p.dusk ?? p.set, gold = p.gold ?? p.set;
-  const night = '#0b1236', twi = '#3b3f8f', day = '#4f8fe0', goldC = '#f2b24a';
-  const bar = `linear-gradient(90deg, ${night} ${dawn}%, ${twi} ${(dawn + p.rise) / 2}%, ${day} ${p.rise + 3}%, ${day} ${gold}%, ${goldC} ${(gold + p.set) / 2}%, ${twi} ${(p.set + dusk) / 2}%, ${night} ${dusk}%)`;
-  const len = (t.sunset - t.sunrise) / 60_000;
-  const tick = (h) => `<span style="left:${(h / 24) * 100}%">${esc(new Date(2000, 0, 1, h).toLocaleTimeString([], { hour: 'numeric' }))}</span>`;
-  return `<div class="wd-card wd-day">
-    <div class="wd-ch"><span>Daylight today</span><span class="wd-s">${Math.floor(len / 60)} h ${Math.round(len % 60)} min of sun</span></div>
-    <div class="wd-dbar" style="background:${bar}"><i style="left:${p.now}%"></i></div>
-    <div class="wd-dticks">${[0, 6, 12, 18].map(tick).join('')}</div>
-    <div class="wd-dfacts">
-      <span><b>${clock(t.sunrise)}</b>Sunrise</span>
-      <span><b>${t.goldenHour instanceof Date && !isNaN(t.goldenHour) ? clock(t.goldenHour) : '–'}</b>Golden hour</span>
-      <span><b>${clock(t.sunset)}</b>Sunset</span>
-      <span><b>${t.night instanceof Date && !isNaN(t.night) ? clock(t.night) : '–'}</b>Fully dark</span>
-    </div>
-  </div>`;
-}
-
 // ---------- Live Earth ----------
 async function renderEarth() {
   const [q, s] = await Promise.all([get('quakes'), get('storms')]);
@@ -276,39 +144,6 @@ async function renderEarth() {
 }
 
 // ---------- Window ----------
-// NASA's Image of the Day feed (www.nasa.gov). NASA's own pictures are free
-// to use with credit. (The Astronomy Picture of the Day was dropped: many of
-// its pictures belong to their photographers.)
-function iotdItems(feed) {
-  return (feed?.stories ?? []).filter((it) => it.title && it.image).slice(0, 3)
-    .map((it) => ({ title: it.title, explanation: it.summary, url: it.image, date: it.publishedMs ? day(it.publishedMs) : '' }));
-}
-
-// Pictures, kept once downloaded; a failed one is tried again next time.
-const pics = new Map();
-function picOf(src) {
-  if (!pics.has(src)) {
-    const p = invoke('world_image', { url: src }).then((url) => ({ url }), (e) => ({ err: String(e) }));
-    pics.set(src, p);
-    // A new picture each day: keep the last few, not one for every day Aster stays open.
-    while (pics.size > 4) pics.delete(pics.keys().next().value);
-    p.then((r) => { if (r.err) pics.delete(src); });
-  }
-  return pics.get(src);
-}
-// The newest picture that arrives. Now and then one is too big for NASA's server to shrink, or
-// for Aster to keep; the one from the day before is shown then, under its own title and date.
-async function latestPicture() {
-  const { data, err } = await get('iotd');
-  let why = err ?? 'No picture today.';
-  for (const d of data ?? []) {
-    const r = await picOf(d.url);
-    if (r.url) return { ...d, src: r.url };
-    why = r.err;
-  }
-  return { err: why };
-}
-
 async function renderWindow() {
   if (!body.querySelector('.wd-apod')) body.innerHTML = note('Loading the picture…');
   const d = await latestPicture();
@@ -335,14 +170,7 @@ async function renderLaunches() {
   body.innerHTML = `<section class="wd-card"><div class="wd-ch"><span>Upcoming launches</span><span class="wd-s">Times are yours</span></div>${rows.join('') || note(l.err ?? 'No launches listed.')}</section>
     <span class="wd-s wd-credit">Data: Launch Library 2 by The Space Devs</span>`;
 }
-
 // ---------- Overhead ----------
-function km(lat1, lon1, lat2, lon2) {
-  const r = Math.PI / 180;
-  const a = Math.sin((lat2 - lat1) * r / 2) ** 2 + Math.cos(lat1 * r) * Math.cos(lat2 * r) * Math.sin((lon2 - lon1) * r / 2) ** 2;
-  return 12742 * Math.asin(Math.sqrt(a));
-}
-// Map under the radar: OpenStreetMap's own tiles (no key), zoom 8, darkened
 // with CSS. Per OSM's tile policy, tiles are kept for 7 days (here in
 // localStorage) and the attribution stays visible.
 const TILE_DAYS = 7;
@@ -433,33 +261,18 @@ async function renderOverhead() {
   if (svg) fillMap(svg, mapLayer(lat, lon));
 }
 
-// ---------- For My page ----------
-/** One kind of World data, for My page's cards (same cache as the page). */
-export async function worldGet(kind) {
-  place = await ensurePlace();
-  return get(kind);
-}
-export const worldPlace = () => place;
-/** The newest space picture as { title, url (a data URL), key }, or null: NASA's image of the day. */
-export async function spacePicture() {
-  const d = await latestPicture();
-  return d.src ? { title: d.title, url: d.src, key: d.url } : null;
-}
-export { moonName, moonSvg, nextFullMoon, issPass, until, clock, day, km, ago };
-
 // ---------- Switching views ----------
 const RENDER = { sky: renderSky, earth: renderEarth, window: renderWindow, launches: renderLaunches, overhead: renderOverhead };
 const segBtns = [...box.querySelectorAll('.wd-seg button')];
-for (const b of segBtns) b.onclick = () => {
-  if (view === b.dataset.view) return;
-  view = b.dataset.view;
+/** Picks the view to show (and remembers it). */
+export function showView(v) {
+  if (view === v || !VIEWS.includes(v)) return;
+  view = v;
   localStorage.setItem('worldView', view);
   body.innerHTML = note('Loading…'); // don't leave the last view up while this one downloads
-  update();
-};
+}
+for (const b of segBtns) b.onclick = () => { showView(b.dataset.view); shown(); };
 
-let shownNow = () => false;
-export function worldShownWhen(fn) { shownNow = fn; }
 async function update() {
   try { await draw(); } catch (e) { console.error('world', e); body.innerHTML = note('Something went wrong showing this. It will try again in a moment.'); }
 }
@@ -469,12 +282,18 @@ async function draw() {
     b.classList.toggle('on', on);
     b.setAttribute('aria-pressed', String(on));
   }
-  try { place = await ensurePlace(); } catch { body.innerHTML = emptyState('pin', 'Where are you?', "Aster couldn't work out your location. Pick a city under Settings › Weather.", '<button type="button" class="empty-b" data-go="settings">Open Settings</button>'); return; }
+  const news = view === 'news';
+  newsBox.hidden = !news;
+  body.hidden = news;
+  box.classList.toggle('on-news', news);
+  if (news) { newsShown(); return; }
+  try { place = await locate(); } catch { body.innerHTML = emptyState('pin', 'Where are you?', "Aster couldn't work out your location. Pick a city under Settings › Weather.", '<button type="button" class="empty-b" data-go="settings">Open Settings</button>'); return; }
   setText(box.querySelector('.wd-where'), place.name ? `From ${place.name}` : '');
   if (!body.children.length) body.innerHTML = note('Loading…');
   await RENDER[view]();
 }
-export function worldShown() {
+/** The page opened. */
+export function shown() {
   update().then(() => {
     // Fetch the other views in the background so switching to them is quick.
     if (!place) return;
@@ -483,8 +302,10 @@ export function worldShown() {
     });
   });
 }
-// While the page is open: the sky moves each minute, planes every 90 seconds.
+// While the page is open: the sky moves each minute and a half, and so do the planes; the news
+// looks for new stories every 15 minutes.
 setInterval(() => {
-  if (!shownNow() || document.hidden) return;
+  if (page !== 'world' || document.hidden) return;
   if (view === 'sky' || view === 'overhead') update();
+  else if (view === 'news') newsMinute();
 }, 90_000);

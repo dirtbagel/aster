@@ -118,20 +118,6 @@
 .st-retro .pg-launcher .lg-tile .lg-cover { border-radius: 4px; box-shadow: 0 0 0 1px rgb(0 0 0 / .4), 1px 1px 0 1px var(--hi); }
 .st-retro .pg-launcher .lg-tile:hover .lg-cover { transform: none; }
 
-/* a note is a sheet of ruled paper under a clip */
-.st-retro #app .nt-pad {
-  position: relative; border: 0 !important; border-radius: 4px; padding-top: 34px; margin-top: 10px;
-  background: var(--wear, none), linear-gradient(90deg, transparent 0 13px, var(--rule2) 13px 14px, transparent 14px), repeating-linear-gradient(180deg, transparent 0 37px, var(--rule) 37px 38px) 0 60px, var(--paper) !important;
-  box-shadow: 0 0 0 1px rgb(0 0 0 / .22), 1px 2px 0 var(--paper), 1px 2px 0 1px rgb(0 0 0 / .22), 5px 10px 14px -3px var(--cast) !important;
-}
-.st-retro { --paper: #3a3831; --rule: rgb(255 246 220 / .075); --rule2: rgb(255 120 90 / .28); }
-.st-retro.light { --paper: #faf5e6; --rule: rgb(60 90 130 / .14); --rule2: rgb(200 60 40 / .3); }
-.st-retro .nt-pad::before { /* the clip */
-  content: ''; position: absolute; left: 50%; top: -10px; width: 112px; height: 30px; margin-left: -56px; border-radius: 6px 6px 3px 3px;
-  background: radial-gradient(circle at 50% 10px, rgb(0 0 0 / .55) 0 4px, rgb(255 255 255 / .5) 4.5px 5.5px, transparent 6px), linear-gradient(165deg, #f1eee7, #a9a69f 42%, #c9c6be 54%, #85827b);
-  box-shadow: inset 1px 1px 0 rgb(255 255 255 / .7), inset -1px -1px 0 rgb(0 0 0 / .25), 0 0 0 1px rgb(0 0 0 / .4), 3px 5px 5px rgb(0 0 0 / .32);
-}
-
 /* News: the top story's picture is on a screen of its own */
 .st-retro .nw-top { overflow: visible; padding: 21px 21px 0; }
 .st-retro .nw-top .nw-art { border-radius: 6px; box-shadow: var(--frame); }

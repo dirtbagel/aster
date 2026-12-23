@@ -10,7 +10,7 @@ export const waiting = (rows = 3) => `<div class="p-wait" aria-label="Loading">$
 export const empty = (ic, title, hint = '') => `<div class="p-empty">${icon(ic, 30)}<b>${esc(title)}</b>${hint ? `<span>${esc(hint)}</span>` : ''}</div>`;
 
 /**
- * spec: id, title, icon, inBar, what (the get), args() (its arguments), every (ms between asks),
+ * spec: id, title, icon, inBar, what (the get, or a function that names it), args() (its arguments), every (ms between asks),
  * render(box, data) to draw it, and head(box) for anything above (tabs).
  */
 export function dataPage(spec) {
@@ -18,7 +18,7 @@ export function dataPage(spec) {
   async function load() {
     const mine = ++seq;
     try {
-      const data = await get(spec.what, spec.args?.());
+      const data = await get(typeof spec.what === 'function' ? spec.what() : spec.what, spec.args?.());
       if (mine !== seq || !open) return;
       had = true;
       spec.render(box, data);

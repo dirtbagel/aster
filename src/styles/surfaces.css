@@ -15,7 +15,7 @@ body { font-feature-settings: 'ss01', 'cv11'; text-rendering: optimizeLegibility
 /* ---- Cards ---- */
 .glass,
 .mp-card, .pc-card, .pc-net, .pc-rings .dial, .wx-stat, .wx-24, .wx-hours, .wx-days,
-.nw-sources, .nw-top, .nw-list, .wd-tile, .wd-card, .nt-pad, .pg-launcher .launcher, .set-card {
+.nw-sources, .nw-top, .nw-list, .wd-tile, .wd-card, .pg-launcher .launcher, .set-card {
   background: var(--surface);
   border: 1px solid var(--surface-line);
   box-shadow: none;
@@ -260,8 +260,6 @@ button:disabled, button:disabled:hover { cursor: default; transform: none !impor
 .wel-card > :nth-child(4) { animation-delay: .15s; } .wel-card > :nth-child(5) { animation-delay: .2s; }
 .wel-card > :nth-child(6) { animation-delay: .25s; } .wel-card > :nth-child(n+7) { animation-delay: .3s; }
 @media (prefers-reduced-motion: reduce) { .wel-card > * { animation: none; } }
-/* Notes: a note with a checklist keeps its text area snug */
-.nt-pad:has(.nt-items:not(:empty)) .nt-text { min-height: 30px; }
 
 /* Lists inside one surface: rows with hairline dividers */
 .wx-hours { gap: 0; padding: 6px 4px; border-radius: 16px; }

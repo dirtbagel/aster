@@ -119,8 +119,8 @@
   border-radius: 7px;
 }
 
-/* tabs on Notes, News and World: raised keys, the chosen one pressed in with its lamp */
-.st-retro :is(.nt-tab, .nw-src-btn, .nt-add) {
+/* the World page's tabs: raised keys, the chosen one pressed in with its lamp */
+.st-retro :is(.nt-tab, .nw-src-btn) {
   height: 34px; border: 0; border-radius: 8px; font-size: 14px; color: var(--ink); background: var(--face);
   box-shadow: var(--key-s);
 }
@@ -139,11 +139,9 @@
 .st-retro .nw-thumb { background: var(--well); }
 .st-retro .nw-mono { color: var(--ink2) !important; }
 .st-retro .pg-world :is(b, .wd-v) { color: var(--ink); }
-.st-retro .pg-notes input[type=checkbox] { accent-color: var(--acc); }
 .st-retro #app .play:not(.playing):disabled .icon-play, .st-retro #app .play.playing:disabled .icon-pause, .st-retro .db:not(.playing) .db-play:disabled .i-play {
   opacity: .5;
 }
-.st-retro .pg-notes :is(input, textarea)::placeholder, .st-retro .pg-notes [data-placeholder]::before { color: var(--ink3) !important; opacity: 1; }
 
 /* A page's scrolling box used to end where its cards do, which sliced their shadows off in a
    straight line. It now reaches over the empty margin on both sides; the cards don't move. */

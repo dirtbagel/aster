@@ -14,7 +14,7 @@
 .st-retro .is-playing .rail-item[data-page="music"]::after {
   background: var(--acc) !important; box-shadow: 0 0 7px var(--acc), inset 0 0 0 1px rgba(0, 0, 0, .25) !important;
 }
-.st-retro :is(.queue, .mp-card, .db-player, .db-panel, .wx-24, .wx-hours, .wx-days, .wx-stat, .pc-card, .pc-net, .pc-rings .dial, .set-card, .set-cats, .nw-top, .nw-list, .wd-card, .nt-pad, .lp-apps) {
+.st-retro :is(.queue, .mp-card, .db-player, .db-panel, .wx-24, .wx-hours, .wx-days, .wx-stat, .pc-card, .pc-net, .pc-rings .dial, .set-card, .set-cats, .nw-top, .nw-list, .wd-card, .lp-apps) {
   border: 0 !important; background: var(--card) !important; border-radius: 14px;
   box-shadow: var(--plate) !important;
 }

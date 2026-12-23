@@ -15,7 +15,7 @@
 import SunCalc from 'suncalc';
 import { invoke } from '@tauri-apps/api/core';
 import { esc, readJson } from './util.js';
-import { issPass, worldGet, clock, day } from './world.js';
+import { issPass, worldGet, clock, day } from './world-data.js';
 import { magLat, reachAt } from './sky-sums.js';
 import { comingShower, nightsTo } from './sky-events.js';
 import { ensurePlace } from './weather.js';
@@ -73,7 +73,7 @@ let passAt = 0;
 async function nextPass(p) {
   if (pass && pass.end > Date.now() && Date.now() - passAt < 30 * 60_000) return pass;
   const t = await worldGet('iss');
-  pass = t.data ? issPass(t.data, p.lat, p.lon) : null;
+  pass = t.data ? await issPass(t.data, p.lat, p.lon) : null;
   passAt = Date.now();
   return pass;
 }

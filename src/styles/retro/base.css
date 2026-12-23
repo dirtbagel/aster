@@ -36,9 +36,6 @@
 .st .dial-t { background: var(--well); color: var(--ink2); }
 .st :is(.t-ok, .db-dk b.t-ok) { color: var(--ink2); }
 .st .mp-card .wx-icon { color: var(--wx, var(--acc)); }
-.st .mp-box { border-color: var(--acc2, var(--acc)); }
-.st .mp-check.done .mp-box { background: var(--acc2, var(--acc)); }
-.st :is(.mp-check.done) { opacity: .7; }
 
 /* dashboard */
 .st .db { border-color: var(--line); background: var(--ground); font-family: var(--f-text); }

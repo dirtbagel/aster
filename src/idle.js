@@ -8,7 +8,7 @@ import SunCalc from 'suncalc';
 import { calm, el } from './dom.js';
 import { mode, seen, snap } from './state.js';
 import { isGaming } from './launcher.js';
-import { spacePicture } from './world.js';
+import { spacePicture } from './world-data.js';
 import { weatherNow, wxPlace } from './weather.js';
 import { clockPrefs, createClock, refreshClocks } from './clock-faces.js';
 import { eclipseNote } from './sky-night.js';

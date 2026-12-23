@@ -1,8 +1,8 @@
 // The World page in short, for the phone link (1.7): the same sources the PC's World page uses,
-// read through its cache (world.js keeps each kind for a while, so a phone asking never goes over
+// read through its cache (world-data.js keeps each kind for a while, so a phone asking never goes over
 // a service's limits), boiled down to plain numbers and words. Pictures, maps and links stay on the PC.
 import SunCalc from 'suncalc';
-import { ago, clock, day, issPass, km, moonName, nextFullMoon, until, worldGet, worldPlace } from './world.js';
+import { ago, clock, day, issPass, km, moonName, nextFullMoon, until, worldGet, worldPlace } from './world-data.js';
 
 const rad = Math.PI / 180;
 
@@ -15,7 +15,7 @@ async function sky() {
   const t = SunCalc.getTimes(now, lat, lon);
   const ill = SunCalc.getMoonIllumination(now);
   const mt = SunCalc.getMoonTimes(now, lat, lon);
-  const pass = iss.data ? issPass(iss.data, lat, lon) : null;
+  const pass = iss.data ? await issPass(iss.data, lat, lon) : null;
   const full = nextFullMoon(now);
   return {
     place: place.name ?? '',

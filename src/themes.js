@@ -8,7 +8,7 @@
 
 import { contrast, paletteFromImage } from './color.js';
 import { gameNow, coverFor } from './launcher.js';
-import { spacePicture } from './world.js';
+import { spacePicture } from './world-data.js';
 import { pluginList } from './plugins.js';
 import { readJson, toast } from './util.js';
 
