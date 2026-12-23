@@ -178,15 +178,18 @@ document.addEventListener('dragend', () => setOver(0));
 document.addEventListener('drop', (e) => {
   if (!here(e)) return;
   // The page can't see where the files are. WebView2 can, and tells shelf.rs, which answers with 'shelf'.
+  // The message has to be plain text: Tauri's own listener comes first and fails on anything else,
+  // and shelf.rs is then never told.
   const { webview } = window.chrome ?? {};
-  if (webview?.postMessageWithAdditionalObjects) webview.postMessageWithAdditionalObjects({ aster: 'shelf' }, e.dataTransfer.files);
+  if (webview?.postMessageWithAdditionalObjects) webview.postMessageWithAdditionalObjects('aster-shelf', e.dataTransfer.files);
   else toast('Windows’ WebView2 is too old for dropped files. Windows Update brings a newer one.');
   setOver(0);
 });
 listen('shelf', (e) => {
-  const { added, left } = e.payload;
+  const { added, left, nowhere } = e.payload;
   if (added) play('plug');
   if (left) toast(`The shelf holds ${ROOM}. ${left} file${left === 1 ? '' : 's'} didn’t fit.`);
+  else if (nowhere) toast('That isn’t saved on this PC yet. Save it first, then drop it here.');
   look();
 });
 

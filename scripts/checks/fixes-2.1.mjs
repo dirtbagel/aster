@@ -221,7 +221,7 @@ T['The Shelf takes files in, hands them out and lets them go'] = async () => {
   if (!(await p.locator('.held').innerText()).includes('2 files')) bad.push('it does not say how many files are held');
   await drag('drop', '.pg-shelf', ['x.png', 'y.png']);
   const posted = await p.evaluate(() => JSON.stringify(window.__posted));
-  if (posted !== '[[{"aster":"shelf"},2]]') bad.push(`dropped files went as ${posted}`);
+  if (posted !== '[["aster-shelf",2]]') bad.push(`dropped files went as ${posted}`);
   if (await p.locator('.held').count()) bad.push('still waiting after the drop');
   // A press opens, a pull drags and opens nothing.
   await p.locator('.sh-card').first().click();

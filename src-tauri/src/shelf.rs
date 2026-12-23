@@ -62,6 +62,8 @@ struct Dropped {
     added: usize,
     /// How many didn't fit
     left: usize,
+    /// How many have no place on this PC, such as a picture dragged out of a web page
+    nowhere: usize,
 }
 
 static SHELF: Mutex<Option<Vec<String>>> = Mutex::new(None);
@@ -110,19 +112,24 @@ fn edit<T>(app: &AppHandle, change: impl FnOnce(&mut Vec<String>) -> T) -> Resul
 
 /// Puts `new` on the shelf until it is full. A file already there stays where it is.
 fn put(list: &mut Vec<String>, new: Vec<String>) -> Dropped {
-    let (mut added, mut left) = (0, 0);
+    let (mut added, mut left, mut nowhere) = (0, 0, 0);
     for p in new {
-        if p.is_empty() || list.iter().any(|h| h.eq_ignore_ascii_case(&p)) {
-            continue;
-        }
-        if list.len() < ROOM {
+        if p.is_empty() {
+            nowhere += 1;
+        } else if list.iter().any(|h| h.eq_ignore_ascii_case(&p)) {
+            // It stays where it is.
+        } else if list.len() < ROOM {
             list.push(p);
             added += 1;
         } else {
             left += 1;
         }
     }
-    Dropped { added, left }
+    Dropped {
+        added,
+        left,
+        nowhere,
+    }
 }
 
 fn describe(path: &str) -> Item {
@@ -373,6 +380,7 @@ mod tests {
         assert_eq!((d.added, d.left, list.len()), (1, 0, 2));
         let d = put(&mut list, (0..20).map(|i| format!("C:\\{i}")).collect());
         assert_eq!((d.added, d.left, list.len()), (10, 10, ROOM));
+        assert_eq!(put(&mut list, vec![String::new()]).nowhere, 1);
     }
 
     #[test]
