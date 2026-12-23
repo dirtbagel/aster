@@ -64,7 +64,8 @@ const songKey = () => (snap?.active && snap.title ? `${snap.title}|${snap.artist
 const infoTrack = () => (spotify.connected && isSpotify() ? currentTrack() : null);
 
 export function infoTrackChanged() {
-  if (!flipped && !(extra('songDetails') && settled())) return;
+  // A video is looked up only when its card is turned over: what someone watches is not for sending out.
+  if (!flipped && !(extra('songDetails') && settled() && !snap?.video)) return;
   const song = songKey();
   if (!song) { infoKey = null; return renderInfo(); }
   const t = infoTrack();
@@ -94,16 +95,25 @@ function needAlbum(key, t) {
   invoke('spotify_album', { id: t.albumId }).then((r) => { entry.album = r; if (infoKey === key) renderInfo(); }, () => {});
 }
 
+/** The song and artist to look up. A video's title often has both, and words such as "(Official Video)". */
+export function lookUpAs(s) {
+  if (!s.video) return { title: s.title, artist: s.artist ?? '' };
+  const title = s.title.replace(/\s*[([][^)\]]*\b(official|video|audio|lyrics?|visuali[sz]er|hd|hq|4k|mv)\b[^)\]]*[)\]]/gi, '').trim();
+  const [, by, song] = /^(.+?)\s+[-–—]\s+(.+)$/.exec(title) ?? [];
+  return song ? { title: song, artist: by } : { title, artist: (s.artist ?? '').replace(/\s*VEVO$/, '') };
+}
+
 async function fetchInfo(key, t) {
-  const s = snap;
+  const s = snap, as = lookUpAs(s);
   const entry = { info: null, album: null, error: null, loading: true };
   infoCache.set(key, entry);
   // Song info can stay open for days of listening: keep the last 100 songs, not every one.
   while (infoCache.size > 100) infoCache.delete(infoCache.keys().next().value);
   try {
-    entry.info = await invoke('track_info', {
+    // A film or a stream names nobody: there is nothing to ask for.
+    entry.info = s.video && !as.artist ? { features: null, credits: [] } : await invoke('track_info', {
       spotifyId: t?.id ?? null, isrc: t?.isrc ?? null,
-      title: s.title, artist: s.artist ?? '', durationMs: Math.max(0, s.durationMs | 0),
+      ...as, durationMs: Math.max(0, s.durationMs | 0),
     });
   } catch (e) { entry.error = String(e); }
   entry.loading = false;
@@ -204,6 +214,7 @@ function renderInfo() {
     cr.append(dl);
   } else {
     cr.append(h('p', 'info-note', pending ? 'Looking up credits…'
+      : snap.video && !info?.credits?.length && !entry.error ? 'No credits found for this video.'
       : entry.error && !info ? entry.error : 'No credits listed for this song yet.'));
   }
   parts.push(cr);

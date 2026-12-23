@@ -11,6 +11,7 @@ import { spacePicture } from './world-data.js';
 import { isGaming } from './launcher.js';
 import { firstSong, dayKey } from './listening.js';
 import { pref } from './notice.js';
+import { setupOpen } from './setup-page.js';
 
 let seen = () => true;
 let open = false;
@@ -129,7 +130,7 @@ export async function showDaily() {
 
 /** Show the card if it hasn't been shown today and it's past the chosen hour. */
 function check() {
-  if (!dailyOn() || layer || document.hidden || !seen() || isGaming()) return;
+  if (!dailyOn() || layer || setupOpen() || document.hidden || !seen() || isGaming()) return;
   if (new Date().getHours() < pref('dailyHour', 7)) return;
   if (localStorage.getItem('dailyShown') === dayKey()) return;
   showDaily();

@@ -65,6 +65,10 @@ Rules:
 4. **Cards have no drop shadow**, only the `rail-line` hairline; depth comes from the layer order. Only popovers and the art carry a shadow.
 5. **Dull mode** works with either theme and keeps the same layers: it drops the tints, the backdrop and the glow, swaps the page colours to `#9a9aa6`, and the shared surface becomes flat grey (`#1a1a20` dark, `#2c2c33` light).
 
+### Set-up page
+
+One sheet over the window (`src/setup-page.js`): a heading, Settings' own rows in inset groups that scroll, and the buttons always in reach below. It shows on the first start and once after each update, always from the current choices. A row belongs on it only if most people would pick it on day one.
+
 ### Type
 
 - **Bricolage Grotesque** (display): page titles, big numbers (temperature, ring values), the clock.

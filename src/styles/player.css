@@ -134,7 +134,10 @@ button:disabled { opacity: 0.3; cursor: default; }
 .art img.shown { opacity: 1; transform: none; }
 /* A cover too small to fill the frame sharply: at most 1.5x its size, on a blurred fill of itself */
 .art.art-small::before { content: ''; position: absolute; inset: -24px; background: var(--art-fill) center / cover; filter: blur(28px) brightness(.5); }
-.art.art-small img { inset: 0; margin: auto; width: min(100%, var(--art-max)); height: min(100%, var(--art-max)); border-radius: 8px; box-shadow: 0 12px 40px rgba(0,0,0,.45); }
+.art.art-small img:not(.wide) { inset: 0; margin: auto; width: min(100%, var(--art-max)); height: min(100%, var(--art-max)); border-radius: 8px; box-shadow: 0 12px 40px rgba(0,0,0,.45); }
+/* A video's picture is wide: all of it shows, on the same blurred fill */
+.art.art-wide::before { content: ''; position: absolute; inset: -24px; background: var(--art-fill) center / cover; filter: blur(28px) brightness(.5); }
+.art img.wide { inset: 0; margin: auto; width: min(100%, var(--art-max, 100%)); height: auto; border-radius: 0; box-shadow: 0 12px 40px rgba(0,0,0,.45); }
 
 .ib[hidden] { display: none; }
 
@@ -272,7 +275,8 @@ h1 {
 
 /* ---------- Windows volume ---------- */
 .volume { display: flex; align-items: center; }
-.volume[hidden] { display: none; }
+/* No app to set the volume of */
+.volume.none :is(#mute, .vol-slider, .vol-end) { opacity: .3; filter: grayscale(1); cursor: default; pointer-events: none; }
 .vol-btn { flex: none; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; transition: background .2s, color .2s; }
 .vol-btn:hover { background: rgb(var(--w) / 0.12); color: rgb(var(--w)); }
 .vol-btn .cross { display: none; }

@@ -1,6 +1,6 @@
 # Aster privacy policy
 
-Last updated: 21 December 2026
+Last updated: 23 December 2026
 
 Aster is a now-playing and desktop companion app for Windows. This policy says
 what it keeps, what it sends and to whom. In short: Aster has no account, no
@@ -56,6 +56,7 @@ service handles requests under its own privacy policy.
   artist, album and length of the song playing, and with Spotify connected its ISRC
   and Spotify id, to find credits, a cover, tempo, key and feel. Details are looked
   up once a song has played for 5 seconds, not while Aster is hidden or a game runs.
+  A video in a browser is only looked up if you turn its picture over yourself.
   To look them up only when you turn the album cover over, switch off "Look up songs
   as they play" (Settings > Music > Song details). Aster remembers the answers in
   %APPDATA%\Aster-player\song-details.json for 1, 7, 14 or 30 days (30 unless you

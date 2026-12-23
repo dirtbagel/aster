@@ -26,14 +26,14 @@ const MAX_VALUE = 4096;          // longer values are caches or pictures, not se
 // Never in a code, by group:
 const DENY = new Set([
   // Private: notes from before 2.1, and what you listen to and play.
-  'notes', 'noteOpen', 'listenLog', 'listenSongs', 'playLog', 'lastGame', 'moods', 'notGames', 'songMoods',
+  'notes', 'noteOpen', 'listenLog', 'listenSongs', 'playLog', 'lastGame', 'moods', 'notGames', 'songMoods', 'playerApps',
   // Tied to this PC: pinned programs on the Launcher, and the Stream Deck / plugin connection.
   'launch', 'controlOn',
   // Where windows sit, and where you were in the app.
   'dashX', 'dashY', 'page', 'setCat', 'setAt',
   // One-time markers (welcome shown, today's card shown, alerts already sent, invite dismissed)
   // and a running focus timer: they describe this PC's day, not how you like Aster.
-  'welcomed', 'dailyShown', 'skyAlerted', 'pcInviteNo', 'focus', 'wakeFired',
+  'welcomed', 'setupFor', 'dailyShown', 'skyAlerted', 'pcInviteNo', 'focus', 'wakeFired',
   // Saved copies of things fetched from the internet, rebuilt on their own.
   'themePalettes', 'kpCache', 'routeCache', 'mapTiles', 'newsThumbs',
   // This feature's own undo copy, and the mark that a code is being tried (saved.js).
@@ -49,7 +49,7 @@ const denied = (key) => DENY.has(key) || DENY_LIKE.some((r) => r.test(key));
 // Friendly names for the change list; keys not named here are spelled out from their name.
 const NAMES = {
   style: 'Style', retroTheme: 'Retromorphism colours', retroAccent: 'Retromorphism main colour', retroColours: 'Retromorphism colours you changed', retroWear: 'Retromorphism wear', retroViz: 'Retromorphism visualizer', theme: 'Light or dark', dull: 'Dull mode', dullGaming: 'Dull mode while gaming', breath: 'Breathing light',
-  viz: 'Visualizer', vizStyle: 'Visualizer style', vizGrad: 'Visualizer colours', vizInt: 'Visualizer strength',
+  ignoredApps: 'Ignored apps', viz: 'Visualizer', vizStyle: 'Visualizer style', vizGrad: 'Visualizer colours', vizInt: 'Visualizer strength',
   nightDim: 'Dim at night', nightFrom: 'Dim from', nightTo: 'Dim until',
   themePreset: 'Theme', themeSrc: 'Theme colours from', themeWhen: 'When the theme shows', themeMine: 'Your themes',
   dashLayout: 'Dashboard layout', dashPanels: 'Dashboard panels', dashOnTop: 'Dashboard on top',

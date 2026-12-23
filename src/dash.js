@@ -22,7 +22,7 @@ import { invoke } from '@tauri-apps/api/core';
 import { emit } from '@tauri-apps/api/event';
 import { safeListen } from './listen.js';
 import { getCurrentWindow } from '@tauri-apps/api/window';
-import { DEFAULT_PALETTE, paletteFromImage } from './color.js';
+import { DEFAULT_PALETTE, smallCover } from './color.js';
 import { colourEase } from './colour-ease.js';
 import { capLoops } from './loops.js';
 import { LAYOUTS, dashLayout, dashOnTop, dashPanels, isPluginPanel, setDashOnTop } from './dashcfg.js';
@@ -72,10 +72,10 @@ async function showArt(a) {
   const img = $('db-img');
   if (!a?.dataUrl) { img.removeAttribute('src'); root.classList.remove('has-art'); palette = DEFAULT_PALETTE; paint(); return; }
   try {
-    const p = await paletteFromImage(a.dataUrl);
+    const c = await smallCover(a.dataUrl, a.coverInside);
     if (artKey !== a.trackKey) return;
-    palette = p;
-    img.src = a.dataUrl;
+    palette = c.palette;
+    img.src = c.picture;
     root.classList.add('has-art');
     paint();
   } catch { /* keep the last look */ }
@@ -91,7 +91,7 @@ function setLook(l) {
 function progress() {
   const fill = $('db-fill');
   if (!snap?.durationMs) { fill.style.transform = 'scaleX(0)'; return; }
-  const pos = snap.playing ? snap.positionMs + (Date.now() - snap.updatedAtMs) : snap.positionMs;
+  const pos = snap.playing ? snap.positionMs + (Date.now() - snap.updatedAtMs) * (snap.rate ?? 1) : snap.positionMs;
   fill.style.transform = `scaleX(${Math.max(0, Math.min(1, pos / snap.durationMs)).toFixed(4)})`;
 }
 $('db-play').onclick = () => send('playPause');

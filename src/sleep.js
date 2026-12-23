@@ -48,9 +48,9 @@ function changed() {
 }
 
 // Puts the music app's volume back where it was. Only ever that app's: if it has closed, the
-// slider is another app's or the whole PC's by now, and must not jump to this level.
+// slider is another app's by now, and must not jump to this level.
 function putBack(level) {
-  if (vol.available && vol.scope === 'app' && vol.app === fadeApp) setVolume(level);
+  if (vol.available && vol.app === fadeApp) setVolume(level);
 }
 
 function clearTimers() {

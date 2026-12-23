@@ -1,9 +1,10 @@
 //! Volume of the app that's playing (its slider in the Windows volume mixer),
-//! through Core Audio's per-app audio sessions. If that app has no audio
-//! session we can match, it falls back to the Windows master volume.
+//! through Core Audio's per-app audio sessions. Only ever that app's: with no app, or
+//! one that has made no sound yet, there is no volume to set and the slider is greyed out.
 //! Windows announces changes made elsewhere (volume_watch.rs), so they show up here
 //! too; a small thread reads them, and looks by itself only now and then.
 
+use crate::players;
 use crate::volume_watch::{Devices, Teller, Watch};
 use serde::Serialize;
 use std::sync::atomic::Ordering;
@@ -13,9 +14,8 @@ use std::time::{Duration, Instant};
 use tauri::{AppHandle, Emitter, State};
 use windows::core::{Interface, PWSTR};
 use windows::Win32::Foundation::{CloseHandle, ERROR_SUCCESS};
-use windows::Win32::Media::Audio::Endpoints::IAudioEndpointVolume;
 use windows::Win32::Media::Audio::{
-    eConsole, eRender, AudioSessionStateActive, AudioSessionStateExpired, IAudioSessionControl2,
+    eRender, AudioSessionStateActive, AudioSessionStateExpired, IAudioSessionControl2,
     IAudioSessionManager2, IMMDeviceEnumerator, ISimpleAudioVolume, MMDeviceEnumerator,
     DEVICE_STATE_ACTIVE,
 };
@@ -43,8 +43,8 @@ pub(crate) enum Cmd {
     Set {
         level: Option<f32>,
         muted: Option<bool>,
-        /// Whose volume it is meant for (`scope` and `app` of [`VolState`]); None means whichever is there.
-        whose: Option<(String, String)>,
+        /// Whose volume it is meant for (`app` of [`VolState`]).
+        app: Option<String>,
     },
 }
 
@@ -77,8 +77,6 @@ struct VolState {
     available: bool,
     level: f32,
     muted: bool,
-    /// "app" when it's the playing app's own volume, "system" for the master volume.
-    scope: &'static str,
     app: String,
 }
 
@@ -86,7 +84,6 @@ struct VolState {
 pub fn volume_set(
     level: Option<f32>,
     muted: Option<bool>,
-    scope: Option<String>,
     app: Option<String>,
     state: State<Volume>,
 ) -> Result<(), String> {
@@ -94,11 +91,7 @@ pub fn volume_set(
         .0
         .lock()
         .map_err(|e| e.to_string())?
-        .send(Cmd::Set {
-            level,
-            muted,
-            whose: scope.map(|s| (s, app.unwrap_or_default())),
-        })
+        .send(Cmd::Set { level, muted, app })
         .map_err(|e| e.to_string())
 }
 
@@ -119,28 +112,16 @@ fn enumerator() -> Option<IMMDeviceEnumerator> {
     unsafe { CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL).ok() }
 }
 
-fn endpoint() -> Option<IAudioEndpointVolume> {
-    unsafe {
-        let dev = enumerator()?
-            .GetDefaultAudioEndpoint(eRender, eConsole)
-            .ok()?;
-        dev.Activate::<IAudioEndpointVolume>(CLSCTX_ALL, None).ok()
-    }
-}
-
-/// The exe file name and (for Store apps) the app id of a process, lowercased.
+/// A process's program (its full path) and, for Store apps, its app id in small letters.
 fn process_info(pid: u32) -> Option<(String, Option<String>)> {
     unsafe {
         let h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid).ok()?;
         let mut buf = [0u16; 1024];
         let mut len = buf.len() as u32;
-        let exe =
+        let path =
             QueryFullProcessImageNameW(h, PROCESS_NAME_WIN32, PWSTR(buf.as_mut_ptr()), &mut len)
                 .ok()
-                .map(|_| {
-                    let path = String::from_utf16_lossy(&buf[..len as usize]);
-                    path.rsplit('\\').next().unwrap_or("").to_lowercase()
-                });
+                .map(|_| String::from_utf16_lossy(&buf[..len as usize]));
         let mut ilen = buf.len() as u32;
         let aumid = (GetApplicationUserModelId(h, &mut ilen, Some(PWSTR(buf.as_mut_ptr())))
             == ERROR_SUCCESS)
@@ -148,22 +129,8 @@ fn process_info(pid: u32) -> Option<(String, Option<String>)> {
                 String::from_utf16_lossy(&buf[..ilen.saturating_sub(1) as usize]).to_lowercase()
             });
         let _ = CloseHandle(h);
-        Some((exe?, aumid))
+        Some((path?, aumid))
     }
-}
-
-/// Does this process belong to the media source with app id `target` (lowercased)?
-/// Windows gives desktop apps an id like "Spotify.exe" and Store apps one like
-/// "SpotifyAB.SpotifyMusic_zpdnekdrzrea0!Spotify"; browsers use names like "MSEdge".
-fn matches(target: &str, exe: &str, aumid: Option<&str>) -> bool {
-    if aumid == Some(target) {
-        return true;
-    }
-    if target == exe || target.ends_with(&format!("\\{exe}")) {
-        return true;
-    }
-    let stem = exe.strip_suffix(".exe").unwrap_or(exe);
-    stem.len() >= 4 && target.contains(stem)
 }
 
 /// Every live audio session, on any output device, that belongs to the target app.
@@ -174,6 +141,7 @@ fn app_sessions(target: &str, watch: &mut Watch) -> Vec<ISimpleAudioVolume> {
         set_pid(0);
         return out;
     }
+    let folder = players::coded(target).map(|(_, folder)| folder);
     let me = std::process::id();
     unsafe {
         let Some(en) = enumerator() else { return out };
@@ -210,10 +178,10 @@ fn app_sessions(target: &str, watch: &mut Watch) -> Vec<ISimpleAudioVolume> {
                 if pid == 0 || pid == me {
                     continue;
                 }
-                let Some((exe, aumid)) = process_info(pid) else {
+                let Some((path, aumid)) = process_info(pid) else {
                     continue;
                 };
-                if matches(target, &exe, aumid.as_deref()) {
+                if players::matches(target, folder.as_deref(), &path, aumid.as_deref()) {
                     if first_pid == 0 {
                         first_pid = pid;
                     }
@@ -249,7 +217,6 @@ fn set_pid(pid: u32) {
 fn run(app: AppHandle, rx: Receiver<Cmd>, teller: Teller) {
     let mut watch = Watch::new(&teller);
     let _devices = Devices::new(enumerator(), &teller); // for as long as Aster runs
-    let mut ep: Option<IAudioEndpointVolume> = None;
     let mut sessions: Vec<ISimpleAudioVolume> = Vec::new();
     let mut target = String::new();
     // Devices and sessions come and go (headphones plugged in, an app starting
@@ -281,38 +248,18 @@ fn run(app: AppHandle, rx: Receiver<Cmd>, teller: Teller) {
             target = id;
             watch.clear(); // the old announcements stop before the new ones start
             sessions = app_sessions(&target, &mut watch);
-            ep = endpoint();
-            if let Some(e) = &ep {
-                watch.endpoint(e);
-            }
             scan_at = Some(Instant::now());
         }
 
         let mut force = false;
-        if let Ok(Cmd::Set {
-            level,
-            muted,
-            whose,
-        }) = &cmd
-        {
+        if let Ok(Cmd::Set { level, muted, app }) = &cmd {
             // The player may have closed since the page sent this: a level meant for one app
-            // must not land on another, or on the whole PC.
-            let here = if sessions.is_empty() {
-                ("system", "")
-            } else {
-                ("app", name.as_str())
-            };
-            let meant = whose
-                .as_ref()
-                .is_none_or(|(s, a)| (s.as_str(), a.as_str()) == here);
+            // must not land on another.
+            let meant = !sessions.is_empty() && app.as_deref() == Some(name.as_str());
             if meant {
                 set_at = Some(Instant::now());
-            }
-            unsafe {
-                if !meant {
-                    // Nothing is changed; the page is told what is there now.
-                } else if !sessions.is_empty() {
-                    for s in &sessions {
+                for s in &sessions {
+                    unsafe {
                         if let Some(l) = level {
                             let _ = s.SetMasterVolume(l.clamp(0.0, 1.0), std::ptr::null());
                             // Turning it up from muted should be heard.
@@ -324,19 +271,9 @@ fn run(app: AppHandle, rx: Receiver<Cmd>, teller: Teller) {
                             let _ = s.SetMute(*m, std::ptr::null());
                         }
                     }
-                } else if let Some(e) = &ep {
-                    if let Some(l) = level {
-                        let _ = e.SetMasterVolumeLevelScalar(l.clamp(0.0, 1.0), std::ptr::null());
-                        if *l > 0.0 && muted.is_none() {
-                            let _ = e.SetMute(false, std::ptr::null());
-                        }
-                    }
-                    if let Some(m) = muted {
-                        let _ = e.SetMute(*m, std::ptr::null());
-                    }
                 }
             }
-            // An empty set asks for the current state.
+            // An empty set asks for the current state, and one that came too late is told it.
             force = !meant || (level.is_none() && muted.is_none());
         }
 
@@ -345,7 +282,6 @@ fn run(app: AppHandle, rx: Receiver<Cmd>, teller: Teller) {
                 available: true,
                 level: s.GetMasterVolume().ok()?,
                 muted: s.GetMute().ok()?.as_bool(),
-                scope: "app",
                 app: name.clone(),
             })
         });
@@ -354,28 +290,12 @@ fn run(app: AppHandle, rx: Receiver<Cmd>, teller: Teller) {
             scan_at = None;
             again = true;
         }
-        let now = read_app
-            .or_else(|| {
-                ep.as_ref().and_then(|e| unsafe {
-                    Some(VolState {
-                        available: true,
-                        level: e.GetMasterVolumeLevelScalar().ok()?,
-                        muted: e.GetMute().ok()?.as_bool(),
-                        scope: "system",
-                        app: String::new(),
-                    })
-                })
-            })
-            .unwrap_or_else(|| {
-                ep = None;
-                VolState {
-                    available: false,
-                    level: 0.0,
-                    muted: false,
-                    scope: "system",
-                    app: String::new(),
-                }
-            });
+        let now = read_app.unwrap_or_else(|| VolState {
+            available: false,
+            level: 0.0,
+            muted: false,
+            app: String::new(),
+        });
         if force || last.as_ref() != Some(&now) {
             let _ = app.emit("volume", now.clone());
             last = Some(now);
