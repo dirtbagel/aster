@@ -1,6 +1,7 @@
-// Retromorphism's own sounds (2.0.1): key switches, a tape deck's keys, relays and the plain
-// beeps of an early computer's speaker. All made on the spot (sound-kit.js), like Aster Core's,
-// and named the same, so whatever plays a sound needn't know which style is on.
+// Retromorphism's own sounds: recordings of real keys and switches (retro-clicks.js), with the
+// style's first clicks, made in code, laid quietly under them for a rounder knock. No beeps. Named as Aster Core's are, so whatever plays a sound needn't know which style is on;
+// any that is missing here (the timer's chime) is Core's.
+import { strike } from './retro-clicks.js';
 import { noise, tone, vary } from './sound-kit.js';
 
 // A burst of noise through one band: the body of every knock and clack here.
@@ -26,63 +27,43 @@ function thunk(out, t, v) {
   knock(out, t, { f: 620, type: 'lowpass', gain: v * 3.4, len: 0.045 });
   tone(out, t, { f: vary(128, 0.04), len: 0.11, gain: v * 1.9, attack: 0.001, glide: 0.5 });
 }
-// The small speaker: a square wave with its edges rounded off by the cardboard cone.
-function speaker(out) {
-  const cone = out.context.createBiquadFilter();
-  cone.type = 'lowpass';
-  cone.frequency.value = 2300;
-  cone.connect(out);
-  return cone;
+
+// How loud the recording is. Kept low: these should be felt more than noticed.
+const LOUD = 1;
+// What lies under each: [thunk, clack, the clack's pitch, how long after the thunk it comes]
+const UNDER = {
+  deckDown: [0.5, 0.36, 0.8, 0.03], deckUp: [0, 0.2, 1.1, 0],
+  latchDown: [0.18, 0.45, 0.95, 0], latchUp: [0, 0.18, 1.3, 0],
+  keyDown: [0, 0.45, 1, 0], keyUp: [0, 0.14, 1.35, 0],
+  slideOn: [0.25, 0.45, 1.2, 0.02], slideOff: [0.3, 0.4, 1.05, 0.02],
+};
+function hit(out, t, v, kind, pitch = 1) {
+  const [low, high, note, after] = UNDER[kind];
+  strike(out, t, { kind, pitch, gain: v * LOUD });
+  if (low) thunk(out, t, v * low);
+  clack(out, t + after, v * high, note * pitch);
 }
-const beeps = (out, t, v, notes) => {
-  const cone = speaker(out);
-  for (const [f, at, len, g = 1] of notes) tone(cone, t + at, { f, len, gain: v * 0.42 * g, type: 'square', attack: 0.002 });
+let heard = -1e4; // when a key was last pressed or let go
+// A key asked for by name: heard already if a finger is on it, else pressed and let go here
+const whole = (kind) => (out, t, v) => {
+  if (performance.now() - heard < 400) return;
+  hit(out, t, v, `${kind}Down`);
+  hit(out, t + vary(0.12, 0.12), v, `${kind}Up`);
 };
 
 export const RETRO_SOUNDS = {
-  tap: (out, t, v) => { clack(out, t, v); clack(out, t + vary(0.062, 0.12), v * 0.28, 1.35); },
-  // A rocker switch closing a relay: low then high going on, high then low going off
-  on: (out, t, v) => { thunk(out, t, v * 0.55); clack(out, t + 0.048, v * 0.95, 1.2); },
-  off: (out, t, v) => { clack(out, t, v * 0.8, 1.05); thunk(out, t + 0.046, v * 0.6); },
-  open: (out, t, v) => beeps(out, t, v, [[440, 0, 0.05], [660, 0.055, 0.05], [880, 0.11, 0.09]]),
-  close: (out, t, v) => beeps(out, t, v, [[880, 0, 0.045], [660, 0.05, 0.045], [440, 0.1, 0.08]]),
-  done: (out, t, v) => beeps(out, t, v, [[659, 0, 0.12], [659, 0.15, 0.12], [988, 0.3, 0.2], [1319, 0.48, 0.5]]),
-  star: (out, t, v) => beeps(out, t, v, [[659, 0, 0.04], [988, 0.05, 0.04], [1319, 0.1, 0.04], [1976, 0.15, 0.04], [2637, 0.2, 0.16, 0.8]]),
-  // A tape deck's key: down with a thunk, then the latch catches
-  key: (out, t, v) => { thunk(out, t, v * 0.8); clack(out, t + 0.034, v * 0.6, 0.8); },
-  turn,
-  welcome,
+  press: (out, t, v, { kind, pitch }) => { heard = performance.now(); hit(out, t, v, `${kind}Down`, pitch); },
+  release: (out, t, v, { kind, pitch }) => { heard = performance.now(); hit(out, t, v, `${kind}Up`, pitch); },
+  tap: whole('key'),
+  open: whole('key'),
+  close: whole('key'),
+  on: (out, t, v) => hit(out, t, v, 'slideOn'),
+  off: (out, t, v) => hit(out, t, v, 'slideOff'),
+  // The set turns round on its stand (styles/retro/motion.css times the picture), and knocks home
+  turn: (out, t, v) => hit(out, t + 0.57, v * 0.8, 'deckDown', 0.92),
+  // Switched on: the television's own button, and its transformer humming as it warms
+  welcome: (out, t, v) => {
+    hit(out, t, v, 'slideOff', 0.9);
+    for (const [f, g] of [[60, 0.7], [120, 0.4], [180, 0.12]]) tone(out, t + 0.12, { f, len: 2.2, gain: v * g * 0.5, attack: 0.5 });
+  },
 };
-
-// The set turns round on its stand, and knocks home (styles/retro/motion.css times the picture).
-function turn(out, t, v) {
-  const ctx = out.context, o = ctx.createOscillator(), low = ctx.createBiquadFilter(), g = ctx.createGain();
-  o.type = 'sawtooth';
-  o.frequency.setValueAtTime(62, t);
-  o.frequency.linearRampToValueAtTime(104, t + 0.26);
-  o.frequency.linearRampToValueAtTime(70, t + 0.58);
-  low.type = 'lowpass';
-  low.frequency.value = 420;
-  g.gain.setValueAtTime(0, t);
-  g.gain.linearRampToValueAtTime(v * 0.5, t + 0.12);
-  g.gain.setValueAtTime(v * 0.5, t + 0.4);
-  g.gain.linearRampToValueAtTime(0, t + 0.6);
-  o.connect(low).connect(g).connect(out);
-  o.start(t);
-  o.stop(t + 0.62);
-  thunk(out, t + 0.6, v * 0.7);
-}
-
-// Switched on: the power key goes in, the transformer hums, the tube's whine climbs out of
-// hearing, the drive looks for its disk, and the speaker plays the machine's own little tune.
-function welcome(out, t, v) {
-  thunk(out, t, v);
-  clack(out, t + 0.04, v * 0.8, 0.85);
-  for (const [f, g] of [[60, 0.9], [120, 0.55], [180, 0.2]]) tone(out, t + 0.06, { f, len: 1.9, gain: v * g, attack: 0.35 });
-  tone(out, t + 0.08, { f: 2400, len: 0.9, gain: v * 0.1, attack: 0.25, glide: 3.4 });
-  for (const at of [0.5, 0.57, 0.64, 0.78, 0.85]) knock(out, t + at, { f: 900, q: 5, gain: v * 1.5, len: 0.028 });
-  const tune = [[330, 1.02, 0.2], [494, 1.16, 0.2], [740, 1.3, 0.2], [831, 1.44, 0.9]];
-  beeps(out, t, v, tune);
-  // The last note rings on, with a softer one an octave below
-  tone(out, t + 1.44, { f: 415.5, len: 1.3, gain: v * 0.5, type: 'triangle', attack: 0.01 });
-}

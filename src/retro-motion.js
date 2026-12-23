@@ -89,7 +89,6 @@ new MutationObserver(() => {
 }).observe(el.clock.querySelector('.ck-time'), { childList: true, characterData: true, subtree: true });
 
 // ---------- Sounds of its own ----------
-// (sounds.js keeps them quiet unless Soft sounds is on; Aster Core has none by these names.)
-document.addEventListener('click', (e) => { if (e.target.closest?.('.controls button, .mp-play')) play('key'); });
+// (The keys are in retro-keys.js. sounds.js keeps them all quiet unless Soft sounds is on.)
 let turned = flipped;
 new MutationObserver(() => { if (turned !== flipped) { turned = flipped; if (!calm()) play('turn'); } }).observe(el.info, { attributeFilter: ['aria-hidden'] });

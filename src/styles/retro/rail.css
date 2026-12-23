@@ -1,50 +1,76 @@
-/* The side panel: a column of real keys. Each is a moulded cap standing in a dark slot, with
-   a dished face, thick sides and its name printed in capitals. Pressing one pushes it down into
-   the slot; the page you are on stays latched down, with its lamp lit. */
+/* The side panel's keys, and those of Settings' list. The button itself is a well cut in the case,
+   and never moves, so every gap stays the same. Its ::before is the key standing in the well: the
+   cap, its front wall and its shadow on the floor. Pressing sends the key and its name down
+   together, and the page you are on stays latched down with its lamp lit. */
+.st-retro {
+  --ly: 10px; --floor: oklch(.2 calc(.004 * var(--bt)) var(--bh));
+  /* the lamp, set in the cap's corner: unlit, then lit with its light on the plastic round it */
+  --lamp-off: radial-gradient(circle at 10px var(--ly), rgb(0 0 0 / .5) 0 2.5px, transparent 3px), radial-gradient(circle at 10.6px calc(var(--ly) + .8px), var(--hi) 0 2.6px, transparent 3.1px);
+  --lamp-on: radial-gradient(circle at 9.4px calc(var(--ly) - .8px), rgb(255 255 255 / .75) 0 .5px, transparent 1.3px), radial-gradient(circle at 10px var(--ly), var(--acc) 0 2.4px, rgb(0 0 0 / .4) 2.6px 3px, transparent 3.4px), radial-gradient(circle at 10px var(--ly), color-mix(in srgb, var(--acc) 42%, transparent) 2px, transparent 11px);
+}
+@media (min-width: 900px) { .st-retro { --ly: 50%; } }
+.st-retro.light { --floor: oklch(.73 calc(.045 * var(--bt)) var(--bh)); }
+.st-retro.st-dull { --lamp-on: radial-gradient(circle at 10px var(--ly), var(--acc) 0 2.4px, rgb(0 0 0 / .4) 2.6px 3px, transparent 3.4px); }
 .st-retro .rail {
-  background: linear-gradient(90deg, var(--hi), transparent 3px, transparent calc(100% - 10px), rgb(0 0 0 / .1)), var(--wear, none), var(--grain, none), var(--rail);
-  box-shadow: inset -1px 0 0 var(--edge), inset 1px 1px 0 var(--hi), 6px 0 18px -10px var(--lo);
+  gap: 0; background: linear-gradient(90deg, var(--hi), transparent 2px, transparent calc(100% - 12px), var(--shade)), var(--wear, none), var(--grain, none), linear-gradient(160deg, rgb(255 255 255 / .04), transparent 40%), var(--rail);
+  box-shadow: inset -1px 0 0 var(--edge), inset 1px 1px 0 var(--hi), 3px 0 5px var(--cast), 9px 0 20px -6px var(--cast);
 }
+.st-retro :is(.rail-item, .settings .set-cat) {
+  --fall: 4px; --down: 0px; /* how far the key stands out of its well, and how far it is pressed */
+  position: relative; isolation: isolate; border-radius: 10px; color: var(--ink); translate: none; transform: none; overflow: visible;
+  background: var(--floor); box-shadow: inset 1px 3px 4px rgb(0 0 0 / .32), inset 0 0 0 1px rgb(0 0 0 / .3), 1px 1px 0 var(--hi);
+}
+.st-retro.light :is(.rail-item, .settings .set-cat) { box-shadow: inset 1px 3px 4px rgb(70 52 20 / .26), inset 0 0 0 1px rgb(90 68 30 / .2), 1px 1px 0 var(--hi); }
+.st-retro :is(.rail-item, .settings .set-cat)::before {
+  content: ''; display: block; position: absolute; z-index: -1; inset: 3px 3px calc(3px + var(--fall)); left: 3px; width: auto; height: auto; margin: 0; border-radius: 7px; opacity: 1;
+  transform: none; translate: 0 var(--down); pointer-events: none;
+  background: var(--lamp, linear-gradient(transparent, transparent)), var(--dish), var(--wear-key, none), var(--grain, none), var(--face);
+  box-shadow: var(--bevel), 0 calc(var(--fall) - var(--down)) 0 var(--edge), 2px calc(var(--fall) - var(--down) + 2px) 3px var(--soft);
+  transition: translate .05s ease-out, box-shadow .05s ease-out, filter .15s;
+}
+.st-retro :is(.rail-item, .settings .set-cat) > * { translate: 0 var(--down); transition: translate .05s ease-out; }
+.st-retro :is(.rail-item, .settings .set-cat):hover { background: var(--floor); color: var(--ink); }
+.st-retro :is(.rail-item, .settings .set-cat):hover::before { filter: brightness(1.03); }
+.st-retro.dark :is(.rail-item, .settings .set-cat):hover::before { filter: brightness(1.14); }
+.st-retro :is(.rail-item.on, .rail-item[data-page="music"].on, .settings .set-cat[aria-current]) { --down: 3px; background: var(--floor); font-weight: 600; }
+.st-retro :is(.rail-item, .settings .set-cat):active { --down: 4px; transform: none; }
+/* down in its well, the cap is in the case's shadow */
+.st-retro :is(.rail-item.on, .settings .set-cat[aria-current], .rail-item:active, .settings .set-cat:active)::before {
+  background: var(--lamp, linear-gradient(transparent, transparent)), linear-gradient(170deg, rgb(0 0 0 / .2), transparent 46%), var(--dish), var(--wear-key, none), var(--grain, none), var(--face);
+}
+.st-retro.light :is(.rail-item.on, .settings .set-cat[aria-current], .rail-item:active, .settings .set-cat:active)::before {
+  background: var(--lamp, linear-gradient(transparent, transparent)), linear-gradient(170deg, rgb(84 62 24 / .2), rgb(84 62 24 / .07) 60%), var(--dish), var(--wear-key, none), var(--grain, none), var(--face);
+}
+
+/* ---- the side panel ---- */
 .st-retro .rail-item {
-  --fall: 5px; /* how far the cap stands out of its slot */
-  border-radius: 8px; margin: 0 0 5px; padding: 7px 0 6px; color: var(--ink);
-  font-size: 11px; font-weight: 500; letter-spacing: .1px; text-transform: uppercase; translate: 0 0;
-  background: radial-gradient(90% 75% at 50% 38%, rgb(0 0 0 / .055), transparent 78%), var(--wear-key, none), var(--grain, none), linear-gradient(180deg, var(--key), var(--key2));
-  box-shadow: inset 0 1.5px 0 var(--hi), inset 1px 0 0 var(--hi), inset -1px 0 0 rgb(0 0 0 / .1), inset 0 -2px 2px -1px rgb(0 0 0 / .16),
-    0 var(--fall) 0 var(--edge), 0 var(--fall) 0 2px var(--slot), 0 0 0 2px var(--slot), 0 calc(var(--fall) + 1px) 0 2px var(--hi);
-  transition: translate .09s ease-out, box-shadow .09s ease-out, filter .15s;
+  --lamp: var(--lamp-off); width: 64px; height: 60px; min-height: 0; margin: 0 0 8px; padding: 5px 0 8px; gap: 4px;
+  font-size: 11px; font-weight: 500; letter-spacing: .1px; text-transform: uppercase;
 }
-.st-retro { --slot: rgb(0 0 0 / .62); }
-.st-retro.light { --slot: oklch(.52 calc(.05 * var(--bt)) var(--bh)); }
-.st-retro .rail-item:hover { background-color: transparent; color: var(--ink); filter: brightness(1.03); }
-.st-retro.dark .rail-item:hover { filter: brightness(1.14); }
+.st-retro .rail-item.on { --lamp: var(--lamp-on); }
+.st-retro .rail-item:last-of-type { margin-bottom: 0; }
 .st-retro .rail-item svg { stroke-width: 1.9; }
 .st-retro .rail-item:hover svg { transform: none; }
-.st-retro .rail-item:active, .st-retro .rail-item.on, .st-retro .rail-item[data-page="music"].on {
-  translate: 0 4px; transform: none; color: var(--ink); font-weight: 600;
-  background: radial-gradient(90% 75% at 50% 38%, rgb(0 0 0 / .1), rgb(0 0 0 / .05)), var(--wear-key, none), var(--grain, none), linear-gradient(180deg, var(--key2), var(--key2));
-  box-shadow: inset 0 2px 5px var(--lo), inset 0 -1px 0 var(--hi), 0 1px 0 var(--edge), 0 -4px 0 2px var(--slot), 0 1px 0 2px var(--slot), 0 2px 0 2px var(--hi);
-}
-.st-retro .rail-item:active { translate: 0 5px; }
 .st-retro .rail-item.on svg { color: var(--acc2); }
-/* the lamp: a small window in the corner of the cap, lit on the key that is down */
-.st-retro .rail-item::before {
-  display: block; left: 7px; right: auto; top: 7px; width: 5px; height: 5px; margin: 0; border-radius: 50%; opacity: 1; transform: none; transition: background .12s;
-  background: rgb(0 0 0 / .28); box-shadow: inset 0 1px 1px rgb(0 0 0 / .4), 0 1px 0 var(--hi);
-}
-.st-retro .rail-item.on::before { background: var(--acc); box-shadow: 0 0 6px var(--acc), inset 0 0 0 1px rgb(0 0 0 / .25); }
-.st-retro.st-dull .rail-item.on::before { box-shadow: inset 0 0 0 1px rgb(0 0 0 / .25); }
-.st-retro .is-playing .rail-item[data-page="music"]::after { background: var(--acc) !important; box-shadow: 0 0 7px var(--acc), inset 0 0 0 1px rgb(0 0 0 / .25) !important; }
+.st-retro .is-playing .rail-item[data-page="music"]::after { top: 9px; right: 9px; background: var(--acc) !important; box-shadow: 0 0 7px var(--acc), inset 0 0 0 1px rgb(0 0 0 / .25) !important; }
+@media (min-width: 480px) and (max-width: 899px) { .st-retro .rail { width: 86px; } .st-retro .rail-item { width: 68px; } }
 @media (min-width: 900px) {
-  .st-retro .rail-item { padding: 0 14px 0 26px; gap: 12px; font-size: 13.5px; letter-spacing: .3px; margin-bottom: 6px; }
-  .st-retro .rail-item::before { left: 11px; top: 50%; margin-top: -3px; }
+  .st-retro .rail-item { width: auto; height: 48px; padding: 0 16px 4px 28px; gap: 12px; font-size: 13.5px; letter-spacing: .3px; }
 }
-@media (max-height: 740px) { .st-retro .rail-item { --fall: 4px; margin-bottom: 4px; padding: 5px 0 4px; min-height: 0; height: 53px; } }
-@media (max-height: 740px) and (min-width: 900px) { .st-retro .rail-item { height: 42px; padding: 0 14px 0 26px; } }
-@media (max-height: 700px) and (max-width: 899px) { .st-retro .rail-item { padding: 4px 0; } }
-@media (max-height: 700px) { .st-retro .rail-item { --fall: 3px; margin-bottom: 4px; } .st-retro .rail-item:is(.on, :active) { translate: 0 2px; } }
-/* the wide panel's keys keep their names in a short window: they have the room beside the picture */
-@media (max-height: 560px) and (min-width: 900px) { .st-retro .rail-item span { display: inline; } .st-retro .rail-item { height: 34px; min-height: 0; } }
+/* a short window: the keys are shorter and closer, by the same amount all the way down */
+@media (max-height: 740px) { .st-retro .rail-item { height: 52px; margin-bottom: 5px; padding: 4px 0 7px; gap: 2px; } }
+@media (max-height: 740px) and (min-width: 900px) { .st-retro .rail-item { height: 42px; margin-bottom: 5px; padding: 0 16px 4px 28px; gap: 12px; } }
+@media (max-height: 700px) and (max-width: 899px) { .st-retro .rail-item { height: 50px; margin-bottom: 4px; } }
+@media (max-height: 560px) { .st-retro .rail-item { --fall: 3px; height: 38px; margin-bottom: 4px; } .st-retro .rail-item.on { --down: 2px; } }
+@media (max-height: 560px) and (min-width: 900px) { .st-retro .rail-item { height: 36px; } .st-retro .rail-item span { display: inline; } }
+
+@media (min-width: 900px) { .st-retro #app.bar-rail .rail-item:last-of-type { margin-bottom: 12px; } }
+@media (max-height: 560px) and (min-width: 900px) { .st-retro #app.bar-rail .rail-item:last-of-type { margin-bottom: 9px; } }
+
+/* ---- Settings' list ---- */
+.st-retro .set-cats { gap: 7px; padding: 14px; }
+.st-retro .settings .set-cat { flex: none; min-height: 44px; padding: 0 13px 4px; }
+
 /* quiet: the keys still go down, all at once */
-@media (prefers-reduced-motion: reduce) { .st-retro :is(.rail-item, .set-cat) { transition: none !important; } }
-.st-retro #app.gaming :is(.rail-item, .set-cat) { transition: none !important; }
+@media (prefers-reduced-motion: reduce) { .st-retro :is(.rail-item, .set-cat), .st-retro :is(.rail-item, .set-cat)::before, .st-retro :is(.rail-item, .set-cat) > * { transition: none !important; } }
+.st-retro #app.gaming :is(.rail-item, .set-cat), .st-retro #app.gaming :is(.rail-item, .set-cat)::before, .st-retro #app.gaming :is(.rail-item, .set-cat) > * { transition: none !important; }

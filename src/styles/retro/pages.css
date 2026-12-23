@@ -32,35 +32,35 @@
 .st-retro .lp-hero :is(.g-name, .g-label, .g-dur, .g-since) { color: var(--onpic, #fff) !important; }
 .st-retro .menu, .st-retro .playlists {
   border-radius: 12px; background: var(--card) !important; border: 0 !important; backdrop-filter: none;
-  box-shadow: inset 0 1px 0 var(--hi), inset 0 0 0 1px var(--line), 0 0 0 1px var(--edge), 0 18px 30px -6px var(--lo) !important; padding: 7px;
+  box-shadow: var(--float) !important; padding: 7px;
 }
 .st-retro .menu button { color: var(--ink); border-radius: 7px; font-size: 14.5px; }
 .st-retro .menu button:hover { background: var(--well); }
 .st-retro .menu button[aria-selected="true"]::after { background: var(--acc); box-shadow: 0 0 6px var(--acc); }
 .st-retro .menu button:focus-visible { outline-width: 2px !important; outline-offset: -2px; }
 .st-retro .menu .sep { background: var(--line); }
-.st-retro .set-search { background: var(--well); border: 0; box-shadow: inset 0 2px 4px var(--lo), 0 1px 0 var(--hi); color: var(--ink2); }
+.st-retro .set-search { background: var(--well); border: 0; box-shadow: var(--sink); color: var(--ink2); }
 .st-retro .set-search input::placeholder { color: var(--ink2); }
 .st-retro .settings .set-cat { color: var(--ink); font-size: 14.5px; border-radius: 8px; }
-.st-retro .settings .set-cat[aria-current] { background: var(--well); box-shadow: inset 0 2px 4px var(--lo), 0 1px 0 var(--hi); }
+.st-retro .settings .set-cat[aria-current] { background: var(--well); box-shadow: var(--sink); }
 .st-retro .set-tile { background: none; box-shadow: none; color: var(--ink2); }
 .st-retro .set-cat[aria-current] .set-tile, .st-retro .set-dt .set-tile { color: var(--acc2); }
 .st-retro .settings .set-lab { font-size: 15px; }
 .st-retro .set-desc { font-size: 13px; color: var(--ink2); }
 .st-retro .set-gt { font-size: 13.5px; color: var(--ink2); }
 .st-retro .settings .set-action .set-btn { min-height: 32px; font-size: 13.5px; }
-.st-retro .switch { width: 40px; height: 22px; border-radius: 6px; background: var(--track); box-shadow: inset 0 2px 4px var(--lo), 0 1px 0 var(--hi); }
+.st-retro .switch { width: 40px; height: 22px; border-radius: 6px; background: var(--track); box-shadow: var(--sink); }
 .st-retro .switch::after {
-  top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 4px; background: linear-gradient(180deg, var(--key), var(--key2)) !important;
-  box-shadow: inset 0 1px 0 var(--hi), 0 1px 3px rgba(0, 0, 0, .5);
+  top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 4px; background: var(--face) !important;
+  box-shadow: var(--bevel), 1px 2px 3px rgba(0, 0, 0, .5);
 }
 .st-retro [aria-checked="true"] .switch { background: var(--acc); }
 .st-retro [aria-checked="true"] .switch::after { transform: translateX(18px); }
-.st-retro .seg { border-radius: 9px; padding: 3px; background: var(--well); box-shadow: inset 0 2px 4px var(--lo), 0 1px 0 var(--hi); }
+.st-retro .seg { border-radius: 9px; padding: 3px; background: var(--well); box-shadow: var(--sink); }
 .st-retro .settings .seg :is(button, span) { border-radius: 7px; font-size: 13.5px; color: var(--ink2); }
 .st-retro .settings .seg :is(button, span).on {
-  background: linear-gradient(180deg, var(--key), var(--key2)) !important; color: var(--ink); font-weight: 600;
-  box-shadow: inset 0 1px 0 var(--hi), 0 2px 0 var(--edge);
+  background: var(--face) !important; color: var(--ink); font-weight: 600;
+  box-shadow: var(--key-s);
 }
 .st-retro .mp-card[data-card="world-moon"] .mp-row { gap: 10px; }
 .st-retro .mp-card[data-card="world-moon"] .mp-moon { width: 44px; height: 44px; }
@@ -82,7 +82,7 @@
 .st-retro .mp-hl { font-size: 17px; font-weight: 600; }
 .st-retro .settings .set-chip { border: 0; border-radius: 8px; font-size: 13.5px; color: var(--ink2); background: none; box-shadow: inset 0 0 0 1px var(--line); }
 .st-retro .settings .set-chip:is(.fits, [aria-pressed="true"], [aria-checked="true"]) {
-  color: var(--ink); font-weight: 600; background: var(--well); box-shadow: inset 0 2px 4px var(--lo), 0 1px 0 var(--hi);
+  color: var(--ink); font-weight: 600; background: var(--well); box-shadow: var(--sink);
 }
 .st-retro .settings .set-chip.fits::before {
   content: ''; display: inline-block; width: 7px; height: 7px; margin-right: 7px; border-radius: 50%; background: var(--acc);
@@ -90,10 +90,10 @@
 }
 .st-retro :is(#play, #db-play, .controls .play, .db-btn.db-play):disabled {
   background: linear-gradient(180deg, color-mix(in srgb, var(--acc) 34%, var(--key2)), color-mix(in srgb, var(--acc) 34%, var(--key2))) !important;
-  color: color-mix(in srgb, var(--ink) 45%, var(--key2)) !important; box-shadow: inset 0 1px 0 var(--hi), 0 2px 0 var(--edge) !important;
+  color: color-mix(in srgb, var(--ink) 45%, var(--key2)) !important; box-shadow: var(--key-s) !important;
 }
 .st-retro :is(#play, #db-play, .controls .play, .db-btn.db-play, .mp-row .mp-play):active:not(:disabled) {
-  box-shadow: inset 0 2px 5px rgba(80, 20, 0, .5), 0 1px 0 var(--edge2) !important;
+  box-shadow: inset 1px 2px 5px rgba(80, 20, 0, .5), 0 1px 0 var(--edge2) !important;
 }
 .st-retro .controls .ib.small.on:disabled { color: color-mix(in srgb, var(--ink) 38%, var(--key2)) !important; }
 .st-retro .controls .ib.small.on:disabled::after { display: none; }
@@ -112,27 +112,27 @@
 .st-retro .ck-ap { position: relative; top: -4px; }
 .st-retro .settings .set-chip.fits::before { margin-right: 0; }
 .st-retro .settings .set-chip { gap: 7px; }
-.st-retro :is(.pt-sort, .lr-sw, .wd-seg) { padding: 3px; background: var(--well); box-shadow: inset 0 2px 4px var(--lo), 0 1px 0 var(--hi); }
+.st-retro :is(.pt-sort, .lr-sw, .wd-seg) { padding: 3px; background: var(--well); box-shadow: var(--sink); }
 .st-retro .lr-b { font-size: 13px; color: var(--ink2); }
 .st-retro .lr-b[aria-checked="true"] {
-  background: linear-gradient(180deg, var(--key), var(--key2)); color: var(--ink); box-shadow: inset 0 1px 0 var(--hi), 0 2px 0 var(--edge);
+  background: var(--face); color: var(--ink); box-shadow: var(--key-s);
   border-radius: 7px;
 }
 
 /* tabs on Notes, News and World: raised keys, the chosen one pressed in with its lamp */
 .st-retro :is(.nt-tab, .nw-src-btn, .nt-add) {
-  height: 34px; border: 0; border-radius: 8px; font-size: 14px; color: var(--ink); background: linear-gradient(180deg, var(--key), var(--key2));
-  box-shadow: inset 0 1px 0 var(--hi), 0 2px 0 var(--edge);
+  height: 34px; border: 0; border-radius: 8px; font-size: 14px; color: var(--ink); background: var(--face);
+  box-shadow: var(--key-s);
 }
-.st-retro .nt-tab.on { background: var(--well); box-shadow: inset 0 2px 4px var(--lo), 0 1px 0 var(--hi); }
+.st-retro .nt-tab.on { background: var(--well); box-shadow: var(--sink); }
 .st-retro .nt-tab.on::after {
   content: '' !important; display: inline-block; position: static; width: 7px; height: 7px; margin-left: 8px; border-radius: 50%;
   background: var(--acc); box-shadow: 0 0 5px var(--acc); vertical-align: 1px;
 }
 .st-retro .wd-seg button { color: var(--ink2); font-size: 14px; }
 .st-retro .wd-seg button.on {
-  background: linear-gradient(180deg, var(--key), var(--key2)) !important; color: var(--ink); border-radius: 7px;
-  box-shadow: inset 0 1px 0 var(--hi), 0 2px 0 var(--edge);
+  background: var(--face) !important; color: var(--ink); border-radius: 7px;
+  box-shadow: var(--key-s);
 }
 .st-retro .nw-kicker { color: var(--acc2); font-size: 13px; }
 .st-retro .nw-meta { font-size: 13px; color: var(--ink2); }

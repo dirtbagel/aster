@@ -3,6 +3,7 @@
    plastic holds things, screens show live readings, and keys are for pressing.
    The order matters: later files win. */
 @import './tokens.css';
+@import './light.css';
 @import './base.css';
 @import './parts.css';
 @import './mine.css';
