@@ -86,6 +86,11 @@ jobs:
           npm run build
           npm run check
 
+      # Does what used to go wrong in bugs that were fixed (scripts/check-fixes.mjs), so none of
+      # them comes back unnoticed.
+      - name: Check that fixed bugs stay fixed
+        run: npm run check:fixes
+
       # A tag must match the version inside the app. Otherwise copies on the
       # old version would see "v1.2.0 is out", install a build that still
       # calls itself the old version, and update again every time they start.
