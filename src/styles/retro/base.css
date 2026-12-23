@@ -34,23 +34,11 @@
 .st .mp-play { background: var(--acc); color: var(--onacc); }
 .st .ring { background: conic-gradient(from 225deg, var(--acc) 0 calc(var(--fill) * 0.75%), var(--track) 0 75%, transparent 0) !important; }
 .st .dial-t { background: var(--well); color: var(--ink2); }
-.st :is(.t-ok, .db-dk b.t-ok) { color: var(--ink2); }
+.st .t-ok { color: var(--ink2); }
 .st .mp-card .wx-icon { color: var(--wx, var(--acc)); }
 
 /* dashboard */
 .st .db { border-color: var(--line); background: var(--ground); font-family: var(--f-text); }
-.st .db :is(.db-title, .db-big, .db-ring span) { font-family: var(--f-display); }
-.st .db :is(.db-player, .db-panel) { background: var(--card); border: 1px solid var(--line); }
-.st .db-player::before { display: none; }
-.st .db :is(.db-name, .db-artist, .db-h, .db-sub, .db-dk, .db-row span, .db-hours > div) { color: var(--ink2); }
-.st .db :is(.db-hours b, .db-row b, .db-title) { color: var(--ink); }
-.st .db-wbtn { color: var(--ink2); }
-.st .db-wbtn[aria-pressed="true"] { background: var(--ink); color: var(--card0, #fff); }
-.st .db-row { border-color: var(--line); }
-.st .db-prog { background: var(--track); }
-.st .db-prog i { background: var(--fillc, var(--acc)); }
-.st .db-ring { --c: var(--acc); background: conic-gradient(from 225deg, var(--acc) 0 var(--deg), var(--track) var(--deg) 270deg, transparent 270deg); }
-.st .db-ring::before { background: var(--card0, var(--card)); }
 .st .wx-icon, .st .wx-pict { color: var(--wx, var(--acc)); }
 .st.light .wx-pict { filter: brightness(.72) saturate(1.5) contrast(1.15); }
 .st #title, .st #title .link, .st h1 { text-decoration: none !important; }

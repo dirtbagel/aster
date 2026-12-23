@@ -1,44 +1,159 @@
-/* ---- dashboard ---- */
-.st-retro .db-name { flex: 1; color: var(--ink2); font-size: 13px; }
-.st-retro .db-name::after { content: ''; width: 36px; height: 5px; margin-left: 10px; border-radius: 1px; background: var(--stripes-x); }
+/* ---- the dashboard: the same places as Aster Core's (dash.css), with screens for the
+   readings and keys for pressing ---- */
+.st-retro .db-player::before { display: none; }
+.st-retro .db-grid { gap: 14px; padding: 14px 14px 18px; }
+.st-retro :is(.db-side, .db-line) { gap: 14px; }
+.st-retro .db-bar { background: var(--card); border: 0; box-shadow: var(--float); }
+.st-retro .db-wbtn { color: var(--ink2); }
 .st-retro .db-wbtn[aria-pressed="true"] { background: var(--well); color: var(--acc2); box-shadow: var(--sink); }
-.st-retro .db-panel { padding: 12px 13px; gap: 9px; }
-.st-retro .db-cover {
-  box-shadow: var(--frame); width: 176px !important; height: 176px !important; margin-top: 8px;
-  border-radius: 8px !important;
+.st-retro .db-panel small { color: inherit; }
+
+/* The song: the cover in its frame, the names and the progress on one small screen, three keys */
+.st-retro .db-cover { border-radius: 8px; box-shadow: var(--frame); }
+.st-retro .db .db-song { display: block; flex: 1; }
+.st-retro .db .db-title {
+  display: block; padding: 10px 10px 0; border-radius: 6px 6px 0 0; clip-path: inset(-6px -6px 0); box-shadow: var(--thin-in);
+  background: linear-gradient(180deg, rgba(0, 0, 0, .3), transparent 8px), var(--lcd); color: var(--lcdink);
+  font: 400 20px/1.2 var(--f-dots); letter-spacing: 0; white-space: nowrap;
 }
-.st-retro .db-player { gap: 20px !important; }
-.st-retro .db-song { gap: 0; justify-content: flex-start; }
-.st-retro .db .db-song .db-title {
-  font-family: var(--f-dot) !important; font-weight: 400; font-size: 30px; line-height: 1; letter-spacing: 0;
-  background: linear-gradient(180deg, rgba(0, 0, 0, .3), transparent 8px), var(--lcd); color: var(--lcdink); border-radius: 10px 10px 0 0;
-  padding: 14px 10px 0;
+.st-retro .db .db-title.t-long { display: block; font-size: 20px; white-space: nowrap; }
+.st-retro .db .db-artist {
+  display: block; padding: 1px 10px 3px; clip-path: inset(0 -6px); box-shadow: var(--thin-in);
+  background: var(--lcd); color: var(--lcdink2); font-size: 14px; font-weight: 600; white-space: nowrap;
 }
-.st-retro .db .db-song .db-artist { background: var(--lcd); color: var(--lcdink2); padding: 3px 10px 5px; font-weight: 600; font-size: 14px; min-height: 28px; }
-.st-retro .db-prog { margin: 0; height: 24px; border-radius: 0 0 10px 10px; background: var(--lcd); padding: 2px 13px 12px; position: relative; }
+.st-retro .db .db-prog {
+  position: relative; height: 24px; margin: 0; padding: 2px 13px 12px; border-radius: 0 0 6px 6px; clip-path: inset(0 -6px -6px); box-shadow: var(--thin-in); background: var(--lcd);
+}
 .st-retro .db-prog i { border-radius: 0; background: var(--lcdink); }
 .st-retro .db-prog::after {
   content: ''; position: absolute; inset: 2px 13px 12px;
   background: repeating-linear-gradient(90deg, transparent 0 calc(var(--cell, 8px) - var(--cell-gap, 2px)), var(--lcd) calc(var(--cell, 8px) - var(--cell-gap, 2px)) var(--cell, 8px)), var(--offbar);
 }
-.st-retro .db-ctrls { margin-top: 14px; gap: 8px; display: grid; grid-template-columns: 1fr 1.5fr 1fr; }
-.st-retro .db-btn { width: auto; height: 42px; }
-.st-retro .db-wx { flex: 1; justify-content: center; gap: 16px; }
-.st-retro .db-wx .db-big { font-size: 60px; }
-.st-retro .db-wx .wx-pict { width: 52px; height: 52px; }
-.st-retro .db-clock { flex: 1; display: grid; place-items: center; font-size: 60px; }
-.st-retro .db-hours { flex: 1; align-items: center; padding: 0 6px; }
-.st-retro .db-hours > div { gap: 9px; font-size: 13px; font-weight: 500; color: var(--lcdink2) !important; }
-.st-retro .db .db-hours b { font-size: 20px; color: var(--lcdink); }
+.st-retro .db .db-ctrls { display: grid; grid-template-columns: 1fr 1.5fr 1fr; gap: 7px; margin: 14px 0 0; }
+.st-retro .db-btn { width: auto; height: 38px; }
+.st-retro .db[data-layout="two"] .db-player { gap: 0; padding: 18px 16px 14px; }
+.st-retro .db[data-layout="two"] .db-cover { align-self: center; width: 200px; height: 200px; margin-top: 4px; }
+.st-retro .db[data-layout="two"] .db-song { display: block; flex: none; margin-inline: 4px; text-align: center; }
+.st-retro .db[data-layout="two"] .db-title { padding-top: 11px; font: 400 30px/1 var(--f-dot); }
+.st-retro .db[data-layout="two"] .db-title.t-long { padding-top: 20px; font: 400 20px/1.2 var(--f-dots); }
+.st-retro .db[data-layout="two"] .db-artist { min-height: 28px; padding: 3px 10px 5px; }
+.st-retro .db[data-layout="two"] .db-ctrls { gap: 8px; margin-top: 15px; }
+.st-retro .db:is([data-layout="wide"], [data-layout="compact"]) .db-player { gap: 22px; }
+.st-retro .db[data-layout="wide"] .db-cover { width: 138px; height: 138px; margin-left: 8px; }
+.st-retro .db[data-layout="compact"] .db-cover { width: 104px; height: 104px; margin-left: 8px; }
+/* Nothing playing: the idle card stays on (pages.css), the keys too */
+.st-retro .db .db-note { display: none; }
+.st-retro .db-idle .db-prog { display: block; }
+.st-retro .db-idle[data-layout="two"] .db-player { justify-content: space-between; gap: 0; }
+
+/* The panels */
+.st-retro .db-panel { padding: 14px; }
+.st-retro .db:is([data-layout="wide"], [data-layout="compact"]) .db-panel { padding: 9px 10px; }
+.st-retro .db .dp-plugin { padding: 6px; }
+.st-retro :is(.t-main, .s-scr) {
+  margin: 4px; padding: 12px 20px; border-radius: 6px; box-shadow: var(--thin); color: var(--lcdink);
+  background: var(--glass), var(--glare), var(--wear-glass, none), var(--lines), var(--lcd);
+}
+.st-retro .t-sub { font-size: 13px; letter-spacing: -.3px; color: var(--ink2); }
+.st-retro :is(.t-main, .s-scr) :is(.t-sub, .t-hours > div, small) { color: var(--lcdink2); }
+.st-retro :is(.t-time, .t-temp, .s-big) { font-family: var(--f-dot); font-weight: 400; letter-spacing: 0; color: var(--lcdink); }
+.st-retro :is(.t-time, .s-big) small { font: 400 20px var(--f-dots); letter-spacing: 0; }
+.st-retro .t-main { column-gap: 14px; }
+.st-retro .t-time { font-size: 60px; }
+.st-retro .t-temp { font-size: 50px; }
+.st-retro .t-wx .wx-pict { width: 50px; height: 50px; }
 .st-retro.dark .wx-pict { filter: none; }
 .st-retro.light .wx-pict { filter: grayscale(1) brightness(.42) contrast(1.25) !important; }
-.st-retro .db-dials { flex: 1; align-items: center; }
-.st-retro .db-dial { gap: 3px; }
-.st-retro .db-dials + .db-rows .db-row { padding: 3px 0; }
-.st-retro .db .db-ring { width: 54px; height: 54px; }
-.st-retro .db-panel:has(.db-dials) { gap: 5px; padding-bottom: 7px; }
-.st-retro .db-row { font-size: 13.5px; padding: 5px 0; }
-.st-retro .db-h + .db-rows { flex: 1; }
-.st-retro .db-h + .db-rows .db-row { flex: 1; align-items: center; }
-.st-retro .db-h + .db-rows .db-row:first-child { border-top: 0; }
-.st-retro .db-sub { font-size: 13.5px; }
+.st-retro .t-hours { gap: 11px; padding-left: 14px; border-color: rgb(var(--lcdw) / .22); }
+.st-retro .t-hours b { font: 400 20px var(--f-dots); letter-spacing: 0; color: var(--lcdink); }
+.st-retro .t-off { font-size: 13px; color: var(--lcdink2); }
+.st-retro .t-off i { background: var(--lcdink); }
+.st-retro .t-alert { margin: 8px 4px 2px; border-radius: 5px; background: var(--amber); color: #1c1006; font-size: 13px; }
+.st-retro .t-alert:is(.sev-extreme, .sev-severe) { background: #b3261e; color: #fff; }
+.st-retro .t-alert.sev-minor { background: var(--well); color: var(--ink); }
+.st-retro .db-ring {
+  --sz: 66px; margin: 9px 10px 10px;
+  background: repeating-conic-gradient(from 225deg, transparent 0 11deg, var(--lcdb) 11deg 13.5deg), conic-gradient(from 225deg, var(--lcdink) 0 calc(var(--fill) * .75%), var(--offbar) 0 75%, transparent 0), var(--lcdb);
+  box-shadow: 0 0 0 5px var(--lcdb), 1px 1px 0 5px var(--bezhi), 0 0 0 9px var(--bezel), -1px -1px 0 9px var(--core), 0 0 0 10px var(--edge), 1px 1px 0 10px var(--hi);
+}
+.st-retro .db-ring::before { background: var(--lcdb); }
+.st-retro .db-ring span { font: 700 19px/1 var(--f-display); color: var(--lcdink); }
+.st-retro .db-ring small { font-size: 12px; }
+.st-retro .p-t { font-size: 13.5px; letter-spacing: -.4px; color: var(--ink); }
+.st-retro .p-t em { font-size: 12px; letter-spacing: -.6px; color: var(--ink2); }
+.st-retro .p-t b { color: var(--ink2); }
+.st-retro .full .p-t b { color: var(--acc2); }
+.st-retro .p-foot { padding-inline: 6px; border-color: var(--line); color: var(--ink2); letter-spacing: -.4px; }
+.st-retro .p-foot b { color: var(--ink); }
+.st-retro .s-k { margin: 0 4px 9px; color: var(--ink2); font-size: 13px; letter-spacing: -.4px; }
+.st-retro .s-k::before { content: ''; display: inline-block; width: 4px; height: 12px; margin: 0 7px -1px 0; border-radius: 1px; background: var(--amber); }
+.st-retro :is(.dp-recap, .dp-play) .s-k::before { background: var(--teal); }
+.st-retro .s-scr { display: flex; flex-direction: column; justify-content: center; flex: 1; min-height: 0; padding: 10px 14px; overflow: hidden; }
+.st-retro .db .s-big { font-size: 40px; margin-bottom: 8px; }
+.st-retro .s-bar { flex: none; height: 10px; border-radius: 0; background: repeating-linear-gradient(90deg, var(--offbar) 0 6px, transparent 6px 8px); }
+.st-retro .s-bar i { border-radius: 0; background: repeating-linear-gradient(90deg, var(--lcdink) 0 6px, transparent 6px 8px); }
+.st-retro .s-rows { color: var(--lcdink2); font-size: 13px; letter-spacing: -.4px; }
+.st-retro .s-rows div { border-color: rgb(var(--lcdw) / .2); }
+
+@container panel (max-width: 470px) {
+  .st-retro .t-main { padding: 10px 16px; row-gap: 9px; }
+  .st-retro .t-time { font-size: 50px; }
+  .st-retro .t-temp { font-size: 40px; }
+  .st-retro .t-hours { gap: 0; padding: 9px 0 0; }
+  .st-retro .t-hours > div { gap: 3px; font-size: 12px; letter-spacing: -.6px; }
+  .st-retro .t-hours .wx-pict { width: 19px; height: 19px; }
+  .st-retro .t-hours b { font: 600 13.5px var(--f-text); letter-spacing: -.4px; }
+  .st-retro .t-main:has(+ .t-alert) { padding-block: 7px; row-gap: 5px; }
+  .st-retro .t-main:has(+ .t-alert) .t-time { font-size: 40px; margin-bottom: 3px; }
+  .st-retro .t-main:has(+ .t-alert) .t-temp { font-size: 30px; }
+  .st-retro .t-main:has(+ .t-alert) .t-hours { padding-top: 5px; }
+  .st-retro .t-main:has(+ .t-alert) .t-wx .wx-pict { width: 40px; height: 40px; }
+  .st-retro .db-ring { --sz: 52px; }
+  .st-retro .db-ring span { font-size: 16px; }
+  .st-retro .db-ring small { display: none; }
+  .st-retro .p-t { font-size: 12.5px; letter-spacing: -.7px; }
+  .st-retro .p-t em { font-size: 11px; letter-spacing: -.8px; }
+  .st-retro .p-foot { font-size: 12px; }
+}
+@container panel (max-width: 300px) {
+  .st-retro .t-main { padding: 8px 14px; row-gap: 5px; }
+  .st-retro .t-time { font-size: 40px; }
+  .st-retro .t-temp { font-size: 30px; }
+  .st-retro .t-wx .wx-pict { width: 36px; height: 36px; }
+  .st-retro .t-hours { padding-top: 6px; }
+  .st-retro .t-hours > div { gap: 0; }
+  .st-retro .t-hours b { font-size: 15px; }
+  .st-retro .p-dials { gap: 0 2px; }
+  .st-retro .db-ring { --sz: 44px; margin: 9px 8px; }
+  .st-retro .db-ring span { font-size: 14px; }
+  .st-retro .p-foot { gap: 4px; font-size: 11.5px; letter-spacing: -.8px; }
+}
+@container panel (max-width: 210px) {
+  .st-retro .t-main { padding: 8px 10px; column-gap: 0; row-gap: 9px; }
+  .st-retro .t-time small { font-size: 10px; margin-left: 2px; }
+  .st-retro .db-ring { --sz: 38px; margin: 9px 8px 8px; }
+  .st-retro .db-ring span { font-size: 13px; }
+  .st-retro .p-t { font-size: 11.5px; }
+  .st-retro .t-alert { gap: 5px; padding: 6px 8px; font-size: 12px; letter-spacing: -.6px; }
+  .st-retro .s-scr { padding: 8px 10px; }
+}
+
+/* Choosing */
+.st-retro .db[data-layout] .db-choose { background: var(--tex), var(--card); border: 0; border-radius: 10px; box-shadow: var(--plate); }
+.st-retro .db-choose h2 { font: 700 16px var(--f-display); letter-spacing: -.5px; }
+.st-retro .db-done { border-radius: 8px; }
+.st-retro .c-tile { border-radius: 7px; color: var(--ink2); font-size: 10.5px; letter-spacing: -.6px; }
+.st-retro .c-tile[aria-checked="true"] { background: var(--well); box-shadow: var(--sink); color: var(--ink); }
+.st-retro .c-row { border-color: var(--line); }
+.st-retro .c-row b { font-size: 13.5px; letter-spacing: -.4px; }
+.st-retro .c-row small { color: var(--ink2); font-size: 11px; letter-spacing: -.6px; }
+.st-retro .c-row i { border-radius: 5px; background: var(--track); box-shadow: inset 1px 2px 4px var(--lo), 0 0 0 1px var(--shade); }
+.st-retro .c-row i::after { border-radius: 3px; background: var(--key); box-shadow: var(--bevel), 0 0 0 1px var(--edge); }
+.st-retro .c-row[aria-checked="true"] i { background: var(--acc); }
+.st-retro .c-row:disabled b { color: var(--ink2); }
+.st-retro .c-note { border-color: var(--line); color: var(--ink2); font-size: 11.5px; letter-spacing: -.6px; }
+.st-retro .db[data-layout="compact"] .c-note { font-size: 10.5px; }
+
+/* The Desk clock fills the window with one screen */
+.st-retro .db.db[data-layout="desk"] { background: var(--ground); }
+.st-retro .db[data-layout="desk"] .db-desk { margin: 12px; padding: 12px 18px 16px; border-radius: 12px; }

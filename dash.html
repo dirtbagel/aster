@@ -6,17 +6,16 @@
   <script type="module" src="/src/dash.js"></script>
 </head>
 <body class="ov-body">
-<div id="dash" class="db" data-layout="two">
-  <div class="db-bar" data-tauri-drag-region>
-    <span id="db-name" class="db-name" data-tauri-drag-region>Aster</span>
+<div id="dash" class="db" data-layout="two" data-tauri-drag-region="deep">
+  <div class="db-bar">
     <button id="db-pin" type="button" class="db-wbtn" aria-label="Keep on top" aria-pressed="true" title="Keep on top"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5M9 3h6l-1 6 4 4H6l4-4z"/></svg></button>
     <button id="db-edit" type="button" class="db-wbtn" aria-label="Choose what's in the dashboard" title="Choose what's in it (or right-click)"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
     <button id="db-close" type="button" class="db-wbtn" aria-label="Back to full Aster" title="Back to full Aster (Esc)"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   </div>
-  <div id="db-grid" class="db-grid" data-tauri-drag-region>
-    <section class="db-player" data-tauri-drag-region>
-      <div class="db-cover" aria-hidden="true"><img id="db-img" alt=""></div>
-      <div class="db-song" data-tauri-drag-region>
+  <div id="db-grid" class="db-grid">
+    <section class="db-player">
+      <div class="db-cover" aria-hidden="true"><svg class="db-note" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg><img id="db-img" alt=""></div>
+      <div class="db-song">
         <span id="db-title" class="db-title">Nothing playing</span>
         <span id="db-artist" class="db-artist"></span>
         <div class="db-prog" aria-hidden="true"><i id="db-fill"></i></div>
@@ -30,8 +29,8 @@
         </div>
       </div>
     </section>
+    <div id="db-side" class="db-side"></div>
   </div>
-  <div id="db-sheet" class="db-sheet" role="dialog" aria-label="What's in the dashboard" hidden></div>
 </div>
 </body>
 </html>

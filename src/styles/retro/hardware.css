@@ -104,7 +104,7 @@
 .st-retro .lp-hero > :is(.lp-info, .lp-play) { z-index: 2; }
 
 /* smaller screens and dials sit in a thinner frame */
-.st-retro :is(.wx-24c, .pc-graph, .mp-cells, .mp-card[data-card="wx-now"] .mp-row, .mp-card[data-card="world-moon"] .mp-row, .mp-card[data-card="world-launch"] .mp-big2, .db-wx, .db-hours, .db-clock) {
+.st-retro :is(.wx-24c, .pc-graph, .mp-cells, .mp-card[data-card="wx-now"] .mp-row, .mp-card[data-card="world-moon"] .mp-row, .mp-card[data-card="world-launch"] .mp-big2) {
   margin-inline: 4px; border-radius: 6px; box-shadow: inset 3px 5px 7px -3px rgb(0 0 0 / .5), var(--thin) !important;
 }
 .st-retro .wx-24 { padding: 16px 16px 18px; gap: 11px; }
@@ -141,7 +141,7 @@
 }
 .st-retro #app.bar-bottom .np-thumb { width: 46px; height: 46px; }
 .st-retro #app.bar-bottom .controls { margin: 0 !important; gap: 7px; padding: 7px 7px 11px; border-radius: 12px; background: var(--tray); box-shadow: inset 2px 3px 6px var(--lo), 1px 1px 0 var(--hi); }
-.st-retro :is(.ring-wrap, .db-ring) { box-shadow: 0 0 0 5px var(--lcdb), 1px 1px 0 5px var(--bezhi), 0 0 0 9px var(--bezel), -1px -1px 0 9px var(--core), 0 0 0 10px var(--edge), 1px 1px 0 10px var(--hi); margin: 9px 10px 10px; }
+.st-retro .ring-wrap { box-shadow: 0 0 0 5px var(--lcdb), 1px 1px 0 5px var(--bezhi), 0 0 0 9px var(--bezel), -1px -1px 0 9px var(--core), 0 0 0 10px var(--edge), 1px 1px 0 10px var(--hi); margin: 9px 10px 10px; }
 .st-retro .pc-graph { width: calc(100% - 8px); }
 /* My page's player has the same window */
 .st-retro #app.bar-mine .meta { box-shadow: var(--thin); clip-path: inset(-9px -9px 0 -9px); border-radius: 7px 7px 0 0; margin-top: 6px; }
@@ -149,14 +149,6 @@
 /* the player in the side panel */
 .st-retro #app.bar-rail .meta-row { box-shadow: var(--thin); clip-path: inset(-6px -6px 0); }
 .st-retro #app.bar-rail .seek-wrap { box-shadow: var(--thin-in); clip-path: inset(3px -6px -8px); margin-top: -4px; border-top: 3px solid var(--lcd); }
-/* the dashboard's player has it too; its long readings are set a little tighter */
-.st-retro .db :is(.db-title, .db-artist, .db-prog) { box-shadow: var(--thin-in); }
-.st-retro .db .db-song .db-title { clip-path: inset(-6px -6px 0); border-radius: 6px 6px 0 0; }
-.st-retro .db .db-song .db-artist { clip-path: inset(0 -6px); }
-.st-retro .db .db-prog { clip-path: inset(0 -6px -6px); border-radius: 0 0 6px 6px; }
-.st-retro .db .db-ring { width: 50px; height: 50px; margin: 9px 10px 8px; }
-.st-retro .db .db-row { letter-spacing: -.55px; }
-.st-retro .db .db-row b { word-spacing: -3.5px; }
 
 /* ---- narrow windows ---- */
 .st-retro #app.bar-mine .mp-player { padding-right: 6px; }

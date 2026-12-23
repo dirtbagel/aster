@@ -67,7 +67,7 @@ export async function main({ store = {}, clock = null, over = {}, wait = 1200, s
   await p.addInitScript(wrap);
   await p.goto(`${src ? sourceUrl : app}/${file}`, { timeout: 30000 });
   // With a made-up clock hours pass in moments: the stars stand still, or drawing them all would take as long.
-  if (clock) { await p.evaluate(() => document.getElementById('app').classList.add('stars-held')); await p.clock.runFor(1500); }
+  if (clock) { await p.evaluate(() => document.getElementById('app')?.classList.add('stars-held')); await p.clock.runFor(1500); }
   else await p.waitForTimeout(wait);
   return p;
 }

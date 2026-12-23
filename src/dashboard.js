@@ -1,7 +1,7 @@
 // Dashboard mode (1.2), the main window's side. Opens and closes the dashboard
 // window (dash.html, src/dash.js), and while it's open keeps it fed with what
 // only the main window knows: the forecast and any weather alert. The player,
-// PC readings, the focus timer and notes the dashboard reads for itself.
+// PC readings and the focus timer the dashboard reads for itself.
 // Replaces the mini player: the same M key, and a button by the pin.
 
 import { invoke } from '@tauri-apps/api/core';

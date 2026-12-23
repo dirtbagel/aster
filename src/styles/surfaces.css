@@ -125,7 +125,7 @@ h1, .wx-temp, .mp-t { font-feature-settings: 'ss01'; }
 .dull .lp-hero { background: rgb(var(--w) / 0.06); }
 .dull .lp-hero.live .g-label { color: var(--text-2); }
 .dull .nt-tab.on, .dull .nw-chip.on { background: rgb(var(--w) / 0.16); }
-.dull .settings .set-chip.fits { background: rgb(var(--w) / 0.14); border-color: rgb(var(--w) / 0.5); }
+.dull .settings .set-chip[aria-pressed="true"] { background: rgb(var(--w) / 0.14); border-color: rgb(var(--w) / 0.5); }
 .dull .rail-item.on svg { filter: none; }
 .dull .rail-item::before { box-shadow: none; }
 .dull .rail-mark::before { box-shadow: none; background: #d8d8de; }

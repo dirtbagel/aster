@@ -151,4 +151,32 @@ T['My page and search work the first time they are opened'] = async () => {
   if ((await p.evaluate(() => localStorage.getItem('page'))) !== 'launcher') bad.push('search did not open the Launcher');
   return bad.concat(p.errs);
 };
+T['The dashboard keeps old panel choices and says when it is full'] = async () => {
+  const bad = [];
+  const p = await main({ file: 'dash.html', label: 'dash', size: [960, 230], store: { dashLayout: 'wide', dashPanels: ['note', 'hours', 'cool', 'weather', 'focus'] } });
+  const shown = () => p.locator('.db-panel').evaluateAll((all) => all.map((n) => n.dataset.panel).join());
+  if ((await shown()) !== 'today,pc,focus') bad.push(`old choices became ${await shown()}`);
+  await p.keyboard.press('Tab');
+  await p.evaluate(() => document.getElementById('db-edit').click());
+  const row = (id) => p.locator(`.db-choose [data-id="${id}"]`);
+  if (!(await row('play').isDisabled())) bad.push('a fourth panel can be picked');
+  await row('focus').click();
+  await p.evaluate(() => window.__emit('dash-config', {}));
+  await p.waitForTimeout(200);
+  if ((await shown()) !== 'today,pc') bad.push(`after one off: ${await shown()}`);
+  if (await row('play').isDisabled()) bad.push('no room after one goes');
+  await p.keyboard.press('Escape');
+  if (!(await p.locator('.db-player').isVisible())) bad.push('Esc does not bring the song back');
+  return bad.concat(p.errs);
+};
+T['Ten minutes of dashboard clock redraws nothing that has not changed'] = async () => {
+  const p = await main({ file: 'dash.html', label: 'dash', size: [960, 440], clock: '2026-12-23T16:12:01-06:00' });
+  await p.evaluate(() => {
+    window.__made = 0;
+    new MutationObserver((l) => { window.__made += l.length; }).observe(document.getElementById('db-side'), { childList: true, subtree: true, characterData: true });
+  });
+  await p.clock.runFor(10 * 60_000);
+  const n = await p.evaluate(() => window.__made);
+  return n >= 10 && n <= 12 ? p.errs : [`${n} changes in ten minutes`];
+};
 export default T;

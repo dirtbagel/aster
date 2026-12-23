@@ -9,22 +9,20 @@ import { emit } from '@tauri-apps/api/event';
 export const LAYOUTS = {
   compact: { label: 'Compact', w: 720, h: 210, cap: 2 },
   wide: { label: 'Wide', w: 960, h: 230, cap: 3 },
-  two: { label: 'Two rows', w: 960, h: 440, cap: 6 },
+  two: { label: 'Two rows', w: 960, h: 440, cap: 4 },
   // 1.6: the whole window is a clock (dash-desk.js), for a second screen or the bedside.
   desk: { label: 'Desk clock', w: 800, h: 480, cap: 0 },
 };
+/** The panels, in the order they stand in. `big` ones get a row of their own first. */
 export const PANELS = [
-  { id: 'time', label: 'Time', group: 'day' },
-  { id: 'weather', label: 'Weather', group: 'day' },
-  { id: 'hours', label: 'Next hours', group: 'day' },
-  { id: 'focus', label: 'Focus timer', group: 'day' },
-  { id: 'note', label: 'A note', group: 'day' },
-  { id: 'recap', label: 'Week in music', group: 'day' },
-  { id: 'play', label: 'Play time', group: 'day' },
-  { id: 'pc', label: 'CPU and GPU', group: 'pc' },
-  { id: 'mem', label: 'Memory and drive', group: 'pc' },
-  { id: 'cool', label: 'Fans and network', group: 'pc' },
+  { id: 'today', label: 'Today', about: 'Time, weather, next hours', big: true },
+  { id: 'pc', label: 'Your PC', about: 'CPU, GPU, memory, drive, network', big: true },
+  { id: 'focus', label: 'Focus timer' },
+  { id: 'recap', label: 'Week in music' },
+  { id: 'play', label: 'Play time' },
 ];
+// Panels from before 2.1, and which one shows their readings now (the note panel is gone).
+const OLD = { time: 'today', weather: 'today', hours: 'today', mem: 'pc', cool: 'pc' };
 const IDS = new Set(PANELS.map((p) => p.id));
 
 // Plugin cards (1.3) are panels too, saved as "plugin:<id>/<card>" in the same list. Each window
@@ -32,10 +30,9 @@ const IDS = new Set(PANELS.map((p) => p.id));
 // hidden, not forgotten, so turning the plugin back on brings its panel back where it was.
 let plugged = []; // [{ id, label }]
 export const isPluginPanel = (id) => typeof id === 'string' && id.startsWith('plugin:');
-export const pluginPanels = () => plugged.map((c) => ({ ...c, group: 'plugins' }));
 export function setPluginPanels(list) { plugged = list; }
-const known = (id) => IDS.has(id) || plugged.some((c) => c.id === id);
-const DEF_PANELS = ['weather', 'pc', 'mem', 'hours', 'time', 'cool'];
+/** Everything you can pick right now, in order. */
+export const allPanels = () => [...PANELS, ...plugged];
 
 export function dashLayout() {
   const v = localStorage.getItem('dashLayout');
@@ -44,11 +41,15 @@ export function dashLayout() {
 function savedPanels() {
   try {
     const v = JSON.parse(localStorage.getItem('dashPanels'));
-    if (Array.isArray(v)) return v.filter((id) => IDS.has(id) || isPluginPanel(id));
+    if (Array.isArray(v)) return [...new Set(v.map((id) => OLD[id] ?? id))].filter((id) => IDS.has(id) || isPluginPanel(id));
   } catch { /* the defaults */ }
-  return [...DEF_PANELS];
+  return ['today', 'pc'];
 }
-export const dashPanels = () => savedPanels().filter(known);
+/** The panels on show: the ones you picked that exist and fit the layout, in their usual order. */
+export function dashPanels() {
+  const picked = new Set(savedPanels());
+  return allPanels().filter((p) => picked.has(p.id)).slice(0, LAYOUTS[dashLayout()].cap);
+}
 export const dashOnTop = () => localStorage.getItem('dashOnTop') !== '0';
 
 function changed() {
@@ -60,18 +61,20 @@ export function setDashLayout(v) {
   localStorage.setItem('dashLayout', v);
   changed();
 }
-function setDashPanels(list) {
-  const shown = list.filter(known);
-  const hidden = savedPanels().filter((id) => isPluginPanel(id) && !known(id));
-  localStorage.setItem('dashPanels', JSON.stringify([...shown, ...hidden]));
+/** Puts a panel in, if there's room, or takes it out. */
+export function toggleDashPanel(id) {
+  const shown = dashPanels().map((p) => p.id);
+  const i = shown.indexOf(id);
+  if (i >= 0) shown.splice(i, 1);
+  else if (shown.length < LAYOUTS[dashLayout()].cap) shown.push(id); else return;
+  const off = savedPanels().filter((p) => isPluginPanel(p) && !plugged.some((c) => c.id === p));
+  localStorage.setItem('dashPanels', JSON.stringify([...shown, ...off]));
   changed();
 }
-/** Add a panel at the end, or take it out. */
-export function toggleDashPanel(id) {
-  const list = dashPanels();
-  const i = list.indexOf(id);
-  if (i >= 0) list.splice(i, 1); else list.push(id);
-  setDashPanels(list);
+/** "Wide fits three. Turn one off to swap.", or nothing while there's room. */
+export function dashFull() {
+  const { label, cap } = LAYOUTS[dashLayout()];
+  return cap && dashPanels().length >= cap ? `${label} fits ${['two', 'three', 'four'][cap - 2]}. Turn one off to swap.` : '';
 }
 export function setDashOnTop(on) {
   localStorage.setItem('dashOnTop', on ? '1' : '0');

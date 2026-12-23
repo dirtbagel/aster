@@ -7,7 +7,6 @@
 @import './base.css';
 @import './parts.css';
 @import './mine.css';
-@import './dash.css';
 @import './pages.css';
 @import './narrow.css';
 @import './more.css';
@@ -15,4 +14,5 @@
 @import './rail.css';
 @import './hardware.css';
 @import './wear.css';
+@import './dash.css';
 @import './motion.css';

@@ -1,10 +1,10 @@
 /* Plastic, screens, keys and dials: the pieces every page is made of. */
 .st-retro #app { --r-md: 14px; --r-lg: 14px; --r-sm: 8px; --popover: var(--card); --popover-line: var(--line); --surface-hover: transparent; }
-.st-retro :is(.mp-t, .pc-net-t, .wd-ch > span:first-child, .wx-24h > .wx-lbl:first-child, .queue-head > :first-child, .db-h) {
+.st-retro :is(.mp-t, .pc-net-t, .wd-ch > span:first-child, .wx-24h > .wx-lbl:first-child, .queue-head > :first-child) {
   color: var(--ink2) !important; font-weight: 600 !important; font-size: 13px !important; letter-spacing: 0 !important;
   text-transform: none !important; flex: none;
 }
-.st-retro :is(.mp-src, .queue-head .note, .mp-s, .db-sub, .db-dk, .pc-peak, .pc-clock, .wx-lbl) { font-size: 13px; color: var(--ink2); }
+.st-retro :is(.mp-src, .queue-head .note, .mp-s, .db-sub, .pc-peak, .pc-clock, .wx-lbl) { font-size: 13px; color: var(--ink2); }
 
 /* ---- plastic ---- */
 .st-retro .rail { box-shadow: inset 1px 1px 0 var(--hi), 6px 0 18px -10px var(--lo); }
@@ -24,23 +24,20 @@
 }
 
 /* a small colour tab says which part of Aster a card comes from */
-.st-retro .mp-t::before, .st-retro .db-h::before {
+.st-retro .mp-t::before {
   content: ''; display: inline-block; width: 4px; height: 12px; margin: 0 7px -1px 0; border-radius: 1px; background: var(--cat, var(--red));
 }
 .st-retro [data-card^="wx"], .st-retro [data-card^="day"] { --cat: var(--teal); }
 .st-retro [data-card^="pc"] { --cat: var(--gold); }
 .st-retro :is([data-card^="world"], [data-card^="sky"]) { --cat: var(--amber); }
-.st-retro .db-panel:has(.db-wx, .db-hours) { --cat: var(--teal); }
-.st-retro .db-panel:has(.db-dials, .db-rows) { --cat: var(--gold); }
-.st-retro .db-panel:has(.db-clock) { --cat: var(--amber); }
 
 /* ---- screens ---- */
-.st-retro :is(.mp-card[data-card="wx-now"] .mp-row, .mp-card[data-card="world-moon"] .mp-row, .mp-card[data-card="world-launch"] .mp-big2, .mp-cells, .db-wx, .db-hours, .db-clock, .wx-hero, .wx-24c, .pc-graph) {
+.st-retro :is(.mp-card[data-card="wx-now"] .mp-row, .mp-card[data-card="world-moon"] .mp-row, .mp-card[data-card="world-launch"] .mp-big2, .mp-cells, .wx-hero, .wx-24c, .pc-graph) {
   background: linear-gradient(180deg, rgba(0, 0, 0, .2), transparent 7px), var(--lcdb); border-radius: 9px; color: var(--lcdink);
   box-shadow: var(--sink);
 }
-.st-retro :is(.mp-row, .mp-cells, .db-wx, .db-hours) .wx-icon { color: var(--lcdink); }
-.st-retro .ck-time, .st-retro :is(.mp-card[data-card="wx-now"] .mp-big, .mp-card[data-card="world-launch"] .mp-big2, .mp-cells .mp-v, .db-big, .db-hours b, .wx-big) {
+.st-retro :is(.mp-row, .mp-cells) .wx-icon { color: var(--lcdink); }
+.st-retro .ck-time, .st-retro :is(.mp-card[data-card="wx-now"] .mp-big, .mp-card[data-card="world-launch"] .mp-big2, .mp-cells .mp-v, .wx-big) {
   font-family: var(--f-dot) !important; font-weight: 400 !important; letter-spacing: 0 !important; line-height: 1 !important; font-synthesis: none;
 }
 .st-retro .ck-time { font-size: 30px; color: var(--ink); }
@@ -49,7 +46,7 @@
 .st-retro .ck-ap { margin-left: 0; }
 
 /* the cover sits in a set, with the four colours as its badge */
-.st-retro .art, .st-retro .np-thumb, .st-retro .db-cover { border-radius: 12px !important; }
+.st-retro .art, .st-retro .np-thumb { border-radius: 12px !important; }
 .st-retro .page-music :is(.art, .info) {
   width: calc(min(100cqw, 100cqh) - 48px);
   box-shadow: 0 0 0 20px var(--bezel), 0 0 0 21px var(--edge);
@@ -154,9 +151,3 @@
 .st-retro .dial-v { font-family: var(--f-text) !important; font-weight: 700 !important; font-size: 14px; color: var(--lcdink); }
 .st-retro .dial-l { font-size: 13px; color: var(--ink2); }
 .st-retro .dial-t { background: none; padding: 0; font-size: 13px; color: var(--ink); margin: 0; }
-.st-retro .db-ring {
-  margin: 7px; border-radius: 50%; box-shadow: 0 0 0 6px var(--lcdb), 0 0 0 7px rgba(0, 0, 0, .3), 0 1px 0 7px var(--hi);
-  background: repeating-conic-gradient(from 225deg, transparent 0 11deg, var(--lcdb) 11deg 13.5deg), conic-gradient(from 225deg, var(--lcdink) 0 calc(var(--fill)*.75%), var(--offbar) 0 75%, transparent 0), var(--lcdb) !important;
-}
-.st-retro .db-ring::before { background: var(--lcdb); }
-.st-retro .db .db-ring span { font-family: var(--f-text); color: var(--lcdink); }

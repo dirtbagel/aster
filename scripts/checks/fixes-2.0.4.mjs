@@ -178,7 +178,7 @@ T['Space in the dashboard chooser picks, never plays'] = async () => {
   const p = await main({ file: 'dash.html', label: 'dash', size: [900, 400] });
   await media(p);
   await p.evaluate(() => document.getElementById('db-edit').click());
-  const chip = p.locator('#db-sheet [data-panel]').first();
+  const chip = p.locator('.db-choose [data-id]').first();
   await chip.focus();
   for (let i = 0; i < 2; i++) {
     await p.keyboard.press('Space');
@@ -186,7 +186,7 @@ T['Space in the dashboard chooser picks, never plays'] = async () => {
     await p.waitForTimeout(150);
   }
   const cmds = await p.evaluate(() => window.__of('media_command').length);
-  const on = await p.evaluate(() => document.getElementById('db-sheet').contains(document.activeElement));
+  const on = await p.evaluate(() => document.querySelector('.db-choose').contains(document.activeElement));
   return !cmds && on ? p.errs : [`${cmds} sent to the player; still in the chooser: ${on}`];
 };
 

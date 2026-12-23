@@ -149,13 +149,11 @@
 }
 
 /* ---- Settings › Dashboard: the panels as chips (1.2) ---- */
-.set-chips { display: flex; flex-direction: column; gap: 8px; margin: 0 8px; padding: 10px 10px 12px; position: relative; }
-.set-chip-g { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.set-chip-h { width: 74px; font-size: 12px; font-weight: 600; color: var(--text-3); }
+.set-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 8px; padding: 10px 10px 12px; position: relative; }
 .settings .set-chip { min-height: 0; height: 30px; padding: 0 13px; border-radius: 99px; font-size: 12.5px; font-weight: 600; color: var(--text-2); border: 1px solid rgb(var(--w) / 0.2); background: none; }
-.settings .set-chip[aria-pressed="true"] { color: var(--text); background: rgb(var(--w) / 0.06); }
-.settings .set-chip.fits { background: rgba(31,184,148,0.22); border-color: rgba(31,184,148,0.7); }
-.settings .set-chip small { font-weight: 500; color: var(--text-3); }
+.settings .set-chip[aria-pressed="true"] { color: var(--text); background: rgba(31,184,148,0.22); border-color: rgba(31,184,148,0.7); }
+.settings .set-chip:disabled { opacity: .5; cursor: default; }
+.set-chips-note { flex: 0 0 100%; margin: 4px 0 0; font-size: 12px; color: var(--text-3); }
 .set-ping { width: 140px; flex: none; }
 .set-ping { font: inherit; font-size: 13px; font-family: var(--f-mono); color: inherit; background: var(--inset, rgb(var(--w) / .08)); border: 1px solid rgb(var(--w) / .14); border-radius: 10px; padding: 6px 10px; outline: 0; }
 .set-ping:focus { border-color: rgb(var(--w) / .3); }
