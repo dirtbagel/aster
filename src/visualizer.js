@@ -10,7 +10,7 @@ import { retroVizFrame, retroVizRest, retroVizShow } from './retro-viz.js';
 import { FX_STYLES, resetFx, vizFx } from './viz-fx.js';
 import { BAR, bandAt, barsAlong, clearFx } from './viz-paint.js';
 import { moodListen } from './song-mood.js';
-import { nudge } from './sky-clock.js';
+import { inPicture, nudge } from './sky-clock.js';
 
 // ---------- Visualizer ----------
 // Bars of light (or a wave, rings, dust, an aurora or a constellation: see viz-fx.js and viz-sky.js) around the album art that move
@@ -41,7 +41,8 @@ function vizNext() {
   const wait = Math.max(0, (isGaming() ? 2 * VIZ_FRAME_MS : VIZ_FRAME_MS) - (performance.now() - vizLast));
   // A plain timer, not an animation frame: a tick that ends up drawing nothing then costs the
   // compositor nothing either. Canvas changes still show on the next screen refresh.
-  vizRaf = setTimeout(vizDraw, wait);
+  vizRaf = 1;
+  inPicture(vizDraw, wait);
 }
 let vizRunning = false;
 let vizDrawn = null; // what the strips show now

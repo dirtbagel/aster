@@ -373,27 +373,55 @@ T['A weather alert leaves the clock and the weather whole on every dashboard'] =
   }
   return bad;
 };
-T['Rain falls in 30 pictures a second at most, snow in 12, and neither unseen'] = async () => {
+T['Rain and snow fall in 60 pictures a second, never more, also beside the visualizer, and not unseen'] = async () => {
   const bad = [];
-  for (const [wx, most] of [['rain', 31], ['snow', 13]]) {
-    const p = await main({ store: { wxPlace: '{"name":"Chicago","lat":41.9,"lon":-87.6}', extras: '{"livingBg":true,"livingWx":true}' }, over: { weather: forecast(0, 0, Date.now() - 3_600_000) } });
+  for (const [wx, fast] of [['rain', false], ['snow', false], ['rain', true]]) {
+    const p = await main({ size: [420, 600], store: { viz: '1', wxPlace: '{"name":"Chicago","lat":41.9,"lon":-87.6}', extras: '{"livingBg":true,"livingWx":true}' }, over: { weather: forecast(0, 0, Date.now() - 3_600_000) } });
+    if (fast) { // a screen that offers about 170 pictures a second
+      await p.addInitScript(() => {
+        let queue = new Map(), id = 0;
+        window.requestAnimationFrame = (fn) => { queue.set(++id, fn); return id; };
+        window.cancelAnimationFrame = (n) => queue.delete(n);
+        const chan = new MessageChannel();
+        let next = performance.now();
+        chan.port1.onmessage = () => {
+          const now = performance.now();
+          if (now >= next) { next = Math.max(next + 1000 / 170, now); const all = queue; queue = new Map(); for (const fn of all.values()) fn(now); }
+          setTimeout(() => chan.port2.postMessage(0), 2);
+        };
+        chan.port2.postMessage(0);
+      });
+    }
     await p.evaluate((k) => { sessionStorage.setItem('debug', JSON.stringify({ wx: k, all: true })); }, wx);
     await p.reload();
     await p.waitForTimeout(1500);
     const moved = () => p.evaluate(async () => {
-      const el = document.querySelector('.sky-fall');
-      let n = 0;
+      let n = 0, offered = 0;
+      const count = () => { offered++; if (offered) requestAnimationFrame(count); };
+      requestAnimationFrame(count);
       const seen = new MutationObserver(() => { n++; });
-      seen.observe(el, { attributes: true, attributeFilter: ['style'] });
+      seen.observe(document.querySelector('.sky-fall'), { attributes: true, attributeFilter: ['style'] });
+      const from = performance.now();
       await new Promise((r) => { setTimeout(r, 2000); });
       seen.disconnect();
-      return [n / 2, document.getAnimations().filter((a) => a.playState === 'running').length];
+      const secs = (performance.now() - from) / 1000, all = offered / secs;
+      offered = -Infinity;
+      return [Math.round(n / secs), Math.round(all)];
     });
-    const [n, running] = await moved();
-    if (n < 4 || n > most) bad.push(`${wx} moved ${n} times a second`);
-    if (running) bad.push(`${running} animations redraw the window while there is ${wx}`);
+    const name = `${wx}${fast ? ' on a fast screen' : ''}`;
+    // A slow machine offers fewer than 60: rain must then take every one of them.
+    const wrong = ([n, all]) => n > 62 || n < Math.min(60, all) * 0.9 || all < 25;
+    let n = await moved();
+    if (wrong(n)) bad.push(`${name} moved ${n[0]} times a second of ${n[1]} offered`);
+    if (await p.evaluate(() => document.getAnimations().some((a) => a.playState === 'running'))) bad.push(`an animation redraws the window beside ${name}`);
+    await p.evaluate((s) => { window.__media(s); setInterval(() => window.__emit('viz', Array.from({ length: 48 }, () => Math.random() * 255)), 33); }, SONG);
+    await p.waitForTimeout(1500); // the song's colours have settled
+    n = await moved();
+    if (wrong(n)) bad.push(`${name} moved ${n[0]} times a second of ${n[1]} offered beside the visualizer`);
+    if (process.env.SHOW) console.log(name, n);
     await p.evaluate(() => window.__emit('seen', false));
-    if ((await moved())[0] > 0.5) bad.push(`${wx} still falls unseen`);
+    n = await moved();
+    if (n[0] > 0) bad.push(`${name} still falls unseen`);
     await p.context().close();
   }
   return bad;

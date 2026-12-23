@@ -3,10 +3,11 @@
 // It uses Edge, or the browser in CHECK_BROWSER, as check-start.mjs does.
 import { run } from './checks/harness.mjs';
 import fixes21 from './checks/fixes-2.1.mjs';
+import fixes211 from './checks/fixes-2.1.1.mjs';
 import fixes191 from './checks/fixes-1.9.1.mjs';
 import fixes204 from './checks/fixes-2.0.4.mjs';
 import phone204 from './checks/fixes-2.0.4-phone.mjs';
 
-const ok = await run({ ...fixes21, ...fixes204, ...phone204, ...fixes191 }, process.argv[2]);
+const ok = await run({ ...fixes211, ...fixes21, ...fixes204, ...phone204, ...fixes191 }, process.argv[2]);
 console.log(ok ? 'Every fix still holds.' : 'Something that was fixed is broken again.');
 process.exit(ok ? 0 : 1);

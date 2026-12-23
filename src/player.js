@@ -1,7 +1,8 @@
 // The player: now playing, the seek bar, album art and its colours, Windows volume,
 // the source picker and the transport controls.
 import { invoke } from '@tauri-apps/api/core';
-import { DEFAULT_PALETTE, paletteFromImage } from './color.js';
+import { DEFAULT_PALETTE, coverParts } from './color.js';
+import { colourEase } from './colour-ease.js';
 import { extra } from './extras.js';
 import { moodPalette } from './gaming.js';
 import { toast } from './util.js';
@@ -141,12 +142,13 @@ let tickTimer = 0;
 
 // ---------- Album art and ambient colours ----------
 
+const paintColours = colourEase(el.app);
 export let basePalette = DEFAULT_PALETTE; // the album's own colours, before a game's mood
 export function applyPalette(p) {
   basePalette = p;
   p = withAccent(moodPalette(p));
-  for (const k of ['bg', 'c1', 'c2', 'c3', 'accent']) el.app.style.setProperty(`--${k}`, p[k]);
-  el.app.style.setProperty('--on-accent', p.onAccent);
+  const { bg, c1, c2, c3, accent } = p;
+  paintColours({ bg, c1, c2, c3, accent, 'on-accent': p.onAccent }, dull || isGaming() || !seen);
   el.app.style.setProperty('--dim', String(p.dim ?? 0));
   window.dispatchEvent(new CustomEvent('aster:palette', { detail: p })); // the dashboard paints itself to match (gaming.js)
 }
@@ -211,8 +213,6 @@ async function upgradeArt() {
     el.artImg.src = url;
     // My page and the small layouts show the cover through their own image
     el.thumb.src = url;
-    el.info.style.setProperty('--cover', `url("${url}")`);
-    if (!el.art.style.getPropertyValue('--art-fill')) el.art.style.setProperty('--art-fill', `url("${url}")`);
   };
   img.onerror = () => { artUpgraded = false; artFinal = true; el.art.dataset.coverNote = `couldn't load the picture from ${from}`; fitArt(); };
   img.src = url;
@@ -241,7 +241,7 @@ export async function showArt({ trackKey, dataUrl }) {
     return;
   }
   try {
-    const palette = await paletteFromImage(dataUrl);
+    const { palette, picture, back, width } = await coverParts(dataUrl);
     if (artKey !== trackKey) return; // a newer track arrived meanwhile
     // Cover motion always cross-fades, even with Smooth song changes off.
     const moving = coverMoving();
@@ -261,14 +261,11 @@ export async function showArt({ trackKey, dataUrl }) {
       el.artImg.onload = () => el.artImg.classList.add('shown');
     }
     el.art.querySelectorAll('.art-prev:not(:last-of-type)').forEach((x) => x.remove());
-    el.app.classList.toggle('pal-ease', !!extra('smoothChange') && !dull && !isGaming());
-    el.artImg.src = dataUrl;
-    el.thumb.src = dataUrl;
-    const probe = new Image();
-    probe.onload = () => { if (artKey === trackKey && !artUpgraded) el.art.dataset.coverFrom = `Windows, ${probe.naturalWidth}px`; };
-    probe.src = dataUrl;
-    el.info.style.setProperty('--cover', `url("${dataUrl}")`);
-    el.art.style.setProperty('--art-fill', `url("${dataUrl}")`);
+    el.artImg.src = picture;
+    el.thumb.src = picture;
+    if (!artUpgraded) el.art.dataset.coverFrom = `Windows, ${width}px`;
+    el.info.style.setProperty('--cover', `url("${back}")`);
+    el.art.style.setProperty('--art-fill', `url("${back}")`);
     albumPalette = palette;
     choosePalette();
     upgradeArt();

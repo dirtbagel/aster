@@ -19,6 +19,7 @@ import { ensurePlace, skyWeather, weatherNote, weatherNow, wxOf, wxPlace } from 
 import { testMoon } from './debug.js';
 import { calm, el } from './dom.js';
 import { backdropSky, facing } from './sky-real.js';
+import { loopsCheck } from './loops.js';
 import { moonSvg } from './moon-svg.js';
 import { auroraStrength, eclipseToday, eclipseWords, kpNow, showerNight, showerNote } from './sky-events.js';
 
@@ -124,6 +125,7 @@ function drawStars(now, p) {
   s.style.setProperty('--rs-w', `${w}px`);
   s.style.setProperty('--rs-h', `${h}px`);
   L.sheets.forEach((x, i) => x.classList.toggle('on', i === next));
+  loopsCheck();
   front = next;
 }
 

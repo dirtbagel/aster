@@ -3,11 +3,35 @@
 
 export const DEFAULT_PALETTE = { bg: '#141420', c1: '#5b5bd6', c2: '#2b7f9e', c3: '#c48b5a', accent: '#ffffff', onAccent: '#141420', dim: 0 };
 
-export async function paletteFromImage(src) {
+async function decoded(src) {
   const img = new Image();
   img.src = src;
   await img.decode();
+  return img;
+}
+/** A copy no longer than `most` pixels on either side; the picture itself where it is that small already. */
+function atMost(img, most) {
+  const k = most / Math.max(img.naturalWidth, img.naturalHeight);
+  if (!(k < 1)) return img.src;
+  const c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(img.naturalWidth * k));
+  c.height = Math.max(1, Math.round(img.naturalHeight * k));
+  const x = c.getContext('2d');
+  x.imageSmoothingQuality = 'high';
+  x.drawImage(img, 0, 0, c.width, c.height);
+  return c.toDataURL('image/webp', 0.92);
+}
+/**
+ * All the player makes of a cover, from reading it once: its colours; the picture to show, no larger
+ * than Aster ever shows it (a video's can be 1920 pixels wide); a small one for the blurred backs.
+ */
+export async function coverParts(src) {
+  const img = await decoded(src);
+  return { palette: paletteOf(img), picture: atMost(img, 1200), back: atMost(img, 160), width: img.naturalWidth };
+}
+export const paletteFromImage = async (src) => paletteOf(await decoded(src));
 
+function paletteOf(img) {
   const n = 48;
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = n;
