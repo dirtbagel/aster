@@ -18,7 +18,7 @@ import { hideIdle, idleShown, showIdleNow } from './idle.js';
 
 const TOGGLE = ['on', 'off', 'toggle'];
 // The page ids plugins use; the Apps page is the launcher inside Aster, and News is World's first view.
-const PAGE_IDS = { music: 'music', weather: 'weather', pc: 'pc', apps: 'launcher', news: 'news', world: 'world', mine: 'mine', settings: 'settings' };
+const PAGE_IDS = { music: 'music', weather: 'weather', pc: 'pc', apps: 'launcher', activity: 'activity', news: 'news', world: 'world', mine: 'mine', settings: 'settings' };
 
 const cmd = (name, description, args = {}) => Object.freeze({ name, description, args: Object.freeze(args) });
 export const COMMANDS = Object.freeze([

@@ -179,4 +179,24 @@ T['Ten minutes of dashboard clock redraws nothing that has not changed'] = async
   const n = await p.evaluate(() => window.__made);
   return n >= 10 && n <= 12 ? p.errs : [`${n} changes in ten minutes`];
 };
+T['The Activity page adds up this week and this month'] = async () => {
+  const bad = [], half = { game: { cpu: [800, 10], gpu: [900, 10], ram: [600, 10] }, rest: { cpu: [200, 10], gpu: [100, 10], ram: [400, 10] } };
+  const p = await main({
+    clock: '2026-12-23T16:12:01-06:00', size: [660, 800],
+    store: { playLog: { d: { '2026-12-22': { a: 7200 }, '2026-12-15': { a: 3600 }, '2026-12-19': { a: 9000 }, '2026-12-02': { a: 3600 } }, n: { a: 'Test Game' }, l: {} } },
+    over: { averages_get: { '2026-12-23': half, '2026-12-01': { rest: { cpu: [900, 10] } } } },
+  });
+  const text = () => p.locator('.pg-activity').innerText().then((t) => t.replace(/\s+/g, ' '));
+  await goTo(p, 'activity');
+  await p.locator('.av-pcs').waitFor();
+  const week = await text();
+  // Last week up to its Wednesday had one hour; its Saturday doesn't count yet.
+  for (const want of ['2.0h', '1.0 h more than last week', 'Test Game', '80%', '20%']) if (!week.includes(want)) bad.push(`this week lacks “${want}”: ${week}`);
+  await p.locator('.pg-activity [data-for="month"]').click();
+  await p.waitForTimeout(200);
+  const month = await text();
+  for (const want of ['6.5h', '55%']) if (!month.includes(want)) bad.push(`this month lacks “${want}”: ${month}`);
+  if (await p.locator('.pg-activity').evaluate((n) => n.scrollHeight > n.clientHeight + 1)) bad.push('it scrolls at 660 × 800');
+  return bad.concat(p.errs);
+};
 export default T;

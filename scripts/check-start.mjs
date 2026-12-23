@@ -48,7 +48,7 @@ async function walkMain(name, saved = {}) {
   await main.evaluate((s) => window.__emit('media', { ...s, updatedAtMs: Date.now() }), SONG);
   expect(await main.locator('#title').textContent() === SONG.title, 'The song playing does not show');
   const pages = await main.locator('#rail [data-page]').evaluateAll((all) => all.map((b) => b.dataset.page));
-  expect(pages.length === 7, `The sidebar has ${pages.length} pages, not 7`);
+  expect(pages.length === 8, `The sidebar has ${pages.length} pages, not 8`);
   for (const p of pages) {
     await main.evaluate((id) => document.querySelector(`#rail [data-page="${id}"]`).click(), p);
     await main.waitForTimeout(250);

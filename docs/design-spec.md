@@ -116,4 +116,4 @@ Inline SVG, 24px grid, stroke 2 (1.75 in settings headers), round caps and joins
 | `--label-mix` (page colour in card labels) | 55% | 22% | 55% | 22% |
 | Status dots | offline `#f2a33a`, down `#ff6b6b`, ok `#3ddc97`, setup `rgba(255,255,255,.3)` | | | |
 
-Page colours: Weather `#4f8fe0`, PC stats `#1fb894`, Launcher `#d8409c`, World `#7b8cff`, My page `#4fd1c5`, Settings `#8a93d0`; Music takes the album's accent; Dull mode uses `#9a9aa6` for all.
+Page colours: Weather `#4f8fe0`, PC stats `#1fb894`, Launcher `#d8409c`, Activity `#ff6b4a`, World `#7b8cff`, My page `#4fd1c5`, Settings `#8a93d0`; Music takes the album's accent; Dull mode uses `#9a9aa6` for all.

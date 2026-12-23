@@ -25,6 +25,7 @@ import { mediaKeys, setMediaKeys } from './media-keys.js';
 import { notice } from './notice.js';
 import { dashSettingsRows, pcSettingsGroups } from './pcsettings.js';
 import { playClear } from './playtime.js';
+import { averagesClear } from './averages.js';
 import { setWheelVolState, wheelVol } from './player.js';
 import { pluginsGroups } from './plugins-settings.js';
 import { backupGroups, privacyGroups, sourceGroups, versionGroups } from './set-about.js';
@@ -72,6 +73,7 @@ const EXTRAS = {
   'gaming/ticker': ['ticker', 'tickerWhen', 'tickerEdge', 'tickerSide', 'tickerSize', 'tickerBg', 'tickerSong', 'tickerTemps', 'tickerClock'],
   'gaming/moods': ['autoMoods', 'moodGlow'],
   'gaming/time': ['playOn'],
+  'pc/averages': ['avgOn'],
   pc: ['hotWarn'],
   general: ['sounds', 'soundVol', 'welcomeSound'],
 };
@@ -271,7 +273,8 @@ export const TOPIC_ROWS = {
   'gaming/ticker': plain('gaming/ticker'),
   'gaming/moods': moods,
   'gaming/time': playTime,
-  pc: (ctx) => pcSettingsGroups(group, { ...ui, signal: ctx.signal }, () => extras('pc')),
+  pc: (ctx) => [...pcSettingsGroups(group, { ...ui, signal: ctx.signal }, () => extras('pc')),
+    group('Averages', [...extras('pc/averages'), action('Averages so far', 'Clear', () => { averagesClear().then(() => cleared('PC stats', 'PC averages cleared'), console.error); })])],
   general,
   'devices/keys': () => [group('', KEYS.map(([what, key]) => value(what, key)), 'Number keys follow the sidebar’s order. Settings is always 9.')],
   'devices/global': (ctx) => [globalKeysGroup(group, ctx.redraw)],

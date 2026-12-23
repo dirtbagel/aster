@@ -91,7 +91,7 @@ Each command returns success, or a plain sentence saying why it didn't run (for 
 | `volume-set` | `level`: 0 to 100 | Sets the volume. |
 | `mute` | `state`: `on`, `off` or `toggle` (default) | Mutes or unmutes. |
 | `like` | `state`: `on`, `off` or `toggle` (default) | Saves the current song to Spotify Liked Songs, or removes it. Needs Spotify connected. |
-| `open-page` | `page`: `music`, `weather`, `pc`, `apps`, `world`, `news`, `mine` or `settings` | Opens that page (`news` is World's News). |
+| `open-page` | `page`: `music`, `weather`, `pc`, `apps`, `activity`, `world`, `news`, `mine` or `settings` | Opens that page (`news` is World's News). |
 | `dull` | `state`: `on`, `off` or `toggle` (default) | Turns Dull mode on or off. |
 | `dashboard` | `state`: `on`, `off` or `toggle` (default) | Opens or closes the dashboard. |
 | `keep-on-top` | `state`: `on`, `off` or `toggle` (default) | Keeps Aster above other windows. |

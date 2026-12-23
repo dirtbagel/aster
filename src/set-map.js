@@ -76,7 +76,7 @@ export const CATS = [
     { id: 'moods', name: 'Game moods', icon: svg.drop, find: [['Game moods', 'colour color per game']] },
     { id: 'time', name: 'Play time', icon: svg.clock, find: [['Play time', 'hours played games clear', 'Play time'], ['Apps that aren’t games', 'not a game wrong ignore', 'Apps that aren’t games']] },
   ] },
-  { id: 'pc', name: 'PC stats', words: 'Sensors, temperatures, ping', tile: '#1fb894', icon: svg.chip, find: [['PC sensors add-on', 'pawnio temperature cpu gpu power fan hot celsius fahrenheit', 'Sensors'], ['Ping address', 'network latency jitter', 'Network']] },
+  { id: 'pc', name: 'PC stats', words: 'Sensors, temperatures, ping', tile: '#1fb894', icon: svg.chip, find: [['PC sensors add-on', 'pawnio temperature cpu gpu power fan hot celsius fahrenheit', 'Sensors'], ['Ping address', 'network latency jitter', 'Network'], ['Average PC stats', 'activity cpu gpu memory history clear', 'Averages']] },
   { id: 'general', block: 'Aster', name: 'General', words: 'Window, open at login, sounds', tile: '#8a8a96', icon: svg.sliders, find: [['Keep on top', 'pin window always above', 'Window'], ['Full screen', 'fullscreen f11 maximise', 'Window'], ['Lock position and size', 'window move resize', 'Window'], ['Open at login', 'startup autostart boot start with windows', 'Window'], ['Soft sounds', 'ui sound clicks chime volume mute welcome', 'Sounds']] },
   { id: 'devices', name: 'Shortcuts and devices', words: 'Keys, Stream Deck, phone, plugins', tile: '#6b6b78', icon: svg.keys, topics: [
     { id: 'keys', name: 'Shortcuts in Aster', icon: svg.keys, words: 'The keys that work in this window', find: [['Keyboard shortcuts', 'keys hotkeys']] },

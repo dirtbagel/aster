@@ -16,6 +16,7 @@
     <div class="page-bg pb-weather"></div>
     <div class="page-bg pb-pc"></div>
     <div class="page-bg pb-launcher"></div>
+    <div class="page-bg pb-activity"></div>
     <div class="page-bg pb-world"></div>
     <div class="page-bg pb-mine"></div>
     <div class="page-bg pb-settings"></div>
@@ -30,6 +31,7 @@
     <button type="button" class="rail-item" data-page="weather" title="Weather (2)"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v2M4.9 4.9l1.4 1.4M20 12h2M19.1 4.9l-1.4 1.4"/><path d="M15.9 13A4 4 0 0 0 8.1 11"/><path d="M13 22H7a5 5 0 1 1 4.9-6H13a3 3 0 0 1 0 6z"/></svg><span>Weather</span></button>
     <button type="button" class="rail-item" data-page="pc" title="PC stats (3)"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="14" height="14" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/></svg><span>PC stats</span></button>
     <button type="button" class="rail-item" data-page="launcher" title="Launcher (4)"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 8h10a4 4 0 0 1 4 4.5l-.6 4a2.5 2.5 0 0 1-4.3 1.3L14.5 16h-5l-1.6 1.8a2.5 2.5 0 0 1-4.3-1.3l-.6-4A4 4 0 0 1 7 8z"/><path d="M7.5 11v3M6 12.5h3"/></svg><span>Launcher</span></button>
+    <button type="button" class="rail-item" data-page="activity" title="Activity (5)"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg><span>Activity</span></button>
     <button type="button" class="rail-item" data-page="world" title="World (5)"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg><span>World</span></button>
     <button type="button" class="rail-item" data-page="mine" title="My page (6)"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="5" rx="2"/><rect x="13" y="10" width="8" height="11" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/></svg><span>My page</span></button>
     <div class="rail-gap"></div>
@@ -151,6 +153,15 @@
           <div class="lp-head"><span class="lp-h">Apps</span><span class="lp-stores">Right-click to remove</span></div>
           <div id="launcher" class="launcher" aria-label="Quick launch"></div>
         </section>
+      </div>
+      <div class="pg pg-activity" data-page="activity" aria-label="Activity">
+        <div class="nt-head"><h2 class="lp-title">Activity</h2><span class="lr-sw" role="radiogroup" aria-label="Show"><button type="button" class="lr-b" role="radio" data-for="week" aria-label="This week"><span class="lr-long">This week</span><span class="lr-short">Week</span></button><button type="button" class="lr-b" role="radio" data-for="month" aria-label="This month"><span class="lr-long">This month</span><span class="lr-short">Month</span></button></span></div>
+        <section class="wd-card av-heat" aria-label="When you listen"></section>
+        <div class="av-pair">
+          <section class="wd-card av-games" aria-label="Gaming time"></section>
+          <section class="wd-card av-recap" aria-label="Listening recap"></section>
+        </div>
+        <section class="wd-card av-pc" aria-label="Average PC stats"></section>
       </div>
       <div class="pg pg-world" data-page="world" aria-label="World">
         <div class="nt-head"><h2 class="lp-title">World</h2><span class="nt-saved wd-where"></span><span class="nw-head-r"><span class="nt-saved nw-updated"></span><button type="button" class="nt-btn nw-refresh" aria-label="Refresh the news" title="Refresh"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg></button></span></div>

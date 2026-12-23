@@ -114,12 +114,16 @@ fn main() {
             tauri_plugin_autostart::MacosLauncher::LaunchAgent,
             None,
         ))
-        // Windows shutting down closes nothing first, so full screen is left here. This has to come
-        // before the window-state plugin: they hear that Aster is ending in this order.
+        // Windows shutting down closes nothing first, so full screen is left and the PC averages are
+        // saved here. This has to come before the window-state plugin: they hear that Aster is ending in this order.
         .plugin(
-            tauri::plugin::Builder::<tauri::Wry>::new("leave-full-screen")
+            tauri::plugin::Builder::<tauri::Wry>::new("tidy-up")
                 .on_event(|app, e| {
-                    if let (tauri::RunEvent::Exit, Some(w)) = (e, app.get_webview_window("main")) {
+                    if !matches!(e, tauri::RunEvent::Exit) {
+                        return;
+                    }
+                    sys::averages::save(app);
+                    if let Some(w) = app.get_webview_window("main") {
                         leave_full_screen(&w.as_ref().window());
                     }
                 })
@@ -225,6 +229,9 @@ fn main() {
             viz::viz_enable,
             sys::sys_enable,
             sys::sys_history,
+            sys::averages::averages_on,
+            sys::averages::averages_get,
+            sys::averages::averages_clear,
             sys::game::game_ignore,
             gaming::temps_enable,
             gaming::dash_open,

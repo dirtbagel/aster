@@ -16,6 +16,9 @@ server of its own and no tracking. What you put in it stays on your PC.
   Settings deletes it.
 - The game tracker, play times, listening history and PC stats are worked out
   and kept on your PC. Aster never reads your clipboard.
+- Average PC stats (on by default): one total a day for CPU, GPU and memory
+  use, kept in %APPDATA%\Aster-player\averages.json. Settings › PC stats turns
+  them off or clears them.
 - The PC sensors add-on (PawnIO, and Aster's small sensor service) reads the
   CPU's temperature and power. It runs on your PC, passes the numbers to Aster
   over a local connection that other computers can't reach, and sends nothing

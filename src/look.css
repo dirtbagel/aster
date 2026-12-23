@@ -33,7 +33,7 @@
 #app.dull { --surface: #1a1a20; --surface-line: rgb(var(--w) / 0.06); }
 #app.dull.theme-light { --surface: #2c2c33; --surface-line: rgb(var(--w) / 0.1); --inset: rgb(var(--w) / 0.06); --popover: rgba(52,52,60,0.97); }
 #app.dull:not(.theme-light) { --popover: rgba(18,18,22,0.96); }
-.page-weather { --pt: #4f8fe0; } .page-pc { --pt: #1fb894; } .page-launcher { --pt: #d8409c; } .page-world { --pt: #7b8cff; }
+.page-weather { --pt: #4f8fe0; } .page-pc { --pt: #1fb894; } .page-launcher { --pt: #d8409c; } .page-activity { --pt: #ff6b4a; } .page-world { --pt: #7b8cff; }
 .page-mine { --pt: #4fd1c5; } .page-settings { --pt: #8a93d0; }
 
 #app.dull { --accent: #e9e9ee !important; --on-accent: #111116 !important; --c1: #2a2a32 !important; --c2: #24242c !important; --c3: #30303a !important;

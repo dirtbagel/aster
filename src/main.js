@@ -46,6 +46,7 @@ import { initFocus, focusStart, focusToggle } from './focus.js';
 import './themes.js';
 import { playWelcome } from './sounds.js';
 import './listening.js';
+import './averages.js';
 import { initDaily, dailyWantsWeather } from './daily.js';
 import { initSkyAlerts } from './sky-alerts.js';
 import { initOverhead } from './overhead-card.js';

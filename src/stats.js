@@ -19,11 +19,9 @@ export function extraOn(key, def = true) {
   return v == null ? def : Boolean(v);
 }
 
-/** The first day of this week (Monday, ISO weeks) or of this month, as a day key. */
-function spanStart(span, now = new Date()) {
-  const d = new Date(now.getFullYear(), now.getMonth(), span === 'month' ? 1 : now.getDate() - ((now.getDay() + 6) % 7));
-  return dayKey(d);
-}
+/** The first day of this week (Monday, ISO weeks) or of this month. */
+export const spanFrom = (span, now = new Date()) => new Date(now.getFullYear(), now.getMonth(), span === 'month' ? 1 : now.getDate() - ((now.getDay() + 6) % 7));
+const spanStart = (span, now) => dayKey(spanFrom(span, now));
 
 /** "42 min" or "3.5 h". */
 export function hrs(sec) {
@@ -84,9 +82,17 @@ export function playSince(log, from) {
   return per;
 }
 
-/** This week's play time: the total and the top games, most first. */
-export function playWeek(log, n = 4, now = new Date()) {
-  const per = playSince(log, spanStart('week', now));
+/** Seconds played on each of `n` days from the date `from`. */
+export function playDays(log, from, n) {
+  return Array.from({ length: n }, (_, i) => {
+    const day = log?.d?.[dayKey(new Date(from.getFullYear(), from.getMonth(), from.getDate() + i))] ?? {};
+    return Object.values(day).reduce((a, b) => a + b, 0);
+  });
+}
+
+/** This week's (or month's) play time: the total and the top games, most first. */
+export function playWeek(log, n = 4, span = 'week', now = new Date()) {
+  const per = playSince(log, spanStart(span, now));
   let sec = 0;
   for (const s of per.values()) sec += s;
   const games = [...per.entries()].filter(([, s]) => s >= 30).sort((a, b) => b[1] - a[1]).slice(0, n)
