@@ -114,7 +114,7 @@ export function skyViewStars(date, lat, lon, xy, opacity, w) {
     const seen = [];
     for (let i = 0; i < pairs.length; i += 2) {
       const a = pts[pairs[i]], b = pts[pairs[i + 1]];
-      if (!a || !b || across(list[pairs[i]], list[pairs[i + 1]], 0)) continue;
+      if (!a || !b || across(list[pairs[i]], list[pairs[i + 1]], facing(lat))) continue;
       d += `M${a[0].toFixed(1)} ${a[1].toFixed(1)}L${b[0].toFixed(1)} ${b[1].toFixed(1)}`;
       seen.push(a, b);
     }

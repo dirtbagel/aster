@@ -45,8 +45,8 @@
 //!   glass, corners, effects, and `phone: {effects, fps}` from Settings › Network access › Phone.
 //! - `notice` topic: `{"type":"notice","kind":"…","title":"…","lines":[…]}`.
 //! - Always: `{"type":"gaming","on":true}` while a game runs (the PC then sends
-//!   only the song and controls), and `{"type":"bye","reason":"off"|"forgotten"|"reset"}`
-//!   just before the link closes.
+//!   only the song and controls), and `{"type":"bye","reason":"off"|"pause"|"forgotten"|"reset"}`
+//!   just before the link closes ("pause": it will be back, so keep trying).
 //!
 //! ## Aster ⇄ Aster Link (stdin and stdout, one JSON object per line)
 //!

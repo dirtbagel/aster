@@ -24,6 +24,9 @@ const CHECK: Duration = Duration::from_secs(3);
 const CHECK_UNSEEN: Duration = Duration::from_secs(10);
 /// While something is expected (a cover, the answer to a button, a failed call's retry).
 const SOON: Duration = Duration::from_millis(400);
+/// After a button, long enough for a slow app to have done it (within the two seconds of
+/// quicker checks that follow one).
+const CONFIRM: Duration = Duration::from_millis(1200);
 /// An app can announce many changes at once; they are read together this long after the first.
 const GATHER: Duration = Duration::from_millis(60);
 /// Wait this long after a track change before reading the cover, so apps that
@@ -227,6 +230,9 @@ fn run(app: AppHandle, rx: Receiver<Command>, tx: Sender<Command>) {
     let mut selected: Option<String> = None;
     let mut last: Option<Snapshot> = None;
     let mut fails = 0u32;
+    // The page shows a button's effect at once. If the app ignored it, Windows announces nothing,
+    // so the state is sent again a little later even when it hasn't changed.
+    let mut confirm_at: Option<Instant> = None;
     // Art bookkeeping: the track we last sent a cover for, and when the current one started.
     let mut art_sent_for = String::from("\u{0}");
     let mut track_seen: (String, Instant) = (String::new(), Instant::now());
@@ -252,6 +258,7 @@ fn run(app: AppHandle, rx: Receiver<Command>, tx: Sender<Command>) {
             }
             Ok(cmd) => {
                 soon_until = Instant::now() + Duration::from_secs(2);
+                confirm_at = Some(Instant::now() + CONFIRM);
                 if let Some(s) = pick(&manager, &selected) {
                     let _ = apply(&s, cmd);
                     // Give the app a moment to publish its new state.
@@ -322,7 +329,11 @@ fn run(app: AppHandle, rx: Receiver<Command>, tx: Sender<Command>) {
         }
 
         crate::volume::set_target(snap.active.as_deref().unwrap_or(""), &snap.active_name);
-        if last.as_ref() != Some(&snap) {
+        let confirm = confirm_at.is_some_and(|t| Instant::now() >= t);
+        if confirm {
+            confirm_at = None;
+        }
+        if confirm || last.as_ref() != Some(&snap) {
             let _ = app.emit("media", &snap);
             last = Some(snap);
         }

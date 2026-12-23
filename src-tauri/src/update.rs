@@ -119,15 +119,15 @@ pub async fn update_install(app: AppHandle) -> Result<(), String> {
     let Some(update) = find(&app, Duration::from_secs(900)).await? else {
         return Err("You're already up to date.".into());
     };
-    let (mut got, mut last) = (0u64, Instant::now() - Duration::from_secs(1));
+    let (mut got, mut last) = (0u64, None::<Instant>);
     let (tell, done) = (app.clone(), app.clone());
     update
         .download_and_install(
             move |chunk, total| {
                 got += chunk as u64;
                 // A few times a second is plenty for a progress bar.
-                if last.elapsed() >= Duration::from_millis(150) {
-                    last = Instant::now();
+                if last.is_none_or(|t| t.elapsed() >= Duration::from_millis(150)) {
+                    last = Some(Instant::now());
                     let share = total
                         .filter(|t| *t > 0)
                         .map(|t| (got as f64 / t as f64).min(1.0));

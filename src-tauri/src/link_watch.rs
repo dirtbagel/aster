@@ -140,8 +140,14 @@ fn explain_and_tidy(app: &AppHandle, text: &str) {
 }
 
 /// Aster Link running that Aster didn't start: (process id, path).
-fn strangers(link: &Link) -> Vec<(u32, String)> {
-    let running = guard::link_processes();
+fn strangers(app: &AppHandle, link: &Link) -> Vec<(u32, String)> {
+    let mut running = guard::link_processes();
+    // The test copy (Sunrise) looks after its own Aster Link only: everyday Aster's may well be
+    // running beside it, and isn't a stranger. Everyday Aster still stops any other.
+    if app.config().identifier != crate::MAIN_ID {
+        let own = link::exe_path(app).unwrap_or_default();
+        running.retain(|(_, path)| own.to_string_lossy().eq_ignore_ascii_case(path));
+    }
     if running.is_empty() {
         return running;
     }
@@ -179,7 +185,7 @@ fn check(app: &AppHandle, stuck: &mut Vec<u32>, rule_at: &mut Option<Instant>, t
         answer: None,
     };
 
-    let foreign = strangers(&link);
+    let foreign = strangers(app, &link);
     stuck.retain(|pid| foreign.iter().any(|(p, _)| p == pid));
     let ports: Vec<u16> =
         guard::listening_ports(&foreign.iter().map(|(p, _)| *p).collect::<Vec<_>>());

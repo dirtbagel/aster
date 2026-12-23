@@ -119,11 +119,10 @@ document.addEventListener('keydown', (e) => {
 });
 
 // ---------- Clocks ----------
-const hmFmt = new Intl.DateTimeFormat([], { hour: 'numeric', minute: '2-digit' });
 function updateClocks() {
   if (document.hidden) return;
   const now = new Date();
-  const parts = hmFmt.formatToParts(now);
+  const parts = new Intl.DateTimeFormat([], { hour: 'numeric', minute: '2-digit' }).formatToParts(now); // made each time, so it follows the time zone
   const hm = parts.filter((p) => p.type !== 'dayPeriod').map((p) => p.value).join('').trim();
   const ampm = parts.find((p) => p.type === 'dayPeriod')?.value ?? '';
   const day = now.toLocaleDateString([], { weekday: 'long' });

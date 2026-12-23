@@ -11,7 +11,7 @@ import { onAccentChange, withAccent } from './theme-editor.js';
 import { listenNote } from './listening.js';
 import { appName, dull, seen, setSnapState, snap, spotify } from './state.js';
 import { el } from './dom.js';
-import { lastQueueKey, loadQueue, queueTimer, renderLinks, renderQueue, renderTrackActions, setLastQueueKeyState, setQueueTimerState } from './spotify.js';
+import { currentTrack, lastQueueKey, loadQueue, queueTimer, renderLinks, renderQueue, renderTrackActions, setLastQueueKeyState, setQueueTimerState } from './spotify.js';
 import { infoTrackChanged } from './songinfo.js';
 import { vizUpdate } from './visualizer.js';
 import { coverMoving } from './cover-motion.js';
@@ -20,17 +20,22 @@ import { fitTitle } from './style.js';
 export const send = (cmd) => invoke('media_command', { cmd }).catch((e) => console.error(e));
 
 let seeking = false;
+let seekLetGo = false; // the song being dragged ended: the rest of that drag does nothing
 let artKey = null;
 
 // ---------- Now playing ----------
 
 let lastTrackKey = '';
 let lastPlaying = null;
+let lastSong = '';
+let keySeek = 0; // arrow keys on the seek bar: where to, sent once they rest
 export function render(s) {
   setSnapState(s);
   window.dispatchEvent(new Event('aster:media')); // the command layer (commands.js) listens
   listenNote(s);
   const has = Boolean(s.active);
+  const song = JSON.stringify([s.active, s.title, s.artist]);
+  if (song !== lastSong) { lastSong = song; if (seeking) { seeking = false; seekLetGo = true; } clearTimeout(keySeek); }
   el.source.classList.toggle('idle', !has);
   el.art.classList.toggle('no-art', !has); // nothing to turn over (no song info hint)
   el.sourceName.textContent = has ? s.activeName : (s.sources ?? []).length ? 'Choose a source' : 'Nothing playing';
@@ -181,7 +186,7 @@ async function upgradeArt() {
   if (!key || artUpgraded || !snap?.title || !el.artImg.getAttribute('src')) return;
   let url = null, from = '';
   if (snap.activeName === 'Spotify' && spotify.connected && !spotify.needsReconnect) {
-    if (spCurrent?.title !== snap.title) return; // Spotify hasn't caught up yet; it calls again
+    if (!spCurrent || !currentTrack()) return; // Spotify hasn't caught up yet; it calls again
     url = spCurrent.image ?? null;
     if (!url) el.art.dataset.coverNote = 'Spotify sent no picture';
     from = 'Spotify';
@@ -207,6 +212,7 @@ async function upgradeArt() {
     // My page and the small layouts show the cover through their own image
     el.thumb.src = url;
     el.info.style.setProperty('--cover', `url("${url}")`);
+    if (!el.art.style.getPropertyValue('--art-fill')) el.art.style.setProperty('--art-fill', `url("${url}")`);
   };
   img.onerror = () => { artUpgraded = false; artFinal = true; el.art.dataset.coverNote = `couldn't load the picture from ${from}`; fitArt(); };
   img.src = url;
@@ -229,6 +235,7 @@ export async function showArt({ trackKey, dataUrl }) {
   if (!dataUrl) {
     el.artImg.classList.remove('shown');
     el.thumb.removeAttribute('src');
+    el.art.style.removeProperty('--art-fill'); // the last song's cover, blurred around this one's
     albumPalette = null;
     choosePalette();
     return;
@@ -269,6 +276,7 @@ export async function showArt({ trackKey, dataUrl }) {
     setTimeout(() => { if (artKey === trackKey && !artFinal && artTried !== trackKey) { artFinal = true; fitArt(); } }, 8000);
   } catch (e) {
     console.error('Could not read cover', e);
+    if (artKey === trackKey) showArt({ trackKey, dataUrl: null }); // a damaged cover is no cover, rather than the last song's
   }
 }
 
@@ -452,14 +460,31 @@ el.prev.onclick = () => send({ type: 'previous' });
 el.shuffle.onclick = () => send({ type: 'shuffle' });
 el.repeat.onclick = () => send({ type: 'repeat' });
 
-el.seek.addEventListener('input', () => { seeking = true; tick(); });
-el.seek.addEventListener('change', () => {
-  if (!snap) return;
-  const ms = Math.round((Number(el.seek.value) / 1000) * snap.durationMs);
+function seekTo(ms) {
   snap.positionMs = ms;
   snap.updatedAtMs = Date.now();
   seeking = false;
   tick();
+}
+el.seek.addEventListener('pointerdown', () => { seekLetGo = false; });
+el.seek.addEventListener('input', () => { if (!seekLetGo) seeking = true; tick(); });
+el.seek.addEventListener('change', () => {
+  if (!snap) return;
+  if (seekLetGo) { seekLetGo = false; tick(); return; }
+  const ms = Math.round((Number(el.seek.value) / 1000) * snap.durationMs);
+  seekTo(ms);
   send({ type: 'seek', ms });
+});
+// The arrow keys move five seconds. (A step of the bar itself is a thousandth of the song, less
+// than the second it is drawn to, so it went nowhere.)
+el.seek.addEventListener('keydown', (e) => {
+  const way = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key];
+  if (!way || !snap || e.altKey || e.ctrlKey || e.metaKey) return;
+  e.preventDefault();
+  seekLetGo = false;
+  const ms = Math.round(Math.min(Math.max(currentPosition() + way * 5000, 0), snap.durationMs));
+  seekTo(ms);
+  clearTimeout(keySeek);
+  keySeek = setTimeout(() => send({ type: 'seek', ms }), 150); // held down, only the last one is sent
 });
 

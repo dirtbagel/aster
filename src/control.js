@@ -50,10 +50,10 @@ export function shrink(dataUrl) {
 }
 
 async function pushCover() {
-  if (!stopStatus || !lastArt) return;
+  if (!stopStatus) return;
   const src = lastArt;
-  const png = await shrink(src);
-  if (!png || src !== lastArt || !stopStatus || png === lastCover) return;
+  const png = src ? await shrink(src) : ''; // no picture: the last song's goes
+  if (png == null || (src && !png) || src !== lastArt || !stopStatus || png === lastCover) return;
   lastCover = png;
   invoke('control_cover', { dataUrl: png }).catch(console.error);
 }
@@ -61,7 +61,7 @@ async function pushCover() {
 function subscribers(count) {
   if (count > 0 && !stopStatus) {
     lastStatus = '';
-    lastCover = '';
+    lastCover = null;
     stopStatus = onStatus(pushStatus);
     pushStatus(nowPlaying());
     pushCover();

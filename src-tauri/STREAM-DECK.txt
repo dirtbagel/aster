@@ -110,7 +110,8 @@ Get now-playing updates:
    "playWeekMinutes" (minutes of games played). They are 0 or "" when the
    person keeps no listening history or play time, and they ride along with
    the next status message rather than sending one of their own. "cover" is
-   a 288x288 picture of the album, ready for a key image.
+   a 288x288 picture of the album, ready for a key image. From 2.0.4 its
+   dataUrl is "" when the song has no picture, so the last one can go.
    Stop with  {"type":"unsubscribe"}
 
 Errors:

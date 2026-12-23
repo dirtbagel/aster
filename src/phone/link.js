@@ -13,6 +13,7 @@ let tries = 0;
 let nextId = 1;
 let retry = 0;
 let byHand = true; // the first connection, or one a person asked for
+let unanswered = false; // a ping is out and nothing has come back since
 let turnedOff = false; // the PC turned the link off: wait for Try again (or the page coming back)
 let pairWhy = ''; // why this phone has to pair again, kept until the next connection
 const waiting = new Map(); // call id → { resolve, timer }
@@ -110,6 +111,8 @@ function onText(m) {
       if (m.reason === 'forgotten' || m.reason === 'reset') dropKey();
       turnedOff = m.reason === 'off';
       ph.signedIn = false;
+      // Aster closed, or a game is running: it will be back, so keep trying (onclose does).
+      if (m.reason === 'pause') { tell('link', { state: 'lost' }); break; }
       if (!turnedOff) pairWhy = 'This phone was disconnected on the PC. Pair it again with a new code.';
       tell('link', turnedOff ? { state: 'off', reason: 'Aster turned the phone link off.' } : { state: 'pair', reason: pairWhy });
       break;
@@ -140,7 +143,9 @@ export function connect(manual = false) {
     else tell('link', { state: 'pair', reason: '' });
     byHand = false;
   };
+  unanswered = false;
   ws.onmessage = (e) => {
+    unanswered = false;
     if (typeof e.data === 'string') {
       let m;
       try { m = JSON.parse(e.data); } catch { return; }
@@ -150,16 +155,18 @@ export function connect(manual = false) {
       if (b[0] === 1) tell('viz', b.subarray(1));
     }
   };
-  ws.onclose = () => {
-    const was = ph.signedIn;
-    ph.signedIn = false;
-    dropCalls();
-    if (turnedOff) return;
-    if (was || hasKey()) tell('link', { state: 'lost' });
-    // Back by itself while the page is open: soon at first, then less often. Not while hidden.
-    if (!document.hidden && hasKey()) retry = setTimeout(() => connect(false), Math.min(30_000, 1000 * 2 ** tries++));
-    else if (!hasKey()) tell('link', { state: 'pair', reason: pairWhy });
-  };
+  ws.onclose = closed;
+}
+
+function closed() {
+  const was = ph.signedIn;
+  ph.signedIn = false;
+  dropCalls();
+  if (turnedOff) return;
+  if (was || hasKey()) tell('link', { state: 'lost' });
+  // Back by itself while the page is open: soon at first, then less often. Not while hidden.
+  if (!document.hidden && hasKey()) retry = setTimeout(() => connect(false), Math.min(30_000, 1000 * 2 ** tries++));
+  else if (!hasKey()) tell('link', { state: 'pair', reason: pairWhy });
 }
 
 /** Lets go while the page is hidden (screen off, another app), so the phone's radio can rest. */
@@ -187,4 +194,15 @@ document.addEventListener('visibilitychange', () => {
   Promise.race([Promise.allSettled(left), new Promise((done) => { setTimeout(done, LAST_WORDS_MS); })])
     .then(() => { if (document.hidden) rest(); });
 });
-setInterval(() => { if (!document.hidden) send({ type: 'ping' }); }, 20_000);
+// A connection can die without closing (Wi-Fi gone, the PC asleep). A ping with no answer by the
+// next one means it has, and a new one is tried.
+setInterval(() => {
+  if (document.hidden || ws?.readyState !== 1) return;
+  if (!unanswered) { unanswered = send({ type: 'ping' }); return; }
+  unanswered = false;
+  const dead = ws;
+  ws = null;
+  dead.onclose = dead.onmessage = null;
+  dead.close();
+  closed();
+}, 20_000);

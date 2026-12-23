@@ -127,6 +127,11 @@ fn valid_id(id: &str) -> bool {
             .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
 }
 
+/// One plain folder name: nothing that could lead out of the plugins folder.
+fn folder_name(s: &str) -> bool {
+    !s.is_empty() && !s.starts_with('.') && !s.contains(['/', '\\', ':'])
+}
+
 // ---- enabled list -------------------------------------------------------
 
 #[derive(Deserialize, Serialize, Default)]
@@ -516,7 +521,8 @@ fn import_into(
 
 #[tauri::command]
 pub fn plugins_remove(app: AppHandle, id: String) -> Result<(), String> {
-    if !valid_id(&id) {
+    // A broken plugin is known by its folder's name, which may not be a valid id.
+    if !valid_id(&id) && !folder_name(&id) {
         return Err("That isn't a plugin".into());
     }
     let root = plugins_dir(&app)?
@@ -532,8 +538,10 @@ pub fn plugins_remove(app: AppHandle, id: String) -> Result<(), String> {
         }
         fs::remove_dir_all(&real).map_err(|_| "Couldn't remove the plugin".to_string())?;
     }
-    if let Ok(p) = data_path(&app, &id) {
-        let _ = fs::remove_file(p);
+    if valid_id(&id) {
+        if let Ok(p) = data_path(&app, &id) {
+            let _ = fs::remove_file(p);
+        }
     }
     let mut list = load_enabled(&app);
     list.retain(|x| x != &id);

@@ -6,13 +6,17 @@
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const SPEED = 36; // pixels a second
 
+// Only text kept to one line slides. A title that may wrap onto a second line is cut short there
+// instead: as a sliding block it would escape its two lines and push the buttons out of the window.
+const oneLine = (el) => getComputedStyle(el).whiteSpace.startsWith('nowrap');
+
 function fit(el) {
   const inner = el.querySelector(':scope > .mq-in');
   const text = el.textContent;
   // Measure the plain text first
   if (inner) { el.classList.remove('mq-on'); }
   const over = el.scrollWidth - el.clientWidth;
-  if (over <= 2 || calm.matches || !el.offsetParent || el.classList.contains('mq-never')) {
+  if (over <= 2 || !oneLine(el) || calm.matches || !el.offsetParent || el.classList.contains('mq-never')) {
     if (inner) el.textContent = text; // unwrap
     el.classList.remove('mq-on');
     return;

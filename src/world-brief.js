@@ -32,6 +32,7 @@ async function earth() {
   return {
     quakes: (q.data?.features ?? []).slice(0, 8).map((f) => ({ mag: Number(f.properties?.mag ?? 0), place: String(f.properties?.place ?? 'Unknown place'), ago: ago(f.properties?.time ?? Date.now()) })),
     storms: (s.data?.activeStorms ?? []).slice(0, 8).map((st) => ({ name: `${st.classification ?? ''} ${st.name ?? ''}`.trim(), mph: st.intensity ? Math.round(Number(st.intensity) * 1.15078) : null })),
+    noQuakes: Boolean(q.err && !q.data), noStorms: Boolean(s.err && !s.data), // not known, which isn't the same as none
     err: q.err || s.err ? 'Some of this couldn’t be loaded on the PC just now.' : '',
   };
 }

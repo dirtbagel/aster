@@ -19,6 +19,9 @@ if (!log || typeof log !== 'object' || !log.days) log = { days: {}, first: null 
 let songs = readJson('listenSongs');
 // typeof null is 'object' too, and a bad row would stop the app starting, so check each part.
 if (!songs || !Array.isArray(songs.s) || !songs.s.every(Array.isArray) || !songs.d || typeof songs.d !== 'object') songs = { s: [], d: {} };
+// Time taken off by a clock that was put back, before 2.0.4.
+for (const row of Object.values(log.days)) if (Array.isArray(row)) row.forEach((v, h) => { if (v < 0) row[h] = 0; });
+for (const map of Object.values(songs.d)) for (const id of Object.keys(map ?? {})) if (map[id] < 0) delete map[id];
 let ids = new Map(songs.s.map((t, i) => [t.join('\u0001'), i]));
 let playing = false;
 let song = null;     // { title, artist, album }
@@ -42,7 +45,7 @@ function songId(t) {
 function add() {
   const now = Date.now();
   if (playing && last && listenOn()) {
-    const sec = Math.min(120, (now - last) / 1000); // a sleeping PC doesn't count
+    const sec = Math.max(0, Math.min(120, (now - last) / 1000)); // a sleeping PC doesn't count, nor does a clock put back
     const d = new Date(now);
     const k = dayKey(d);
     const row = (log.days[k] ??= new Array(24).fill(0));

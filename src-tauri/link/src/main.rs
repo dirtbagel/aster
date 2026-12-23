@@ -145,7 +145,8 @@ async fn run() -> i32 {
         }
     }
     server.abort();
-    hub.on_aster(r#"{"t":"stop"}"#, Instant::now());
+    // Only reaches phones if Aster went away without saying stop (it closed, or is updating).
+    hub.on_aster(r#"{"t":"stop","why":"pause"}"#, Instant::now());
     // A moment for the goodbyes to reach the phones.
     tokio::time::sleep(std::time::Duration::from_millis(300)).await;
     0

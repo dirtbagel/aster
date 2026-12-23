@@ -101,11 +101,12 @@ $('db-close').onclick = back; // its X goes back to full Aster; Aster's own X qu
 $('db-pin').onclick = () => setDashOnTop(!dashOnTop());
 $('db-edit').onclick = () => toggleSheet();
 document.addEventListener('keydown', (e) => {
+  if (e.repeat && (e.code === 'Escape' || e.code === 'F11')) { e.preventDefault(); return; } // held down: once is enough
   if (e.code === 'Escape') { e.preventDefault(); if (!sheet.hidden) toggleSheet(false); else if (!desk.leaveFull()) back(); return; }
   if (e.code === 'F11' && dashLayout() === 'desk') { e.preventDefault(); desk.pick('full'); return; }
   if (e.target.closest?.('input, textarea')) return;
   if (e.code === 'Space' && !e.target.closest?.('button')) { e.preventDefault(); if (!e.repeat) send('playPause'); }
-  if (e.code === 'KeyM' && !e.repeat && !e.ctrlKey && !e.altKey) back();
+  if (e.code === 'KeyM' && sheet.hidden && !e.repeat && !e.ctrlKey && !e.altKey) back();
 });
 dragByButtons(root.querySelector('.db-bar'));
 root.addEventListener('contextmenu', (e) => { e.preventDefault(); toggleSheet(true); });
@@ -175,6 +176,9 @@ function toggleSheet(on = sheet.hidden) {
   if (on) { drawSheet(); sheet.querySelector('button')?.focus(); }
 }
 function drawSheet() {
+  // It is written afresh after each choice: the button you were on keeps the focus.
+  const at = sheet.contains(document.activeElement) ? document.activeElement : null;
+  const was = at && [...at.attributes].find((a) => /^data-(layout|panel|top|desk)$/.test(a.name));
   const L = dashLayout(), cap = LAYOUTS[L].cap, picked = dashPanels();
   const chip = (p) => {
     const i = picked.indexOf(p.id), on = i >= 0, fits = on && i < cap;
@@ -188,6 +192,7 @@ function drawSheet() {
     <div class="db-sh-col"><span class="db-sh-h">Your PC</span>${PANELS.filter((p) => p.group === 'pc').map(chip).join('')}${pluginPanels().length ? `<span class="db-sh-h">Plugins</span>${pluginPanels().map(chip).join('')}` : ''}
       <p class="db-sh-note">${LAYOUTS[L].label} fits the player and ${cap} panels. They fill in the order you pick them.</p>
       <button type="button" class="db-done">Done</button></div>`}`;
+  if (at) (was ? sheet.querySelector(`[${was.name}="${CSS.escape(was.value)}"]`) : sheet.querySelector('.db-done'))?.focus({ preventScroll: true });
 }
 sheet.addEventListener('click', (e) => {
   const b = e.target.closest('button');

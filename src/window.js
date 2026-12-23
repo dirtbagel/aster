@@ -107,9 +107,10 @@ el.full.onclick = () => setFullscreen(!fullscreen);
 // before it. Follows the system's 12 or 24 hour setting; never shows seconds.
 const ckDate = el.clock.querySelector('.ck-date');
 const ckTime = el.clock.querySelector('.ck-time');
-const timeFmt = new Intl.DateTimeFormat([], { hour: 'numeric', minute: '2-digit' });
 const updateClock = () => {
   const now = new Date();
+  // Made each time: one that is kept stays in the time zone it was made in.
+  const timeFmt = new Intl.DateTimeFormat([], { hour: 'numeric', minute: '2-digit' });
   const parts = timeFmt.formatToParts(now);
   const ap = parts.find((p) => p.type === 'dayPeriod')?.value ?? '';
   const hm = parts.filter((p) => p.type !== 'dayPeriod').map((p) => p.value).join('').trim();
@@ -121,10 +122,14 @@ const updateClock = () => {
   el.clock.setAttribute('aria-label', `${timeFmt.format(now)}, ${now.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' })}. Open the desk clock`);
 };
 // Tick on the minute, so the clock never runs up to a few seconds behind.
-(function clockLoop() {
+let clockTimer = 0;
+function clockLoop() {
   updateClock();
-  setTimeout(clockLoop, 60_000 - (Date.now() % 60_000) + 50);
-})();
+  clearTimeout(clockTimer);
+  clockTimer = setTimeout(clockLoop, 60_000 - (Date.now() % 60_000) + 50);
+}
+clockLoop();
+document.addEventListener('visibilitychange', () => { if (!document.hidden) clockLoop(); }); // back from sleep or minimised
 
 // ---------- Lock position ----------
 // Locked, the window can't be dragged or resized, so it stays put on the second screen.

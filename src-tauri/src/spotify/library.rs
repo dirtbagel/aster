@@ -12,6 +12,7 @@ pub struct Current {
     id: String,
     uri: String,
     title: String,
+    artist: Option<String>,
     liked: Option<bool>,
     artist_uri: Option<String>,
     album_uri: Option<String>,
@@ -59,6 +60,7 @@ pub struct QueueItem {
 pub struct Queue {
     /// What Spotify thinks is playing, to match against Windows' view.
     current: Option<String>,
+    current_artist: Option<String>,
     items: Vec<QueueItem>,
 }
 
@@ -93,6 +95,7 @@ pub async fn spotify_current(
         id: id.to_string(),
         uri: uri.to_string(),
         title: item["name"].as_str().unwrap_or_default().to_string(),
+        artist: artists(item),
         liked,
         artist_uri: item["artists"][0]["uri"].as_str().map(String::from),
         album_uri: item["album"]["uri"].as_str().map(String::from),
@@ -274,6 +277,7 @@ pub async fn spotify_queue(app: AppHandle, state: State<'_, Spotify>) -> Result<
     if s == reqwest::StatusCode::NO_CONTENT {
         return Ok(Queue {
             current: None,
+            current_artist: None,
             items: vec![],
         });
     }
@@ -286,19 +290,24 @@ pub async fn spotify_queue(app: AppHandle, state: State<'_, Spotify>) -> Result<
         .unwrap_or_default();
     Ok(Queue {
         current: body["currently_playing"]["name"].as_str().map(String::from),
+        current_artist: artists(&body["currently_playing"]),
         items,
     })
 }
 
+/// Every artist of a song, as one line.
+fn artists(v: &Value) -> Option<String> {
+    let names: Vec<_> = v["artists"]
+        .as_array()?
+        .iter()
+        .filter_map(|x| x["name"].as_str())
+        .collect();
+    Some(names.join(", "))
+}
+
 fn to_item(v: &Value) -> QueueItem {
-    let artist = match v["artists"].as_array() {
-        Some(a) => a
-            .iter()
-            .filter_map(|x| x["name"].as_str())
-            .collect::<Vec<_>>()
-            .join(", "),
-        None => v["show"]["name"].as_str().unwrap_or_default().to_string(),
-    };
+    let artist =
+        artists(v).unwrap_or_else(|| v["show"]["name"].as_str().unwrap_or_default().to_string());
     let images = v["album"]["images"].as_array().or(v["images"].as_array());
     // Spotify lists images largest first: take the smallest that's still ≥ 64 px.
     let image = images.and_then(|imgs| {

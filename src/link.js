@@ -69,10 +69,10 @@ let lookTimer = 0;
 const push = (topic, msg) => invoke('link_push', { topic, msg }).catch(() => {});
 
 async function pushCover() {
-  if (!want.status || !lastArt) return;
+  if (!want.status) return;
   const src = lastArt;
-  const png = await shrink(src);
-  if (!png || src !== lastArt || png === lastCover || !want.status) return;
+  const png = src ? await shrink(src) : ''; // no picture: the last song's goes
+  if (png == null || (src && !png) || src !== lastArt || png === lastCover || !want.status) return;
   lastCover = png;
   push('status', { type: 'cover', dataUrl: png });
 }
@@ -115,7 +115,7 @@ function pushLook() {
 function wantChanged(topics) {
   want = topics ?? {};
   if (want.status && !stopStatus) {
-    lastCover = '';
+    lastCover = null;
     stopStatus = onStatus((s) => push('status', { type: 'status', nowPlaying: s }));
     push('status', { type: 'status', nowPlaying: nowPlaying() });
     pushCover();

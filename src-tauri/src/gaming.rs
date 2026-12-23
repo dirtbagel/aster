@@ -263,7 +263,8 @@ pub async fn dash_open(
             (Some(x), Some(y)) => b.position(x, y),
             _ => b.center(),
         };
-        b.build().map_err(|e| e.to_string())?;
+        let d = b.build().map_err(|e| e.to_string())?;
+        keep_on_screen(&d, w, h);
     }
     if hide_main {
         if let Some(m) = app.get_webview_window("main") {
@@ -297,6 +298,27 @@ pub async fn dash_close(app: AppHandle) {
 pub async fn dash_size(app: AppHandle, w: f64, h: f64) {
     if let Some(d) = app.get_webview_window("dash") {
         let _ = d.set_size(tauri::LogicalSize::new(w, h));
+        keep_on_screen(&d, w, h);
+    }
+}
+
+/// A larger layout grows down and to the right, which near an edge takes it off the screen:
+/// move it back so all of it shows, clear of the taskbar. `w`/`h` are logical pixels.
+fn keep_on_screen(win: &tauri::WebviewWindow, w: f64, h: f64) {
+    let (Ok(Some(mon)), Ok(at)) = (win.current_monitor(), win.outer_position()) else {
+        return;
+    };
+    let (area, scale) = (mon.work_area(), mon.scale_factor());
+    let fit = |at: i32, from: i32, room: u32, size: f64| {
+        let last = from + room as i32 - (size * scale).ceil() as i32;
+        at.min(last).max(from)
+    };
+    let to = tauri::PhysicalPosition::new(
+        fit(at.x, area.position.x, area.size.width, w),
+        fit(at.y, area.position.y, area.size.height, h),
+    );
+    if to != at {
+        let _ = win.set_position(to);
     }
 }
 
