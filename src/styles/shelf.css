@@ -66,6 +66,7 @@ button.sh-card:hover { translate: 0 -3px; }
   .sh-bay { padding-top: 24px; }
   .sh-x { top: 14px; }
   .pg-shelf .wd-card.sh-down { padding: 16px 16px 14px; }
+  .pg-shelf .wd-ch { flex-wrap: wrap; }
   .sh-long { display: none; }
   .sh-short { display: inline; }
 }

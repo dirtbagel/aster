@@ -19,6 +19,7 @@
 .st-retro .pg-shelf .sh-cell:nth-child(4n) .sh-lip { border-radius: 0 0 10px 0; }
 .st-retro .pg-shelf .sh-lip::before { content: ''; width: 20px; height: 5px; border-radius: 2.5px; background: var(--track); box-shadow: inset 1px 1px 2px var(--lo), 1px 1px 0 var(--hi); }
 .st-retro .pg-shelf .sh-cell[data-i]:not(.up, .gone) .sh-lip::before { background: var(--acc); box-shadow: 0 0 8px var(--acc), 0 0 0 1px rgb(0 0 0 / .45); }
+.st-retro .pg-shelf .sh-cell > :is(b, small) { padding: 0 2px; letter-spacing: -.4px; }
 .st-retro .pg-shelf .sh-cell > b { color: var(--ink); }
 .st-retro .pg-shelf .sh-cell > small { color: var(--ink2); }
 .st-retro .pg-shelf .vacant > b { visibility: visible; }
@@ -53,7 +54,7 @@
 
 .st-retro .pg-shelf :is(.sh-btn, .sh-add) { border-radius: 6px; background: var(--dish), var(--tex), var(--face); box-shadow: var(--key-s); color: var(--ink); }
 .st-retro .pg-shelf :is(.sh-btn, .sh-add):active:not(:disabled) { translate: 0 2px; box-shadow: var(--key-in); }
-.st-retro .pg-shelf .sh-add:disabled { background: none; box-shadow: none; color: var(--ink2); }
+.st-retro .pg-shelf .sh-add:disabled { background: none; box-shadow: none; color: var(--ink2); opacity: 1; }
 .st-retro .pg-shelf .sh-down .wd-ch { --cat: var(--yellow, #eab43a); }
 .st-retro .pg-shelf .sh-k { border-radius: 5px; background: var(--well); box-shadow: var(--sink); font-family: var(--f-text); }
 .st-retro .pg-shelf .sh-foot { color: var(--ink2); }
@@ -65,4 +66,5 @@
   .st-retro .pg-shelf .sh-cell:nth-child(2n + 1) .sh-lip { border-radius: 0 0 0 10px; }
   .st-retro .pg-shelf .sh-cell:nth-child(2n) .sh-lip { border-radius: 0 0 10px 0; }
 }
+@container main (max-width: 320px) { .st-retro .pg-shelf .sh-bay { zoom: .8; } } /* both slots still fit side by side */
 @media (prefers-reduced-motion: reduce) { .st-retro .pg-shelf .sh-card { transition: none; } .st-retro .pg-shelf .new .sh-card { animation: none; } }

@@ -14,6 +14,8 @@
 .st-retro .av-bars .now b { color: var(--lcdink); }
 .st-retro .av-bars i { border-radius: 0; background: repeating-linear-gradient(0deg, var(--lcdink) 0 4px, transparent 4px 6px); }
 .st-retro .av-big { font: 400 40px/1 var(--f-dot); letter-spacing: 0; color: var(--ink); }
+.st-retro .av-top { align-items: center; }
+.st-retro .av-top .av-sub { white-space: normal; line-height: 1.2; }
 .st-retro .av-big small { font-family: var(--f-text); }
 .st-retro .av-bar > i { border-radius: 2px; background: var(--track); box-shadow: inset 1px 1px 2px var(--lo); }
 .st-retro .av-bar i i { border-radius: 2px; }
