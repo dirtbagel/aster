@@ -50,6 +50,7 @@ body { font-feature-settings: 'ss01', 'cv11'; text-rendering: optimizeLegibility
 }
 .rail-item { color: rgb(var(--w) / 0.62); transition: background .25s, color .25s, transform .2s var(--ease); }
 .rail-item svg { transition: transform .3s var(--ease), color .25s; }
+.theme-light .rail-item { color: rgb(var(--w) / 0.84); }
 .rail-item:hover { background: rgb(var(--w) / 0.06); color: rgb(var(--w)); }
 .rail-item:hover svg { transform: translateY(-1px) scale(1.06); }
 .rail-item:active { transform: scale(.96); }
@@ -71,10 +72,13 @@ body { font-feature-settings: 'ss01', 'cv11'; text-rendering: optimizeLegibility
 .rail::-webkit-scrollbar { display: none; }
 @media (max-height: 700px) {
   .rail { gap: 2px; padding-top: 8px; }
-  .rail-item { min-height: 44px; padding: 5px 0; gap: 2px; }
+  .rail-item { min-height: 40px; }
   .rail-mark { padding-bottom: 6px; }
 }
-@media (max-height: 560px) { .rail-item span { display: none; } .rail-item { min-height: 40px; } }
+@media (max-height: 700px) and (max-width: 899px) { .rail-item { min-height: 44px; padding: 5px 0; gap: 2px; } }
+/* The names go only where they stand under the icons */
+@media (max-height: 560px) and (max-width: 899px) { .rail-item span { display: none; } .rail-item { min-height: 40px; } }
+@media (max-height: 640px) and (min-width: 900px) { .rail-item { min-height: 36px; } }
 
 /* ---- Type ---- */
 .pg-title { font-weight: 800; }

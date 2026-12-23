@@ -71,13 +71,22 @@
 }
 @container main (max-width: 460px) {
   #app.page-music.lay-strip .volume, #app.page-music.lay-strip :is(#shuffle, #repeat) { display: none !important; }
+  #app.page-music.lay-strip .layout > .art-wrap { width: clamp(64px, 30cqw, 130px); }
+  #app.page-music.lay-strip .layout { grid-template-columns: 0 auto minmax(0, 1fr) 0; }
+  #app.page-music.lay-strip .controls { justify-content: space-between; }
+  #app.page-music.lay-strip .controls > button { flex: none; }
+}
+@container main (max-width: 300px) {
+  #app.page-music.lay-strip .layout { column-gap: 12px; }
+  #app.page-music.lay-strip .controls .ib { width: 32px; }
+  #app.page-music.lay-strip .play { width: 46px; height: 46px; }
 }
 
 /* ---------- Across the room: very large art and title ---------- */
 #app.page-music.lay-room .queue { display: none !important; }
-#app.page-music.lay-room h1 { font-size: clamp(34px, 5cqw, 84px); -webkit-line-clamp: 3; }
-#app.page-music.lay-room #artist { font-size: clamp(17px, 2.2cqw, 32px); }
-#app.page-music.lay-room #album { font-size: clamp(14px, 1.6cqw, 22px); }
+#app.page-music.lay-room h1 { font-size: clamp(34px, min(5cqw, 10cqh), 84px); -webkit-line-clamp: 3; }
+#app.page-music.lay-room #artist { font-size: clamp(17px, min(2.2cqw, 4.5cqh), 32px); }
+#app.page-music.lay-room #album { font-size: clamp(14px, min(1.6cqw, 3.4cqh), 22px); }
 @container main (min-width: 760px) and (min-aspect-ratio: 5/4) {
   #app.page-music.lay-room .layout { grid-template-columns: 0 minmax(0, 1fr) minmax(320px, 36%) 0; }
   #app.page-music.lay-room .art-wrap { max-width: none; }

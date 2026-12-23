@@ -279,4 +279,32 @@ T['A song is looked up after five seconds of play, and never while hidden or gam
   await want('', 'switched off');
   return bad.concat(p.errs);
 };
+T['Nothing is squashed or cut off in the smallest and the widest windows'] = async () => {
+  const bad = [];
+  const long = { ...SONG, title: 'Supercalifragilistic Nights of the Long Way Home (Extended Version)', artist: 'The Unreasonably Long Band Name & Friends', album: 'Salt and Signal' };
+  for (const [size, page, store] of [
+    [[320, 520], 'music', { layout: 'strip' }], [[420, 800], 'music', { layout: 'strip' }],
+    [[1920, 520], 'music', { layout: 'room' }], [[2560, 600], 'music', { layout: 'room' }], [[1100, 540], 'shelf', {}],
+  ]) {
+    for (const style of ['core', 'retro']) {
+      const p = await main({ size, store: { ...store, style, page }, over: { shelf_get: [], shelf_downloads: [] } });
+      await p.evaluate((m) => window.__media(m), long);
+      await p.waitForTimeout(500);
+      const wrong = await p.evaluate(() => {
+        const out = [], seen = (q) => [...document.querySelectorAll(q)].filter((n) => n.offsetWidth);
+        for (const n of seen('.play, #prev, #next, .art, .rail-item, .panel h1')) {
+          const r = n.getBoundingClientRect(), what = n.id || n.dataset.page || n.className || 'title';
+          if (r.right > innerWidth + 1 || r.bottom > innerHeight + 1 || r.left < -1) out.push(`${what} is cut off`);
+        }
+        const play = document.querySelector('.play');
+        if (document.documentElement.classList.contains('st-retro') ? play.offsetWidth < play.offsetHeight : Math.abs(play.offsetWidth - play.offsetHeight) > 1) out.push(`Play is ${play.offsetWidth} × ${play.offsetHeight}`);
+        if (innerWidth >= 900) for (const n of seen('.rail-item')) if (!n.querySelector('span').offsetWidth) out.push(`${n.dataset.page} has no name`);
+        return out;
+      });
+      bad.push(...wrong.map((w) => `${style} ${size.join(' × ')}: ${w}`));
+      await p.context().close();
+    }
+  }
+  return bad;
+};
 export default T;
