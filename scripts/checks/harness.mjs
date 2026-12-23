@@ -111,7 +111,7 @@ export async function run(checks, only) {
     for (let j; (j = jobs.shift());) {
       let bad;
       const mine = [];
-      try { bad = await opened.run(mine, j[1]); } catch (e) { bad = [`stopped: ${e.message.split('\n')[0]}`]; }
+      try { bad = await opened.run(mine, j[1]); } catch (e) { bad = [`stopped: ${e.message.split('\n').slice(0, 9).join('\n       ')}`]; }
       await Promise.all(mine.map((ctx) => ctx.close().catch(() => {}))); // some close their own
       console.log(`${bad.length ? 'FAIL' : 'ok  '} ${j[0]}${bad.slice(0, 6).map((x) => `\n       ${x}`).join('')}`);
       if (bad.length) failed++;
