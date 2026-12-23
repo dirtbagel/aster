@@ -10,7 +10,7 @@ import { isGaming } from './launcher.js';
 import { snap } from './state.js';
 
 registerExtra({ key: 'songDetails', label: 'Look up songs as they play', def: true,
-  hint: 'Credits, tempo, key and feel, ready before you turn the cover over. Aster asks MusicBrainz and ReccoBeats once a song has played for 5 seconds, never while it’s hidden or a game runs. Off: only when you turn the cover over' });
+  hint: 'Credits, tempo, key and feel, ready before you turn the cover over. Aster asks MusicBrainz and ReccoBeats once a song has played for 5 seconds, never while it’s hidden or a game runs, and never for a browser’s videos. Off: only when you turn the cover over' });
 registerExtra({ key: 'songKeep', label: 'Remember them for', def: 30, choices: [[1, '1 day'], [7, '7 days'], [14, '14 days'], [30, '30 days']],
   hint: 'A song heard again needs no lookup. Kept on this PC, about half a kilobyte a song' });
 

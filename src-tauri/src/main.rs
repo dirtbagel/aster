@@ -20,6 +20,7 @@ mod net;
 mod news;
 mod notes;
 mod pins;
+mod players;
 mod plugins;
 mod seen;
 mod sensors;

@@ -9,34 +9,61 @@ async function decoded(src) {
   await img.decode();
   return img;
 }
-/** A copy no longer than `most` pixels on either side; the picture itself where it is that small already. */
-function atMost(img, most) {
-  const k = most / Math.max(img.naturalWidth, img.naturalHeight);
-  if (!(k < 1)) return img.src;
+const whole = (img) => ({ x: 0, y: 0, w: img.naturalWidth, h: img.naturalHeight });
+/**
+ * The part of a picture worth showing: all of it, apart from what YouTube adds. Its older pictures
+ * are 4:3 with black bars above and below, and a song it made a video of itself has the album
+ * cover in the middle of a wide picture (`inside`).
+ */
+function partOf(img, inside) {
+  const p = whole(img);
+  if (Math.abs(p.w / p.h - 4 / 3) < 0.02 && barred(img)) { p.y = p.h / 8; p.h *= 3 / 4; }
+  if (inside && p.w > p.h) { p.x = (p.w - p.h) / 2; p.w = p.h; }
+  return p;
+}
+/** Whether the top and bottom eighths are black from side to side. */
+function barred(img) {
   const c = document.createElement('canvas');
-  c.width = Math.max(1, Math.round(img.naturalWidth * k));
-  c.height = Math.max(1, Math.round(img.naturalHeight * k));
+  c.width = 32; c.height = 24;
+  const x = c.getContext('2d', { willReadFrequently: true });
+  x.drawImage(img, 0, 0, 32, 24);
+  // Two of the three rows in each bar: the third touches the picture.
+  return [0, 22].every((y) => x.getImageData(0, y, 32, 2).data.every((v, i) => i % 4 === 3 || v < 14));
+}
+/** A copy of that part, no longer than `most` pixels on either side; the picture itself where it is all of it and that small already. */
+function atMost(img, part, most) {
+  const k = Math.min(1, most / Math.max(part.w, part.h));
+  if (k === 1 && part.w === img.naturalWidth && part.h === img.naturalHeight) return img.src;
+  const c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(part.w * k));
+  c.height = Math.max(1, Math.round(part.h * k));
   const x = c.getContext('2d');
   x.imageSmoothingQuality = 'high';
-  x.drawImage(img, 0, 0, c.width, c.height);
+  x.drawImage(img, part.x, part.y, part.w, part.h, 0, 0, c.width, c.height);
   return c.toDataURL('image/webp', 0.92);
 }
 /**
  * All the player makes of a cover, from reading it once: its colours; the picture to show, no larger
- * than Aster ever shows it (a video's can be 1920 pixels wide); a small one for the blurred backs.
+ * than Aster ever shows it (a video's can be 1920 pixels wide); a small one for the blurred backs;
+ * and whether it is wide, as a video's is.
  */
-export async function coverParts(src) {
-  const img = await decoded(src);
-  return { palette: paletteOf(img), picture: atMost(img, 1200), back: atMost(img, 160), width: img.naturalWidth };
+export async function coverParts(src, inside = false) {
+  const img = await decoded(src), part = partOf(img, inside);
+  return { palette: paletteOf(img, part), picture: atMost(img, part, 1200), back: atMost(img, part, 160), width: img.naturalWidth, wide: part.w > part.h * 1.2 };
+}
+/** The same for the dashboard's small player. */
+export async function smallCover(src, inside = false) {
+  const img = await decoded(src), part = partOf(img, inside);
+  return { palette: paletteOf(img, part), picture: atMost(img, part, 1200) };
 }
 export const paletteFromImage = async (src) => paletteOf(await decoded(src));
 
-function paletteOf(img) {
+function paletteOf(img, part = whole(img)) {
   const n = 48;
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = n;
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
-  ctx.drawImage(img, 0, 0, n, n);
+  ctx.drawImage(img, part.x, part.y, part.w, part.h, 0, 0, n, n);
   const data = ctx.getImageData(0, 0, n, n).data;
 
   // Bucket pixels into a 16x16x16 colour cube, averaging within each bucket.

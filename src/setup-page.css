@@ -1,0 +1,12 @@
+/* The set-up page (setup-page.js): a heading, Settings' own rows, and the way out always in reach. */
+.keys-card.su-card { width: min(560px, 100%); max-height: 100%; display: flex; flex-direction: column; padding: 0; overflow: hidden; }
+.su-card:focus, .su-card:focus-visible { outline: none !important; } /* it takes the focus only so that Tab starts inside it */
+.su-head { flex: none; padding: 24px 24px 14px; }
+.su-head h2 { margin: 0; font-family: var(--f-display); font-weight: 800; font-size: 26px; line-height: 1.15; letter-spacing: -0.03em; }
+.su-head p { margin: 6px 0 0; font-size: 14px; line-height: 1.45; color: var(--text-2); }
+.su-body.settings { flex: 1 1 auto; width: auto; max-width: none; min-height: 0; margin: 0; display: flex; flex-direction: column; align-items: stretch; gap: 16px; overflow-y: auto; padding: 4px 20px 18px; }
+.su-body .set-group { flex: none; }
+.su-body .set-group > .set-card { background: var(--inset); }
+.su-foot { flex: none; display: flex; justify-content: flex-end; align-items: center; gap: 10px; padding: 12px 20px 16px; border-top: 1px solid var(--hairline); }
+.su-foot button { margin: 0; align-self: auto; }
+@container (max-width: 420px) { .su-head { padding: 18px 16px 10px; } .su-body.settings { padding-inline: 10px; } }

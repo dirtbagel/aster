@@ -88,7 +88,7 @@ Each command returns success, or a plain sentence saying why it didn't run (for 
 | `previous` | none | Goes back to the previous song. |
 | `volume-up` | `step`: 1 to 20, default 5 | Raises the volume. |
 | `volume-down` | `step`: 1 to 20, default 5 | Lowers the volume. |
-| `volume-set` | `level`: 0 to 100 | Sets the volume. |
+| `volume-set` | `level`: 0 to 100 | Sets the playing app's volume. |
 | `mute` | `state`: `on`, `off` or `toggle` (default) | Mutes or unmutes. |
 | `like` | `state`: `on`, `off` or `toggle` (default) | Saves the current song to Spotify Liked Songs, or removes it. Needs Spotify connected. |
 | `open-page` | `page`: `music`, `weather`, `pc`, `apps`, `shelf`, `activity`, `world`, `news`, `mine` or `settings` | Opens that page (`news` is World's News). |
@@ -111,7 +111,7 @@ Numbers outside their range are brought back into range. Unknown commands and va
 
 **Now playing** (needs `access.nowPlaying`):
 
-`title`, `artist`, `album`, `app` (the player's name), `playing`, `positionMs`, `durationMs`, `canNext`, `canPrevious`, `canSeek`, `liked` (`null` if unknown or not Spotify), `volume` (`level` 0 to 100 and `muted`), `page` (the page showing), `dull`, `onTop`, `dashboard` and `sleep` (`null` when the sleep timer is off, otherwise `minutesLeft`, or `null` when it waits for the end of the song, and `endOfSong`).
+`title`, `artist`, `album`, `app` (the player's name), `playing`, `positionMs`, `durationMs`, `canNext`, `canPrevious`, `canSeek`, `liked` (`null` if unknown or not Spotify), `volume` (`level` 0 to 100, `muted`, and `available`, `false` when no app is playing whose volume could be set), `page` (the page showing), `dull`, `onTop`, `dashboard` and `sleep` (`null` when the sleep timer is off, otherwise `minutesLeft`, or `null` when it waits for the end of the song, and `endOfSong`).
 
 Read-only totals for this week (from Monday), kept only on the person's PC: `listenWeekMinutes` (minutes of music), `topArtistWeek` (the artist they listened to most, or `""`) and `playWeekMinutes` (minutes of games played). They are `0` or `""` when the person has turned the listening history or play time off. They are worked out at most every 30 seconds and arrive with the next status change, so they can lag a little.
 

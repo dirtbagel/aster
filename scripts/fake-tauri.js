@@ -36,5 +36,6 @@
   // Past the first-run welcome and today's morning card, which cover the window.
   const d = new Date(), pad = (x) => String(x).padStart(2, '0');
   localStorage.setItem('welcomed', '1');
+  if (!localStorage.getItem('setupFor')) localStorage.setItem('setupFor', '0.0.0');
   localStorage.setItem('dailyShown', `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`);
 })();

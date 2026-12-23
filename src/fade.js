@@ -1,5 +1,5 @@
 // Slow volume fades for the sleep timer and wake-up. A fade only runs while Aster controls
-// the music app's own volume (not the whole PC's), so other sounds are never faded with it.
+// the music app's own volume, so other sounds are never faded with it.
 // If someone moves the volume themselves during a fade, the fade gives way and leaves it there.
 import { setVolume, vol } from './player.js';
 
@@ -8,7 +8,7 @@ const STEP_MS = 1000;
 const SLACK = 4;
 
 /** True when the volume belongs to the music app and can be faded. */
-export const canFade = () => vol.available && vol.scope === 'app' && !vol.muted;
+export const canFade = () => vol.available && !vol.muted;
 
 /**
  * Fades the app volume from `from` to `to` (0 to 100) over `ms`. Calls done(true) when it

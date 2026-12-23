@@ -36,7 +36,7 @@ import './extras.js';
 import { ambienceWantsWeather, gameCalm } from './ambience.js';
 import { initGaming, linkChanged } from './gaming.js';
 import { dashOpen, initDashboard } from './dashboard.js';
-import { esc, redrawSettings, toast, trapTab } from './util.js';
+import { redrawSettings, toast } from './util.js';
 import { showSys, sysHistoryWhen, sysPoint, sysShownWhen, sysUpdate } from './pcstats.js';
 import { weatherShownWhen } from './weather.js';
 import { initLauncher, setGame } from './launcher.js';
@@ -47,6 +47,8 @@ import { initFocus, focusStart, focusToggle } from './focus.js';
 import './themes.js';
 import { playWelcome } from './sounds.js';
 import './listening.js';
+import './ignored.js';
+import { setupCheck } from './setup-page.js';
 import './averages.js';
 import { initDaily, dailyWantsWeather } from './daily.js';
 import { initSkyAlerts } from './sky-alerts.js';
@@ -65,10 +67,9 @@ import './retro-motion.js';
 // Aster from starting, which scripts/check-start.mjs looks for in every build.
 import './pages.js';
 import './shelf-drop.js';
-import { dull, page, seen, spotify, locked, appName, setSpotifyState, setSeenState, setBootedState } from './state.js';
+import { dull, page, seen, spotify, locked, setSpotifyState, setSeenState, setBootedState } from './state.js';
 import { el, calm } from './dom.js';
 import { send, render, tick, showArt, applyPalette, basePalette, choosePalette, volumeIs } from './player.js';
-import { openSetup } from './spotify.js';
 import { startShortcuts } from './shortcuts.js';
 import { TOPICS } from './set-map.js';
 import { initControl } from './control.js';
@@ -145,31 +146,8 @@ if (localStorage.getItem('notes') !== null) import('./notes-saved.js').then((m) 
 // The welcome sound, a moment after start-up so a game already running has been noticed.
 setTimeout(playWelcome, 600);
 
-// ---------- First run: a short welcome, once ----------
-if (!localStorage.getItem('welcomed')) {
-  const w = document.createElement('div');
-  w.className = 'keys-ov welcome';
-  w.setAttribute('role', 'dialog');
-  w.setAttribute('aria-modal', 'true');
-  w.setAttribute('aria-label', 'Welcome to Aster');
-  const tip = (icon, t, d) => `<div class="wel-tip"><span class="wel-i"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">${icon}</svg></span><span><b>${t}</b>${d}</span></div>`;
-  w.innerHTML = `<div class="keys-card wel-card">
-    <div class="wel-mark"></div>
-    <h2 class="wel-h">Welcome to ${esc(appName)}</h2>
-    <p class="wel-p">A calm companion for the music you play, your PC and your day.</p>
-    ${tip('<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>', 'Just play something.', 'Spotify, a browser or any music app. Aster follows along and takes on the colours of the cover.')}
-    ${tip('<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>', 'Pages on the left.', 'Press 1 to 9 to jump between them. My page puts your favourites together.')}
-    ${tip('<circle cx="12" cy="12" r="4"/><path d="M12 3v1.5M12 19.5V21M3 12h1.5M19.5 12H21"/>', 'Make it quieter.', 'Press D for Dull mode, or ? for every shortcut.')}
-    <div class="wel-actions">${spotify.connected ? '' : '<button type="button" class="ghost-btn wel-sp">Connect Spotify</button>'}<button type="button" class="pill-btn wel-go">Get started</button></div>
-  </div>`;
-  const done = () => { localStorage.setItem('welcomed', '1'); w.remove(); };
-  w.querySelector('.wel-go').onclick = done;
-  w.querySelector('.wel-sp')?.addEventListener('click', () => { done(); openSetup(); });
-  w.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); done(); } });
-  trapTab(w);
-  el.app.append(w);
-  w.querySelector('.wel-go').focus({ preventScroll: true });
-}
+// The set-up page: on the first start, and after an update.
+setupCheck().catch(console.error);
 setPage(page);
 document.addEventListener('visibilitychange', vizUpdate);
 

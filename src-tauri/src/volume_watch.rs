@@ -10,15 +10,11 @@ use std::sync::Arc;
 
 use windows::core::{implement, Ref, Result, BOOL, GUID, PCWSTR};
 use windows::Win32::Foundation::PROPERTYKEY;
-use windows::Win32::Media::Audio::Endpoints::{
-    IAudioEndpointVolume, IAudioEndpointVolumeCallback, IAudioEndpointVolumeCallback_Impl,
-};
 use windows::Win32::Media::Audio::{
     AudioSessionDisconnectReason, AudioSessionState, EDataFlow, ERole, IAudioSessionControl,
     IAudioSessionEvents, IAudioSessionEvents_Impl, IAudioSessionManager2,
     IAudioSessionNotification, IAudioSessionNotification_Impl, IMMDeviceEnumerator,
-    IMMNotificationClient, IMMNotificationClient_Impl, AUDIO_VOLUME_NOTIFICATION_DATA,
-    DEVICE_STATE,
+    IMMNotificationClient, IMMNotificationClient_Impl, DEVICE_STATE,
 };
 
 use crate::volume::Cmd;
@@ -60,12 +56,7 @@ impl Teller {
     }
 }
 
-#[implement(
-    IAudioSessionEvents,
-    IAudioSessionNotification,
-    IAudioEndpointVolumeCallback,
-    IMMNotificationClient
-)]
+#[implement(IAudioSessionEvents, IAudioSessionNotification, IMMNotificationClient)]
 struct Listener(Teller);
 
 impl IAudioSessionEvents_Impl for Listener_Impl {
@@ -103,13 +94,6 @@ impl IAudioSessionNotification_Impl for Listener_Impl {
     }
 }
 
-impl IAudioEndpointVolumeCallback_Impl for Listener_Impl {
-    fn OnNotify(&self, _: *mut AUDIO_VOLUME_NOTIFICATION_DATA) -> Result<()> {
-        self.0.changed();
-        Ok(())
-    }
-}
-
 impl IMMNotificationClient_Impl for Listener_Impl {
     fn OnDeviceStateChanged(&self, _: &PCWSTR, _: DEVICE_STATE) -> Result<()> {
         self.0.rescan();
@@ -138,7 +122,6 @@ pub struct Watch {
     teller: Teller,
     sessions: Vec<(IAudioSessionControl, IAudioSessionEvents)>,
     managers: Vec<(IAudioSessionManager2, IAudioSessionNotification)>,
-    endpoint: Option<(IAudioEndpointVolume, IAudioEndpointVolumeCallback)>,
 }
 
 impl Watch {
@@ -147,7 +130,6 @@ impl Watch {
             teller: teller.clone(),
             sessions: Vec::new(),
             managers: Vec::new(),
-            endpoint: None,
         }
     }
 
@@ -166,14 +148,6 @@ impl Watch {
             self.managers.push((m.clone(), l));
         }
     }
-
-    /// The Windows master volume.
-    pub fn endpoint(&mut self, e: &IAudioEndpointVolume) {
-        let l: IAudioEndpointVolumeCallback = Listener(self.teller.clone()).into();
-        if unsafe { e.RegisterControlChangeNotify(&l) }.is_ok() {
-            self.endpoint = Some((e.clone(), l));
-        }
-    }
 }
 
 impl Watch {
@@ -185,9 +159,6 @@ impl Watch {
             }
             for (m, l) in self.managers.drain(..) {
                 let _ = m.UnregisterSessionNotification(&l);
-            }
-            if let Some((e, l)) = self.endpoint.take() {
-                let _ = e.UnregisterControlChangeNotify(&l);
             }
         }
     }

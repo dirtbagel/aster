@@ -115,8 +115,10 @@ function render(s) {
   el.mute.setAttribute('aria-label', v?.muted ? 'Unmute' : 'Mute');
   if (!volBusy && document.activeElement !== el.vol) {
     el.vol.value = String(v?.level ?? 0);
-    setText(el.volPct, v ? `${v.level}%` : '–');
+    setText(el.volPct, v && v.available !== false ? `${v.level}%` : '–');
   }
+  el.vol.disabled = el.mute.disabled = v?.available === false; // no app on the PC to set the volume of
+  el.vol.closest('.mu-vol').style.opacity = el.vol.disabled ? '.35' : '';
   el.vol.style.setProperty('--fill', `${el.vol.value}%`);
   const facts = [['Album', s?.album], ['Playing in', s?.app], ['Length', s?.durationMs ? mmss(s.durationMs) : ''],
     ['Sleep timer', s?.sleep ? (s.sleep.endOfSong ? 'End of this song' : `${s.sleep.minutesLeft} min left`) : ''],

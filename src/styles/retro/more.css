@@ -12,7 +12,7 @@
 .st-retro .info-title h2, .st-retro .stat-value { font-family: var(--f-text); font-weight: 700; }
 
 /* ---- things that open over the page: a lifted piece of the same plastic ---- */
-.st-retro :is(.sr-card, .fc-pop, .lk-panel, .app-picker, .playlists, .setup .setup-card.glass, .wel-card, .keys-card, .al-card, .dy-card, .lk-alert-card, .toast, .full-exit) {
+.st-retro :is(.sr-card, .fc-pop, .lk-panel, .app-picker, .playlists, .setup .setup-card.glass, .keys-card, .al-card, .dy-card, .lk-alert-card, .toast, .full-exit) {
   border: 0 !important; border-radius: 14px; background: var(--pop) !important; color: var(--ink); backdrop-filter: none !important;
   box-shadow: var(--float) !important;
 }

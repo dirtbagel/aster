@@ -17,6 +17,7 @@ import { extra, extraDef, extraKeys, setExtra } from './extras.js';
 import { focusSettingsRows } from './focus.js';
 import { moodsCard } from './gaming.js';
 import { forgetNotGame, notGamesList } from './launcher.js';
+import { browsersIgnored, ignoreBrowsers, ignoredApps, isIgnored, playerApps, setIgnored } from './ignored.js';
 import { layout, layoutSettingsRows, LAYOUT_NAMES } from './layouts.js';
 import { linkSettingsGroups } from './link-settings.js';
 import { link } from './link.js';
@@ -33,6 +34,7 @@ import { sidebarGroups } from './set-sidebar.js';
 import { action, changed, choice, describe, group, showWhen, svg, sw, value } from './set-ui.js';
 import { globalKeysGroup } from './shortcuts.js';
 import { livePreviewRows } from './sky-preview.js';
+import { showSetup } from './setup-page.js';
 import { sleepKey, sleepSettingsRow } from './sleep.js';
 import { moodForget } from './song-mood.js';
 import { detailsClear } from './song-details.js';
@@ -143,8 +145,9 @@ function glow() {
 const withPreview = (build) => (ctx) => [...(ctx.searching ? [] : [group('', livePreviewRows({ sw }))]), ...build(ctx)];
 
 // ---------- Music ----------
+const vizSwitch = () => sw('Visualizer', () => vizOn, setVizOn);
 function visualizer() {
-  const on = sw('Visualizer', () => vizOn, setVizOn);
+  const on = vizSwitch();
   if (!isCore()) {
     return [group('', [on, describe(choice('Display', DISPLAYS, display, setDisplay), 'A strip of the main screen that moves with the music: columns of lights, two needles, or a bright line. Clicking it on the Music page shows the next one.')])];
   }
@@ -162,6 +165,15 @@ const playback = () => [group('', [
   describe(sw('Media keys control Aster', () => mediaKeys, setMediaKeys), 'Only needed if your media keys don’t already work. They then go to the player Aster shows, even from other apps.'),
   sw('Scroll on the player for volume', () => wheelVol, (on) => { setWheelVolState(on); save('wheelVol', on); }),
 ])];
+function ignoreRows(ctx) {
+  window.addEventListener('aster:player-apps', ctx.redraw, { signal: ctx.signal, once: true }); // drawing again listens again
+  return [
+    describe(sw('Ignore web browsers', browsersIgnored, ignoreBrowsers), 'So a video or a web page never takes over from your music.'),
+    ...playerApps().map((n) => action(n, () => (isIgnored(n) ? 'Show again' : 'Ignore'), () => setIgnored(n, !isIgnored(n)), () => (isIgnored(n) ? 'Ignored' : 'Shows in the player'))),
+  ];
+}
+const ignoring = (ctx) => [group('', ignoreRows(ctx), 'Every app that has played something while Aster was open is listed here. An ignored one never takes over the player, and its sound and listening time are left alone. Windows doesn’t say which web page is playing, so ignoring a browser ignores everything in it, YouTube too.')];
+const ignoredNow = () => { const n = ignoredApps().length; return browsersIgnored() ? 'Web browsers' : n ? ignoredApps().join(', ') : 'None'; };
 const account = () => [group('', [action('Spotify account', () => (spotify.connected ? 'Disconnect' : 'Connect'), () => (spotify.connected ? disconnectSpotify() : openSetup()),
   () => (spotify.connected ? 'Up next, likes and sharper album covers come from your account.' : 'Connect for up next, likes and sharper album covers.'))])];
 const history = () => [group('', [...extras('music/history'),
@@ -207,10 +219,8 @@ const placeText = () => (wxPlace ? `${wxPlace.name}${wxPlace.auto ? ' (near you)
 const morning = () => [group('', [...extras('weather/morning'), action('Show the morning card', 'Show it now', () => showDaily())])];
 
 // ---------- Gaming ----------
-function playing() {
-  const row = describe(sw('Dull while gaming', () => dullGaming, (on) => { setDullGamingState(on); save('dullGaming', on); applyDull(); }), 'Switches to Dull mode while a game runs.');
-  return [group('', [showWhen(row, () => !dull), ...extras('gaming/playing')])];
-}
+const dullGame = () => showWhen(describe(sw('Dull while gaming', () => dullGaming, (on) => { setDullGamingState(on); save('dullGaming', on); applyDull(); }), 'Switches to Dull mode while a game runs.'), () => !dull);
+const playing = () => [group('', [dullGame(), ...extras('gaming/playing')])];
 const moods = () => [group('', extras('gaming/moods')), moodsCard((...rows) => group('Per game', rows))];
 function notGames(ctx) {
   const names = notGamesList();
@@ -230,15 +240,18 @@ const playTime = (ctx) => [
 ];
 
 // ---------- General ----------
+const onTop = () => describe(sw('Keep on top', () => pinned, setPinned), 'Aster stays above other windows. Same as the pin in the top bar, or press T.');
+const atLogin = () => sw('Open at login', () => autostart, setAutostart);
 function general() {
   const placed = new Set(Object.values(EXTRAS).flat());
   const more = extraKeys().filter((k) => !placed.has(k));
   return [
     group('Window', [
-      describe(sw('Keep on top', () => pinned, setPinned), 'Aster stays above other windows. Same as the pin in the top bar, or press T.'),
+      onTop(),
       action('Full screen', () => (fullscreen ? 'Leave full screen' : 'Enter full screen'), () => setFullscreen(!fullscreen), 'Fills the screen Aster is on. Press F11, or Esc to leave.'),
       describe(sw('Lock position and size', () => locked, setLocked), 'The window can’t be dragged or resized.'),
-      sw('Open at login', () => autostart, setAutostart),
+      atLogin(),
+      action('Set-up page', 'Show it', () => showSetup(), 'The settings most people pick first, on one sheet.'),
     ]),
     group('Sounds', extras('general')),
     ...(more.length ? [group('More', extraRows(more))] : []),
@@ -259,6 +272,7 @@ export const TOPIC_ROWS = {
   'music/visualizer': visualizer,
   'music/effects': plain('music/effects'),
   'music/playback': playback,
+  'music/ignored': ignoring,
   'music/spotify': account,
   'music/details': () => [group('', [...extras('music/details'),
     action('Songs looked up', 'Clear now', () => { detailsClear().then(() => cleared('Song details', 'Song details cleared'), console.error); })])],
@@ -292,6 +306,21 @@ export const TOPIC_ROWS = {
   'about/test': (ctx) => debugGroups(group, ui, ctx.redraw),
 };
 
+/** The set-up page's rows (setup-page.js): the same ones, a few from here and there. */
+export function setupGroups(ctx) {
+  const [style0] = look();
+  style0.prepend(Object.assign(document.createElement('h4'), { className: 'set-gt', textContent: 'Look' }));
+  return [
+    style0,
+    group('Music', [
+      describe(vizSwitch(), 'Light around the cover that moves with the music.'),
+      spotify.connected ? null : action('Spotify', 'Connect', () => { ctx.close(); openSetup(); }, 'Optional, for up next, likes and sharper covers.'),
+    ]),
+    group('Apps the player ignores', ignoreRows(ctx)),
+    group('Window and sounds', [atLogin(), onTop(), ...extraRows(['sounds']), dullGame()]),
+  ];
+}
+
 export const NOW = {
   'look/style': () => `${named(STYLES, style)}, ${theme}${dull ? ', Dull mode' : ''}`,
   'look/colours': () => (isCore() ? 'Background, highlights, cards and text' : 'The machine’s plastic, screens and lights'),
@@ -303,6 +332,7 @@ export const NOW = {
   'music/visualizer': () => (vizOn ? (isCore() ? named(VIZ, vizStyle) : named(DISPLAYS, display())) : 'Off'),
   'music/effects': () => count('music/effects'),
   'music/playback': () => (mediaKeys ? 'Media keys go to Aster' : 'Media keys and scrolling'),
+  'music/ignored': ignoredNow,
   'music/spotify': () => (spotify.connected ? 'Connected' : 'Not connected'),
   'music/details': () => (extra('songDetails') ? `As songs play, kept ${extra('songKeep')} day${extra('songKeep') === 1 ? '' : 's'}` : 'When you turn the cover over'),
   'music/history': () => onOff(extra('listenOn')),

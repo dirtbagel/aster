@@ -97,7 +97,7 @@ export function render(s) {
 
   // Rebuild the source menu and Settings only when what they show changed:
   // rebuilding loses focus and anything being typed.
-  const menuKey = JSON.stringify([s.following, s.active, (s.sources ?? []).map((x) => x.id)]);
+  const menuKey = JSON.stringify([s.following, s.active, (s.sources ?? []).map((x) => x.id), s.ignored]);
   if (!el.menu.hidden && menuKey !== lastMenuKey) { const f = document.activeElement?.dataset?.src; renderMenu(); if (f !== undefined) el.menu.querySelector(`[data-src="${CSS.escape(f)}"]`)?.focus(); }
   lastMenuKey = menuKey;
   tick();
@@ -107,7 +107,7 @@ export function render(s) {
 export function currentPosition() {
   if (!snap || snap.durationMs <= 0) return 0;
   let pos = snap.positionMs;
-  if (snap.playing && snap.updatedAtMs > 0) pos += Date.now() - snap.updatedAtMs;
+  if (snap.playing && snap.updatedAtMs > 0) pos += (Date.now() - snap.updatedAtMs) * (snap.rate ?? 1); // a video can be set to play faster
   return Math.min(Math.max(pos, 0), snap.durationMs);
 }
 
@@ -136,7 +136,7 @@ export function tick() {
   // Next, as the song reaches its next whole second. No timer at all while nothing
   // plays, the bar is dragged (dragging draws it) or nobody can see it.
   clearTimeout(tickTimer);
-  if (snap.playing && !seeking && seen && !document.hidden && pos < dur) tickTimer = setTimeout(tick, 1000 - (pos % 1000) + 15);
+  if (snap.playing && !seeking && seen && !document.hidden && pos < dur) tickTimer = setTimeout(tick, (1000 - (pos % 1000)) / (snap.rate ?? 1) + 15);
 }
 let tickTimer = 0;
 
@@ -186,6 +186,7 @@ async function upgradeArt() {
   const key = artKey;
   // A late answer from Spotify still upgrades the picture, even after Aster settled on the thumbnail.
   if (!key || artUpgraded || !snap?.title || !el.artImg.getAttribute('src')) return;
+  if (snap.video) { artFinal = true; return fitArt(); } // a video's own picture is the right one: a song's cover would be a guess
   let url = null, from = '';
   if (snap.activeName === 'Spotify' && spotify.connected && !spotify.needsReconnect) {
     if (!spCurrent || !currentTrack()) return; // Spotify hasn't caught up yet; it calls again
@@ -210,6 +211,8 @@ async function upgradeArt() {
     artFinal = true;
     el.art.dataset.coverFrom = `${from}, ${img.naturalWidth}px`;
     el.artImg.onload = () => { el.artImg.classList.add('shown'); fitArt(); };
+    el.artImg.classList.remove('wide');
+    el.art.classList.remove('art-wide');
     el.artImg.src = url;
     // My page and the small layouts show the cover through their own image
     el.thumb.src = url;
@@ -225,7 +228,7 @@ function fitArt() {
 }
 new ResizeObserver(() => { if (artFinal) fitArt(); }).observe(el.art);
 
-export async function showArt({ trackKey, dataUrl }) {
+export async function showArt({ trackKey, dataUrl, coverInside }) {
   artKey = trackKey;
   artFinal = false;
   artUpgraded = false;
@@ -233,7 +236,8 @@ export async function showArt({ trackKey, dataUrl }) {
   delete el.art.dataset.coverNote;
   el.art.classList.remove('art-small');
   if (!dataUrl) {
-    el.artImg.classList.remove('shown');
+    el.artImg.classList.remove('shown', 'wide');
+    el.art.classList.remove('art-wide');
     el.thumb.removeAttribute('src');
     el.art.style.removeProperty('--art-fill'); // the last song's cover, blurred around this one's
     albumPalette = null;
@@ -241,7 +245,7 @@ export async function showArt({ trackKey, dataUrl }) {
     return;
   }
   try {
-    const { palette, picture, back, width } = await coverParts(dataUrl);
+    const { palette, picture, back, width, wide } = await coverParts(dataUrl, coverInside);
     if (artKey !== trackKey) return; // a newer track arrived meanwhile
     // Cover motion always cross-fades, even with Smooth song changes off.
     const moving = coverMoving();
@@ -250,7 +254,7 @@ export async function showArt({ trackKey, dataUrl }) {
       // The old cover stays on top and fades out once the new one is ready underneath
       const prev = el.artImg.cloneNode();
       prev.removeAttribute('id');
-      prev.className = 'art-prev';
+      prev.className = `art-prev${prev.classList.contains('wide') ? ' wide' : ''}`;
       // Keep it where the drift had taken it, so the fade doesn't start with a jump.
       if (moving) prev.style.transform = getComputedStyle(el.artImg).transform;
       el.artImg.after(prev);
@@ -262,6 +266,8 @@ export async function showArt({ trackKey, dataUrl }) {
     }
     el.art.querySelectorAll('.art-prev:not(:last-of-type)').forEach((x) => x.remove());
     el.artImg.src = picture;
+    el.artImg.classList.toggle('wide', wide);
+    el.art.classList.toggle('art-wide', wide);
     el.thumb.src = picture;
     if (!artUpgraded) el.art.dataset.coverFrom = `Windows, ${width}px`;
     el.info.style.setProperty('--cover', `url("${back}")`);
@@ -279,8 +285,7 @@ export async function showArt({ trackKey, dataUrl }) {
 
 // ---------- Windows volume ----------
 export let vol = { available: false, level: 0, muted: false };
-// Whose volume it is: the music app's, or the whole PC's.
-const whose = (v) => ({ scope: v.scope ?? null, app: v.app ?? null });
+// Always one app's own volume, never the whole PC's. With no app to set, the slider rests, greyed out.
 let volDragging = false;
 let volSendAt = 0;
 let volPending = null;
@@ -288,26 +293,27 @@ let volLetGo = false; // the volume being dragged went away: the rest of that dr
 
 function renderVol() {
   window.dispatchEvent(new Event('aster:volume'));
-  el.volume.hidden = !vol.available;
-  const pct = Math.round(vol.level * 100);
+  el.volume.classList.toggle('none', !vol.available);
+  el.vol.disabled = el.mute.disabled = !vol.available;
+  const pct = vol.available ? Math.round(vol.level * 100) : 0;
   if (!volDragging) el.vol.value = pct;
   const shown = volDragging ? Number(el.vol.value) : pct;
   el.vol.style.setProperty('--p', `${shown}%`);
   el.volume.classList.toggle('muted', vol.muted);
   el.volume.dataset.level = shown === 0 ? '0' : shown < 50 ? '1' : '2';
-  el.volPct.textContent = vol.muted ? 'off' : String(shown);
+  el.volPct.textContent = !vol.available ? '–' : vol.muted ? 'off' : String(shown);
   el.vol.setAttribute('aria-valuetext', vol.muted ? 'Muted' : `${shown}%`);
   el.mute.setAttribute('aria-pressed', String(vol.muted));
   el.mute.setAttribute('aria-label', vol.muted ? 'Unmute' : 'Mute');
-  const who = vol.scope === 'app' && vol.app ? `${vol.app} volume` : 'System volume';
+  const who = vol.available ? `${vol.app} volume` : 'Volume';
   el.vol.setAttribute('aria-label', who);
-  el.volume.title = vol.scope === 'app' ? who : `${who} (no audio from the player app found)`;
-  el.volume.dataset.scope = vol.scope || 'system';
+  el.volume.title = vol.available ? who : snap?.active ? `${snap.activeName} isn’t making any sound yet` : 'Nothing is playing';
   el.mute.title = el.mute.getAttribute('aria-label');
 }
 // Send at most every 40ms while dragging, and always the final value.
 let adjustTimer = null;
 export function setVolume(pct) {
+  if (!vol.available) return;
   el.volume.classList.add('adjusting');
   clearTimeout(adjustTimer);
   adjustTimer = setTimeout(() => el.volume.classList.remove('adjusting'), 900);
@@ -317,8 +323,8 @@ export function setVolume(pct) {
   clearTimeout(volPending);
   const wait = 40 - (Date.now() - volSendAt);
   // Says whose volume it is meant for: Windows' side leaves it alone if that has changed since.
-  const to = whose(vol);
-  const go = () => { volSendAt = Date.now(); invoke('volume_set', { level, ...to }).catch(console.error); };
+  const { app } = vol;
+  const go = () => { volSendAt = Date.now(); invoke('volume_set', { level, app }).catch(console.error); };
   if (wait <= 0) go(); else volPending = setTimeout(go, wait);
   renderVol();
 }
@@ -327,10 +333,9 @@ el.vol.addEventListener('change', () => { if (volLetGo) { renderVol(); return; }
 el.vol.addEventListener('pointerdown', () => { volLetGo = false; });
 for (const ev of ['pointerup', 'pointercancel']) window.addEventListener(ev, () => { if (volLetGo) setTimeout(() => { volLetGo = false; renderVol(); }); });
 /** The volume as Windows has it now. While you move the slider yours wins, but only for the
- *  same volume: when the player closes and the slider becomes the whole PC's, a level meant for
- *  the player must never reach it. */
+ *  same app: when the player closes, a level meant for it must never reach the next one. */
 export function volumeIs(v) {
-  const same = vol.scope === v.scope && vol.app === v.app;
+  const same = vol.available === v.available && vol.app === v.app;
   const mine = volDragging || Date.now() - volSendAt < 300;
   vol = v;
   if (same && mine) vol.level = Number(el.vol.value) / 100;
@@ -342,9 +347,10 @@ export function volumeIs(v) {
   renderVol();
 }
 export function setMuted(on) {
+  if (!vol.available) return;
   vol.muted = on;
   renderVol();
-  invoke('volume_set', { muted: vol.muted, ...whose(vol) }).catch(console.error);
+  invoke('volume_set', { muted: vol.muted, app: vol.app }).catch(console.error);
 }
 el.mute.onclick = () => setMuted(!vol.muted);
 el.volume.addEventListener('wheel', (e) => {
@@ -387,7 +393,7 @@ function renderMenu() {
     const none = document.createElement('div');
     none.className = 'hint';
     none.style.padding = '8px 12px';
-    none.textContent = 'No apps are playing right now';
+    none.textContent = snap?.ignored?.length ? `Only apps you ignore are open: ${snap.ignored.join(', ')}` : 'No apps are playing right now';
     items.push(none);
   }
   for (const s of sources) {

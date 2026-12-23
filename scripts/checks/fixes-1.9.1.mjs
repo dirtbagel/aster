@@ -143,19 +143,20 @@ T['Volume when the player goes away'] = async () => {
   const bad = [];
   const p = await main();
   await p.evaluate((s) => window.__media(s), SONG);
-  const app80 = { available: true, level: 0.8, muted: false, scope: 'app', app: 'Spotify' },
-    sys = { available: true, level: 0.15, muted: false, scope: 'system', app: '' };
+  const app80 = { available: true, level: 0.8, muted: false, app: 'Spotify' },
+    none = { available: false, level: 0, muted: false, app: '' };
   const sent = () => p.evaluate(() => window.__of('volume_set').filter((a) => a.level != null));
   await p.evaluate((v) => window.__emit('volume', v), app80);
   const wheel = () =>
     p.evaluate(() => document.getElementById('vol').dispatchEvent(new WheelEvent('wheel', { deltaY: -100, bubbles: true, cancelable: true })));
   await wheel();
-  await p.evaluate((v) => window.__emit('volume', v), sys);
+  await p.waitForTimeout(100);
+  const before = (await sent()).length;
+  await p.evaluate((v) => window.__emit('volume', v), none);
   await p.waitForTimeout(100);
   await wheel();
   await p.waitForTimeout(100);
-  let s = await sent();
-  if (s.at(-1).level > 0.2) bad.push('wheel sent ' + s.at(-1).level);
+  if ((await sent()).length !== before) bad.push('the wheel still set a volume');
   await p.evaluate((v) => window.__emit('volume', v), app80);
   await p.waitForTimeout(400);
   const b = await p.locator('#vol').boundingBox();
@@ -165,20 +166,23 @@ T['Volume when the player goes away'] = async () => {
   await p.mouse.move(b.x + b.width * 0.75, y);
   await p.waitForTimeout(100);
   const n = (await sent()).length;
-  await p.evaluate((v) => window.__emit('volume', v), sys);
+  await p.evaluate((v) => window.__emit('volume', v), none);
   await p.mouse.move(b.x + b.width * 0.85, y, { steps: 4 });
   await p.mouse.up();
   await p.waitForTimeout(200);
-  s = (await sent()).slice(n);
+  const s = (await sent()).slice(n);
   if (s.length) bad.push('drag sent ' + JSON.stringify(s));
   const val = await p.locator('#vol').inputValue();
-  if (val !== '15') bad.push('slider shows ' + val);
+  if (val !== '0') bad.push('slider shows ' + val);
+  await p.evaluate((v) => window.__emit('volume', v), { ...app80, level: 0.4, app: 'Firefox' });
+  await p.waitForTimeout(100);
   await p.mouse.move(b.x + b.width * 0.2, y);
   await p.mouse.down();
   await p.mouse.move(b.x + b.width * 0.3, y);
   await p.mouse.up();
   await p.waitForTimeout(100);
-  if ((await sent()).length <= n) bad.push('a new drag does nothing');
+  const last = await sent();
+  if (last.length <= n || last.at(-1).app !== 'Firefox') bad.push('a new drag does not reach the next app');
   return bad.concat(p.errs);
 };
 T['Sleep at the end of the song'] = async () => {
@@ -186,7 +190,7 @@ T['Sleep at the end of the song'] = async () => {
   const run = async (steps, name, stops, ms = 300) => {
     const p = await main();
     await p.evaluate((s) => window.__media(s), SONG);
-    await p.evaluate(() => window.__emit('volume', { available: true, level: 0.5, muted: false, scope: 'app', app: 'Spotify' }));
+    await p.evaluate(() => window.__emit('volume', { available: true, level: 0.5, muted: false, app: 'Spotify' }));
     await p.locator('.sleep-wrap > button').click();
     await p.locator('.sleep-wrap button', { hasText: 'End of this song' }).first().click();
     for (const s of steps) {

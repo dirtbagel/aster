@@ -68,7 +68,7 @@ function whole(v, min, max, fallback) {
 }
 
 const needPlaying = () => (snap?.active ? null : fail('Nothing is playing.'));
-const needVolume = () => (vol.available ? null : fail('Volume control isn\'t available right now.'));
+const needVolume = () => (vol.available ? null : fail('No app is playing whose volume could be set.'));
 const volumePct = () => Math.round(vol.level * 100);
 
 const RUN = {
@@ -220,7 +220,7 @@ export function nowPlaying() {
     canPrevious: Boolean(has && snap.canPrev),
     canSeek: Boolean(has && snap.canSeek),
     liked,
-    volume: { level: vol.available ? volumePct() : 0, muted: Boolean(vol.available && vol.muted) },
+    volume: { available: vol.available, level: vol.available ? volumePct() : 0, muted: Boolean(vol.available && vol.muted) },
     page,
     dull,
     onTop: pinned,

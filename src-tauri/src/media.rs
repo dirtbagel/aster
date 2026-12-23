@@ -2,6 +2,7 @@
 //! volume flyout uses). Works with Spotify, browsers, Apple Music and any app
 //! that reports its playback to Windows.
 
+use crate::players;
 use base64::Engine;
 use serde::{Deserialize, Serialize};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -33,6 +34,16 @@ const GATHER: Duration = Duration::from_millis(60);
 /// update the title before the thumbnail don't hand us the previous cover.
 const ART_SETTLE: Duration = Duration::from_millis(500);
 const ART_GIVE_UP: Duration = Duration::from_secs(5);
+/// The cover is read again this long after a song starts: Apple Music and browsers fetch theirs
+/// from the internet, and until it is there Windows still has the last song's, or none.
+const ART_AGAIN: [Duration; 4] = [
+    Duration::from_millis(1500),
+    Duration::from_secs(3),
+    Duration::from_secs(6),
+    Duration::from_secs(10),
+];
+/// Longer than any song or film: a live stream says it lasts for centuries.
+const ENDLESS_MS: i64 = 7 * 86_400_000;
 
 /// Limits for waiting on the music app. A hung app must never freeze the card.
 const PROPS_LIMIT: Duration = Duration::from_secs(2);
@@ -82,6 +93,10 @@ pub enum Command {
     Select {
         id: Option<String>,
     },
+    /// Apps never to show, by the name people see.
+    Ignore {
+        names: Vec<String>,
+    },
     /// Re-send the current state (the window just loaded).
     Refresh,
     /// Windows says the session, song, playback or position changed.
@@ -99,7 +114,10 @@ struct Source {
 #[derive(Serialize, Clone, PartialEq, Default)]
 #[serde(rename_all = "camelCase")]
 struct Snapshot {
+    /// The apps that can be shown.
     sources: Vec<Source>,
+    /// Apps that are open but ignored, by name.
+    ignored: Vec<String>,
     active: Option<String>,
     active_name: String,
     following: bool,
@@ -110,6 +128,8 @@ struct Snapshot {
     position_ms: i64,
     duration_ms: i64,
     updated_at_ms: i64,
+    /// How fast it plays: 1, or what a video was set to.
+    rate: f64,
     can_play_pause: bool,
     can_next: bool,
     can_prev: bool,
@@ -118,6 +138,10 @@ struct Snapshot {
     can_repeat: bool,
     shuffle: bool,
     repeat: String,
+    /// A web page's video rather than a song (players.rs).
+    video: bool,
+    #[serde(skip)]
+    cover_inside: bool,
     track_key: String,
 }
 
@@ -125,6 +149,8 @@ struct Snapshot {
 #[serde(rename_all = "camelCase")]
 struct Art {
     track_key: String,
+    /// The album cover is only the middle of the picture (players.rs).
+    cover_inside: bool,
     data_url: Option<String>,
 }
 
@@ -228,6 +254,7 @@ fn run(app: AppHandle, rx: Receiver<Command>, tx: Sender<Command>) {
     let mut soon_until = Instant::now() + Duration::from_secs(2); // and just after start-up
 
     let mut selected: Option<String> = None;
+    let mut ignored: Vec<String> = Vec::new();
     let mut last: Option<Snapshot> = None;
     let mut fails = 0u32;
     // The page shows a button's effect at once. If the app ignored it, Windows announces nothing,
@@ -236,6 +263,8 @@ fn run(app: AppHandle, rx: Receiver<Command>, tx: Sender<Command>) {
     // Art bookkeeping: the track we last sent a cover for, and when the current one started.
     let mut art_sent_for = String::from("\u{0}");
     let mut track_seen: (String, Instant) = (String::new(), Instant::now());
+    let mut art_sent: Option<String> = None;
+    let mut art_looks = 0; // how many of ART_AGAIN are behind us
 
     loop {
         let cover_due = last.as_ref().is_some_and(|s| s.track_key != art_sent_for);
@@ -246,8 +275,14 @@ fn run(app: AppHandle, rx: Receiver<Command>, tx: Sender<Command>) {
         } else {
             CHECK_UNSEEN
         };
+        let next_look = ART_AGAIN
+            .get(art_looks)
+            .filter(|_| last.as_ref().is_some_and(|s| s.active.is_some()))
+            .map(|t| t.saturating_sub(track_seen.1.elapsed()));
+        let wait = next_look.map_or(wait, |t| wait.min(t.max(ASYNC_TICK)));
         match rx.recv_timeout(wait) {
             Ok(Command::Select { id }) => selected = id,
+            Ok(Command::Ignore { names }) => ignored = names,
             Ok(Command::Refresh) => {
                 last = None;
                 art_sent_for = String::from("\u{0}");
@@ -259,7 +294,7 @@ fn run(app: AppHandle, rx: Receiver<Command>, tx: Sender<Command>) {
             Ok(cmd) => {
                 soon_until = Instant::now() + Duration::from_secs(2);
                 confirm_at = Some(Instant::now() + CONFIRM);
-                if let Some(s) = pick(&manager, &selected) {
+                if let Some(s) = pick(&manager, &selected, &ignored, shown(&last)) {
                     let _ = apply(&s, cmd);
                     // Give the app a moment to publish its new state.
                     std::thread::sleep(Duration::from_millis(120));
@@ -269,12 +304,12 @@ fn run(app: AppHandle, rx: Receiver<Command>, tx: Sender<Command>) {
             Err(RecvTimeoutError::Disconnected) => return,
         }
 
-        // A source the user picked has gone away: fall back to following.
-        let session = pick(&manager, &selected);
+        // A source the user picked has gone away, or is ignored now: fall back to following.
+        let mut session = pick(&manager, &selected, &ignored, shown(&last));
         if selected.is_some() && session.is_none() {
             selected = None;
+            session = pick(&manager, &selected, &ignored, shown(&last));
         }
-        let session = session.or_else(|| manager.GetCurrentSession().ok());
 
         let id = session.as_ref().map(id_of);
         if stale.swap(false, Ordering::AcqRel) || watch.as_ref().map(|w| &w.0) != id.as_ref() {
@@ -293,7 +328,7 @@ fn run(app: AppHandle, rx: Receiver<Command>, tx: Sender<Command>) {
             .as_ref()
             .filter(|l| fails < 2 && !l.title.is_empty())
             .and_then(|l| l.active.clone());
-        let snap = match snapshot(&manager, session.as_ref(), &selected, titled) {
+        let snap = match snapshot(&manager, session.as_ref(), &selected, &ignored, titled) {
             Ok(s) => {
                 fails = 0;
                 s
@@ -313,6 +348,7 @@ fn run(app: AppHandle, rx: Receiver<Command>, tx: Sender<Command>) {
 
         if snap.track_key != track_seen.0 {
             track_seen = (snap.track_key.clone(), Instant::now());
+            art_looks = 0;
         }
         if snap.track_key != art_sent_for && track_seen.1.elapsed() >= ART_SETTLE {
             let data_url = session.as_ref().and_then(|s| art(s).ok().flatten());
@@ -321,10 +357,31 @@ fn run(app: AppHandle, rx: Receiver<Command>, tx: Sender<Command>) {
                     "art",
                     Art {
                         track_key: snap.track_key.clone(),
-                        data_url,
+                        cover_inside: snap.cover_inside,
+                        data_url: data_url.clone(),
                     },
                 );
                 art_sent_for = snap.track_key.clone();
+                art_sent = data_url;
+            }
+        }
+        let due = ART_AGAIN
+            .iter()
+            .filter(|t| track_seen.1.elapsed() >= **t)
+            .count();
+        if due > art_looks {
+            art_looks = due;
+            let now = session.as_ref().and_then(|s| art(s).ok().flatten());
+            if snap.track_key == art_sent_for && now.is_some() && now != art_sent {
+                let _ = app.emit(
+                    "art",
+                    Art {
+                        track_key: snap.track_key.clone(),
+                        cover_inside: snap.cover_inside,
+                        data_url: now.clone(),
+                    },
+                );
+                art_sent = now;
             }
         }
 
@@ -346,20 +403,43 @@ fn id_of(s: &Session) -> String {
         .unwrap_or_default()
 }
 
-/// The session the user picked, if it still exists; otherwise Windows' current one.
-fn pick(m: &Manager, selected: &Option<String>) -> Option<Session> {
-    if let Some(want) = selected {
-        let list = m.GetSessions().ok()?;
-        for i in 0..list.Size().unwrap_or(0) {
-            if let Ok(s) = list.GetAt(i) {
-                if &id_of(&s) == want {
-                    return Some(s);
-                }
-            }
-        }
-        return None;
+fn name_of(id: &str) -> String {
+    players::friendly(id, players::coded(id).as_ref().map(|c| c.0.as_str()))
+}
+
+fn shown(last: &Option<Snapshot>) -> Option<&str> {
+    last.as_ref().and_then(|s| s.active.as_deref())
+}
+
+/// The session the user picked, if it still exists; otherwise Windows' current one, or when
+/// that one is ignored, another (players.rs › choose). `last` is the app on screen now.
+fn pick(
+    m: &Manager,
+    selected: &Option<String>,
+    ignored: &[String],
+    last: Option<&str>,
+) -> Option<Session> {
+    let current = m.GetCurrentSession().ok();
+    if selected.is_none() && ignored.is_empty() && current.is_some() {
+        return current;
     }
-    m.GetCurrentSession().ok()
+    let list = m.GetSessions().ok()?;
+    let all: Vec<Session> = (0..list.Size().unwrap_or(0))
+        .filter_map(|i| list.GetAt(i).ok())
+        .filter(|s| !ignored.contains(&name_of(&id_of(s))))
+        .collect();
+    if let Some(want) = selected {
+        return all.into_iter().find(|s| &id_of(s) == want);
+    }
+    let known: Vec<(String, bool)> = all.iter().map(|s| (id_of(s), is_playing(s))).collect();
+    let i = players::choose(&known, current.as_ref().map(id_of).as_deref(), last)?;
+    all.into_iter().nth(i)
+}
+
+fn is_playing(s: &Session) -> bool {
+    s.GetPlaybackInfo()
+        .and_then(|i| i.PlaybackStatus())
+        .is_ok_and(|st| st == Status::Playing)
 }
 
 /// `titled` is the app whose song has a title on screen: failing to read that app's
@@ -368,6 +448,7 @@ fn snapshot(
     m: &Manager,
     s: Option<&Session>,
     selected: &Option<String>,
+    ignored: &[String],
     titled: Option<String>,
 ) -> Result<Snapshot> {
     let mut snap = Snapshot {
@@ -378,18 +459,20 @@ fn snapshot(
     let list = m.GetSessions()?;
     for i in 0..list.Size()? {
         let id = id_of(&list.GetAt(i)?);
-        if !id.is_empty() && !snap.sources.iter().any(|x| x.id == id) {
-            snap.sources.push(Source {
-                name: friendly(&id),
-                id,
-            });
+        let name = name_of(&id);
+        if ignored.contains(&name) {
+            if !snap.ignored.contains(&name) {
+                snap.ignored.push(name);
+            }
+        } else if !id.is_empty() && !snap.sources.iter().any(|x| x.id == id) {
+            snap.sources.push(Source { id, name });
         }
     }
     let Some(s) = s else { return Ok(snap) };
 
     let id = id_of(s);
-    snap.active_name = friendly(&id);
-    snap.active = Some(id);
+    snap.active_name = name_of(&id);
+    snap.active = Some(id.clone());
 
     let details = s
         .TryGetMediaPropertiesAsync()
@@ -406,10 +489,21 @@ fn snapshot(
         if snap.artist.is_empty() {
             snap.artist = p.AlbumArtist().map(|h| h.to_string()).unwrap_or_default();
         }
+        let named = players::put_right(&id, &snap.active_name, &snap.artist, &snap.album);
+        snap.artist = named.artist;
+        snap.album = named.album;
+        snap.video = named.video;
+        snap.cover_inside = named.cover_inside;
     }
 
     let info = s.GetPlaybackInfo()?;
     snap.playing = info.PlaybackStatus()? == Status::Playing;
+    snap.rate = info
+        .PlaybackRate()
+        .and_then(|r| r.Value())
+        .ok()
+        .filter(|r| (0.1..=16.0).contains(r))
+        .unwrap_or(1.0);
     let c = info.Controls()?;
     snap.can_play_pause =
         c.IsPlayPauseToggleEnabled()? || c.IsPlayEnabled()? || c.IsPauseEnabled()?;
@@ -432,6 +526,9 @@ fn snapshot(
     let t = s.GetTimelineProperties()?;
     snap.position_ms = t.Position()?.Duration / 10_000;
     snap.duration_ms = (t.EndTime()?.Duration - t.StartTime()?.Duration).max(0) / 10_000;
+    if snap.duration_ms > ENDLESS_MS {
+        snap.duration_ms = 0;
+    }
     // Windows DateTime: 100 ns ticks since 1601-01-01 UTC.
     snap.updated_at_ms = (t.LastUpdatedTime()?.UniversalTime - 116_444_736_000_000_000) / 10_000;
 
@@ -448,7 +545,15 @@ fn snapshot(
 fn apply(s: &Session, cmd: Command) -> Result<()> {
     match cmd {
         Command::PlayPause => {
-            wait!(s.TryTogglePlayPauseAsync()?, CMD_LIMIT)?;
+            let playing = is_playing(s);
+            // Some apps only take play and pause as two buttons.
+            if !wait!(s.TryTogglePlayPauseAsync()?, CMD_LIMIT)? {
+                if playing {
+                    wait!(s.TryPauseAsync()?, CMD_LIMIT)?;
+                } else {
+                    wait!(s.TryPlayAsync()?, CMD_LIMIT)?;
+                }
+            }
         }
         Command::Next => {
             wait!(s.TrySkipNextAsync()?, CMD_LIMIT)?;
@@ -485,7 +590,7 @@ fn apply(s: &Session, cmd: Command) -> Result<()> {
             };
             wait!(s.TryChangeAutoRepeatModeAsync(next)?, CMD_LIMIT)?;
         }
-        Command::Select { .. } | Command::Refresh | Command::Changed => {}
+        Command::Select { .. } | Command::Ignore { .. } | Command::Refresh | Command::Changed => {}
     }
     Ok(())
 }
@@ -501,55 +606,17 @@ fn art(s: &Session) -> Result<Option<String>> {
     if size == 0 {
         return Ok(None);
     }
-    let mime = stream
+    let said = stream
         .ContentType()
         .map(|h| h.to_string())
-        .ok()
-        .filter(|m| m.starts_with("image/"))
-        .unwrap_or_else(|| "image/png".into());
+        .unwrap_or_default();
     let reader = DataReader::CreateDataReader(&stream)?;
     wait!(reader.LoadAsync(size)?, ART_LIMIT)?;
     let mut buf = vec![0u8; size as usize];
     reader.ReadBytes(&mut buf)?;
     Ok(Some(format!(
         "data:{};base64,{}",
-        mime,
+        players::picture_type(&buf, &said),
         base64::engine::general_purpose::STANDARD.encode(&buf)
     )))
-}
-
-fn friendly(id: &str) -> String {
-    let lower = id.to_lowercase();
-    const KNOWN: &[(&str, &str)] = &[
-        ("spotify", "Spotify"),
-        ("applemusic", "Apple Music"),
-        ("itunes", "iTunes"),
-        ("msedge", "Edge"),
-        ("chrome", "Chrome"),
-        ("firefox", "Firefox"),
-        ("brave", "Brave"),
-        ("opera", "Opera"),
-        ("zunemusic", "Media Player"),
-        ("vlc", "VLC"),
-        ("tidal", "TIDAL"),
-        ("deezer", "Deezer"),
-        ("amazon", "Amazon Music"),
-    ];
-    if let Some((_, name)) = KNOWN.iter().find(|(k, _)| lower.contains(k)) {
-        return (*name).into();
-    }
-    let base = id.rsplit(['\\', '/']).next().unwrap_or(id);
-    let base = base.split('!').next().unwrap_or(base);
-    let base = base
-        .strip_suffix(".exe")
-        .or_else(|| base.strip_suffix(".EXE"))
-        .unwrap_or(base);
-    let name = base.rsplit('.').next().unwrap_or(base);
-    // Chrome installed for one user, and some other browsers, report only a
-    // hash (such as 308046B0AF4A39CB) instead of a name, which means nothing
-    // to anyone. Call it what it almost always is.
-    if name.len() >= 8 && name.chars().all(|c| c.is_ascii_hexdigit()) {
-        return "Browser".into();
-    }
-    name.to_string()
 }
