@@ -2,6 +2,7 @@
 //! What each one asks Windows is listed at the top of sys.rs.
 
 use super::Stats;
+use crate::win::wide;
 use std::collections::HashMap;
 use std::time::Instant;
 use windows::core::PCWSTR;
@@ -356,8 +357,4 @@ fn net_bytes() -> Option<(u64, u64)> {
         FreeMibTable(table as *const _);
         Some((rx, tx))
     }
-}
-
-fn wide(s: &str) -> Vec<u16> {
-    s.encode_utf16().chain(std::iter::once(0)).collect()
 }

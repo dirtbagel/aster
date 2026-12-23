@@ -5,13 +5,14 @@
 // fetches on its own except through those pages' code.
 
 import SunCalc from 'suncalc';
-import Sortable from 'sortablejs';
+import { ago } from './ago.js';
 import { esc, readJson, setText, statusLine } from './util.js';
+import { page } from './state.js';
 import { flip } from './motion.js';
 import { ensurePlace, iconFor, weatherCheck, weatherNow, wxOf, wxStatus, wxSvg } from './weather.js';
-import { dialRow, gb, mbps, ms, onSys, pct, uptime } from './pcstats.js';
+import { dialRow, gb, mbps, ms, onSys, pct, sysUpdate, uptime } from './pcstats.js';
 import { coverFor, gameNow, launch, launcherShown } from './launcher.js';
-import { newsEnsure, newsState, open as openStory, picture } from './news.js';
+import { newsEnsure, newsState, open as openStory, picture } from './news-data.js';
 import { heatHtml } from './listening.js';
 import { recapHtml } from './listen-recap.js';
 import { playCardHtml } from './playtime.js';
@@ -20,7 +21,9 @@ import { skyCardHtml } from './sky-alerts.js';
 import { fillPluginCard, isPluginCard, pluginWantsWeather, syncPluginCards } from './plugin-cards.js';
 import './plugins.css';
 import { clockCard, openDeskClock } from './desk-clock.js';
-import { clock, day, daylight, issPass, moonName, moonSvg, nextFullMoon, until, worldGet, worldPlace, km, ago } from './world.js';
+import { clock, day, issPass, moonName, nextFullMoon, until, worldGet, worldPlace, km } from './world-data.js';
+import { daylight } from './daylight.js';
+import { moonSvg } from './moon-svg.js';
 
 // Every card: which page it comes from, its name, whether it spans both columns.
 const CARDS = {
@@ -32,7 +35,6 @@ const CARDS = {
   'pc-drive': { page: 'pc', group: 'PC stats', name: 'Memory and drive' },
   'game-last': { page: 'launcher', group: 'Launcher', name: 'Last played', wide: true },
   'game-time': { page: 'launcher', group: 'Launcher', name: 'Play time', async: async () => playCardHtml(head) },
-  note: { page: 'notes', group: 'Notes', name: 'A note', wide: true },
   'news-top': { page: 'news', group: 'News', name: 'Top story', wide: true },
   'news-list': { page: 'news', group: 'News', name: 'Headlines', wide: true },
   'world-moon': { page: 'world', group: 'World', name: 'Moon' },
@@ -48,7 +50,7 @@ const CARDS = {
   // A live clock that draws itself (desk-clock.js); a click opens the desk clock.
   clock: { page: 'music', group: 'Today', name: 'Clock', mount: clockCard, open: openDeskClock },
 };
-const DEFAULT = ['wx-now', 'pc-rings', 'world-moon', 'world-launch', 'news-top', 'note', 'game-last'];
+const DEFAULT = ['wx-now', 'pc-rings', 'world-moon', 'world-launch', 'news-top', 'game-last'];
 
 const saved = readJson('myCards');
 let cards = (Array.isArray(saved) ? saved : DEFAULT).filter((id) => CARDS[id] || isPluginCard(id));
@@ -62,8 +64,8 @@ if (!sizes || typeof sizes !== 'object') sizes = {};
 const sizeOf = (id) => (SIZES.some(([k]) => k === sizes[id]) ? sizes[id] : CARDS[id]?.wide ? 'W' : 'S');
 const saveSizes = () => localStorage.setItem('myCardSizes', JSON.stringify(sizes));
 let editing = false;
-let go = () => {};
-let shown = () => false;
+const go = (to) => window.dispatchEvent(new CustomEvent('aster:go', { detail: to }));
+const isShown = () => page === 'mine';
 let lastSys = null;
 
 const box = document.querySelector('.pg-mine');
@@ -71,8 +73,9 @@ const grid = box.querySelector('.mp-grid');
 const sheet = box.querySelector('.mp-sheet');
 const editBtn = box.querySelector('.mp-edit');
 
-export const mineWantsSys = () => cards.some((id) => id.startsWith('pc-'));
-export const mineWantsWeather = () => cards.some((id) => id.startsWith('wx-') || id === 'day-today' || pluginWantsWeather(id));
+/** What the cards need while My page is open (pages.js asks for these by name: `wants` and the kind). */
+export const wantsSys = () => cards.some((id) => id.startsWith('pc-'));
+export const wantsWeather = () => cards.some((id) => id.startsWith('wx-') || id === 'day-today' || pluginWantsWeather(id));
 
 // ---------- Card contents ----------
 const head = (title, src) => `<div class="mp-h"><span class="mp-t">${esc(title)}</span><span class="mp-src">${esc(src ?? '')}</span></div>`;
@@ -174,16 +177,6 @@ function gameHtml() {
   return head(g.live ? 'Playing now' : 'Last played', 'Launcher') + `<div class="mp-row mp-game"><span class="mp-cover"></span><span class="mp-col"><span class="mp-name">${esc(g.name)}</span><span class="mp-s">${esc([g.dur, g.since].filter(Boolean).join(' · '))}</span></span>${g.g && !g.live ? '<button type="button" class="mp-play">Play</button>' : ''}</div>`;
 }
 
-function noteHtml() {
-  const notes = readJson('notes') ?? [];
-  const n = [...notes].sort((a, b) => (b.edited ?? 0) - (a.edited ?? 0))[0];
-  if (!n) return head('Note', 'Notes') + wait('No notes yet');
-  const title = n.title?.trim() || 'Untitled note';
-  const items = (n.items ?? []).slice(0, 5).map((it) => `<div class="mp-check${it.done ? ' done' : ''}"><span class="mp-box" aria-hidden="true"></span>${esc(it.text)}</div>`).join('');
-  const text = (n.text ?? '').trim();
-  return head(`Note · ${title}`, 'Notes') + (text ? `<p class="mp-note">${esc(text.slice(0, 220))}</p>` : '') + (items ? `<div class="mp-checks">${items}</div>` : '') + (!text && !items ? wait('Empty note') : '');
-}
-
 function newsHtml(id) {
   const { stories, fetchedAt, failed, offline } = newsState();
   if (!stories.length) {
@@ -217,7 +210,7 @@ async function worldHtml(id) {
   if (id === 'world-iss') {
     const t = await worldGet('iss');
     const p = worldPlace();
-    const pass = t.data && p ? issPass(t.data, p.lat, p.lon) : null;
+    const pass = t.data && p ? await issPass(t.data, p.lat, p.lon) : null;
     return head('Space station', 'Sky') + (pass
       ? `<span class="mp-big2">${esc(clock(pass.start))}</span><span class="mp-s">${Math.max(1, Math.round((pass.end - pass.start) / 60_000))} min, up to ${Math.round(pass.peak)}° high${pass.dark ? ', in the dark' : ''}</span>`
       : wait(t.err ?? 'No pass in the next day'));
@@ -249,7 +242,6 @@ function html(id) {
   if (id.startsWith('wx-')) return weatherHtml(id);
   if (id.startsWith('pc-')) return pcHtml(id);
   if (id === 'game-last') return gameHtml();
-  if (id === 'note') return noteHtml();
   if (id.startsWith('news-')) return newsHtml(id);
   return head(CARDS[id].name, '') + wait();
 }
@@ -275,7 +267,7 @@ function fillCard(el, id) {
   if (id === 'news-top') {
     const st = newsState().stories[Number(el.querySelector('.mp-story')?.dataset.i)];
     const slot = el.querySelector('.mp-thumb');
-    if (st?.image && slot) picture(slot, st.image); else slot?.remove();
+    if (slot) picture(slot, st?.image).then((shown) => { if (!shown) slot.remove(); });
   }
   if (id === 'game-last') {
     const g = gameNow().g;
@@ -301,7 +293,7 @@ function render() {
     return el;
   });
   grid.replaceChildren(...els);
-  sortable.option('disabled', !editing);
+  sortable?.option('disabled', !editing);
   if (!cards.length) grid.innerHTML = '<p class="mp-empty">No cards yet. Choose Edit to add some.</p>';
   if (editing) renderSheet();
   if (justAdded) grid.querySelector('.mp-new')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
@@ -311,7 +303,7 @@ let justAdded = null; // the card just added, which grows in
 
 /** Redraw only the cards of one kind (new data arrived). */
 function refresh(prefix) {
-  if (!shown() || dragging) return;
+  if (!isShown() || dragging) return;
   for (const el of grid.querySelectorAll('.mp-card')) if (el.dataset.card.startsWith(prefix)) fillCard(el, el.dataset.card);
 }
 
@@ -330,9 +322,14 @@ function setCards(next) {
   cards = next;
   save();
   flip(grid, (el) => el.dataset.card, render);
-  wants();
+  sysUpdate();
+  weatherCheck();
 }
-editBtn.onclick = () => { editing = !editing; render(); };
+editBtn.onclick = () => {
+  editing = !editing;
+  render();
+  if (editing) makeSortable().catch((e) => console.error('sorting', e));
+};
 sheet.addEventListener('click', (e) => {
   const b = e.target.closest('.mp-chip');
   if (!b) return;
@@ -378,10 +375,14 @@ grid.addEventListener('keydown', (e) => {
 });
 // Drag a card (any part of it while editing) to move it. SortableJS with its
 // pointer-based fallback: it doesn't rely on the WebView's HTML drag and drop,
-// and the other cards slide out of the way.
+// and the other cards slide out of the way. It loads the first time you edit.
 let dragging = false;
-const sortable = Sortable.create(grid, {
-  disabled: true,
+let sortable = null;
+async function makeSortable() {
+  const { default: Sortable } = await import('sortablejs');
+  sortable ??= Sortable.create(grid, { ...SORTING, disabled: !editing });
+}
+const SORTING = {
   forceFallback: true,
   fallbackTolerance: 4,
   animation: 200,
@@ -402,7 +403,7 @@ const sortable = Sortable.create(grid, {
     if (e.oldIndex === e.newIndex) return;
     setCards([...grid.querySelectorAll('.mp-card')].map((c) => c.dataset.card).concat(cards.filter((c) => !CARDS[c])));
   },
-});
+};
 
 // ---------- Data ----------
 // Ask each page's code for fresh data the cards need.
@@ -411,9 +412,8 @@ function load(id) {
   else if (id.startsWith('news-')) newsEnsure();
   else if (id === 'game-last') launcherShown();
 }
-let wants = () => {};
 window.addEventListener('aster:weather', () => { refresh('wx-'); refresh('day-'); });
-window.addEventListener('aster:plugins', () => { if (shown() && !dragging) render(); });
+window.addEventListener('aster:plugins', () => { if (isShown() && !dragging) render(); });
 window.addEventListener('aster:news', () => refresh('news-'));
 window.addEventListener('aster:game', () => refresh('game-'));
 window.addEventListener('aster:listen', () => refresh('music-'));
@@ -426,20 +426,14 @@ onSys((s) => {
   const t = Date.now();
   if (t - sysTick < 2000 && s) return;
   sysTick = t;
-  if (!shown() || dragging) return;
+  if (!isShown() || dragging) return;
   for (const el of grid.querySelectorAll('.mp-card')) if (el.dataset.card.startsWith('pc-')) updatePc(el, el.dataset.card);
 });
 
-/** main.js wiring: how to open a page, when My page is on screen, and what to call when the cards change. */
-export function initMine(opts) {
-  go = opts.go;
-  shown = opts.shown;
-  wants = opts.wants;
-}
 // The album light sits behind the cover (styles/pages.css reads --mp-gx/--mp-gy).
 const app = document.getElementById('app');
 function placeGlow() {
-  if (!shown()) return;
+  if (!isShown()) return;
   const t = box.querySelector('.np-thumb');
   if (!t) return;
   const r = t.getBoundingClientRect();
@@ -449,7 +443,8 @@ function placeGlow() {
 window.addEventListener('resize', () => requestAnimationFrame(placeGlow));
 box.closest('.pages')?.addEventListener('scroll', () => requestAnimationFrame(placeGlow), { passive: true });
 
-export function mineShown() {
+/** pages.js: My page has been opened. */
+export function shown() {
   requestAnimationFrame(placeGlow);
   setTimeout(placeGlow, 500); // again once the page's fade-up has settled
   for (const id of new Set(cards.map((c) => (c.startsWith('wx-') ? 'wx-' : c.startsWith('news-') ? 'news-' : c)))) load(id);
@@ -457,11 +452,10 @@ export function mineShown() {
 }
 // While open: world cards and the clock-based ones refresh every minute.
 setInterval(() => {
-  if (!shown() || document.hidden || editing) return;
+  if (!isShown() || document.hidden || editing) return;
   refresh('world-');
   refresh('sky-');
   refresh('game-');
-  refresh('note');
   refresh('music-recap');
   refresh('day-'); // the date and the sun times (the forecast itself refreshes it when it changes)
 }, 60_000);

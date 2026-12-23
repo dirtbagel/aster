@@ -11,7 +11,7 @@
 
 import { invoke } from '@tauri-apps/api/core';
 import { readJson } from './util.js';
-import { worldGet, worldPlace } from './world.js';
+import { worldGet, worldPlace } from './world-data.js';
 import { isGaming } from './launcher.js';
 import { notice, pref } from './notice.js';
 

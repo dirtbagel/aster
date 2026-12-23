@@ -18,11 +18,13 @@ mod link_watch;
 mod media;
 mod net;
 mod news;
+mod notes;
 mod pins;
 mod plugins;
 mod seen;
 mod sensors;
 mod settings_file;
+mod shelf;
 mod sky;
 mod spotify;
 mod sys;
@@ -30,6 +32,7 @@ mod update;
 mod viz;
 mod volume;
 mod volume_watch;
+mod win;
 mod world;
 mod xbox;
 
@@ -113,12 +116,16 @@ fn main() {
             tauri_plugin_autostart::MacosLauncher::LaunchAgent,
             None,
         ))
-        // Windows shutting down closes nothing first, so full screen is left here. This has to come
-        // before the window-state plugin: they hear that Aster is ending in this order.
+        // Windows shutting down closes nothing first, so full screen is left and the PC averages are
+        // saved here. This has to come before the window-state plugin: they hear that Aster is ending in this order.
         .plugin(
-            tauri::plugin::Builder::<tauri::Wry>::new("leave-full-screen")
+            tauri::plugin::Builder::<tauri::Wry>::new("tidy-up")
                 .on_event(|app, e| {
-                    if let (tauri::RunEvent::Exit, Some(w)) = (e, app.get_webview_window("main")) {
+                    if !matches!(e, tauri::RunEvent::Exit) {
+                        return;
+                    }
+                    sys::averages::save(app);
+                    if let Some(w) = app.get_webview_window("main") {
                         leave_full_screen(&w.as_ref().window());
                     }
                 })
@@ -135,7 +142,7 @@ fn main() {
         .plugin(tauri_plugin_dialog::init())
         // Updates from tagged releases (update.rs).
         .plugin(tauri_plugin_updater::Builder::new().build())
-        // Media keys (Settings › General › Playback): the page registers them while the switch is on.
+        // Media keys (Settings › Music › Playback): the page registers them while the switch is on.
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         // Plugin card files: http://asterplugin.localhost/<id>/<file> (plugins.rs).
         // Files are read off the main thread, so a big picture can't stall the window.
@@ -159,6 +166,7 @@ fn main() {
             // The phone link: off unless its switch was left on; its watchdog starts here.
             link::setup(app.handle());
             if let Some(w) = app.get_webview_window("main") {
+                shelf::listen(&w);
                 if let Ok(h) = w.hwnd() {
                     seen::spawn(app.handle().clone(), h.0 as isize);
                 }
@@ -208,6 +216,8 @@ fn main() {
             autostart_set,
             info::track_info,
             info::track_mood,
+            info::kept::song_details_keep,
+            info::kept::song_details_clear,
             info::cover_art,
             spotify::spotify_status,
             spotify::sign_in::spotify_connect,
@@ -224,6 +234,9 @@ fn main() {
             viz::viz_enable,
             sys::sys_enable,
             sys::sys_history,
+            sys::averages::averages_on,
+            sys::averages::averages_get,
+            sys::averages::averages_clear,
             sys::game::game_ignore,
             gaming::temps_enable,
             gaming::dash_open,
@@ -250,6 +263,16 @@ fn main() {
             news::news_fetch,
             news::news_image,
             news::news_open,
+            notes::notes_save,
+            notes::notes_folder,
+            shelf::shelf_get,
+            shelf::shelf_add,
+            shelf::shelf_remove,
+            shelf::shelf_open,
+            shelf::shelf_drag,
+            shelf::shelf_picture,
+            shelf::shelf_downloads,
+            shelf::shelf_downloads_open,
             world::world_get,
             world::world_image,
             sky::sky_kp,

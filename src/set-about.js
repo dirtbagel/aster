@@ -1,8 +1,8 @@
-// Settings › About: the version, updates, back up and share, where Aster's data comes from
-// and what it keeps.
+// Settings › About: the version and updates, back up and share, where Aster's data comes from and
+// what it keeps.
 import appIcon from '../src-tauri/icons/128x128.png';
 import { invoke } from '@tauri-apps/api/core';
-import { group, sw } from './set-ui.js';
+import { describe, group, sw } from './set-ui.js';
 import { settingsCodeGroup } from './settings-code.js';
 import { APP_VERSION, appName } from './state.js';
 import { autoUpdate, checkForUpdate, found, installUpdate, installing, onUpdateChange, setAutoUpdate, updateProgress } from './updates.js';
@@ -30,8 +30,14 @@ const CREDITS = [
   ['Maps', '© OpenStreetMap contributors', 'osm'],
   ['In-depth PC stats', 'PawnIO, through the PC sensors add-on', 'pawnio'],
 ];
+// Opens a page of the web in the browser. Only the names in about_open's list work.
+const link = (text, what) => Object.assign(document.createElement('button'), {
+  type: 'button', className: 'about-link', textContent: text, onclick: () => invoke('about_open', { what }).catch((e) => toast(String(e))),
+});
+
 let updateMsg = '';
-export function aboutGroups({ signal }) {
+/** The version, the update check and what it found. */
+export function versionGroups({ signal }) {
   const top = document.createElement('div');
   top.className = 'about-top';
   top.style.setProperty('--about-icon', `url("${appIcon}")`);
@@ -83,51 +89,47 @@ export function aboutGroups({ signal }) {
     show();
   };
   top.append(check);
+  const auto = sw('Update automatically', () => autoUpdate, (on) => setAutoUpdate(on));
+  describe(auto, 'When Aster starts and a new version is out, it installs right away. Updates found later wait for you.');
+  const head = group('', [top, status]);
+  head.classList.add('set-about-g');
+  return [head, group('', [auto])];
+}
+
+export const backupGroups = () => [settingsCodeGroup(group, sw)];
+
+const page = (...rows) => { const g = group('', rows); g.classList.add('set-about-g'); return [g]; };
+
+/** Every source, with a link to it. */
+export function sourceGroups() {
   const credits = document.createElement('dl');
   credits.className = 'about-credits';
   for (const [what, who, key] of CREDITS) {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'about-link';
-    b.textContent = who;
-    b.title = 'Open their website';
-    b.onclick = () => invoke('about_open', { what: key }).catch((e) => toast(String(e)));
     const dd = document.createElement('dd');
-    dd.append(b);
+    dd.append(link(who, key));
     credits.append(Object.assign(document.createElement('dt'), { textContent: what }), dd);
   }
-  const privacy = document.createElement('p');
-  privacy.className = 'about-p';
-  privacy.textContent = 'Your settings, notes and pinned apps stay on this PC. Aster has no account and sends no tracking or usage data. '
-    + 'It asks the services above only for what a page shows (your weather place, the song playing for song info or Song mood), and only while that page or setting needs it. '
-    + 'A connected Spotify account talks to Spotify directly, and its sign-in is stored on this PC. '
-    + 'To look for updates, Aster downloads a small file from its GitHub releases when it starts and twice a day; it sends nothing about you. '
-    + 'The phone link (Settings › Network access) is off unless you install and switch it on; then it sends only to phones you paired on your home network, never to a server. '
-    + 'Connecting features (controllers, Stream Deck and other plugins, and the phone link) are used at your own risk: Aster’s developer is not liable for anything that happens when using them. '
-    + 'The privacy policy below lists every service and what each one gets.';
-  const link = (text, what) => {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'about-link';
-    b.textContent = text;
-    b.onclick = () => invoke('about_open', { what }).catch((e) => toast(String(e)));
-    return b;
-  };
-  const repo = document.createElement('p');
-  repo.className = 'about-links';
-  repo.append(link('Privacy policy', 'privacy'), link('Licence (MIT)', 'licence'), link('Open-source licences', 'notices'), link('Report a problem', 'issues'), link('Aster on GitHub', 'repo'));
-  const auto = sw('Update automatically', () => autoUpdate, (on) => setAutoUpdate(on));
-  auto.dataset.desc = 'When Aster starts and a new version is out, it installs right away. Updates found later wait for you.';
-  const head = group('', [top, status]);
-  head.classList.add('set-about-g');
-  const privacyG = group('Privacy', [privacy, repo]);
-  privacyG.classList.add('set-about-g');
   const pawn = document.createElement('p');
   pawn.className = 'about-p';
   pawn.textContent = 'PawnIO is needed for in-depth PC stats: the CPU’s temperature and power on PC stats and in the dashboard. '
     + 'Aster’s small sensor service reads it, so Aster itself never runs as administrator. Add or remove both in Settings › PC stats. Drive temperatures, and NVIDIA cards’ clocks, power and fan, come from Windows and the graphics driver without it.';
-  const creditsG = group('Where the data comes from', [credits, pawn]);
-  creditsG.classList.add('set-about-g');
-  const out = [head, group('Updates', [auto]), settingsCodeGroup(group, sw), creditsG, privacyG];
-  return out;
+  return page(credits, pawn);
+}
+
+/** What Aster keeps and what it asks for. */
+export function privacyGroups() {
+  const privacy = document.createElement('p');
+  privacy.className = 'about-p';
+  privacy.textContent = 'Your settings, history and pinned apps stay on this PC. Aster has no account and sends no tracking or usage data. '
+    + 'It asks the services under Data sources only for what a page shows (your weather place, the song playing for its details), and only while that page or setting needs it. '
+    + 'Song details are looked up once a song has played for 5 seconds; Settings › Music › Song details turns that off. '
+    + 'A connected Spotify account talks to Spotify directly, and its sign-in is stored on this PC. '
+    + 'To look for updates, Aster downloads a small file from its GitHub releases when it starts and twice a day; it sends nothing about you. '
+    + 'The phone link (Settings › Shortcuts and devices) is off unless you install and switch it on; then it sends only to phones you paired on your home network, never to a server. '
+    + 'Connecting features (controllers, Stream Deck and other plugins, and the phone link) are used at your own risk: Aster’s developer is not liable for anything that happens when using them. '
+    + 'The privacy policy below lists every service and what each one gets.';
+  const repo = document.createElement('p');
+  repo.className = 'about-links';
+  repo.append(link('Privacy policy', 'privacy'), link('Licence (MIT)', 'licence'), link('Open-source licences', 'notices'), link('Report a problem', 'issues'), link('Aster on GitHub', 'repo'));
+  return page(privacy, repo);
 }

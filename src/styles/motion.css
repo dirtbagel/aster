@@ -58,8 +58,6 @@
 .flipped .info-body > :nth-child(3) { animation-delay: .44s; }
 .flipped .info-body > :nth-child(n+4) { animation-delay: .49s; }
 
-/* Notes: Delete? widens smoothly (motion.js eases the width); its word fades in */
-.nt-del span:not(:empty) { animation: fade-in .2s ease both; }
 
 /* Play: the icons roll past each other like a rocker switch (pause comes up from below as
    play lifts away, and back the other way), and a ring of the accent colour spreads out on a press */
@@ -83,10 +81,6 @@
 #repeat.on.track svg { animation-name: m-pop2; }
 @keyframes m-pop { 40% { transform: scale(1.22); } }
 @keyframes m-pop2 { 40% { transform: scale(1.22); } }
-/* Notes checklist: the box pops when ticked and the line is struck through with a fade */
-.nt-item input[type="checkbox"]:checked:focus { animation: m-pop .32s cubic-bezier(.3, 1.45, .5, 1); }
-.nt-item .nt-line { text-decoration: line-through; text-decoration-color: transparent; transition: color .25s ease, text-decoration-color .25s ease; }
-.nt-item.done .nt-line { text-decoration-color: currentColor; }
 /* Toasts arrive with a little spring */
 .toast { transition: opacity .25s ease, transform .4s cubic-bezier(.3, 1.45, .5, 1); }
 
@@ -94,12 +88,12 @@
 
 @media (prefers-reduced-motion: reduce) {
   .mp-sheet, .nw-sources, .switch::after { transition: none; }
-  .mp-sheet .mp-group, .wx-results > *, .flipped .info-head, .flipped .info-body > *, .nt-del span, .play::after, #shuffle svg, #repeat svg, .nt-item input { animation: none !important; }
+  .mp-sheet .mp-group, .wx-results > *, .flipped .info-head, .flipped .info-body > *, .play::after, #shuffle svg, #repeat svg { animation: none !important; }
   .play svg, #next svg, #prev svg { transition: none; }
   #app :is(button, .app-tile, .lg-tile, .pl-item, .nw-row, .nw-top, .rail-item, .queue-list li.playable) { transition-timing-function: ease; }
 }
 #app.gaming :is(.mp-sheet, .nw-sources), #app.gaming .switch::after { transition: none; }
-#app.gaming :is(.mp-sheet .mp-group, .wx-results > *, .flipped .info-head, .flipped .info-body > *, .nt-del span, .play::after, #shuffle svg, #repeat svg, .nt-item input) { animation: none !important; }
+#app.gaming :is(.mp-sheet .mp-group, .wx-results > *, .flipped .info-head, .flipped .info-body > *, .play::after, #shuffle svg, #repeat svg) { animation: none !important; }
 #app.gaming :is(.play svg, #next svg, #prev svg) { transition: none; }
 #app.gaming :is(button, .app-tile, .lg-tile, .pl-item, .nw-row, .nw-top, .rail-item, .queue-list li.playable) { transition-timing-function: ease; }
 

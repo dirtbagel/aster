@@ -1,4 +1,4 @@
-// The style Aster wears (2.0, Settings › Appearance › Style). Every style shares one layout; a
+// The style Aster wears (2.0, Settings › Look › Style and theme). Every style shares one layout; a
 // style is a stylesheet of its own laid over it, fetched only while it is the one in use, so
 // the others cost nothing. Aster Core is the look Aster has always had and has no extra sheet.
 //

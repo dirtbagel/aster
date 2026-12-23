@@ -8,7 +8,7 @@ server of its own and no tracking. What you put in it stays on your PC.
 
 ## What stays on your PC
 
-- Your settings, notes, checklists, pinned apps, My page layout, news sources and
+- Your settings, history, pinned apps, My page layout, news sources and
   dashboard choices. They are kept in Aster's own folders under your Windows
   user account (%APPDATA% and %LOCALAPPDATA%\Aster-player).
 - If you connect Spotify, its sign-in (access and refresh tokens) is kept in
@@ -16,6 +16,12 @@ server of its own and no tracking. What you put in it stays on your PC.
   Settings deletes it.
 - The game tracker, play times, listening history and PC stats are worked out
   and kept on your PC. Aster never reads your clipboard.
+- The Shelf keeps where its files are in %APPDATA%\Aster-player\shelf.json, and
+  lists the five newest files in your Downloads folder while you look at it.
+  It never copies, changes or sends a file.
+- Average PC stats (on by default): one total a day for CPU, GPU and memory
+  use, kept in %APPDATA%\Aster-player\averages.json. Settings › PC stats turns
+  them off or clears them.
 - The PC sensors add-on (PawnIO, and Aster's small sensor service) reads the
   CPU's temperature and power. It runs on your PC, passes the numbers to Aster
   over a local connection that other computers can't reach, and sends nothing
@@ -46,10 +52,16 @@ service handles requests under its own privacy policy.
   search, or your coordinates to name the place Windows found.
 - Your location: if you haven't picked a city, Aster asks Windows' location
   service. You can turn that off in Windows, or pick a city instead.
-- Song info and covers (MusicBrainz, Cover Art Archive, ReccoBeats): the title,
-  artist and album of the song playing, to find credits, a cover, tempo and key.
+- Song details and covers (MusicBrainz, Cover Art Archive, ReccoBeats): the title,
+  artist, album and length of the song playing, and with Spotify connected its ISRC
+  and Spotify id, to find credits, a cover, tempo, key and feel. Details are looked
+  up once a song has played for 5 seconds, not while Aster is hidden or a game runs.
+  To look them up only when you turn the album cover over, switch off "Look up songs
+  as they play" (Settings > Music > Song details). Aster remembers the answers in
+  %APPDATA%\Aster-player\song-details.json for 1, 7, 14 or 30 days (30 unless you
+  change it), so a song heard again is not sent again. "Clear now" deletes them.
 - Song mood (ReccoBeats, only while Song mood is on and Spotify is connected): the
-  Spotify id of the song playing, once per song, for its energy, mood and tempo.
+  Spotify id of the song playing, for its energy, mood and tempo, on the same terms.
   Without Spotify, Song mood sends nothing; it guesses from what the visualizer hears.
 - Spotify (only if you connect it, through your own Spotify developer app): your
   queue, the song playing, and Liked Songs and playlists when you use the heart
@@ -65,14 +77,14 @@ service handles requests under its own privacy policy.
 - Updates (GitHub): shortly after Aster starts and twice a day, it downloads a
   small file from Aster's GitHub releases to see if a new version is out. It
   sends nothing about you.
-- Plugins (only ones you add and turn on yourself): a plugin can ask Aster to fetch web pages, but only from the hosts its plugin.json lists, shown in Settings › Plugins. Those sites see your IP address and the address requested. A plugin that can read what's playing or the weather can use that in its requests. Aster never downloads plugins or sends anything about them.
+- Plugins (only ones you add and turn on yourself): a plugin can ask Aster to fetch web pages, but only from the hosts its plugin.json lists, shown in Settings › Shortcuts and devices › Plugins. Those sites see your IP address and the address requested. A plugin that can read what's playing or the weather can use that in its requests. Aster never downloads plugins or sends anything about them.
 - Links you click (a story, a credit, a store page) open in your own browser.
 
 ## Aster on your phone (the phone link)
 
 The phone link shows Aster on your own phone over your home network. It is a
 separate small program, Aster Link, that is only on your PC if you install it
-(Settings › Network access, or the installer's question, which defaults to No),
+(Settings › Shortcuts and devices › Phone link, or the installer's question, which defaults to No),
 and only runs while you have switched it on in Settings. While it's off, nothing
 listens and nothing can connect: no program runs, no port is open and there is
 no firewall rule.
@@ -83,8 +95,8 @@ no firewall rule.
   (with your clock face and the order of your My page cards), small notices (the
   sleep timer ended, the PC is running hot), and, when the
   phone asks, what the PC already has for Up next, Weather, News (headlines and
-  summaries, no pictures or links), World, PC stats, the Launcher's game names
-  and your Notes. It never sends file paths,
+  summaries, no pictures or links), World, PC stats and the Launcher's game
+  names. It never sends file paths,
   your Spotify sign-in, or anything to a server or the internet; phones fetch
   nothing online through it.
 - What it keeps: each paired phone's name, when it was last seen, and a hash of
@@ -94,7 +106,7 @@ no firewall rule.
 - The firewall rule Aster adds allows only Aster Link, only on private networks,
   only from your local subnet and only on its own ports. The link turns itself
   off on a Public network.
-- Remove network access (Settings › Network access) deletes Aster Link, its
+- Remove network access (Settings › Shortcuts and devices › Phone link) deletes Aster Link, its
   firewall rule and every pairing. Uninstalling Aster deletes Aster Link and its
   firewall rule; tick "Delete the application data" to delete the pairings too.
 
@@ -110,8 +122,8 @@ Aster to devices on your home network, which carries a security risk.
 - Most features can be turned off in Settings; then their data isn't fetched.
 - You can disconnect Spotify at any time in Settings.
 - Uninstalling Aster from Windows Settings removes the app; tick "Delete the
-  application data" in the uninstaller to remove your settings and notes too.
-- The phone link can be switched off, or removed, in Settings > Network access.
+  application data" in the uninstaller to remove your settings and history too.
+- The phone link can be switched off, or removed, in Settings > Shortcuts and devices › Phone link.
 - The PC sensors add-on can be removed in Settings > PC stats. Uninstalling
   Aster removes its sensor service; PawnIO stays (other apps may use it) and can
   be removed from Windows Settings > Apps.

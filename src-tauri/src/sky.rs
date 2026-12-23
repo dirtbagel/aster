@@ -121,17 +121,7 @@ pub async fn sky_routes(flights: Vec<Flight>) -> Result<Value, String> {
 }
 
 async fn get_json(req: reqwest::RequestBuilder) -> Result<Value, String> {
-    let r = req
-        .polite()
-        .await
-        .map_err(|_| "Couldn't reach the service".to_string())?;
-    let status = r.status();
-    if status.as_u16() == 429 {
-        return Err("The service is busy. Aster will try again in a while.".into());
-    }
-    if !status.is_success() {
-        return Err(format!("The service answered {status}"));
-    }
+    let r = req.answer().await?;
     r.json::<Value>()
         .await
         .map_err(|_| "The service sent something Aster couldn't read".to_string())

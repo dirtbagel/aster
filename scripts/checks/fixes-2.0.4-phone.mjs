@@ -1,9 +1,9 @@
 // The phone link's bugs fixed in 2.0.4, on the phone's side (check-fixes.mjs).
-import { browser, phone } from './harness.mjs';
+import { newWindow, phone } from './harness.mjs';
 
 /** The phone's page, already paired. `on(message, socket, nth)` plays the PC. */
 async function open(on) {
-  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const ctx = await newWindow({ viewport: { width: 390, height: 844 } });
   const p = await ctx.newPage();
   p.errs = [];
   p.socks = [];

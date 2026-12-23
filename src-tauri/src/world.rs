@@ -37,18 +37,7 @@ pub async fn world_get(what: String, lat: f64, lon: f64) -> Result<Value, String
 }
 
 async fn fetch(url: &str) -> Result<Value, String> {
-    let r = crate::net::http()
-        .get(url)
-        .polite()
-        .await
-        .map_err(|_| "Couldn't reach the service".to_string())?;
-    let status = r.status();
-    if status.as_u16() == 429 {
-        return Err("The service is busy. Aster will try again in a while.".into());
-    }
-    if !status.is_success() {
-        return Err(format!("The service answered {status}"));
-    }
+    let r = crate::net::http().get(url).answer().await?;
     let text = r
         .text()
         .await

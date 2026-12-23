@@ -150,7 +150,7 @@ function capture(action, again) {
   again();
 }
 
-/** The "Global shortcuts" group for Settings › Keyboard. `again` redraws Settings. */
+/** The "Global shortcuts" group for Settings › Shortcuts and devices. `again` draws them anew. */
 export function globalKeysGroup(group, again) {
   const rows = ACTIONS.map(([action, label]) => {
     const row = mk('div', 'choice-row set-action');
@@ -172,7 +172,7 @@ export function globalKeysGroup(group, again) {
     return row;
   });
   const foot = capturing ? 'Press Ctrl, Alt, Shift or Win with a key. Esc cancels.' : note || 'Work from any app. They pause while a game is in front, so the game keeps its keys.';
-  return group('Global shortcuts', rows, foot);
+  return group('', rows, foot);
 }
 
 window.addEventListener('aster:game', onGame);

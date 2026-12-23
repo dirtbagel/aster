@@ -1,15 +1,16 @@
 // Themes from art: the window can take its colours from the game you're
 // playing (or played last), from today's space photo, or from a preset
 // (built in, or an album's colours you saved), instead of only the album
-// cover. Settings › Appearance › Background colour.
+// cover. Settings › Look › Colours.
 //
 // Each picture's palette is worked out once and kept (localStorage), so a
 // theme costs one small image read the first time and nothing after.
 
 import { contrast, paletteFromImage } from './color.js';
 import { gameNow, coverFor } from './launcher.js';
-import { spacePicture } from './world.js';
+import { spacePicture } from './world-data.js';
 import { pluginList } from './plugins.js';
+import { describe, showWhen } from './set-ui.js';
 import { readJson, toast } from './util.js';
 
 // The player hands over a way to read the current cover's palette (saves an import loop).
@@ -155,23 +156,19 @@ document.addEventListener('visibilitychange', dayCheck);
 
 /** Settings rows: where the colours come from, and when. */
 export function themeSettingsRows({ choice }) {
-  const whenRow = choice('Use it', [['idle', 'When idle'], ['always', 'Always']], () => when, (v) => {
+  const whenRow = showWhen(choice('Use it', [['idle', 'When idle'], ['always', 'Always']], () => when, (v) => {
     when = v;
     localStorage.setItem('themeWhen', v);
     changed();
-  });
-  whenRow.title = 'When idle: the album’s colours still show while music plays';
-  whenRow.hidden = src === 'album';
-  const presetRow = presetPicker();
-  presetRow.hidden = src !== 'preset';
+  }), () => src !== 'album');
+  describe(whenRow, 'When idle: the album’s colours still show while music plays.');
+  const presetRow = showWhen(presetPicker(), () => src === 'preset');
   const hint = document.createElement('div');
   hint.className = 'hint theme-hint';
   hints.add(hint);
   const srcRow = choice('Colours from', [['album', 'Album'], ['game', 'Game'], ['space', 'Space'], ['preset', 'Preset']], () => src, (v) => {
     src = v;
     localStorage.setItem('themeSrc', v);
-    whenRow.hidden = v === 'album';
-    presetRow.hidden = v !== 'preset';
     picName = '';
     lastGame = gameNow().g?.path ?? null;
     hint.textContent = hintText();

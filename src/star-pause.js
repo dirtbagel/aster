@@ -1,4 +1,4 @@
-// Stars when paused (1.8.2, Settings › Appearance › Stars and sky): with "Slow, then stop", the stars behind
+// Stars when paused (1.8.2, Settings › Background › Stars and sky): with "Slow, then stop", the stars behind
 // the Music page and down the sidebar ease to a standstill over a few seconds when the music pauses,
 // and set off again when it plays. Off ("No change") to begin with. It only changes the pace of the
 // animations that already run (sky-mood.js), and once they stand still they are paused outright, so

@@ -1,8 +1,9 @@
-// Song mood (1.6, Settings › Appearance › Music, off by default): Aster works out how lively
+// Song mood (1.6, Settings › Music › Effects, off by default): Aster works out how lively
 // each song is (calm 0 to lively 1) and how bright it sounds (dark 0 to bright 1), and lets
 // that set the pace of the stars, the dust and the glow's breathing (sky-mood.js applies it).
 // - With Spotify connected: the song's energy, valence and tempo from ReccoBeats, the same
-//   numbers the song info card shows (one small request per song, track id only).
+//   numbers the song info card shows (one small request per song, track id only), once the song
+//   has played for 5 seconds (song-details.js).
 // - Otherwise: a rougher guess from what the visualizer already hears over the first
 //   18 seconds of listening (how often the kick drum hits, how loud, how much treble).
 //   Nothing extra is recorded: it reads the visualizer's levels, only while it's listening.
@@ -13,6 +14,7 @@ import { invoke } from '@tauri-apps/api/core';
 import { extra, registerExtra } from './extras.js';
 import { snap, spotify } from './state.js';
 import { currentTrack, isSpotify } from './spotify.js';
+import { settled } from './song-details.js';
 
 registerExtra({ key: 'songMood', label: 'Song mood', def: false,
   hint: 'The stars, the dust and the glow’s breathing slow down for calm songs and quicken for lively ones. Without Spotify, this needs the visualizer on and the Music page open' });
@@ -38,7 +40,7 @@ function remember(key, m, src) {
   try { localStorage.setItem(STORE, JSON.stringify(cache)); } catch { /* storage full: keep in memory */ }
 }
 
-/** Forgets every song's mood (Settings › Today and listening › Listening history › Clear). */
+/** Forgets every song's mood (Settings › Music › Listening history › Clear). */
 export function moodForget() {
   cache = {};
   localStorage.removeItem(STORE);
@@ -111,7 +113,7 @@ function songChanged() {
 // ReccoBeats knows the song by its Spotify id, which Aster has once Spotify's view of the song
 // matches the one Windows reports.
 async function askRecco() {
-  if (!onNow() || !key || asked === key || cache[key]?.[2] === 'recco') return;
+  if (!onNow() || !key || !settled() || asked === key || cache[key]?.[2] === 'recco') return;
   if (!spotify.connected || !isSpotify()) return;
   const t = currentTrack();
   if (!t?.id) return;
@@ -119,7 +121,7 @@ async function askRecco() {
   const k = key;
   asked = k;
   try {
-    const m = await invoke('track_mood', { spotifyId: t.id });
+    const m = await invoke('track_mood', { spotifyId: t.id, title: snap.title, artist: snap.artist ?? '' });
     if (!m) return;
     const mood = { live: clamp(0.65 * m.energy + 0.35 * norm(m.tempo, 70, 160)), bright: clamp(m.valence) };
     remember(k, mood, 'recco');
@@ -161,6 +163,7 @@ export function moodListen(levels) {
 }
 
 window.addEventListener('aster:media', songChanged);
+window.addEventListener('aster:settled', () => askRecco());
 window.addEventListener('aster:spotify-current', () => askRecco());
 document.addEventListener('visibilitychange', () => { if (!document.hidden && snap?.playing) ease(); });
 window.addEventListener('aster:extras', (e) => {

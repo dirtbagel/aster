@@ -1,8 +1,9 @@
-// Settings › Appearance: the style, and the colours Retromorphism lets you change.
+// Settings › Look: the style, and the colours Retromorphism lets you change.
 import { RETRO, keysFaint, retroColours, retroVars, saveRetroColours } from './retro-colours.js';
 import { MINE, THEMES, accentNow, themeColours, themeId } from './retro-themes.js';
 import { play } from './sounds.js';
 import { WEARS, wear } from './retro-wear.js';
+import { changed, describe, showWhen } from './set-ui.js';
 import { STYLES, restyle, setStyle, style } from './style.js';
 import { theme } from './state.js';
 
@@ -11,22 +12,13 @@ const ABOUT = {
   retro: 'A modern machine that remembers early home electronics: plastic, glowing screens and keys to press. It has a visualizer of its own, and no sky or weather effects.',
 };
 
-/** Which style, with a line about the one in use. redraw() draws Settings again. */
-export function styleRow({ choice }, redraw) {
-  const row = choice('Style', STYLES, () => style, (v) => {
-    setStyle(v);
-    redraw();
-    document.querySelector('.settings [aria-label="Style"] .on')?.focus({ preventScroll: true }); // the row was made again
-  });
-  row.dataset.desc = ABOUT[style];
-  return row;
-}
+/** Which style, with a line about the one in use. */
+export const styleRow = ({ choice }) => describe(choice('Style', STYLES, () => style, setStyle), () => ABOUT[style]);
 
 /** How many years the machine has had. */
 export function wearRow({ choice }) {
   const row = choice('Wear', WEARS, wear, (v) => { localStorage.setItem('retroWear', v); restyle(); });
-  row.dataset.desc = 'Clean is fresh from the box. Loved has fine marks and keys gone smooth, Used is scratched and scuffed, and Vintage has yellowed too. Words stay as clear as ever.';
-  return row;
+  return describe(row, 'Clean is fresh from the box. Loved has fine marks and keys gone smooth, Used is scratched and scuffed, and Vintage has yellowed too. Words stay as clear as ever.');
 }
 
 // A little machine wearing a set of colours: plastic, a lit screen, a key and the stripes.
@@ -47,74 +39,73 @@ const usual = (t) => Object.fromEntries(RETRO.map((r) => [r[0], r[t === 'light' 
 const dressIn = (id) => { localStorage.setItem('retroTheme', id); saveRetroColours({}); restyle(); };
 
 /** Twelve ready-made sets, and one worked out from a main colour of your own. */
-export function retroThemeRows(redraw) {
-  const now = themeId(), light = theme === 'light';
+export function retroThemeRows() {
   const grid = Object.assign(document.createElement('div'), { className: 'rt-grid' });
   grid.setAttribute('role', 'group');
   grid.setAttribute('aria-label', 'Colours');
+  const pressed = () => { for (const b of grid.children) b.setAttribute('aria-pressed', String(b.dataset.id === themeId())); };
   for (const [id, name] of THEMES) {
     const b = Object.assign(document.createElement('button'), { type: 'button', className: 'rt-tile' });
-    b.append(swatch(themeColours(id, light)), Object.assign(document.createElement('span'), { className: 'rt-name', textContent: name }));
-    b.setAttribute('aria-pressed', String(now === id));
-    b.onclick = () => {
-      dressIn(id);
-      play('tap');
-      redraw();
-      document.querySelector('.rt-tile[aria-pressed="true"]')?.focus({ preventScroll: true }); // the tiles were made again
-    };
+    b.dataset.id = id;
+    b.append(swatch(themeColours(id, theme === 'light')), Object.assign(document.createElement('span'), { className: 'rt-name', textContent: name }));
+    b.onclick = () => { dressIn(id); play('tap'); changed(b); };
     grid.append(b);
   }
+  pressed();
+  grid.sync = pressed;
 
   const row = Object.assign(document.createElement('label'), { className: 'choice-row te-colour rt-mine' });
-  const mini = swatch(themeColours(MINE, light));
+  const mini = swatch(themeColours(MINE, theme === 'light'));
   const input = Object.assign(document.createElement('input'), { type: 'color', value: accentNow() });
   input.setAttribute('aria-label', 'Your main colour');
   row.append(Object.assign(document.createElement('span'), { textContent: 'Your main colour' }), mini, input);
-  row.classList.toggle('on', now === MINE);
-  row.dataset.desc = 'Pick one colour. Aster fills in the screens, the stripes and the plastic with darker, lighter, stronger and softer shades of it.';
-  let queued = 0;
+  row.sync = () => row.classList.toggle('on', themeId() === MINE);
+  row.sync();
+  describe(row, 'Pick one colour. Aster fills in the screens, the stripes and the plastic with darker, lighter, stronger and softer shades of it.');
   const pick = () => {
     localStorage.setItem('retroAccent', input.value.toLowerCase());
     dressIn(MINE);
-    dress(mini, themeColours(MINE, light));
-    row.classList.add('on');
-    for (const b of grid.children) b.setAttribute('aria-pressed', 'false');
+    dress(mini, themeColours(MINE, theme === 'light'));
+    row.sync();
+    pressed();
   };
-  input.oninput = () => { if (!queued) queued = requestAnimationFrame(() => { queued = 0; pick(); }); };
-  // The last pick counts even if no frame was drawn meanwhile. The pickers below follow it.
-  input.onchange = () => { pick(); redraw(); };
+  live(input, pick);
   return [grid, row];
 }
 
+// Follows a colour picker while it is dragged, once a frame. The last pick counts even if no frame
+// was drawn meanwhile (the window was covered), and then the other rows catch up.
+function live(input, pick) {
+  let queued = 0;
+  input.oninput = () => { if (!queued) queued = requestAnimationFrame(() => { queued = 0; pick(); }); };
+  input.onchange = () => { pick(); changed(input); };
+}
+
+const PARTS = {
+  keys: 'Play, switches and the small lights.',
+  screen: 'The glow of the writing in Dark, the tint of the glass in Light. The writing always stays readable.',
+  s1: 'The stripes under the name, the badge on the set and the tabs on the cards.',
+};
 /** One colour picker for each part, over whichever set is on, and a way back to the set's own. */
-export function retroColourRows({ action }, redraw) {
-  const picked = retroColours();
-  const set = { ...usual(theme), ...themeColours(themeId(), theme === 'light') };
+export function retroColourRows({ action }) {
+  const own = (key) => ({ ...usual(theme), ...themeColours(themeId(), theme === 'light') })[key];
   const warn = Object.assign(document.createElement('div'), { className: 'hint te-warn', textContent: 'This colour is close to the plastic around it, so the play key and the lights are hard to pick out.' });
   warn.setAttribute('role', 'status');
-  const check = () => { warn.hidden = !keysFaint(theme); };
-  check();
-  const save = () => { saveRetroColours(picked); restyle(); check(); };
-  const reset = action('The set’s own colours', 'Reset', () => { saveRetroColours({}); restyle(); redraw(); }, 'Undoes the changes made here.');
-  reset.querySelector('button').disabled = !Object.keys(picked).length;
+  showWhen(warn, () => keysFaint(theme));
+  const reset = action('The set’s own colours', 'Reset', () => { saveRetroColours({}); restyle(); }, 'Undoes the changes made here.');
+  const button = reset.querySelector('button');
+  reset.sync = () => { button.disabled = !Object.keys(retroColours()).length; };
+  reset.sync();
   const rows = RETRO.map(([key, name]) => {
-    const row = document.createElement('label');
-    row.className = 'choice-row te-colour';
-    const input = Object.assign(document.createElement('input'), { type: 'color', value: picked[key] ?? set[key] });
+    const row = Object.assign(document.createElement('label'), { className: 'choice-row te-colour' });
+    const input = Object.assign(document.createElement('input'), { type: 'color' });
     input.setAttribute('aria-label', name);
     row.append(Object.assign(document.createElement('span'), { textContent: name }), input);
-    if (key === 'keys') row.dataset.desc = 'Play, switches and the small lights.';
-    if (key === 'screen') row.dataset.desc = 'The glow of the writing in Dark, the tint of the glass in Light. The writing always stays readable.';
-    if (key === 's1') row.dataset.desc = 'The stripes under the name, the badge on the set and the tabs on the cards.';
-    // Live while you drag around the picker (the dashboard follows too).
-    let queued = 0;
-    input.oninput = () => {
-      picked[key] = input.value.toLowerCase();
-      reset.querySelector('button').disabled = false;
-      if (!queued) queued = requestAnimationFrame(() => { queued = 0; save(); });
-    };
-    // The last pick counts even if the window was covered, and so drew no frame, meanwhile.
-    input.onchange = save;
+    row.sync = () => { input.value = retroColours()[key] ?? own(key); };
+    row.sync();
+    if (PARTS[key]) describe(row, PARTS[key]);
+    // The dashboard follows too.
+    live(input, () => { saveRetroColours({ ...retroColours(), [key]: input.value.toLowerCase() }); restyle(); warn.sync(); reset.sync(); });
     return row;
   });
   rows.splice(1, 0, warn);

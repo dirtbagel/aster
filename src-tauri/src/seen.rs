@@ -1,16 +1,17 @@
 //! Whether anyone can see the player. Not while the session is locked, the screen saver
-//! runs, the displays are asleep, or another window covers the player completely. The page
-//! stops the visualizer and the PC stats while unseen, so nothing is drawn for nobody.
+//! runs, the displays are asleep, or the player is minimised, hidden behind the dashboard or
+//! covered completely by another window. The page stops everything it draws while unseen, so
+//! nothing is drawn for nobody.
 //! Anything uncertain counts as seen.
 //!
-//! It also keeps pinned windows on top (the pin, Settings › Keep on top, and the
+//! It also keeps pinned windows on top (the pin, Settings › General › Keep on top, and the
 //! dashboard's Keep on top): see `window_pin`.
 
 use std::ffi::c_void;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 use std::time::Duration;
-use tauri::{AppHandle, Emitter};
+use tauri::{AppHandle, Emitter, Manager};
 use windows::core::GUID;
 use windows::Win32::Foundation::{HANDLE, HWND, RECT};
 use windows::Win32::Graphics::Dwm::{
@@ -32,7 +33,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
 };
 
 static DISPLAY_ON: AtomicBool = AtomicBool::new(true);
-/// The player can be seen (and isn't minimised). Background loops slow down when it can't.
+/// The player or the dashboard can be seen. Background loops slow down when neither can.
 pub static SEEN: AtomicBool = AtomicBool::new(true);
 const PBT_POWERSETTINGCHANGE: u32 = 0x8013;
 
@@ -148,13 +149,14 @@ pub fn spawn(app: AppHandle, hwnd: isize) {
         loop {
             std::thread::sleep(Duration::from_secs(1));
             keep_pinned();
-            // Minimised counts as not seen, for the page as well as for the Rust pollers.
-            let seen = DISPLAY_ON.load(Ordering::Relaxed)
-                && !locked()
-                && !screensaver()
-                && !covered(me)
-                && !unsafe { IsIconic(me) }.as_bool();
-            SEEN.store(seen, Ordering::Relaxed);
+            let awake = DISPLAY_ON.load(Ordering::Relaxed) && !locked() && !screensaver();
+            // Minimised, or hidden while the dashboard is open, counts as not seen.
+            let seen = awake
+                && unsafe { IsWindowVisible(me).as_bool() && !IsIconic(me).as_bool() }
+                && !covered(me);
+            // The dashboard shows the song and the volume too, so it keeps those up to date.
+            let dash = awake && app.get_webview_window("dash").is_some();
+            SEEN.store(seen || dash, Ordering::Relaxed);
             if seen != last {
                 last = seen;
                 let _ = app.emit("seen", seen);
@@ -208,9 +210,6 @@ fn bounds(w: HWND) -> Option<RECT> {
 /// tool windows never count, so a game overlay or a tray popup can't pause anything.
 fn covered(me: HWND) -> bool {
     unsafe {
-        if IsIconic(me).as_bool() {
-            return false; // minimised: the page already knows it's hidden
-        }
         let Some(mine) = bounds(me) else { return false };
         let mut my_pid = 0u32;
         GetWindowThreadProcessId(me, Some(&mut my_pid));

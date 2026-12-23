@@ -14,7 +14,8 @@ use std::process::Command;
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
-use windows::core::{PCWSTR, PWSTR};
+use crate::win::{image_path, processes, wide};
+use windows::core::PCWSTR;
 use windows::Win32::Foundation::{CloseHandle, ERROR_SUCCESS};
 use windows::Win32::NetworkManagement::IpHelper::{
     GetExtendedTcpTable, MIB_TCPTABLE_OWNER_PID, TCP_TABLE_OWNER_PID_LISTENER,
@@ -27,19 +28,11 @@ use windows::Win32::Networking::WinSock::AF_INET;
 use windows::Win32::System::Com::{
     CoCreateInstance, CoInitializeEx, CLSCTX_ALL, COINIT_MULTITHREADED,
 };
-use windows::Win32::System::Diagnostics::ToolHelp::{
-    CreateToolhelp32Snapshot, Process32FirstW, Process32NextW, PROCESSENTRY32W, TH32CS_SNAPPROCESS,
-};
 use windows::Win32::System::Registry::{
     RegCloseKey, RegNotifyChangeKeyValue, RegOpenKeyExW, HKEY, HKEY_LOCAL_MACHINE, KEY_NOTIFY,
     REG_NOTIFY_CHANGE_LAST_SET, REG_NOTIFY_CHANGE_NAME,
 };
-use windows::Win32::System::Threading::{
-    GetExitCodeProcess, OpenProcess, QueryFullProcessImageNameW, TerminateProcess,
-    WaitForSingleObject, INFINITE, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION,
-    PROCESS_TERMINATE,
-};
-use windows::Win32::UI::Shell::{ShellExecuteExW, SEE_MASK_NOCLOSEPROCESS, SHELLEXECUTEINFOW};
+use windows::Win32::System::Threading::{OpenProcess, TerminateProcess, PROCESS_TERMINATE};
 use windows::Win32::UI::WindowsAndMessaging::SW_HIDE;
 
 /// Aster Link's ports; the firewall rule opens these only.
@@ -58,35 +51,11 @@ fn netsh() -> String {
     format!(r"{root}\System32\netsh.exe")
 }
 
-fn wide(s: &str) -> Vec<u16> {
-    s.encode_utf16().chain(std::iter::once(0)).collect()
-}
-
 /// Runs netsh as administrator (Windows asks first) and waits. Ok(exit code).
 fn netsh_elevated(args: &str) -> Result<u32, String> {
     *NETSH_SAID.lock().unwrap_or_else(|e| e.into_inner()) = None;
-    let (verb, file, params) = (wide("runas"), wide(&netsh()), wide(args));
-    let mut info = SHELLEXECUTEINFOW {
-        cbSize: std::mem::size_of::<SHELLEXECUTEINFOW>() as u32,
-        fMask: SEE_MASK_NOCLOSEPROCESS,
-        lpVerb: PCWSTR(verb.as_ptr()),
-        lpFile: PCWSTR(file.as_ptr()),
-        lpParameters: PCWSTR(params.as_ptr()),
-        nShow: SW_HIDE.0,
-        ..Default::default()
-    };
-    unsafe {
-        ShellExecuteExW(&mut info)
-            .map_err(|_| "Windows didn't allow the change (or you said no).".to_string())?;
-        if info.hProcess.is_invalid() {
-            return Ok(0);
-        }
-        WaitForSingleObject(info.hProcess, INFINITE);
-        let mut code = 0u32;
-        let _ = GetExitCodeProcess(info.hProcess, &mut code);
-        let _ = CloseHandle(info.hProcess);
-        Ok(code)
-    }
+    crate::win::run_elevated(Path::new(&netsh()), args, SW_HIDE)
+        .map_err(|_| "Windows didn't allow the change (or you said no).".to_string())
 }
 
 /// Adds the rule for `exe`: inbound TCP on Aster Link's ports, private networks, local subnet.
@@ -94,7 +63,7 @@ pub fn add_rule(name: &str, exe: &Path) -> Result<(), String> {
     let args = format!(
         "advfirewall firewall add rule name=\"{name}\" dir=in action=allow enable=yes \
          program=\"{}\" profile=private protocol=TCP localport={FIRST_PORT}-{LAST_PORT} \
-         remoteip=localsubnet description=\"Aster's phone link. Remove it in Aster's Settings › Network access.\"",
+         remoteip=localsubnet description=\"Aster's phone link. Remove it in Aster's Settings › Shortcuts and devices › Phone link.\"",
         exe.display()
     );
     match netsh_elevated(&args)? {
@@ -202,44 +171,12 @@ pub fn watch_rules(changed: impl Fn()) {
 
 /// Running programs called aster-link.exe: (process id, path if Windows says).
 pub fn link_processes() -> Vec<(u32, String)> {
-    let mut out = Vec::new();
-    unsafe {
-        let Ok(snap) = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) else {
-            return out;
-        };
-        let mut e = PROCESSENTRY32W {
-            dwSize: std::mem::size_of::<PROCESSENTRY32W>() as u32,
-            ..Default::default()
-        };
-        let mut ok = Process32FirstW(snap, &mut e).is_ok();
-        while ok {
-            let len = e
-                .szExeFile
-                .iter()
-                .position(|&c| c == 0)
-                .unwrap_or(e.szExeFile.len());
-            let name = String::from_utf16_lossy(&e.szExeFile[..len]);
-            if name.eq_ignore_ascii_case(EXE_NAME) {
-                out.push((e.th32ProcessID, image_path(e.th32ProcessID).unwrap_or(name)));
-            }
-            ok = Process32NextW(snap, &mut e).is_ok();
-        }
-        let _ = CloseHandle(snap);
-    }
-    out
-}
-
-fn image_path(pid: u32) -> Option<String> {
-    unsafe {
-        let h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid).ok()?;
-        let mut buf = [0u16; 1024];
-        let mut len = buf.len() as u32;
-        let r =
-            QueryFullProcessImageNameW(h, PROCESS_NAME_WIN32, PWSTR(buf.as_mut_ptr()), &mut len);
-        let _ = CloseHandle(h);
-        r.ok()?;
-        Some(String::from_utf16_lossy(&buf[..len as usize]))
-    }
+    processes()
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|(_, name)| name.eq_ignore_ascii_case(EXE_NAME))
+        .map(|(pid, name)| (pid, image_path(pid).unwrap_or(name)))
+        .collect()
 }
 
 /// Stops a process. False if Windows wouldn't (one started as administrator).

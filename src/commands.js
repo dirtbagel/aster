@@ -17,8 +17,8 @@ import { statsBrief } from './stats-brief.js';
 import { hideIdle, idleShown, showIdleNow } from './idle.js';
 
 const TOGGLE = ['on', 'off', 'toggle'];
-// The page ids plugins use; the Apps page is the launcher inside Aster.
-const PAGE_IDS = { music: 'music', weather: 'weather', pc: 'pc', apps: 'launcher', notes: 'notes', news: 'news', world: 'world', mine: 'mine', settings: 'settings' };
+// The page ids plugins use; the Apps page is the launcher inside Aster, and News is World's first view.
+const PAGE_IDS = { music: 'music', weather: 'weather', pc: 'pc', apps: 'launcher', shelf: 'shelf', activity: 'activity', news: 'news', world: 'world', mine: 'mine', settings: 'settings' };
 
 const cmd = (name, description, args = {}) => Object.freeze({ name, description, args: Object.freeze(args) });
 export const COMMANDS = Object.freeze([
@@ -43,7 +43,7 @@ export const COMMANDS = Object.freeze([
   cmd('sleep-cancel', 'Stop the sleep timer.'),
   cmd('show-hide', 'Show Aster, or hide it by minimising.', { state: { values: ['show', 'hide', 'toggle'], default: 'toggle' } }),
   cmd('desk-clock', 'Show the desk clock (the idle screen\'s clock), or close it.', { state: { values: ['show', 'hide', 'toggle'], default: 'show' } }),
-  // The phone link can only be turned on by its switch in Settings › Network access, never by a command.
+  // The phone link can only be turned on by its switch in Settings › Shortcuts and devices › Phone link, never by a command.
   cmd('phone-link-off', 'Turn the phone link off (only Settings can turn it on).'),
   cmd('phone-link-reset', 'Disconnect every phone, forget their pairings and show a new code.'),
 ]);
@@ -155,7 +155,7 @@ const RUN = {
     if (show) { await win.unminimize(); await win.show(); await win.setFocus(); } else await win.minimize();
     return OK;
   },
-  // Brings Aster forward with the clock filling the window (Settings › Appearance › Clock).
+  // Brings Aster forward with the clock filling the window (Settings › Clock and timers › Clock and idle screen).
   // Closing it goes back to the page you were on.
   'desk-clock': async (a) => {
     const show = wanted({ state: a.state ?? 'show' }, idleShown(), ['show', 'hide']);

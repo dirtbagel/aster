@@ -1,4 +1,4 @@
-// Theme editor (1.4): Settings › Appearance › Theme editor. The accent colour
+// Theme editor (1.4): Settings › Look › Colours. The accent colour
 // (from the colours on screen, or one you pick), how see-through the cards are,
 // how round the corners are, and how big the text is. Each default leaves the
 // window exactly as it was before the editor existed.
@@ -11,6 +11,7 @@ import { getCurrentWebview } from '@tauri-apps/api/webview';
 import { contrast } from './color.js';
 import { el } from './dom.js';
 import { dull } from './state.js';
+import { showWhen } from './set-ui.js';
 import { isCore } from './style.js';
 
 const HEX = /^#[0-9a-f]{6}$/i;
@@ -81,14 +82,14 @@ window.addEventListener('aster:style', applyLook);
 export const coreClasses = () => [accentMode === 'mine' && 'my-accent', glass !== 'normal' && `glass-${glass}`, corners !== 'round' && `corners-${corners}`].filter(Boolean);
 window.addEventListener('aster:dull', showWarn);
 
-/** Settings rows for the Theme editor group. */
+/** Its Settings rows. */
 export function themeEditorRows({ choice }) {
   const colourRow = document.createElement('label');
   colourRow.className = 'choice-row te-colour';
   const input = Object.assign(document.createElement('input'), { type: 'color', value: accentMine });
   input.setAttribute('aria-label', 'Accent colour');
   colourRow.append(Object.assign(document.createElement('span'), { textContent: 'Colour' }), input);
-  colourRow.hidden = accentMode !== 'mine';
+  showWhen(colourRow, () => accentMode === 'mine');
   // Live while you drag around the picker; saved once you let go.
   input.oninput = () => {
     if (!HEX.test(input.value)) return;
@@ -108,7 +109,6 @@ export function themeEditorRows({ choice }) {
   const accentRow = choice('Accent', [['auto', 'From the colours'], ['mine', 'My colour']], () => accentMode, (v) => {
     accentMode = v;
     localStorage.setItem('accentMode', v);
-    colourRow.hidden = v !== 'mine';
     applyLook();
     repaint();
     showWarn();

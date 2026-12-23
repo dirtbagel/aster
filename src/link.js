@@ -1,5 +1,5 @@
 // The phone link (1.7): Aster on your phone over home Wi-Fi. The listening is done by Aster Link,
-// a separate program that only runs while the switch in Settings › Network access is on
+// a separate program that only runs while the switch in Settings › Shortcuts and devices › Phone link is on
 // (src-tauri/src/link.rs). This file keeps the page's side: the link's state for Settings and the
 // top bar, what phones are sent (the song, the cover, the look) while a phone wants it, and
 // phones' commands and questions, answered from what Aster already has. Phones never fetch
@@ -27,7 +27,7 @@ const set = (s) => { if (s && JSON.stringify(s) !== JSON.stringify(link)) { link
 export const refreshLink = async () => set(await invoke('link_state').catch(() => null));
 export const errText = (e) => (typeof e === 'string' ? e : e?.message || 'That didn’t work just now.');
 
-// ---------- Phone settings (Settings › Network access › Phone) ----------
+// ---------- Phone settings (Settings › Shortcuts and devices › Phone link › Phone) ----------
 // Kept on the PC like every other setting; phones get them in the look.
 export const phoneFx = () => localStorage.getItem('phoneFx') !== '0';
 export const phoneFps = () => (['15', '30', '60'].includes(localStorage.getItem('phoneFps')) ? Number(localStorage.getItem('phoneFps')) : 30);

@@ -1,5 +1,5 @@
 // Settings rows for two 1.2 features:
-// - General › Dashboard: its layout, what's in it, keep on top.
+// - Pages and dashboard › Dashboard: its layout, what's in it, keep on top.
 // - PC stats: the PC sensors add-on (PawnIO), the hot warning, °F or °C, and
 //   where the ping goes.
 // Plus the hot warning itself: a notice when the CPU or GPU stays above 90 °C
@@ -7,7 +7,7 @@
 
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
-import { LAYOUTS, PANELS, dashLayout, dashOnTop, dashPanels, fmtTemp, pluginPanels, setDashLayout, setDashOnTop, tempUnit, toggleDashPanel } from './dashcfg.js';
+import { LAYOUTS, allPanels, dashFull, dashLayout, dashOnTop, dashPanels, fmtTemp, setDashLayout, setDashOnTop, tempUnit, toggleDashPanel } from './dashcfg.js';
 import { dashOpen, toggleDash } from './dashboard.js';
 import { extra, registerExtra } from './extras.js';
 import { notice } from './notice.js';
@@ -17,21 +17,19 @@ import { play } from './sounds.js';
 registerExtra({ key: 'hotWarn', label: 'Warn when it runs hot', def: true,
   hint: () => `A notice when the CPU or GPU stays above ${fmtTemp(90)} for a minute, while PC stats or the dashboard is open` });
 
-// ---------- General › Dashboard ----------
+// ---------- Dashboard ----------
 export function dashSettingsRows({ sw, choice, action, signal }) {
-  const layout = choice('Layout', Object.entries(LAYOUTS).map(([k, v]) => [k, v.label]), () => dashLayout(), (k) => { setDashLayout(k); paintChips(); });
-  layout.dataset.desc = 'Compact fits the player and 2 panels, Wide 3, Two rows 6. Desk clock makes it one big clock, for a second screen or the bedside.';
+  const layout = choice('Layout', Object.entries(LAYOUTS).map(([k, v]) => [k, v.label]), () => dashLayout(), setDashLayout);
+  layout.dataset.desc = 'Compact fits the player and 2 panels, Wide 3, Two rows 4. Desk clock makes it one big clock, for a second screen or the bedside.';
   const top = sw('Keep the dashboard on top', () => dashOnTop(), (on) => setDashOnTop(on));
-  // The panels, as chips in two groups; the ones that don't fit the layout say so.
+  // The panels, as chips. Once the layout is full the others wait until one goes.
   const chips = document.createElement('div');
   chips.className = 'set-chips';
   const paintChips = () => {
-    const cap = LAYOUTS[dashLayout()].cap, picked = dashPanels(), all = [...PANELS, ...pluginPanels()];
-    chips.hidden = !cap; // the Desk clock has no panels
-    chips.innerHTML = [['day', 'Your day'], ['pc', 'Your PC'], ['plugins', 'Plugins']].filter(([g]) => all.some((p) => p.group === g)).map(([g, name]) => `<div class="set-chip-g"><span class="set-chip-h">${name}</span>${all.filter((p) => p.group === g).map((p) => {
-      const i = picked.indexOf(p.id), on = i >= 0, fits = on && i < cap;
-      return `<button type="button" class="set-chip${fits ? ' fits' : ''}" aria-pressed="${on}" data-panel="${p.id}">${esc(p.label)}${on && !fits ? ' <small>(doesn’t fit)</small>' : ''}</button>`;
-    }).join('')}</div>`).join('');
+    const full = dashFull(), shown = new Set(dashPanels().map((p) => p.id));
+    chips.hidden = !LAYOUTS[dashLayout()].cap; // the Desk clock has no panels
+    chips.innerHTML = allPanels().map((p) => `<button type="button" class="set-chip" aria-pressed="${shown.has(p.id)}" data-panel="${esc(p.id)}"${full && !shown.has(p.id) ? ' disabled' : ''}>${esc(p.label)}</button>`).join('')
+      + (full ? `<p class="set-chips-note">${full}</p>` : '');
   };
   chips.addEventListener('click', (e) => {
     const b = e.target.closest('[data-panel]');
@@ -39,10 +37,12 @@ export function dashSettingsRows({ sw, choice, action, signal }) {
     toggleDashPanel(b.dataset.panel);
     play('tap');
     paintChips();
+    chips.querySelector(`[data-panel="${CSS.escape(b.dataset.panel)}"]`)?.focus({ preventScroll: true });
   });
   paintChips();
+  chips.sync = paintChips;
   window.addEventListener('aster:plugins', () => { if (chips.isConnected) paintChips(); }, { signal });
-  const openRow = action('The dashboard', dashOpen() ? 'Close it' : 'Open it', () => toggleDash(), 'The player and the panels you pick in a small window. Press M, or use the button by the pin. Right-click it to change what’s in it.');
+  const openRow = action('The dashboard', () => (dashOpen() ? 'Close it' : 'Open it'), () => toggleDash(), 'The player and the panels you pick in a small window. Press M, or use the button by the pin. Right-click it to change what’s in it.');
   return [openRow, layout, chips, top];
 }
 

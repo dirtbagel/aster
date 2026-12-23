@@ -15,7 +15,7 @@ body { font-feature-settings: 'ss01', 'cv11'; text-rendering: optimizeLegibility
 /* ---- Cards ---- */
 .glass,
 .mp-card, .pc-card, .pc-net, .pc-rings .dial, .wx-stat, .wx-24, .wx-hours, .wx-days,
-.nw-sources, .nw-top, .nw-list, .wd-tile, .wd-card, .nt-pad, .pg-launcher .launcher, .set-card {
+.nw-sources, .nw-top, .nw-list, .wd-tile, .wd-card, .pg-launcher .launcher, .set-card {
   background: var(--surface);
   border: 1px solid var(--surface-line);
   box-shadow: none;
@@ -50,6 +50,7 @@ body { font-feature-settings: 'ss01', 'cv11'; text-rendering: optimizeLegibility
 }
 .rail-item { color: rgb(var(--w) / 0.62); transition: background .25s, color .25s, transform .2s var(--ease); }
 .rail-item svg { transition: transform .3s var(--ease), color .25s; }
+.theme-light .rail-item { color: rgb(var(--w) / 0.84); }
 .rail-item:hover { background: rgb(var(--w) / 0.06); color: rgb(var(--w)); }
 .rail-item:hover svg { transform: translateY(-1px) scale(1.06); }
 .rail-item:active { transform: scale(.96); }
@@ -71,10 +72,13 @@ body { font-feature-settings: 'ss01', 'cv11'; text-rendering: optimizeLegibility
 .rail::-webkit-scrollbar { display: none; }
 @media (max-height: 700px) {
   .rail { gap: 2px; padding-top: 8px; }
-  .rail-item { min-height: 44px; padding: 5px 0; gap: 2px; }
+  .rail-item { min-height: 40px; }
   .rail-mark { padding-bottom: 6px; }
 }
-@media (max-height: 560px) { .rail-item span { display: none; } .rail-item { min-height: 40px; } }
+@media (max-height: 700px) and (max-width: 899px) { .rail-item { min-height: 44px; padding: 5px 0; gap: 2px; } }
+/* The names go only where they stand under the icons */
+@media (max-height: 560px) and (max-width: 899px) { .rail-item span { display: none; } .rail-item { min-height: 40px; } }
+@media (max-height: 640px) and (min-width: 900px) { .rail-item { min-height: 36px; } }
 
 /* ---- Type ---- */
 .pg-title { font-weight: 800; }
@@ -125,7 +129,7 @@ h1, .wx-temp, .mp-t { font-feature-settings: 'ss01'; }
 .dull .lp-hero { background: rgb(var(--w) / 0.06); }
 .dull .lp-hero.live .g-label { color: var(--text-2); }
 .dull .nt-tab.on, .dull .nw-chip.on { background: rgb(var(--w) / 0.16); }
-.dull .settings .set-chip.fits { background: rgb(var(--w) / 0.14); border-color: rgb(var(--w) / 0.5); }
+.dull .settings .set-chip[aria-pressed="true"] { background: rgb(var(--w) / 0.14); border-color: rgb(var(--w) / 0.5); }
 .dull .rail-item.on svg { filter: none; }
 .dull .rail-item::before { box-shadow: none; }
 .dull .rail-mark::before { box-shadow: none; background: #d8d8de; }
@@ -260,8 +264,6 @@ button:disabled, button:disabled:hover { cursor: default; transform: none !impor
 .wel-card > :nth-child(4) { animation-delay: .15s; } .wel-card > :nth-child(5) { animation-delay: .2s; }
 .wel-card > :nth-child(6) { animation-delay: .25s; } .wel-card > :nth-child(n+7) { animation-delay: .3s; }
 @media (prefers-reduced-motion: reduce) { .wel-card > * { animation: none; } }
-/* Notes: a note with a checklist keeps its text area snug */
-.nt-pad:has(.nt-items:not(:empty)) .nt-text { min-height: 30px; }
 
 /* Lists inside one surface: rows with hairline dividers */
 .wx-hours { gap: 0; padding: 6px 4px; border-radius: 16px; }

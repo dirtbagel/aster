@@ -38,7 +38,7 @@ applyTheme();
 window.addEventListener('aster:style', applyTheme);
 
 export function applyDull() {
-  // A game's mood (Settings › Gaming › Per game) can choose Dull mode on or off while it runs.
+  // A game's mood (Settings › Gaming › Game moods) can choose Dull mode on or off while it runs.
   const gameDull = isGaming() ? (moodDull() ?? dullGaming) : false;
   el.app.classList.toggle('dull', dull || gameDull);
   styleDull(dull || gameDull);
@@ -49,7 +49,7 @@ export function applyDull() {
 // ---------- Window ----------
 
 const win = getCurrentWindow();
-el.close.onclick = () => { window.dispatchEvent(new Event('pagehide')); win.close(); }; // save open notes first
+el.close.onclick = () => { window.dispatchEvent(new Event('pagehide')); win.close(); }; // save what is waiting first
 el.minimize.onclick = () => win.minimize();
 export let pinned = localStorage.getItem('pinned') === '1';
 // Keep on top goes through Aster's own command (seen.rs), which tells Windows directly,

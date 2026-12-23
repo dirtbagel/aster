@@ -96,7 +96,7 @@ fn startup(app: &AppHandle) {
     } else if guard::on_public_network() {
         Some("The phone link stayed off: this PC is on a public network.")
     } else if !link::has_rule(app) {
-        Some("The phone link stayed off: its firewall rule had gone. Turn it on in Settings › Network access if you want it.")
+        Some("The phone link stayed off: its firewall rule had gone. Turn it on in Settings › Shortcuts and devices › Phone link if you want it.")
     } else {
         None
     };
@@ -271,7 +271,7 @@ fn check(app: &AppHandle, stuck: &mut Vec<u32>, rule_at: &mut Option<Instant>, t
             return;
         };
         link::shut(app);
-        explain_and_tidy(app, "The phone link turned off: this PC joined a public network. Turn it on again in Settings › Network access when you're home.");
+        explain_and_tidy(app, "The phone link turned off: this PC joined a public network. Turn it on again in Settings › Shortcuts and devices › Phone link when you're home.");
         return;
     }
     let running = link.lock().proc.is_some();

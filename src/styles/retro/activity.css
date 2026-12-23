@@ -1,0 +1,37 @@
+/* ---- Activity: the heat map and the bars are on screens, the rest is print ---- */
+.st-retro :is(.av-heat .hm, .av-bars) { margin: 4px 5px; border-radius: 6px; background: linear-gradient(180deg, rgb(0 0 0 / .2), transparent 7px), var(--lcdb); box-shadow: var(--thin); }
+.st-retro .av-heat .hm { padding: 9px 10px 7px; }
+.st-retro .av-heat .hm > span { color: var(--lcdink2); }
+.st-retro .av-heat { --pt: var(--lcdink); }
+.st-retro .av-heat .hm-c { border-radius: 0; }
+.st-retro .av-heat .hm-0 { background: var(--off); }
+.st-retro .av-heat .wd-ch { --cat: var(--teal); }
+.st-retro .av-recap .wd-ch { --cat: var(--teal); }
+.st-retro .av-games .wd-ch { --cat: var(--red); }
+.st-retro .av-pc { --pt: var(--acc); }
+.st-retro .av-bars { padding: 7px 10px 6px; }
+.st-retro .av-bars :is(span, b) { color: var(--lcdink2); }
+.st-retro .av-bars .now b { color: var(--lcdink); }
+.st-retro .av-bars i { border-radius: 0; background: repeating-linear-gradient(0deg, var(--lcdink) 0 4px, transparent 4px 6px); }
+.st-retro .av-big { font: 400 40px/1 var(--f-dot); letter-spacing: 0; color: var(--ink); }
+.st-retro .av-top { align-items: center; }
+.st-retro .av-top .av-sub { white-space: normal; line-height: 1.2; }
+.st-retro .av-big small { font-family: var(--f-text); }
+.st-retro .av-bar > i { border-radius: 2px; background: var(--track); box-shadow: inset 1px 1px 2px var(--lo); }
+.st-retro .av-bar i i { border-radius: 2px; }
+.st-retro .av-bar b { font: 600 14px/1 var(--f-text); color: var(--ink); }
+.st-retro .av-bar.rest b { color: var(--ink2); }
+.st-retro .av-key i { border-radius: 2px; }
+.st-retro :is(.av-n small, .av-m, .av-sub, .av-pn small) { letter-spacing: -.4px; }
+@media (max-height: 959px) {
+  .st-retro .pg-activity { --av-gap: 10px; }
+  .st-retro .pg-activity .wd-card { gap: 7px; padding: 10px 15px 12px; }
+  .st-retro .pg-activity .hm-c { height: 10px; }
+  .st-retro .av-big { font-size: 30px; }
+  .st-retro .av-bars { height: 78px; }
+  .st-retro .av-list { gap: 3px; }
+}
+@container main (max-width: 380px) {
+  .st-retro .pg-activity .lr-long { display: none; }
+  .st-retro .pg-activity .lr-short { display: inline; }
+}

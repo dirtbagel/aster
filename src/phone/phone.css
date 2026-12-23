@@ -18,7 +18,7 @@ h1, h2, h3, p { margin: 0; }
 #app {
   position: fixed; inset: 0; overflow: hidden; overflow: clip; background-color: var(--bg);
   transition: --bg 1.5s ease, --c1 1.5s ease, --c2 1.5s ease, --c3 1.5s ease, --accent 1.2s ease, --on-accent 1.2s ease;
-  --nav-h: 64px; --safe-b: env(safe-area-inset-bottom, 0px); --safe-t: env(safe-area-inset-top, 0px);
+  --safe-b: env(safe-area-inset-bottom, 0px); --safe-t: env(safe-area-inset-top, 0px);
   --safe-l: env(safe-area-inset-left, 0px); --safe-r: env(safe-area-inset-right, 0px);
 }
 .page-music { --pt: var(--c1); }
@@ -29,8 +29,17 @@ h1, h2, h3, p { margin: 0; }
 .compact .album-light { opacity: 0.55; height: 34%; bottom: -14%; }
 #app:not(.is-playing) .album-light { opacity: 0; transform: translateY(18%) scale(.55, .35); }
 /* Effects off on the PC for phones, or the phone's reduced motion: nothing moves in the sky. */
-.fx-off .album-light::after { animation: none !important; scale: 1; }
-.fx-off .music-stars::before, .fx-off .music-stars::after, .fx-off .music-stars i, .fx-off .sky-fall { animation-play-state: paused !important; }
+.fx-off .album-light::after { scale: 1; }
+.sky-tint[data-wx="rain"] .sky-fall { animation: sky-fall 1.2s linear infinite; }
+.sky-tint[data-wx="snow"] .sky-fall { animation: sky-fall var(--snow-sky-t) steps(var(--snow-sky-n)) infinite; }
+@keyframes sky-fall { from { transform: translateY(0); } to { transform: translateY(var(--tile)); } }
+.is-hidden .sky-fall { animation-play-state: paused; }
+/* With the phone's animation effects off, rain stops and snow falls slower. */
+@media (prefers-reduced-motion: reduce) {
+  .sky-tint[data-wx="rain"] .sky-fall { animation: none; }
+  .sky-tint[data-wx="snow"] .sky-fall { animation-duration: calc(var(--snow-sky-t) * 2); }
+}
+.fx-off .sky-fall { animation-play-state: paused !important; }
 
 /* ---------- The frame ---------- */
 .p-shell { position: absolute; inset: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; }

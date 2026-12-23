@@ -1,4 +1,4 @@
-// Live preview (1.8): a small window at the top of Settings › Appearance showing the player and
+// Live preview (1.8): a small window at the top of Settings › Background showing the player and
 // the background as they look with your choices: the sky (with a slider to try any time of day),
 // the stars, the moon, the album glow, Song mood's tint, the visualizer style, the clock face and
 // the theme. The slider changes only the preview, never the real window.
@@ -17,6 +17,7 @@ import { skyLook } from './sky-day.js';
 import { skyPlace } from './sky-night.js';
 import { moonSvg } from './moon-svg.js';
 import { moodNow } from './song-mood.js';
+import { starsPicture } from './star-field.js';
 import { createClock } from './clock-faces.js';
 import { sunToday } from './idle.js';
 
@@ -56,6 +57,7 @@ function mount(box) {
   const range = q('.lpv-range');
   const now = new Date();
   live = { box, view: q('.lpv'), canvas: q('.lpv-viz'), range, label: q('.lpv-tv'), offset: null, seen: false, timer: 0, starsKey: '' };
+  q('.lpv-stars').style.setProperty('--lpv-stars', starsPicture(660, 190));
   range.value = String(now.getHours() * 60 + now.getMinutes());
   range.oninput = () => { live.offset = Number(range.value); paintSky(); };
   q('.lpv-now').onclick = () => { live.offset = null; const n = new Date(); range.value = String(n.getHours() * 60 + n.getMinutes()); paintSky(); };

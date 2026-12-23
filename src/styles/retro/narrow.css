@@ -49,17 +49,19 @@
   .st-retro #app.page-music.lay-strip .volume { width: 100%; }
   .st-retro #app.page-music.lay-strip #add { display: none; }
   .st-retro #app.page-music.lay-strip .layout > .art-wrap { width: clamp(64px, 24cqw, 130px); }
+  .st-retro #app.page-music.lay-strip h1:not(.t-long) { font-size: 20px !important; font-family: var(--f-dots) !important; }
   .st-retro #app.page-music.lay-strip .layout { column-gap: 10px; grid-template-columns: 0 auto minmax(0, 1fr) 0; }
 }
 @container main (max-width: 340px) {
   .st-retro #app.page-music.lay-strip :is(.meta-row, .rviz, .seek-wrap) { padding-inline: 10px; }
   .st-retro #app.page-music.lay-strip h1 { font-size: 20px !important; font-family: var(--f-dots) !important; }
   .st-retro #app.page-music.lay-strip .track-actions { display: none; }
+  .st-retro #app.page-music.lay-strip #prev { display: none; } /* Play and Next keep a key's width */
 }
 
 /* Across the room: read from further off */
-.st-retro #app.page-music.lay-room h1 { font-size: round(down, clamp(40px, 6cqw, 90px), 10px) !important; }
-.st-retro #app.page-music.lay-room h1.t-long { font-size: round(down, clamp(30px, 4cqw, 60px), 10px) !important; }
+.st-retro #app.page-music.lay-room h1 { font-size: round(down, clamp(40px, min(6cqw, 12cqh), 90px), 10px) !important; }
+.st-retro #app.page-music.lay-room h1.t-long { font-size: round(down, clamp(30px, min(4cqw, 8cqh), 60px), 10px) !important; }
 
 /* Minimal and Across the room hide the seek bar while the mouse is away: the title's half of the
    screen gets its own bottom corners then */
@@ -96,17 +98,12 @@
 }
 
 /* the player along the bottom, on every other page: the whole bar is a screen */
-.st-retro #app.bar-bottom > .panel {
-  border-top: 1px solid var(--edge); gap: 10px;
-  background: linear-gradient(180deg, rgba(0, 0, 0, .3), transparent 8px), var(--lcd); color: var(--lcdink);
-}
 .st-retro #app.bar-bottom .np-thumb { border-radius: 5px !important; box-shadow: 0 0 0 1px rgba(0, 0, 0, .5) !important; }
 .st-retro #app.bar-bottom h1 { font-size: 20px; font-family: var(--f-dots) !important; }
 .st-retro #app.bar-bottom #artist { font-size: 14px; }
 .st-retro #app.bar-bottom .seek-wrap { background: none; border-radius: 0; padding: 0; box-shadow: none; }
 .st-retro #app.bar-bottom #seek { width: 100%; }
 .st-retro #app.bar-bottom #seek::-webkit-slider-runnable-track { height: 5px; background: linear-gradient(90deg, var(--lcdink) var(--p, 0%), var(--track) var(--p, 0%)); }
-.st-retro #app.bar-bottom .controls { gap: 7px; margin: 0 0 3px !important; }
 .st-retro #app.bar-bottom .controls .ib { width: 46px; height: 42px; }
 .st-retro #app.bar-bottom .play { width: 62px; height: 42px; margin: 0; }
 @media (max-width: 360px) {
@@ -124,7 +121,6 @@
 @media (max-height: 740px) {
   .st-retro .rail-mark { margin-bottom: 18px; padding-bottom: 6px; }
   .st-retro .rail-mark::after { bottom: -10px; height: 12px; }
-  .st-retro .rail-item { margin-bottom: 0; }
   .st-retro #app.bar-rail .rail > .panel { margin: 4px -4px 0; }
   .st-retro #app.bar-rail .meta-row { padding: 8px 10px 4px; }
   .st-retro #app.bar-rail .seek-wrap { padding: 2px 10px 8px; }

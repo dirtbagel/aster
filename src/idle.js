@@ -1,5 +1,5 @@
-// The idle screen, now the desk clock (1.6): the clock face picked in Settings › Appearance ›
-// Clock, large, over NASA's picture of the day, the page colours (Plain) or the last album
+// The idle screen, now the desk clock (1.6): the clock face picked in Settings › Clock and
+// timers, large, over NASA's picture of the day, the page colours (Plain) or the last album
 // cover, blurred. It comes up by itself after a while with nothing playing on the Music page,
 // or straight away from My page's Clock card or the "Show desk clock" command; music starting,
 // a click or a key brings the player back (except that music doesn't close a clock you asked for).
@@ -8,7 +8,7 @@ import SunCalc from 'suncalc';
 import { calm, el } from './dom.js';
 import { mode, seen, snap } from './state.js';
 import { isGaming } from './launcher.js';
-import { spacePicture } from './world.js';
+import { spacePicture } from './world-data.js';
 import { weatherNow, wxPlace } from './weather.js';
 import { clockPrefs, createClock, refreshClocks } from './clock-faces.js';
 import { eclipseNote } from './sky-night.js';

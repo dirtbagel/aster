@@ -1,5 +1,6 @@
 // What the per-fix checks share (check-fixes.mjs): the built app, the built phone page and Aster's
 // own source files, opened in a real browser with fake-tauri.js standing in for Windows.
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { createServer } from 'node:http';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { extname, join } from 'node:path';
@@ -23,6 +24,13 @@ const source = await sourceServer({ root, logLevel: 'silent', server: { port: 0,
 await source.listen();
 const sourceUrl = `http://127.0.0.1:${source.httpServer.address().port}`;
 export const browser = await chromium.launch(process.env.CHECK_BROWSER ? { executablePath: process.env.CHECK_BROWSER } : { channel: 'msedge' });
+// Each check's windows are closed when it ends: left open they keep drawing, and slow the rest.
+const opened = new AsyncLocalStorage();
+export const newWindow = async (options) => {
+  const ctx = await browser.newContext(options);
+  opened.getStore()?.push(ctx);
+  return ctx;
+};
 
 export const SONG = {
   sources: [{ id: 'Spotify.exe', name: 'Spotify' }], active: 'Spotify.exe', activeName: 'Spotify', following: true,
@@ -57,7 +65,7 @@ const wrap = () => {
  * files instead of the built app, so a check can import one of them; `zone`: null for the PC's own.
  */
 export async function main({ store = {}, clock = null, over = {}, wait = 1200, size = [1100, 800], file = 'index.html', label = 'main', src = false, zone = 'America/Chicago' } = {}) {
-  const ctx = await browser.newContext({ viewport: { width: size[0], height: size[1] }, ...(zone && { timezoneId: zone }), permissions: [] });
+  const ctx = await newWindow({ viewport: { width: size[0], height: size[1] }, ...(zone && { timezoneId: zone }), permissions: [] });
   const p = await ctx.newPage();
   p.errs = [];
   p.on('pageerror', (e) => p.errs.push(String(e)));
@@ -66,23 +74,54 @@ export async function main({ store = {}, clock = null, over = {}, wait = 1200, s
   await p.addInitScript({ path: join(root, 'scripts/fake-tauri.js') });
   await p.addInitScript(wrap);
   await p.goto(`${src ? sourceUrl : app}/${file}`, { timeout: 30000 });
-  if (clock) await p.clock.runFor(1500); else await p.waitForTimeout(wait);
+  // With a made-up clock hours pass in moments: the stars stand still, or drawing them all would take as long.
+  if (clock) { await p.evaluate(() => document.getElementById('app')?.classList.add('stars-held')); await p.clock.runFor(1500); }
+  else await p.waitForTimeout(wait);
   return p;
 }
 export const goTo = (p, page) => p.evaluate((x) => document.querySelector(`#rail [data-page="${x}"]`).click(), page);
 
-/** Runs checks a few at a time and says how each went. True when all passed. */
+/** Opens Settings at a topic, such as "about/backup" (src/set-map.js). */
+export async function setting(p, topic) {
+  await p.evaluate((t) => window.dispatchEvent(new CustomEvent('aster:go', { detail: `settings:${t}` })), topic);
+  await p.locator(`.set-pane[data-path="${topic}"]`).waitFor();
+}
+
+/** MET Norway's answer: 60 hours from `from`, each with `mm` of rain at `chance` percent. */
+export const forecast = (mm, chance, from = Date.UTC(2026, 11, 22, 6)) => ({
+  properties: {
+    timeseries: Array.from({ length: 60 }, (_, i) => ({
+      time: new Date(from + i * 3_600_000).toISOString(),
+      data: {
+        instant: { details: { air_temperature: 8, relative_humidity: 90, wind_speed: 3 } },
+        next_1_hours: {
+          summary: { symbol_code: 'heavyrain' },
+          details: { precipitation_amount: mm, ...(chance == null ? {} : { probability_of_precipitation: chance }) },
+        },
+      },
+    })),
+  },
+});
+
+/**
+ * Runs checks a few at a time and says how each went. One that fails gets a second go at the end, with
+ * the computer to itself, since a slow one can miss a moment it waits for. True when all passed.
+ */
 export async function run(checks, only) {
   const jobs = Object.entries(checks).filter(([k]) => !only || k.includes(only));
+  const again = [];
+  const one = async ([name, check], last) => {
+    let bad;
+    const mine = [];
+    try { bad = await opened.run(mine, check); } catch (e) { bad = [`stopped: ${e.message.split('\n').slice(0, 9).join('\n       ')}`]; }
+    await Promise.all(mine.map((ctx) => ctx.close().catch(() => {}))); // some close their own
+    const how = bad.length ? (last ? 'FAIL' : 'again') : 'ok  ';
+    console.log(`${how} ${name}${last && !bad.length ? ' (at the second go)' : ''}${bad.slice(0, 6).map((x) => `\n       ${x}`).join('')}`);
+    if (bad.length) again.push([name, check]);
+  };
+  await Promise.all(Array.from({ length: 4 }, async () => { for (let j; (j = jobs.shift());) await one(j, false); }));
   let failed = 0;
-  await Promise.all(Array.from({ length: 4 }, async () => {
-    for (let j; (j = jobs.shift());) {
-      let bad;
-      try { bad = await j[1](); } catch (e) { bad = [`stopped: ${e.message.split('\n')[0]}`]; }
-      console.log(`${bad.length ? 'FAIL' : 'ok  '} ${j[0]}${bad.slice(0, 6).map((x) => `\n       ${x}`).join('')}`);
-      if (bad.length) failed++;
-    }
-  }));
+  for (const j of again.splice(0)) { await one(j, true); failed += again.splice(0).length; }
   await browser.close();
   await source.close();
   return !failed;

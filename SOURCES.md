@@ -29,10 +29,11 @@ redistribution, and add it here and to the credits list in Settings › About (`
 | Meteor showers (sky alerts and Meteor nights) | Built-in table of peak dates | Facts, no outside source | – |
 | Song credits | [MusicBrainz](https://musicbrainz.org) | Core data CC0; 1 request/s | "MusicBrainz" |
 | Album covers for players other than Spotify | [Cover Art Archive](https://coverartarchive.org), found through a MusicBrainz search by album and artist | Free, no key. Each cover belongs to its rights holder, as with the covers Windows and Spotify supply | "Cover Art Archive" |
-| BPM and key (Song info), energy, mood and tempo (Song mood) | [ReccoBeats](https://reccobeats.com) | **No written terms found** | "ReccoBeats" |
+| BPM and key (Song info), energy, mood and tempo (Song mood) | [ReccoBeats](https://reccobeats.com) | [Terms](https://reccobeats.com/docs/documentation/terms-of-service) (read Dec 2026): free for personal and commercial projects; a rate limit it doesn't publish, so one request a song, and Aster waits when told to | "ReccoBeats" |
 | News | Feeds the user picks. Defaults: NASA (public domain), The Conversation (CC BY-ND; headline, summary and link only, unchanged) | Each story belongs to its publisher | Source name on every story |
 | Spotify | Spotify Web API with the user's own Client ID | Spotify Developer Terms apply to each user's own app | – |
 | Key and switch sounds in Retromorphism (2.0.3) | Recordings on Freesound, cut and evened out into `src/audio/keys.ogg`: [Tape Deck Buttons and Switches](https://freesound.org/people/Nekkowe/sounds/403247/) by Nekkowe (a Sony CFD-9) and [On/Off Button](https://freesound.org/people/Fission9/sounds/693859/) by Fission9 (a CRT television). Built in, nothing fetched | CC0 | Not required; listed here |
+| Save card sounds on the Shelf in Retromorphism (2.1) | A recording on Freesound, cut into `src/audio/cards.ogg`: [Inserting and Removing GBA Cartridge](https://freesound.org/people/DexD73/sounds/677386/) by DexD73. Built in, nothing fetched | CC0 | Not required; listed here |
 | CPU temperature and power (optional add-on) | [PawnIO](https://pawnio.eu) setup 2.2.0, downloaded from its GitHub release only when the add-on is chosen, and its IntelMSR and AMDFamily17 modules 0.2.11, part of Aster | The setup is fetched unmodified and checked against its SHA-256; the modules are LGPL 2.1 (COPYING.modules beside them). Runs on the PC; nothing sent | "PawnIO" in Settings › About |
 
 Removed because their terms forbid commercial use or they need a key:

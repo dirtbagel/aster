@@ -12,9 +12,6 @@ use serde::Serialize;
 use std::collections::HashMap;
 use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
-use windows::core::{HSTRING, PCWSTR};
-use windows::Win32::UI::Shell::ShellExecuteW;
-use windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -263,18 +260,5 @@ pub fn news_open(url: String) -> Result<(), String> {
     {
         return Err("Aster only opens stories from your news feeds".into());
     }
-    unsafe {
-        let r = ShellExecuteW(
-            None,
-            &HSTRING::from("open"),
-            &HSTRING::from(url.as_str()),
-            PCWSTR::null(),
-            PCWSTR::null(),
-            SW_SHOWNORMAL,
-        );
-        if r.0 as isize <= 32 {
-            return Err("Windows couldn't open your browser".into());
-        }
-    }
-    Ok(())
+    crate::apps::shell_open(url.as_ref()).map_err(|_| "Windows couldn't open your browser".into())
 }

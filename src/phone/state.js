@@ -20,7 +20,7 @@ export const ph = {
   version: '',
 };
 
-// Reduced motion on the phone, or effects turned off on the PC (Settings › Network access › Phone).
+// Reduced motion on the phone, or effects turned off on the PC (Settings › Shortcuts and devices › Phone link › Phone).
 export const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 /** The PC's switch for effects on phones (the visualizer follows only this one). */
 export const phoneFx = () => ph.look?.phone?.effects !== false;
@@ -29,7 +29,7 @@ export const effectsOn = () => phoneFx() && !reduce.matches;
 export const still = () => !effectsOn() || ph.gaming;
 export const dull = () => Boolean(ph.look?.dull);
 reduce.addEventListener('change', () => tell('look', ph.look));
-/** Frames a second for anything drawn on the phone (Settings › Network access › Phone). */
+/** Frames a second for anything drawn on the phone (Settings › Shortcuts and devices › Phone link › Phone). */
 export const fps = () => ([15, 30, 60].includes(ph.look?.phone?.fps) ? ph.look.phone.fps : 30);
 
 /** Where the song is now: the last position the PC sent, moved on by the time since. */

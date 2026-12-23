@@ -8,8 +8,9 @@ import { calm, el } from './dom.js';
 import { isCore } from './style.js';
 import { retroVizFrame, retroVizRest, retroVizShow } from './retro-viz.js';
 import { FX_STYLES, resetFx, vizFx } from './viz-fx.js';
-import { clearFx } from './viz-paint.js';
+import { BAR, bandAt, barsAlong, clearFx } from './viz-paint.js';
 import { moodListen } from './song-mood.js';
+import { nudge } from './sky-clock.js';
 
 // ---------- Visualizer ----------
 // Bars of light (or a wave, rings, dust, an aurora or a constellation: see viz-fx.js and viz-sky.js) around the album art that move
@@ -122,15 +123,6 @@ function vizPaint(cx, cy, angle = vizAngle()) {
   cols.forEach((c, i) => g.addColorStop(i / cols.length, c));
   g.addColorStop(1, cols[0]);
   return g;
-}
-
-// A level between two bands, blended by how far between them `at` falls, so neighbouring bars
-// and points ease into each other instead of stepping in pairs and threes.
-function bandAt(list, at) {
-  const n = list.length;
-  const i = Math.min(n - 1, Math.max(0, Math.floor(at))), j = Math.min(n - 1, i + 1);
-  const f = Math.min(1, Math.max(0, at - i));
-  return list[i] * (1 - f) + list[j] * f;
 }
 
 // A smooth level for a point along an edge (0..1): bass in the middle, and
@@ -323,20 +315,9 @@ function vizDraw() {
       ctx.stroke(path);
     };
   } else {
-    const bw = 3 * dpr, gap = 3.5 * dpr;
+    const bw = BAR * dpr;
     const bars = [];
-    const edge = (len, place) => {
-      const count = Math.max(4, Math.floor((len - 24 * dpr) / (bw + gap)));
-      const first = (len - (count * (bw + gap) - gap)) / 2;
-      for (let k = 0; k < count; k++) {
-        const pos = (k + 0.5) / count;
-        const v = level(pos);
-        // Bars toward the corners are a little fainter, so each edge tapers off rather than
-        // stopping at a hard last bar.
-        const e = Math.min(1, Math.min(pos, 1 - pos) / 0.16);
-        if (v > 0) place(first + k * (bw + gap), v * maxLen + 2 * dpr, 0.55 + 0.45 * e * e * (3 - 2 * e));
-      }
-    };
+    const edge = (len, place) => barsAlong(len, dpr, level, maxLen, place);
     // The fifth value says which end is pinned to the art (0 top, 1 bottom, 2 right, 3 left),
     // the sixth how strongly the bar is drawn.
     edge(aw, (p, l, f) => bars.push([x0 + p, y0 + ah + out, bw, l, 0, f]));       // bottom
@@ -429,6 +410,7 @@ function vizDraw() {
   });
   if (!fx && !still) vizTrail.unshift({ shape, item }); // the softer styles leave no trail
   vizTrail.length = Math.min(vizTrail.length, TRAIL_ALPHA.length);
+  nudge(); // the window is redrawn now anyway: the backdrop moves with it
   vizNext();
 }
 

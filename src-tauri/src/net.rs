@@ -100,10 +100,25 @@ pub(crate) const TOO_LONG: &str = "The service took too long to answer";
 /// `request.polite()` in place of `request.send()`: see `send`.
 pub(crate) trait Polite {
     async fn polite(self) -> Result<reqwest::Response, String>;
+    /// The same, when anything but a good answer is an error to show.
+    async fn answer(self) -> Result<reqwest::Response, String>;
 }
 impl Polite for reqwest::RequestBuilder {
     async fn polite(self) -> Result<reqwest::Response, String> {
         send(self).await
+    }
+    async fn answer(self) -> Result<reqwest::Response, String> {
+        let r = self
+            .polite()
+            .await
+            .map_err(|_| "Couldn't reach the service".to_string())?;
+        match r.status() {
+            s if s.as_u16() == 429 => {
+                Err("The service is busy. Aster will try again in a while.".into())
+            }
+            s if !s.is_success() => Err(format!("The service answered {s}")),
+            _ => Ok(r),
+        }
     }
 }
 

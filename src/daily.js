@@ -7,7 +7,7 @@
 import SunCalc from 'suncalc';
 import { esc, trapTab } from './util.js';
 import { ensurePlace, iconFor, rainToday, weatherCheck, weatherNow, wxOf, wxSvg } from './weather.js';
-import { spacePicture } from './world.js';
+import { spacePicture } from './world-data.js';
 import { isGaming } from './launcher.js';
 import { firstSong, dayKey } from './listening.js';
 import { pref } from './notice.js';

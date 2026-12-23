@@ -1,8 +1,7 @@
 // The dashboard's Desk clock layout (1.6): the dashboard window becomes a full-size clock for a
-// second screen or a bedside monitor, in the face picked in Settings › Appearance › Clock, with
+// second screen or a bedside monitor, in the face picked in Settings › Clock and timers › Clock and idle screen, with
 // the weather and the song as small lines underneath (each can be hidden in the dashboard's
-// chooser). Double-click, or F11, to fill the screen. Night dimming (Settings › Appearance ›
-// Night) lowers it too, and the bar fades away until the pointer comes near.
+// chooser). Double-click, or F11, to fill the screen. Night dimming (Settings › Look) lowers it too, and the bar fades away until the pointer comes near.
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { createClock, refreshClocks } from './clock-faces.js';
 
@@ -85,12 +84,12 @@ export function initDesk({ root, snap, day, deg }) {
     refresh() { if (!box.hidden) refreshClocks(); },
     /** Esc leaves full screen first. Returns true when it did. */
     leaveFull() { if (!full) return false; setFull(false); return true; },
-    /** The chooser's extra choices for this layout. */
-    sheet: () => `<span class="db-sh-h">Under the clock</span>
-      <button type="button" class="db-chip${on('deskWx') ? ' fits' : ''}" aria-pressed="${on('deskWx')}" data-desk="deskWx">Weather</button>
-      <button type="button" class="db-chip${on('deskSong') ? ' fits' : ''}" aria-pressed="${on('deskSong')}" data-desk="deskSong">Song</button>
-      <button type="button" class="db-chip${full ? ' fits' : ''}" aria-pressed="${full}" data-desk="full">Fill the screen</button>
-      <p class="db-sh-note">The face, 12 or 24 hours, the date and seconds are in Aster’s Settings › Appearance › Clock. Double-click the clock to fill the screen.</p>`,
+    /** What the chooser offers in this layout. */
+    choices: () => [
+      { id: 'deskWx', label: 'Weather', about: 'Under the clock', on: on('deskWx') },
+      { id: 'deskSong', label: 'Song', about: 'Under the clock', on: on('deskSong') },
+      { id: 'full', label: 'Fill the screen', about: 'Or double-click the clock', on: full },
+    ],
     /** A chooser button for this layout was pressed. */
     pick(k) {
       if (k === 'full') setFull(!full);

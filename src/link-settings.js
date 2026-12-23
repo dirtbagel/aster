@@ -1,8 +1,10 @@
-// Settings › Network access: the phone link's install (with its warning), the switch, pairing,
+// Settings › Shortcuts and devices › Phone link: the phone link's install (with its warning), the switch, pairing,
 // Connected devices with Forget, the alert log, the phone's own settings and Remove. Only the
 // switch here can turn the link on (link.js › switchLink).
 import { invoke } from '@tauri-apps/api/core';
 import { errText, link, linkReset, offWhileGaming, phoneFps, phoneFx, refreshLink, setPhonePref, switchLink } from './link.js';
+import { ago } from './ago.js';
+import { btn as button } from './set-ui.js';
 import { mk, toast } from './util.js';
 
 const WARNING = [
@@ -17,7 +19,6 @@ let devices = [];
 let entries = [];
 let timer = 0;
 
-const button = (text, fn, cls = 'set-btn') => { const b = mk('button', cls, text); b.type = 'button'; b.onclick = fn; return b; };
 const row = (label, desc, ...right) => {
   const r = mk('div', 'choice-row set-action');
   r.append(mk('span', '', label));
@@ -28,14 +29,6 @@ const row = (label, desc, ...right) => {
   return r;
 };
 
-export function ago(ms) {
-  const m = Math.round((Date.now() - ms) / 60_000);
-  if (m < 1) return 'just now';
-  if (m < 60) return `${m} min ago`;
-  const h = Math.round(m / 60);
-  if (h < 24) return `${h} hour${h === 1 ? '' : 's'} ago`;
-  return new Date(ms).toLocaleDateString([], { day: 'numeric', month: 'short', year: new Date(ms).getFullYear() === new Date().getFullYear() ? undefined : 'numeric' });
-}
 const when = (ms) => new Date(ms).toLocaleString([], { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 
 async function load(redraw) {
@@ -55,9 +48,9 @@ function warningBox(onCancel, onInstall) {
   cb.type = 'checkbox';
   cb.checked = ticked;
   lab.append(cb, mk('span', '', 'I understand the risk'));
-  const go = button('Install', null, 'pill-btn');
+  const go = button('Install', null, { cls: 'pill-btn' });
   go.disabled = !ticked;
-  const cancel = button('Cancel', onCancel, 'ghost-btn');
+  const cancel = button('Cancel', onCancel, { cls: 'ghost-btn' });
   // The button answers the moment it is pressed; copying Aster Link in can take a few seconds.
   const busy = () => { go.textContent = 'Installing…'; go.classList.add('lk-busy'); go.disabled = cancel.disabled = cb.disabled = true; };
   go.onclick = () => { if (working) return; working = true; busy(); onInstall(); };
@@ -141,7 +134,7 @@ function ruleRows() {
 /** Forgets a half-answered question (and the risk tick) when Settings is left. */
 export function resetLinkAsk() { if (working) return; asking = ''; ticked = false; }
 
-/** The groups of Settings › Network access. */
+/** The groups of Settings › Shortcuts and devices › Phone link. */
 export function linkSettingsGroups(group, { sw, choice }, redraw) {
   load(redraw);
   const intro = mk('p', 'set-note lk-intro', 'Aster on your phone: the song, controls, visualizer and pages, in the phone’s browser over your home Wi-Fi. No app, no account, nothing through the internet.');

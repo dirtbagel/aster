@@ -6,7 +6,7 @@ The colours live in `src/look.css`, how each piece uses them in `src/styles/surf
 
 ## Styles
 
-Settings › Appearance › Style picks what Aster is made of. Every style shares one layout: the same pages, controls and order, in Dark and Light. Everything below describes **Aster Core**, the default.
+Settings › Look › Style and theme picks what Aster is made of. Every style shares one layout: the same pages, controls and order, in Dark and Light. Everything below describes **Aster Core**, the default.
 
 **Retromorphism** (2.0) is a second set of rules over the same pages, in `src/styles/retro/`, loaded only while it is on.
 
@@ -56,7 +56,7 @@ Settings › Appearance › Style picks what Aster is made of. Every style share
 
 Rules:
 
-1. **The rail and the cards always match.** That is the theme setting (Settings › Appearance › Theme):
+1. **The rail and the cards always match.** That is the theme setting (Settings › Look › Style and theme):
     - **Dark**: the cards take the rail's dark glass, `rgba(10,10,16,0.42)`.
     - **Light**: the rail takes the cards' light tinted glass, white at 8% with the page colour mixed in at 12%. Text stays white; card labels use the page colour mixed 22% with white so they keep 4.5:1.
     Either way the page backdrop gradients stay as they are.
@@ -99,7 +99,7 @@ Inline SVG, 24px grid, stroke 2 (1.75 in settings headers), round caps and joins
 
 - Easing `cubic-bezier(.2,.7,.2,1)`. Hover 200ms, state changes 350ms, page colour 600ms, album colour cross-fade 1.5s.
 - Only `transform` and `opacity` animate. The backdrop drifts in 2-second steps set from script, never a continuous animation.
-- **Quiet**: while a game or full-screen app runs (unless Settings › Gaming › Keep effects during games is on), in Dull mode and while the window is hidden or covered, stars, snow, rain, the moving backdrop and the breathing light stop.
+- **Quiet**: while a game or full-screen app runs (unless Settings › Gaming › While you play › Keep effects during games is on), in Dull mode and while the window is hidden or covered, stars, snow, rain, the moving backdrop and the breathing light stop.
 - With Windows animation effects off, stars and snow keep a slow drift; twinkle, sway and the breathing light stop.
 
 ## Values
@@ -116,4 +116,4 @@ Inline SVG, 24px grid, stroke 2 (1.75 in settings headers), round caps and joins
 | `--label-mix` (page colour in card labels) | 55% | 22% | 55% | 22% |
 | Status dots | offline `#f2a33a`, down `#ff6b6b`, ok `#3ddc97`, setup `rgba(255,255,255,.3)` | | | |
 
-Page colours: Weather `#4f8fe0`, PC stats `#1fb894`, Launcher `#d8409c`, Notes `#e0a83a`, News `#ff6b4a`, World `#7b8cff`, My page `#4fd1c5`, Settings `#8a93d0`; Music takes the album's accent; Dull mode uses `#9a9aa6` for all.
+Page colours: Weather `#4f8fe0`, PC stats `#1fb894`, Launcher `#d8409c`, Shelf `#e0a83a`, Activity `#ff6b4a`, World `#7b8cff`, My page `#4fd1c5`, Settings `#8a93d0`; Music takes the album's accent; Dull mode uses `#9a9aa6` for all.

@@ -11,10 +11,12 @@
 //! - Network: bytes in and out of the physical adapters that are up.
 //! - Ping and jitter: an ICMP echo to 1.1.1.1 (or the address you set) every two seconds.
 //! - Temperatures, clocks, power and fans: sensors.rs.
+//! - Averages for the Activity page: averages.rs, on the game check's wake-up.
 //! - Game: a running program installed under a Steam, Epic, Xbox, Riot, GOG,
 //!   EA or Ubisoft games folder. Its session starts when that process started.
 
 pub mod addon;
+pub mod averages;
 pub mod game;
 pub mod ping;
 mod read;
@@ -145,6 +147,7 @@ pub fn spawn(app: AppHandle) {
         let mut sensors = crate::sensors::Sensors::default();
         let mut sensed: Option<crate::sensors::Readings> = None;
         let mut resting = true;
+        let mut averages = averages::Averages::new();
         loop {
             if showing() || HISTORY.load(Ordering::Relaxed) {
                 if resting {
@@ -164,6 +167,12 @@ pub fn spawn(app: AppHandle) {
             if game_at.is_none_or(|t| t.elapsed() >= GAME_EVERY) {
                 game_at = Some(Instant::now());
                 let g = find_game().or_else(fullscreen_game);
+                averages.take(
+                    &app,
+                    g.is_some(),
+                    gpu.as_mut(),
+                    gpu_last.map(|(busy, _)| busy),
+                );
                 if last_game.as_ref() != Some(&g) {
                     let _ = app.emit("game", g.clone());
                     last_game = Some(g);

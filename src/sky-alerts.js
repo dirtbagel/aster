@@ -1,6 +1,6 @@
 // Sky alerts: a notice when the space station is about to pass over in the
 // dark, on the night a meteor shower peaks, and when an aurora is likely where
-// you are. Each kind can be turned off in Settings › Today and listening › Sky alerts.
+// you are. Each kind can be turned off in Settings › Weather and alerts › Sky alerts.
 //
 // - Station: its orbit (CelesTrak, the same data the World page uses), worked
 //   out here with satellite.js. A notice 10 minutes before a pass in the dark.
@@ -15,7 +15,7 @@
 import SunCalc from 'suncalc';
 import { invoke } from '@tauri-apps/api/core';
 import { esc, readJson } from './util.js';
-import { issPass, worldGet, clock, day } from './world.js';
+import { issPass, worldGet, clock, day } from './world-data.js';
 import { magLat, reachAt } from './sky-sums.js';
 import { comingShower, nightsTo } from './sky-events.js';
 import { ensurePlace } from './weather.js';
@@ -73,7 +73,7 @@ let passAt = 0;
 async function nextPass(p) {
   if (pass && pass.end > Date.now() && Date.now() - passAt < 30 * 60_000) return pass;
   const t = await worldGet('iss');
-  pass = t.data ? issPass(t.data, p.lat, p.lon) : null;
+  pass = t.data ? await issPass(t.data, p.lat, p.lon) : null;
   passAt = Date.now();
   return pass;
 }

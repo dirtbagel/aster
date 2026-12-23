@@ -11,6 +11,7 @@
 //! - GPU clocks, power and fan: NVIDIA's own library (nvml.dll), when there is one.
 //! - Drive temperatures: Windows asks each drive (no add-on, no admin).
 
+use crate::win::wide;
 use serde::{Deserialize, Serialize};
 use std::ffi::c_void;
 use std::time::Instant;
@@ -74,10 +75,6 @@ pub fn pawnio_dir() -> Option<std::path::PathBuf> {
             std::env::var_os("ProgramFiles").map(|p| std::path::PathBuf::from(p).join("PawnIO"))
         })?;
     dir.join("PawnIOLib.dll").exists().then_some(dir)
-}
-
-fn wide(s: &str) -> Vec<u16> {
-    s.encode_utf16().chain(std::iter::once(0)).collect()
 }
 
 // ---------- The sensor helper ----------

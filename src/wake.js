@@ -1,4 +1,4 @@
-// Wake-up (Settings › Today and listening): at a set time on chosen days, if nothing is
+// Wake-up (Settings › Clock and timers › Wake-up): at a set time on chosen days, if nothing is
 // playing, Aster presses play on the music app Windows last reported and fades the volume
 // up from low over about a minute. Off by default. It checks once a minute while it is on;
 // a time missed while the PC slept still counts if Aster wakes within five minutes of it.
@@ -115,6 +115,8 @@ function setWake(change) {
   arm(true);
 }
 
+/** When it wakes you, for the Settings menu. */
+export const wakeSet = () => (wake.on ? new Date(`2000-01-01T${wake.time}`).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : 'Off');
 
 /** The Wake-up rows for Settings. `sw` is Settings' own switch maker. */
 export function wakeSettingsRows({ sw }) {

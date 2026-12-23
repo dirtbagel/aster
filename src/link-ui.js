@@ -9,7 +9,6 @@
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { errText, link, linkOff, linkReset, onLink } from './link.js';
-import { openSettingsAt } from './settings.js';
 import { el } from './dom.js';
 import { mk, toast, trapTab } from './util.js';
 import { play } from './sounds.js';
@@ -17,6 +16,8 @@ import './link.css';
 
 const PHONE = '<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>';
 const svg = (inner, size = 15, fill = 'none') => `<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" fill="${fill}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${inner}</svg>`;
+
+const go = (topic) => window.dispatchEvent(new CustomEvent('aster:go', { detail: `settings:${topic}` })); // pages.js
 
 // ---------- The light ----------
 const wrap = mk('span', 'lk-wrap');
@@ -73,15 +74,15 @@ function fillPanel() {
   sw.setAttribute('role', 'switch');
   sw.setAttribute('aria-checked', 'true');
   sw.innerHTML = '<span>Phone link</span><span class="switch" aria-hidden="true"></span>';
-  sw.title = 'Turn it off. Only Settings › Network access can turn it on.';
+  sw.title = 'Turn it off. Only Settings › Shortcuts and devices › Phone link can turn it on.';
   sw.onclick = async () => { closePanel(); play('off'); await linkOff(); };
   const reset = mk('button', 'set-btn lk-p-reset', 'Disconnect all and new codes');
   reset.type = 'button';
   reset.disabled = !link.running;
   reset.onclick = async () => { closePanel(); await linkReset(); };
-  const more = mk('button', 'set-link lk-p-more', 'Network access settings');
+  const more = mk('button', 'set-link lk-p-more', 'Phone link settings');
   more.type = 'button';
-  more.onclick = () => { closePanel(); openSettingsAt('network'); };
+  more.onclick = () => { closePanel(); go('devices/phone'); };
   panel.replaceChildren(head, ...(conn.length ? [list] : []), sw, reset, more);
 }
 
@@ -137,7 +138,7 @@ function showAlert(entry) {
   const btns = mk('div', 'lk-alert-b');
   btns.append(no, yes);
   no.onclick = () => { answer('no'); details(card); };
-  yes.onclick = () => { answer('yes'); closeAlert(); openSettingsAt('network'); };
+  yes.onclick = () => { answer('yes'); closeAlert(); go('devices/phone'); };
   card.append(icon, t, q, at, btns);
   box.replaceChildren(card);
   box.hidden = false;
@@ -170,7 +171,7 @@ function details(card) {
   close.onclick = closeAlert;
   const log = mk('button', 'ghost-btn', 'Open the alert log');
   log.type = 'button';
-  log.onclick = () => { closeAlert(); openSettingsAt('network', 'Alert log'); };
+  log.onclick = () => { closeAlert(); go('devices/phone#Alert log'); };
   const btns = mk('div', 'lk-alert-b');
   btns.append(close, log);
   if (!e.pending && link.ruleLeft) {

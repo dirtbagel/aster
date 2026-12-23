@@ -1,11 +1,12 @@
-// Layouts (Settings › Appearance › Layout): how the Music page is arranged.
+// Layouts (Settings › Music › Page layout): how the Music page is arranged.
 // Each one is a class on #app (lay-classic, lay-big, ...) and the CSS in
 // layouts.css; every rule there is scoped to the Music page, so the docked
 // player on other pages never changes. (The idle screen moved to idle.js in 1.6.)
 import { el } from './dom.js';
 import { mode } from './state.js';
+import { showWhen } from './set-ui.js';
 
-const LAYOUT_NAMES = [
+export const LAYOUT_NAMES = [
   ['classic', 'Classic'], ['big', 'Big art'], ['minimal', 'Minimal'],
   ['strip', 'Strip'], ['room', 'Across the room'], ['custom', 'Custom'],
 ];
@@ -85,9 +86,9 @@ window.addEventListener('aster:idle', (e) => { if (!e.detail && roomOn) stir(); 
 window.addEventListener('aster:page', () => setTimeout(roomCheck));
 
 // ---------- Settings rows ----------
-/** The Layout group's rows for Settings › Appearance, built with Settings' own helpers. */
+/** The rows for Settings › Music › Page layout, built with Settings' own helpers. */
 export function layoutSettingsRows({ choice, sw }) {
-  const main = choice('Layout', LAYOUT_NAMES, () => layout, (v) => { setLayout('layout', v); showCustom(); });
+  const main = choice('Layout', LAYOUT_NAMES, () => layout, (v) => setLayout('layout', v));
   main.dataset.desc = 'How the Music page is arranged. Other pages keep the small player.';
   main.classList.add('lay-pick');
   const art = choice('Art size', [['s', 'Small'], ['m', 'Medium'], ['l', 'Large']], () => layArt, (v) => setLayout('art', v));
@@ -97,11 +98,8 @@ export function layoutSettingsRows({ choice, sw }) {
   const rail = sw('Hide the sidebar too', () => roomRail, (v) => setLayout('roomRail', v));
   rail.dataset.desc = 'The sidebar fades away with the controls while the mouse is still. Turn this off to keep it on screen.';
   for (const r of [...custom, rail]) r.classList.add('x-sub');
-  function showCustom() {
-    for (const r of custom) r.hidden = layout !== 'custom';
-    rail.hidden = layout !== 'room';
-  }
-  showCustom();
+  for (const r of custom) showWhen(r, () => layout === 'custom');
+  showWhen(rail, () => layout === 'room');
   return [main, ...custom, rail];
 }
 

@@ -1,18 +1,14 @@
 //! Which game is running: a program from a games folder, or whatever fills the screen.
 
 use super::read::ft;
+use crate::win::image_path;
 use serde::Serialize;
 use std::collections::HashMap;
 use std::path::Path;
 use std::sync::{Mutex, OnceLock};
-use windows::core::PWSTR;
 use windows::Win32::Foundation::CloseHandle;
-use windows::Win32::System::Diagnostics::ToolHelp::{
-    CreateToolhelp32Snapshot, Process32FirstW, Process32NextW, PROCESSENTRY32W, TH32CS_SNAPPROCESS,
-};
 use windows::Win32::System::Threading::{
-    GetProcessTimes, OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_WIN32,
-    PROCESS_QUERY_LIMITED_INFORMATION,
+    GetProcessTimes, OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION,
 };
 
 /// Names you marked as not a game (right-click the tracker).
@@ -232,56 +228,25 @@ fn processes() -> Vec<(String, u32)> {
     let Ok(mut known) = PATHS.get_or_init(Default::default).lock() else {
         return out;
     };
+    let Some(running) = crate::win::processes() else {
+        return out;
+    };
     let mut still = HashMap::with_capacity(known.len());
-    unsafe {
-        let Ok(snap) = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) else {
-            return out;
+    for key in running.into_iter().filter(|(pid, _)| *pid > 4) {
+        let pid = key.0;
+        // Programs Windows won't let Aster look at are remembered as unknown too.
+        let path = match known.remove(&key) {
+            Some(p) => p,
+            None => image_path(pid),
         };
-        let mut e = PROCESSENTRY32W {
-            dwSize: std::mem::size_of::<PROCESSENTRY32W>() as u32,
-            ..Default::default()
-        };
-        let mut ok = Process32FirstW(snap, &mut e).is_ok();
-        while ok {
-            let pid = e.th32ProcessID;
-            if pid > 4 {
-                let len = e
-                    .szExeFile
-                    .iter()
-                    .position(|&c| c == 0)
-                    .unwrap_or(e.szExeFile.len());
-                let key = (pid, String::from_utf16_lossy(&e.szExeFile[..len]));
-                // Programs Windows won't let Aster look at are remembered as unknown too.
-                let path = match known.remove(&key) {
-                    Some(p) => p,
-                    None => image_path(pid),
-                };
-                if let Some(p) = &path {
-                    out.push((p.clone(), pid));
-                }
-                still.insert(key, path);
-            }
-            ok = Process32NextW(snap, &mut e).is_ok();
+        if let Some(p) = &path {
+            out.push((p.clone(), pid));
         }
-        let _ = CloseHandle(snap);
+        still.insert(key, path);
     }
     // Programs that have closed are forgotten.
     *known = still;
     out
-}
-
-/// Where a running program's file is, or None if Windows won't say.
-fn image_path(pid: u32) -> Option<String> {
-    unsafe {
-        let h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid).ok()?;
-        let mut buf = [0u16; 1024];
-        let mut len = buf.len() as u32;
-        let r =
-            QueryFullProcessImageNameW(h, PROCESS_NAME_WIN32, PWSTR(buf.as_mut_ptr()), &mut len);
-        let _ = CloseHandle(h);
-        r.ok()?;
-        Some(String::from_utf16_lossy(&buf[..len as usize]))
-    }
 }
 
 fn process_start(pid: u32) -> Option<i64> {
@@ -308,27 +273,29 @@ fn steam_name(steamapps_common_prefix: &str, folder: &str) -> Option<String> {
     }
     // prefix ends with "\steamapps\common\"
     let steamapps = Path::new(steamapps_common_prefix.trim_end_matches('\\')).parent()?;
-    let mut found = None;
-    for entry in std::fs::read_dir(steamapps).ok()?.flatten() {
-        let fname = entry.file_name().to_string_lossy().to_lowercase();
-        if !(fname.starts_with("appmanifest_") && fname.ends_with(".acf")) {
-            continue;
-        }
-        let Ok(text) = std::fs::read_to_string(entry.path()) else {
-            continue;
-        };
-        let field = |k: &str| {
-            text.lines().find_map(|l| {
-                let l = l.trim();
-                let rest = l.strip_prefix(&format!("\"{k}\""))?.trim();
-                Some(rest.trim_matches('"').to_string())
-            })
-        };
-        if field("installdir").is_some_and(|d| d.eq_ignore_ascii_case(folder)) {
-            found = field("name");
-            break;
-        }
-    }
+    let found = manifests(steamapps)
+        .find(|m| manifest_field(m, "installdir").is_some_and(|d| d.eq_ignore_ascii_case(folder)))
+        .and_then(|m| manifest_field(&m, "name"));
     cache.lock().ok()?.insert(key, found.clone());
     found
+}
+
+/// The text of each game's manifest in a "steamapps" folder.
+pub(crate) fn manifests(steamapps: &Path) -> impl Iterator<Item = String> {
+    std::fs::read_dir(steamapps)
+        .into_iter()
+        .flat_map(|dir| dir.flatten())
+        .filter(|e| {
+            let name = e.file_name().to_string_lossy().to_lowercase();
+            name.starts_with("appmanifest_") && name.ends_with(".acf")
+        })
+        .filter_map(|e| std::fs::read_to_string(e.path()).ok())
+}
+
+/// One value from a manifest, such as "name".
+pub(crate) fn manifest_field(text: &str, key: &str) -> Option<String> {
+    text.lines().find_map(|l| {
+        let rest = l.trim().strip_prefix(&format!("\"{key}\""))?.trim();
+        Some(rest.trim_matches('"').to_string())
+    })
 }

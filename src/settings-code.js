@@ -13,6 +13,7 @@ import { invoke } from '@tauri-apps/api/core';
 import { open, save } from '@tauri-apps/plugin-dialog';
 import { APP_VERSION } from './state.js';
 import { extraLabel } from './extras.js';
+import { btn as button } from './set-ui.js';
 import { toast } from './util.js';
 import { play } from './sounds.js';
 import { TRIAL, UNDO, mend, putBack, undoInfo } from './saved.js';
@@ -24,12 +25,12 @@ const MAX_VALUE = 4096;          // longer values are caches or pictures, not se
 
 // Never in a code, by group:
 const DENY = new Set([
-  // Private: your notes, which note is open, and what you listen to and play.
+  // Private: notes from before 2.1, and what you listen to and play.
   'notes', 'noteOpen', 'listenLog', 'listenSongs', 'playLog', 'lastGame', 'moods', 'notGames', 'songMoods',
   // Tied to this PC: pinned programs on the Launcher, and the Stream Deck / plugin connection.
   'launch', 'controlOn',
   // Where windows sit, and where you were in the app.
-  'dashX', 'dashY', 'page', 'setCat',
+  'dashX', 'dashY', 'page', 'setCat', 'setAt',
   // One-time markers (welcome shown, today's card shown, alerts already sent, invite dismissed)
   // and a running focus timer: they describe this PC's day, not how you like Aster.
   'welcomed', 'dailyShown', 'skyAlerted', 'pcInviteNo', 'focus', 'wakeFired',
@@ -195,16 +196,8 @@ export function apply(p) {
   location.reload();
 }
 
-// ---------- Settings › About group ----------
+// ---------- Settings › About › Back up and share ----------
 
-const button = (text, fn, cls = 'set-btn') => {
-  const b = document.createElement('button');
-  b.type = 'button';
-  b.className = cls;
-  b.textContent = text;
-  b.onclick = fn;
-  return b;
-};
 const row = (label, desc, ...right) => {
   const r = document.createElement('div');
   r.className = 'choice-row set-action';
@@ -258,7 +251,7 @@ export function settingsCodeGroup(group, sw) {
     out.append(Object.assign(document.createElement('p'), { className: 'sc-msg sc-note', textContent: 'Aster reloads to use them. You can undo this here afterwards.' }));
     const acts = document.createElement('span');
     acts.className = 'sc-btns';
-    acts.append(button('Apply', () => { play('tap'); apply(p); }, 'set-btn sc-go'), button('Cancel', () => { out.replaceChildren(); play('tap'); }));
+    acts.append(button('Apply', () => { play('tap'); apply(p); }, { cls: 'set-btn sc-go' }), button('Cancel', () => { out.replaceChildren(); play('tap'); }));
     out.append(acts);
   }
 
@@ -289,7 +282,7 @@ export function settingsCodeGroup(group, sw) {
   const weather = sw('Include my weather place', () => withWeather, (on) => { withWeather = on; });
   weather.dataset.desc = 'Off: the code leaves out where you are, so it is safe to share.';
   const rows = [
-    row('Copy settings code', 'One line of text with your settings. Paste it into Aster on another PC, or share it. It never has your Spotify sign-in, notes, pinned apps or history.', copy),
+    row('Copy settings code', 'One line of text with your settings. Paste it into Aster on another PC, or share it. It never has your Spotify sign-in, pinned apps or history.', copy),
     weather,
     row('Use a settings code', 'Shows what will change before anything does.'),
     box,
@@ -300,5 +293,5 @@ export function settingsCodeGroup(group, sw) {
     const when = new Date(u.at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
     rows.push(row('Undo the last code', `Puts back the settings you had before ${when}.`, button('Undo', () => { play('tap'); putBack(); })));
   }
-  return group('Back up and share', rows);
+  return group('', rows);
 }

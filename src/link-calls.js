@@ -10,10 +10,9 @@ import { nowPlaying, runCommand } from './commands.js';
 import { send } from './player.js';
 import { snap } from './state.js';
 import { weatherNow } from './weather.js';
-import { newsEnsure, newsState } from './news.js';
+import { newsEnsure, newsState } from './news-data.js';
 import { worldBrief } from './world-brief.js';
 import { ensureLibrary, gameLibrary, isGaming, launch } from './launcher.js';
-import { notesFull, saveNoteFrom } from './notes.js';
 import { sysAlsoWhen, sysUpdate } from './pcstats.js';
 
 const fail = (reason) => ({ ok: false, reason });
@@ -35,6 +34,9 @@ function phoneWantsSys() {
   if (!was) sysUpdate();
 }
 
+// A phone page left open since before 2.1 can still ask for Notes.
+const NO_NOTES = 'Notes has gone from Aster. What you wrote is on your PC, in Documents › Aster notes. Reload this page.';
+
 const ACTIONS = {
   seek: (a) => {
     if (!snap?.active || !snap.canSeek) return fail('This player can’t jump within the song.');
@@ -49,7 +51,7 @@ const ACTIONS = {
     launch(g);
     return { ok: true };
   },
-  'note-save': (a) => (typeof a.id === 'string' && saveNoteFrom(a.id, a) ? { ok: true } : fail('That note isn’t on the PC any more.')),
+  'note-save': () => fail(NO_NOTES),
 };
 
 const GETS = {
@@ -57,14 +59,13 @@ const GETS = {
   queue: () => [...document.querySelectorAll('#queue-list li')].slice(0, 20).map((li) => li.textContent.trim()),
   weather: () => { const w = weatherNow(); return { wx: w.wx, place: w.place?.name ?? null, at: w.at, kind: w.kind }; },
   // Headlines and summaries only: pictures and links would make the phone reach the internet.
-  // Asking keeps the PC's own list fresh, the way opening its News page does.
+  // Asking keeps the PC's own list fresh, the way opening its News view does.
   news: () => { newsEnsure(); return newsState().stories.slice(0, 40).map((s) => ({ title: s.title, source: s.source, topic: s.topic, publishedMs: s.publishedMs, summary: s.summary })); },
   world: async (a) => {
     try { return await worldBrief(['sky', 'earth', 'launches', 'overhead'].includes(a.kind) ? a.kind : 'sky'); } catch { return null; }
   },
   pcstats: () => { phoneWantsSys(); return lastSys; },
   launcher: () => { ensureLibrary(); return (gameLibrary() ?? []).map((g) => ({ id: gameId(g.path), name: g.name, source: g.source })); },
-  notes: () => notesFull(),
 };
 // While a game runs, a phone gets the song and the controls only.
 const WHILE_GAMING = new Set(['status', 'queue', 'look']);
@@ -76,7 +77,7 @@ export async function answer({ req, kind, name, args }, look) {
     if (kind === 'get') {
       if (name === 'look') result = { ok: true, data: look() };
       else if (isGaming() && !WHILE_GAMING.has(name)) result = fail('Aster is keeping quiet while you play. This comes back when the game ends.');
-      else result = GETS[name] ? { ok: true, data: (await GETS[name](args ?? {})) ?? null } : fail('Aster doesn’t have that.');
+      else result = GETS[name] ? { ok: true, data: (await GETS[name](args ?? {})) ?? null } : fail(name === 'notes' ? NO_NOTES : 'Aster doesn’t have that.');
     } else if (ACTIONS[name]) result = await ACTIONS[name](args ?? {});
     else result = await runCommand(name, args ?? {});
   } catch (e) {

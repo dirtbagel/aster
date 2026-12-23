@@ -1,6 +1,7 @@
 // Keyboard shortcuts and the shortcuts overlay (press ?).
+import { PAGE_NAMES } from './page-list.js';
 import { redrawSettings, toast, trapTab } from './util.js';
-import { searchOpen } from './search.js';
+import { searchOpen } from './search-keys.js';
 import { play } from './sounds.js';
 import { dull, flipped, page } from './state.js';
 import { el } from './dom.js';
@@ -46,8 +47,7 @@ document.addEventListener('keydown', (e) => {
 });
 
 // ---------- Shortcuts overlay (press ?) ----------
-// Pages follow the sidebar's order (Settings › Sidebar), so the list is built each time it opens.
-const PAGE_NAMES = { music: 'Music', weather: 'Weather', pc: 'PC stats', launcher: 'Launcher', notes: 'Notes', news: 'News', world: 'World', mine: 'My page' };
+// Pages follow the sidebar's order (Settings › Pages and dashboard › Sidebar pages), so the list is built each time it opens.
 const shortcuts = () => [
   ['Playback', [['Space', 'Play or pause'], ['I', 'Turn the cover over for song info']]],
   ['Pages', [...railShown().map((p, i) => [String(i + 1), PAGE_NAMES[p]]), ['9', 'Settings']]],

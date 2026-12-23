@@ -27,12 +27,12 @@
 .st-retro.dark {
   --bh: 265; --w: 244 234 212;
   --ink: #f4ead4; --ink2: #cbc0a8; --ink3: #b0a68f; --onpic: #fcf3df; /* a warm cream, as on an old printed panel */
-  --ground: oklch(.272 calc(.005 * var(--bt)) var(--bh)); --card: oklch(.322 calc(.007 * var(--bt)) var(--bh)); --card0: var(--card);
+  --ground: oklch(.272 calc(.005 * var(--bt)) var(--bh)); --card: oklch(.322 calc(.007 * var(--bt)) var(--bh));
   --well: oklch(.245 calc(.003 * var(--bt)) var(--bh)); --line: oklch(.375 calc(.008 * var(--bt)) var(--bh)); --rail: oklch(.303 calc(.007 * var(--bt)) var(--bh));
   --key: oklch(.393 calc(.009 * var(--bt)) var(--bh)); --key2: oklch(.345 calc(.011 * var(--bt)) var(--bh)); --edge: oklch(.21 calc(.004 * var(--bt)) var(--bh));
   --mod: oklch(.31 calc(.008 * var(--bt)) var(--bh)); --mod2: oklch(.275 calc(.008 * var(--bt)) var(--bh));
   --pop: oklch(.37 calc(.008 * var(--bt)) var(--bh)); --track: oklch(.218 calc(.003 * var(--bt)) var(--bh));
-  --bezel: oklch(.222 calc(.003 * var(--bt)) var(--bh)); --bezhi: rgba(255, 255, 255, .12); --bezink: rgba(255, 255, 255, .34);
+  --bezel: oklch(.222 calc(.003 * var(--bt)) var(--bh)); --bezhi: rgba(255, 255, 255, .12);
   --acc: #ff7a2f; --acc2: #ff8a48; --onacc: #2a1002; --hi: rgba(255, 255, 255, .1); --lo: rgba(0, 0, 0, .5);
   --lcd: #1a140b; --lcdb: #15130f;
   --lcdink: #ffb43c; --lcdw: 255 180 60; --lcdink2: #e0a146; --off: rgba(255, 180, 60, .075); --offbar: rgba(255, 180, 60, .16); --glow: rgba(255, 170, 50, .10); --halo: rgba(255, 170, 50, .4);
@@ -42,12 +42,12 @@
 .st-retro.light {
   --bh: 86; --w: 46 38 28;
   --ink: #2b251e; --ink2: #51483c; --ink3: #5d5447;
-  --ground: oklch(.875 calc(.034 * var(--bt)) var(--bh)); --card: oklch(.932 calc(.026 * var(--bt)) var(--bh)); --card0: var(--card);
+  --ground: oklch(.875 calc(.034 * var(--bt)) var(--bh)); --card: oklch(.932 calc(.026 * var(--bt)) var(--bh));
   --well: oklch(.845 calc(.037 * var(--bt)) var(--bh)); --line: oklch(.83 calc(.036 * var(--bt)) var(--bh)); --rail: oklch(.905 calc(.03 * var(--bt)) var(--bh));
   --key: oklch(.975 calc(.014 * var(--bt)) var(--bh)); --key2: oklch(.918 calc(.027 * var(--bt)) var(--bh)); --edge: oklch(.7 calc(.045 * var(--bt)) var(--bh));
   --mod: oklch(.825 calc(.03 * var(--bt)) var(--bh)); --mod2: oklch(.775 calc(.034 * var(--bt)) var(--bh));
   --pop: oklch(.955 calc(.02 * var(--bt)) var(--bh)); --track: oklch(.765 calc(.038 * var(--bt)) var(--bh));
-  --bezel: oklch(.365 calc(.016 * var(--bt)) var(--bh)); --bezhi: rgba(255, 255, 255, .25); --bezink: rgba(255, 255, 255, .4);
+  --bezel: oklch(.365 calc(.016 * var(--bt)) var(--bh)); --bezhi: rgba(255, 255, 255, .25);
   --acc: #e8602a; --acc2: #9a2f04; --onacc: #2a1002; --hi: rgba(255, 253, 245, .95); --lo: rgba(84, 66, 34, .36);
   --lcd: #b9c795; --lcdb: #c4cfa6;
   --lcdink: #1d2415; --lcdw: 29 36 21; --lcdink2: #303d22; --off: rgba(29, 36, 21, .06); --offbar: rgba(29, 36, 21, .15); --glow: rgba(255, 255, 214, .24);

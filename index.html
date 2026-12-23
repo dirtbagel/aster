@@ -16,8 +16,8 @@
     <div class="page-bg pb-weather"></div>
     <div class="page-bg pb-pc"></div>
     <div class="page-bg pb-launcher"></div>
-    <div class="page-bg pb-notes"></div>
-    <div class="page-bg pb-news"></div>
+    <div class="page-bg pb-shelf"></div>
+    <div class="page-bg pb-activity"></div>
     <div class="page-bg pb-world"></div>
     <div class="page-bg pb-mine"></div>
     <div class="page-bg pb-settings"></div>
@@ -32,8 +32,8 @@
     <button type="button" class="rail-item" data-page="weather" title="Weather (2)"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v2M4.9 4.9l1.4 1.4M20 12h2M19.1 4.9l-1.4 1.4"/><path d="M15.9 13A4 4 0 0 0 8.1 11"/><path d="M13 22H7a5 5 0 1 1 4.9-6H13a3 3 0 0 1 0 6z"/></svg><span>Weather</span></button>
     <button type="button" class="rail-item" data-page="pc" title="PC stats (3)"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="14" height="14" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/></svg><span>PC stats</span></button>
     <button type="button" class="rail-item" data-page="launcher" title="Launcher (4)"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 8h10a4 4 0 0 1 4 4.5l-.6 4a2.5 2.5 0 0 1-4.3 1.3L14.5 16h-5l-1.6 1.8a2.5 2.5 0 0 1-4.3-1.3l-.6-4A4 4 0 0 1 7 8z"/><path d="M7.5 11v3M6 12.5h3"/></svg><span>Launcher</span></button>
-    <button type="button" class="rail-item" data-page="notes" title="Notes (5)"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg><span>Notes</span></button>
-    <button type="button" class="rail-item" data-page="news" title="News (6)"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h13a2 2 0 0 1 2 2v13a1 1 0 0 0 2 0V8"/><path d="M4 4v14a2 2 0 0 0 2 2h15"/><path d="M8 8h7M8 12h7M8 16h4"/></svg><span>News</span></button>
+    <button type="button" class="rail-item" data-page="shelf" title="Shelf (5)"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18M3 11h18M6 11V5h4v6M14 11V7h4v4M7 20v-5h6v5"/></svg><span>Shelf</span></button>
+    <button type="button" class="rail-item" data-page="activity" title="Activity (6)"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg><span>Activity</span></button>
     <button type="button" class="rail-item" data-page="world" title="World (7)"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg><span>World</span></button>
     <button type="button" class="rail-item" data-page="mine" title="My page (8)"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="5" rx="2"/><rect x="13" y="10" width="8" height="11" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/></svg><span>My page</span></button>
     <div class="rail-gap"></div>
@@ -156,44 +156,50 @@
           <div id="launcher" class="launcher" aria-label="Quick launch"></div>
         </section>
       </div>
-      <div class="pg pg-notes" data-page="notes" aria-label="Notes">
-        <div class="nt-head"><h2 class="lp-title">Notes</h2><span class="nt-saved">Saved as you type</span></div>
-        <div class="nt-tabs" role="group" aria-label="Your notes"></div>
-        <div class="nt-pad">
-          <div class="nt-bar">
-            <input class="nt-title" type="text" maxlength="60" aria-label="Note name" spellcheck="false">
-            <button class="nt-btn nt-check" type="button" aria-label="Add a checklist item" title="Add a checklist item"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="6" height="6" rx="1.5"/><path d="M4.5 7l1 1 2-2M13 7h8M3 17h6M13 17h8"/></svg></button>
-            <button class="nt-btn nt-del" type="button" aria-label="Delete this note" title="Delete this note"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg><span></span></button>
-          </div>
-          <textarea class="nt-text" rows="3" placeholder="Type here…" aria-label="Note text"></textarea>
-          <div class="nt-items"></div>
-          <div class="nt-foot"><span class="nt-edited"></span><span class="nt-words"></span></div>
-        </div>
+      <div class="pg pg-shelf" data-page="shelf" aria-label="Shelf">
+        <div class="nt-head"><h2 class="lp-title">Shelf</h2><button type="button" class="sh-btn sh-clear" hidden>Clear</button></div>
+        <section class="wd-card sh-board" aria-label="On the shelf">
+          <div class="sh-grid"></div>
+          <p class="sh-none"><b>Nothing on the shelf</b>Drop files here, then drag them out to any app when you need them.</p>
+        </section>
+        <section class="wd-card sh-down" aria-label="Latest downloads">
+          <div class="wd-ch"><span>Latest downloads</span><button type="button" class="sh-btn sh-folder">Open folder</button></div>
+          <ul class="sh-list"></ul>
+        </section>
+        <p class="sh-foot">The shelf remembers where a file is. Nothing is copied or moved until you drag it out.</p>
       </div>
-      <div class="pg pg-news" data-page="news" aria-label="News">
-        <div class="nt-head"><h2 class="lp-title">News</h2><span class="nw-head-r"><span class="nt-saved nw-updated"></span><button type="button" class="nt-btn nw-refresh" aria-label="Refresh the news" title="Refresh"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg></button></span></div>
-        <div class="nt-tabs nw-chips" role="group" aria-label="Topics"></div>
-        <div class="nw-sources" hidden>
-          <div class="nw-src-list"></div>
-          <form class="nw-add">
-            <input name="url" type="text" placeholder="Feed address, e.g. example.com/rss" aria-label="Feed address" spellcheck="false" autocomplete="off">
-            <input name="topic" type="text" list="nw-topics" placeholder="Topic" aria-label="Topic" maxlength="20" autocomplete="off">
-            <datalist id="nw-topics"></datalist>
-            <button type="submit">Add</button>
-          </form>
-          <p class="nw-help">Most news sites have an RSS feed. Paste its address here.</p>
+      <div class="pg pg-activity" data-page="activity" aria-label="Activity">
+        <div class="nt-head"><h2 class="lp-title">Activity</h2><span class="lr-sw" role="radiogroup" aria-label="Show"><button type="button" class="lr-b" role="radio" data-for="week" aria-label="This week"><span class="lr-long">This week</span><span class="lr-short">Week</span></button><button type="button" class="lr-b" role="radio" data-for="month" aria-label="This month"><span class="lr-long">This month</span><span class="lr-short">Month</span></button></span></div>
+        <section class="wd-card av-heat" aria-label="When you listen"></section>
+        <div class="av-pair">
+          <section class="wd-card av-games" aria-label="Gaming time"></section>
+          <section class="wd-card av-recap" aria-label="Listening recap"></section>
         </div>
-        <p class="nw-note"></p>
-        <button type="button" class="nw-top" hidden>
-          <span class="nw-art" aria-hidden="true"></span>
-          <span class="nw-body"><span class="nw-kicker"></span><span class="nw-title"></span><span class="nw-sum"></span></span>
-        </button>
-        <div class="nw-list"></div>
+        <section class="wd-card av-pc" aria-label="Average PC stats"></section>
       </div>
       <div class="pg pg-world" data-page="world" aria-label="World">
-        <div class="nt-head"><h2 class="lp-title">World</h2><span class="nt-saved wd-where"></span></div>
+        <div class="nt-head"><h2 class="lp-title">World</h2><span class="nt-saved wd-where"></span><span class="nw-head-r"><span class="nt-saved nw-updated"></span><button type="button" class="nt-btn nw-refresh" aria-label="Refresh the news" title="Refresh"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg></button></span></div>
         <div class="wd-seg" role="group" aria-label="View">
-          <button type="button" data-view="sky">Sky</button><button type="button" data-view="earth">Live Earth</button><button type="button" data-view="window">Window</button><button type="button" data-view="launches">Launches</button><button type="button" data-view="overhead">Overhead</button>
+          <button type="button" data-view="news">News</button><button type="button" data-view="sky">Sky</button><button type="button" data-view="earth">Live Earth</button><button type="button" data-view="window">Window</button><button type="button" data-view="launches">Launches</button><button type="button" data-view="overhead">Overhead</button>
+        </div>
+        <div class="wd-news" hidden>
+          <div class="nt-tabs nw-chips" role="group" aria-label="Topics"></div>
+          <div class="nw-sources" hidden>
+            <div class="nw-src-list"></div>
+            <form class="nw-add">
+              <input name="url" type="text" placeholder="Feed address, e.g. example.com/rss" aria-label="Feed address" spellcheck="false" autocomplete="off">
+              <input name="topic" type="text" list="nw-topics" placeholder="Topic" aria-label="Topic" maxlength="20" autocomplete="off">
+              <datalist id="nw-topics"></datalist>
+              <button type="submit">Add</button>
+            </form>
+            <p class="nw-help">Most news sites have an RSS feed. Paste its address here.</p>
+          </div>
+          <p class="nw-note"></p>
+          <button type="button" class="nw-top" hidden>
+            <span class="nw-art" aria-hidden="true"></span>
+            <span class="nw-body"><span class="nw-kicker"></span><span class="nw-title"></span><span class="nw-sum"></span></span>
+          </button>
+          <div class="nw-list"></div>
         </div>
         <div class="wd-body"></div>
       </div>

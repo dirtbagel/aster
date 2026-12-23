@@ -17,8 +17,8 @@ import { addPage, buildNav, go, refresh } from './pages.js';
 import { musicPage } from './music.js';
 import { minePage } from './mine.js';
 import { pcPage, weatherPage } from './info.js';
-import { launcherPage, notesPage } from './games-notes.js';
-import { newsPage, worldPage } from './news-world.js';
+import { launcherPage } from './games.js';
+import { worldPage } from './world.js';
 import { closeMode } from './modes.js';
 import { on, ph } from './state.js';
 import './look.js';
@@ -33,7 +33,7 @@ const code = form.querySelector('#p-code');
 const retryBtn = gate.querySelector('.p-retry');
 
 // Upright, the bar holds Music, My page, Weather and PC stats; the rest are under More.
-for (const p of [musicPage, minePage, weatherPage, pcPage, launcherPage, notesPage, newsPage, worldPage]) addPage(p);
+for (const p of [musicPage, minePage, weatherPage, pcPage, launcherPage, worldPage]) addPage(p);
 buildNav();
 go('music');
 
@@ -62,7 +62,7 @@ on('link', (s) => {
       showGate(s.reason || 'Pair this phone with Aster on your PC.', { pairing: true });
       break;
     case 'off':
-      showGate(`${s.reason} Turn it on again in Aster’s Settings › Network access, then try again.`, { retry: true });
+      showGate(`${s.reason} Turn it on again in Aster’s Settings › Shortcuts and devices › Phone link, then try again.`, { retry: true });
       break;
     case 'lost':
       // A short drop (Wi-Fi roaming, the PC busy) shouldn't flash the sign-in screen.

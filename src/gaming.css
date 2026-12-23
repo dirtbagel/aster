@@ -2,7 +2,6 @@
    (The ticker window has its own styles in overlay.css; the dashboard has dash.css.) */
 
 /* ---------- Settings: Game moods ---------- */
-.set-card.sc-mood { --sc: #d8409c; }
 .set-card[hidden] { display: none; }
 .gm-list { display: flex; flex-direction: column; margin: 0 8px; }
 .gm-row { display: flex; flex-direction: column; gap: 6px; padding: 10px 10px; }

@@ -158,7 +158,7 @@ button:disabled { opacity: 0.3; cursor: default; }
 }
 .meta-row { display: flex; min-width: 0; }
 .meta { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.track-actions { flex: none; display: flex; align-items: center; margin-right: -8px; }
+.track-actions { flex: none; display: flex; align-items: center; }
 .track-actions[hidden] { display: none; }
 #like svg { fill: none; transition: fill .2s, color .2s; }
 #like.liked svg { fill: currentColor; }

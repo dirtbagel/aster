@@ -16,9 +16,9 @@ const FROM_PC = {
   'pc-rings': 'pc', 'pc-net': 'pc', 'pc-drive': 'pc',
   'world-moon': 'sky', 'world-sun': 'sky', 'world-iss': 'sky', 'sky-tonight': 'sky',
   'world-launch': 'launch', 'world-quakes': 'earth', 'world-planes': 'earth',
-  'news-top': 'news', 'news-list': 'news', note: 'note', clock: 'clock', 'game-last': 'games', 'game-time': 'games',
+  'news-top': 'news', 'news-list': 'news', clock: 'clock', 'game-last': 'games', 'game-time': 'games',
 };
-const DEFAULT = ['weather', 'pc', 'sky', 'launch', 'news', 'note', 'games'];
+const DEFAULT = ['weather', 'pc', 'sky', 'launch', 'news', 'games'];
 const head = (t, ic) => `<h3 class="p-card-h">${icon(ic, 16)}${esc(t)}</h3>`;
 const r = Math.round;
 
@@ -34,26 +34,21 @@ const CARDS = {
     const bar = (k, v) => `<div class="mc-bar"><span>${k}</span><i style="--v:${Math.max(0, Math.min(100, v ?? 0)).toFixed(0)}%"></i><b>${v == null ? '–' : `${r(v)}%`}</b></div>`;
     return `${head('PC stats', 'pc')}${bar('CPU', s.cpu)}${bar('GPU', s.gpu)}${bar('Memory', s.ram)}`;
   } },
-  sky: { go: 'world', what: 'world', args: { kind: 'sky' }, every: 10 * 60_000, html: (d) => {
+  sky: { go: 'world', view: 'sky', what: 'world', args: { kind: 'sky' }, every: 10 * 60_000, html: (d) => {
     if (!d) return `${head('Sky', 'world')}<p class="p-muted">Choose your town on the PC to see the sky here.</p>`;
     return `${head('Moon', 'world')}<div class="mc-moon"><svg viewBox="-24 -24 48 48" width="46" height="46" aria-hidden="true">${moonSvg(0, 0, 22, d.moon.phase, d.moon.lit / 100)}</svg><span><b>${esc(d.moon.name)}</b><em>${d.moon.lit}% lit · sunset ${esc(d.sunset)}</em></span></div>`;
   } },
-  launch: { go: 'world', what: 'world', args: { kind: 'launches' }, every: 10 * 60_000, html: (d) => {
+  launch: { go: 'world', view: 'launches', what: 'world', args: { kind: 'launches' }, every: 10 * 60_000, html: (d) => {
     const l = d?.list?.[0];
     return `${head('Next launch', 'world')}${l ? `<b class="mc-big">${esc(l.name)}</b><span class="p-muted">${esc(l.when)} · ${esc(l.in)}</span>` : '<p class="p-muted">No launches listed just now.</p>'}`;
   } },
-  earth: { go: 'world', what: 'world', args: { kind: 'earth' }, every: 10 * 60_000, html: (d) => {
+  earth: { go: 'world', view: 'earth', what: 'world', args: { kind: 'earth' }, every: 10 * 60_000, html: (d) => {
     const q = d?.quakes?.[0];
     return `${head('Earthquakes', 'world')}${q ? `<b class="mc-big">${q.mag.toFixed(1)} · ${esc(q.place)}</b><span class="p-muted">${esc(q.ago)}</span>` : '<p class="p-muted">No big earthquakes just now.</p>'}`;
   } },
-  news: { go: 'news', what: 'news', every: 10 * 60_000, html: (list) => {
+  news: { go: 'world', view: 'news', what: 'news', every: 10 * 60_000, html: (list) => {
     const s = list?.[0];
-    return `${head('Top story', 'news')}${s ? `<b class="mc-big">${esc(s.title)}</b><span class="p-muted">${esc(s.source || '')}</span>` : '<p class="p-muted">No headlines on the PC yet.</p>'}`;
-  } },
-  note: { go: 'notes', what: 'notes', every: 60_000, html: (list) => {
-    const n = list?.[0];
-    const body = n ? (n.text || n.items.map((i) => `${i.done ? '✓' : '•'} ${i.text}`).join('\n')).slice(0, 220) : '';
-    return `${head(n?.title || 'Notes', 'notes')}${n ? `<p class="mc-note">${esc(body)}</p>` : '<p class="p-muted">No notes yet.</p>'}`;
+    return `${head('Top story', 'world')}${s ? `<b class="mc-big">${esc(s.title)}</b><span class="p-muted">${esc(s.source || '')}</span>` : '<p class="p-muted">No headlines on the PC yet.</p>'}`;
   } },
   games: { go: 'launcher', what: 'launcher', every: 10 * 60_000, html: (list) => `${head('Launcher', 'launcher')}${list?.length
     ? `<b class="mc-big">${list.length} games on your PC</b><span class="p-muted">${esc(list.slice(0, 3).map((g) => g.name).join(', '))}</span>` : '<p class="p-muted">No games found yet.</p>'}` },
@@ -114,6 +109,7 @@ function fill() {
       clocks.push(createClock(el, { size: 'card', still, prefs: () => ph.look?.clock ?? {} }));
     } else {
       el.dataset.go = c.go;
+      if (c.view) el.dataset.world = c.view;
       el.innerHTML = `${head('', 'info')}<p class="p-muted">…</p>`;
       const load = () => get(c.what, c.args).then((d) => { if (open) el.innerHTML = c.html(d); }).catch(() => {});
       load();

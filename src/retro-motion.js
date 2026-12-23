@@ -72,7 +72,7 @@ new MutationObserver((changes) => {
 // ---------- Warming up ----------
 const SCREENS = '.meta-row, .seek-wrap, .wx-hero, .mp-cells, .mp-row, .ring-wrap, .pc-graph';
 const GLOW = [{ filter: 'brightness(.25)' }, { filter: 'brightness(.35)', offset: 0.3 }, { filter: 'brightness(1.3)', offset: 0.36 }, { filter: 'brightness(.6)', offset: 0.44 }, { filter: 'brightness(1.12)', offset: 0.7 }, { filter: 'none' }];
-export function warmUp() {
+function warmUp() {
   if (quiet() || dull()) return;
   for (const s of el.app.querySelectorAll(SCREENS)) if (s.offsetWidth) s.animate(GLOW, { duration: 620 });
 }

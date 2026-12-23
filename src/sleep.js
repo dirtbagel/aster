@@ -28,7 +28,7 @@ const plural = (n) => `${n} minute${n === 1 ? '' : 's'}`;
 /** What the sleep timer is doing, for controllers and plugins: null when off. */
 export const sleepStatus = () => (timer ? { minutesLeft: minutesLeft(), endOfSong: timer.kind === 'end' } : null);
 /** The current setting, as Settings' choice keys: 'off', '15'… or 'end'. */
-const sleepKey = () => (!timer ? 'off' : timer.kind === 'end' ? 'end' : String(timer.minutes));
+export const sleepKey = () => (!timer ? 'off' : timer.kind === 'end' ? 'end' : String(timer.minutes));
 
 function changed() {
   const on = Boolean(timer);
@@ -199,7 +199,7 @@ el.sleepMenu.addEventListener('keydown', (e) => {
   list[(at + (e.key === 'ArrowDown' ? 1 : -1) + list.length) % list.length]?.focus();
 });
 
-/** The Settings row (Today and listening): the same choices side by side. */
+/** The Settings row (Clock and timers › Sleep timer): the same choices side by side. */
 export function sleepSettingsRow() {
   const row = document.createElement('div');
   row.className = 'choice-row';
@@ -215,13 +215,12 @@ export function sleepSettingsRow() {
     b.textContent = t;
     b.dataset.k = k;
     b.setAttribute('role', 'radio');
-    const is = sleepKey() === k;
-    b.classList.toggle('on', is);
-    b.setAttribute('aria-checked', String(is));
     b.onclick = () => { if (sleepKey() !== k) { pick(k); chime('tap'); } };
     seg.append(b);
   }
   row.append(seg);
+  row.sync = () => { for (const b of seg.children) { const is = b.dataset.k === sleepKey(); b.classList.toggle('on', is); b.setAttribute('aria-checked', String(is)); } };
+  row.sync();
   return row;
 }
 

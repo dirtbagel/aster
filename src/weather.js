@@ -119,7 +119,7 @@ export function rainToday(d) {
 export let wxPlace = readJson('wxPlace'); // { name, lat, lon, auto }
 let wx = null;                      // last forecast
 export { iconFor, wxOf, wxSvg };
-// What the app shows: the real forecast, or the same one under a test sky (Settings › Debug).
+// What the app shows: the real forecast, or the same one under a test sky (Settings › About › Test tools).
 const shownWx = () => (wx && testingWeather() ? { ...wx, current: withTestWeather(wx.current) } : wx);
 export const weatherNow = () => ({ wx: shownWx(), place: wxPlace, err: wxError, at: wxAt, tried: wxTried, kind: wxKind() });
 /** The weather right now for the backdrop: a test sky works even before a forecast has arrived. */
@@ -141,7 +141,7 @@ const ago = (t) => {
 };
 /** One line saying how fresh the weather is, for the Weather page and My page. */
 export function wxStatus() {
-  if (testingWeather()) return { kind: 'ok', text: 'Test weather · Settings › Debug' };
+  if (testingWeather()) return { kind: 'ok', text: 'Test weather · Settings › About › Test tools' };
   if (!wxError) return { kind: 'ok', text: `Updated ${ago(wxAt)}${isGaming() ? ' · every 30 min while you play' : ''}` };
   const why = wxKind() === 'offline' ? 'Offline' : wxKind() === 'setup' ? 'No place set' : "Can't reach MET Norway";
   return { kind: wxKind(), text: wx ? `${why} · from ${new Date(wxAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` : why };
@@ -167,11 +167,7 @@ export async function weatherCheck(force = false) {
   wxTried = Date.now();
   if (!wx && (force || !wxError)) { wxError = null; renderWeather(); } // show the loading shapes, not a blank page
   try {
-    if (!wxPlace) {
-      wxPlace = { ...(await invoke('weather_locate')), auto: true };
-      localStorage.setItem('wxPlace', JSON.stringify(wxPlace));
-    }
-    const asked = wxPlace;
+    const asked = await ensurePlace();
     const got = fromMet(await invoke('weather', { lat: asked.lat, lon: asked.lon }), asked.lat, asked.lon);
     // The place changed while this was loading: don't file it under the new one.
     if (asked !== wxPlace) { wxBusy = false; return weatherCheck(true); }
@@ -201,7 +197,7 @@ function renderWeather() {
     if (!wx) {
       box.classList.remove('st-stale');
       box.innerHTML = wxError?.includes('where you are')
-        ? emptyState('cloud', 'Where should the weather be for?', 'Search a city under Settings › Weather, or turn on location in Windows.', '<button type="button" class="empty-b" data-go="settings">Open Settings</button>')
+        ? emptyState('cloud', 'Where should the weather be for?', 'Search a city under Settings › Weather and alerts › Place, or turn on location in Windows.', '<button type="button" class="empty-b" data-go="settings:weather/place">Open Settings</button>')
         : wxError
         ? emptyState('cloud', "Weather isn't available right now", wxKind() === 'offline'
           ? 'Aster can\'t reach the internet. It tries again by itself every 2 minutes and fills in as soon as it can.'
@@ -294,7 +290,7 @@ function renderStatus() {
   }
 }
 
-// A test sky picked or cleared in Settings › Debug: everything that follows the weather looks again.
+// A test sky picked or cleared in Settings › About › Test tools: everything that follows the weather looks again.
 window.addEventListener('aster:debug', (e) => {
   if (!e.detail?.wx) return;
   if (wx) renderWeather();
@@ -302,11 +298,15 @@ window.addEventListener('aster:debug', (e) => {
 });
 
 /** Where you are, as the Weather page knows it (from Windows' location service until you pick a place). */
+let locating = null; // one question at a time, so everything that asks gets the same place
 export async function ensurePlace() {
-  if (!wxPlace) {
-    wxPlace = { ...(await invoke('weather_locate')), auto: true };
+  if (wxPlace) return wxPlace;
+  locating ??= invoke('weather_locate').then((p) => {
+    if (wxPlace) return; // you picked one meanwhile
+    wxPlace = { ...p, auto: true };
     localStorage.setItem('wxPlace', JSON.stringify(wxPlace));
-  }
+  }).finally(() => { locating = null; });
+  await locating;
   return wxPlace;
 }
 

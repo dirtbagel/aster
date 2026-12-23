@@ -17,7 +17,7 @@
 /* Shape scale */
 .mp-card, .pc-card, .pc-net, .pc-rings .dial, .wx-stat, .wx-24, .wx-hours, .wx-days, .nw-top, .nw-list, .nw-sources,
 .wd-tile, .wd-card, .wd-sky, .set-card, .empty, .pg-launcher .launcher, .page-music .queue { border-radius: var(--r-md); }
-.nt-pad, .lp-hero, .mp-player { border-radius: var(--r-lg); }
+.lp-hero, .mp-player { border-radius: var(--r-lg); }
 .lg-cover, .mp-thumb, .q-thumb, .nw-thumb, .wx-tile { border-radius: var(--r-sm); }
 
 /* Type scale: Large title 34 / Title 20 / Headline 16 / Body 14 / Caption 12 */
@@ -33,8 +33,8 @@
 .mp-src, .pc-peak, .pc-clock, .pc-busy, .pc-procs { font-size: 12px; color: var(--text-3); }
 /* Each My page card wears the colour of the page it comes from */
 .mp-card[data-card^="wx-"] { --pt: #4f8fe0; } .mp-card[data-card^="pc-"] { --pt: #1fb894; }
-.mp-card[data-card^="game"] { --pt: #d8409c; } .mp-card[data-card="note"] { --pt: #e0a83a; }
-.mp-card[data-card^="news"] { --pt: #ff6b4a; } .mp-card[data-card^="world"] { --pt: #7b8cff; }
+.mp-card[data-card^="game"] { --pt: #d8409c; }
+.mp-card:is([data-card^="news"], [data-card^="world"]) { --pt: #7b8cff; }
 .dull .mp-card, .dull { --pt: #9a9aa6 !important; }
 
 /* Settings: grouped inset lists */
@@ -43,10 +43,6 @@
   margin: 0 8px; border-radius: 10px; padding-left: 10px; padding-right: 10px;
 }
 .settings .set-card > :is(button, .choice-row):hover { box-shadow: none; }
-.set-card:nth-child(1) { --sc: #f2a33a; } .set-card:nth-child(2) { --sc: #a066f2; } .set-card:nth-child(3) { --sc: #3b8fe0; }
-.set-card:nth-child(4) { --sc: #6b7280; } .set-card:nth-child(5) { --sc: #1db954; } .set-card:nth-child(6) { --sc: #ef5a6f; }
-/* Settings fixes from the first look on Luke's PC */
-.pg-settings .pg-title { padding-left: 0; }
 .settings .wx-pick > .choice-row { padding-left: 0; padding-right: 0; }
 /* Straight dividers (a shadow on a rounded row curled at the ends) */
 .settings .set-card > :is(button, .choice-row, .wx-pick) + :is(button, .choice-row, .wx-pick) { box-shadow: none; position: relative; }
@@ -135,24 +131,10 @@
 .rail-fall { position: fixed; left: 0; top: 0; bottom: 0; width: var(--rail-w, 72px); overflow: hidden; pointer-events: none; z-index: 2; }
 .rail-fall[hidden] { display: none; }
 .rail-fall { -webkit-mask-image: linear-gradient(180deg, #000 55%, transparent 98%); mask-image: linear-gradient(180deg, #000 55%, transparent 98%); }
-.rail-fall::after { content: ''; position: absolute; left: 0; right: 0; top: calc(-1 * var(--tile)); height: calc(100% + var(--tile)); display: none; will-change: transform; }
-.rail-fall[data-wx="snow"]::after { --tile: var(--snow-rail-h); display: block; opacity: 1;
-  background: var(--snow-rail) 0 0 / var(--snow-rail-w) var(--snow-rail-h); animation: rail-snow var(--snow-rail-t) linear infinite; }
-.rail-fall[data-wx="rain"]::after { --tile: var(--rain-rail-h); display: block; opacity: .9; background: var(--rain-rail) 0 0 / var(--rain-rail-w) var(--rain-rail-h); animation: sky-fall var(--rain-rail-t) linear infinite; }
-/* Falling one tile per loop with a gentle side-to-side sway that ends where it starts */
-@keyframes rail-snow {
-  0% { transform: translate(0, 0); }
-  25% { transform: translate(5px, calc(var(--tile) * .25)); }
-  50% { transform: translate(0, calc(var(--tile) * .5)); }
-  75% { transform: translate(-5px, calc(var(--tile) * .75)); }
-  100% { transform: translate(0, var(--tile)); }
-}
-/* These come after the rules above so that they win. Hidden or out of sight: the sidebar's weather pauses too. Animation effects off: rain stops, snow slows. */
-#app:is(.is-hidden, .unseen) .rail-fall::after { animation-play-state: paused; }
-@media (prefers-reduced-motion: reduce) {
-  .rail-fall[data-wx="rain"]::after { animation: none; }
-  .rail-fall[data-wx="snow"]::after { animation: sky-fall calc(var(--snow-rail-t) * 2.1) linear infinite; }
-}
+.rail-fall > i { position: absolute; left: 0; right: 0; top: calc(-1 * var(--tile)); height: calc(100% + var(--tile)); display: none; will-change: transform; }
+.rail-fall[data-wx="snow"] > i { --tile: var(--snow-rail-h); display: block; opacity: 1;
+  background: var(--snow-rail) 0 0 / var(--snow-rail-w) var(--snow-rail-h); }
+.rail-fall[data-wx="rain"] > i { --tile: var(--rain-rail-h); display: block; opacity: .9; background: var(--rain-rail) 0 0 / var(--rain-rail-w) var(--rain-rail-h); }
 
 /* Games without a tall cover: a wide picture sits centred on a blurred copy of itself */
 .lg-cover.is-wide { position: relative; }
@@ -233,8 +215,8 @@
    apart. */
 .rail-item.on, .rail-item[data-page="music"].on { box-shadow: none; }
 .nt-tab, .nt-tab.on { border-color: transparent; }
-.nt-add, .nw-src-btn { border-style: solid; border-color: transparent; background: rgb(var(--w) / 0.06); color: var(--text-2); }
-.nt-add:hover, .nw-src-btn:hover { background: rgb(var(--w) / 0.12); color: rgb(var(--w)); }
+.nw-src-btn { border-style: solid; border-color: transparent; background: rgb(var(--w) / 0.06); color: var(--text-2); }
+.nw-src-btn:hover { background: rgb(var(--w) / 0.12); color: rgb(var(--w)); }
 .empty { border: 0; }
 .wd-seg, .wd-sky, .mp-edit { border-color: transparent; }
 
@@ -247,7 +229,7 @@
   content: ''; position: absolute; left: 0; right: 0; top: 50%;
   height: max(100%, 44px); transform: translateY(-50%);
 }
-:is(.mp-edit, .chip, .empty-b, .nt-btn, .nt-add, .controls .ib.small, .settings .about-check)::before {
+:is(.mp-edit, .chip, .empty-b, .nt-btn, .controls .ib.small, .settings .about-check)::before {
   content: ''; position: absolute; left: 50%; top: 50%;
   width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%);
 }
@@ -264,23 +246,9 @@
 .nw-thumb.has-img .nw-mono { display: none; }
 
 
-/* Stars on the sidebar (Settings › Appearance › Stars and sky): behind its icons, fading out towards
-   Settings at the bottom; a steady layer drifting down and a twinkling one. */
-.rail-stars { position: fixed; left: 0; top: 0; bottom: 0; width: var(--rail-w, 72px); overflow: hidden; pointer-events: none; z-index: 2;
-  -webkit-mask-image: linear-gradient(180deg, #000 30%, rgba(0,0,0,.5) 75%, transparent 96%); mask-image: linear-gradient(180deg, #000 30%, rgba(0,0,0,.5) 75%, transparent 96%); }
+/* Stars on the sidebar (Settings › Background › Stars and sky): behind its icons (star-field.js) */
+.rail-stars { position: fixed; left: 0; top: 0; bottom: 0; width: var(--rail-w, 72px); overflow: hidden; pointer-events: none; z-index: 2; }
 .rail-stars[hidden] { display: none; }
-.rail-stars::before, .rail-stars i { content: ''; position: absolute; left: 0; right: 0; will-change: transform, opacity; }
-.rail-stars::before { --tile: var(--stars-rail-a-h); top: calc(-1 * var(--tile)); bottom: 0; opacity: .9; background: var(--stars-rail-a) 0 0 / var(--stars-rail-a-w) var(--stars-rail-a-h);
-  animation: sky-fall var(--stars-rail-a-t) linear infinite; }
-.rail-stars i { --tile: var(--stars-rail-b-h); top: calc(-1 * var(--tile)); bottom: 0; background: var(--stars-rail-b) 0 0 / var(--stars-rail-b-w) var(--stars-rail-b-h);
-  animation: sky-fall var(--stars-rail-b-t) linear infinite, rail-twinkle 3.5s ease-in-out infinite alternate; }
-@keyframes rail-twinkle { from { opacity: .35; } to { opacity: 1; } }
-#app:is(.is-hidden, .unseen) .rail-stars::before, #app:is(.is-hidden, .unseen) .rail-stars i { animation-play-state: paused; }
-/* Animation effects off: the stars keep a slow drift but stop twinkling. */
-@media (prefers-reduced-motion: reduce) {
-  .rail-stars::before { animation-duration: calc(var(--stars-rail-a-t) * 2); }
-  .rail-stars i { animation: sky-fall calc(var(--stars-rail-b-t) * 2) linear infinite; opacity: .7; }
-}
 
 /* ---- My page dragging ----
    The scrolling page never scrolls sideways (the lifted card used to widen it).

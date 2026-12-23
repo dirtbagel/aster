@@ -1,24 +1,29 @@
 //! Song facts for the back of the album art.
 //! - BPM, key, energy and mood from ReccoBeats (needs the Spotify track id).
 //!   Song mood (1.6) asks for the same three numbers on their own (`track_mood`):
-//!   only the Spotify track id is sent, once per song, and only while Song mood is on.
+//!   only the Spotify track id is sent, and only while Song mood is on.
 //! - Writing, production and other credits from MusicBrainz, found by the
 //!   song's ISRC code or, failing that, by title and artist.
 //!
-//! Only the track id, ISRC, title, artist and length are sent, and only when
-//! the art is flipped.
+//! Only the track id, ISRC, title, artist and length are sent: once a song has played
+//! for 5 seconds (song-details.js), or when the art is flipped. What comes back is kept
+//! for a while (kept.rs), and both callers share it, so each service is asked once per song.
 //! - A sharper album cover for players other than Spotify, from the Cover Art
 //!   Archive (only the album and artist names are sent).
 
 use crate::net::Polite;
 use crate::net::{clean_title, http};
 use base64::Engine;
-use serde::Serialize;
+use kept::Kept;
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
+use tauri::AppHandle;
 
-#[derive(Serialize, Default)]
+pub mod kept;
+
+#[derive(Serialize, Deserialize, Clone, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct Features {
     tempo: f64,
@@ -32,13 +37,13 @@ pub struct Features {
     loudness: f64,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, Deserialize, Clone)]
 pub struct Credit {
     role: String,
     names: Vec<String>,
 }
 
-#[derive(Serialize, Default)]
+#[derive(Serialize, Deserialize, Clone, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct Info {
     features: Option<Features>,
@@ -48,41 +53,80 @@ pub struct Info {
     musicbrainz: Option<String>,
 }
 
+/// The song's place among those kept.
+fn song_key(title: &str, artist: &str) -> String {
+    format!("{}\u{1f}{}", title.trim(), artist.trim()).to_lowercase()
+}
+
+fn is_spotify_id(id: &str) -> bool {
+    !id.is_empty() && id.chars().all(|c| c.is_ascii_alphanumeric())
+}
+
+/// The song as it is kept, with ReccoBeats' numbers if it can be asked for them.
+async fn with_features(app: &AppHandle, key: &str, spotify_id: Option<&str>) -> Kept {
+    // One at a time, so the second caller finds the first one's answer.
+    static ASKING: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+    let _turn = ASKING.lock().await;
+    let mut k = kept::get(app, key);
+    let Some(id) = spotify_id.filter(|id| is_spotify_id(id) && !k.asked_features) else {
+        return k;
+    };
+    if let Ok((f, isrc)) = features(id).await {
+        k.info.features = f;
+        k.isrc = isrc;
+        k.asked_features = true;
+        kept::put(app, k.clone());
+    }
+    k
+}
+
 #[tauri::command]
 pub async fn track_info(
+    app: AppHandle,
     spotify_id: Option<String>,
     isrc: Option<String>,
     title: String,
     artist: String,
     duration_ms: i64,
 ) -> Result<Info, String> {
-    let mut info = Info::default();
-    let mut isrc = isrc.filter(|s| !s.is_empty());
-
-    if let Some(id) =
-        spotify_id.filter(|s| s.chars().all(|c| c.is_ascii_alphanumeric()) && !s.is_empty())
-    {
-        if let Ok((f, found_isrc)) = features(&id).await {
-            info.features = f;
-            isrc = isrc.or(found_isrc);
-        }
+    let key = song_key(&title, &artist);
+    let k = with_features(&app, &key, spotify_id.as_deref()).await;
+    if k.asked_credits {
+        return Ok(k.info);
     }
-
-    let rec = match recording_id(isrc.as_deref(), &title, &artist, duration_ms).await {
-        Ok(r) => r,
-        Err(e) if info.features.is_none() => return Err(e),
-        Err(_) => Vec::new(),
+    let isrc = isrc.filter(|s| !s.is_empty()).or(k.isrc);
+    let found = match look_up_credits(isrc.as_deref(), &title, &artist, duration_ms).await {
+        Ok(f) => f,
+        Err(e) if k.info.features.is_none() => return Err(e),
+        Err(_) => return Ok(k.info), // the credits are asked for again next time
     };
+    // Song mood may have added its part in the meantime.
+    let mut k = kept::get(&app, &key);
+    k.info = Info {
+        features: k.info.features,
+        ..found
+    };
+    k.asked_credits = true;
+    kept::put(&app, k.clone());
+    Ok(k.info)
+}
+
+/// MusicBrainz' part. Empty when it doesn't know the song.
+async fn look_up_credits(
+    isrc: Option<&str>,
+    title: &str,
+    artist: &str,
+    duration_ms: i64,
+) -> Result<Info, String> {
+    let mut info = Info::default();
     // The same song is often entered more than once; the first entry with
     // credits wins.
-    for id in rec.iter().take(2) {
-        let Ok(v) = mb_get(&format!(
+    let ids = recording_id(isrc, title, artist, duration_ms).await?;
+    for id in ids.iter().take(2) {
+        let v = mb_get(&format!(
             "recording/{id}?inc=artist-credits+artist-rels+work-rels+work-level-rels&fmt=json"
         ))
-        .await
-        else {
-            break;
-        };
+        .await?;
         info.musicbrainz = Some(format!("https://musicbrainz.org/recording/{id}"));
         info.first_release = v["first-release-date"]
             .as_str()
@@ -109,12 +153,17 @@ pub struct Mood {
 /// Song mood for a Spotify track, or nothing when ReccoBeats doesn't know it.
 /// Unlike `track_info` this never asks MusicBrainz, so it stays one small request.
 #[tauri::command]
-pub async fn track_mood(spotify_id: String) -> Result<Option<Mood>, String> {
-    if spotify_id.is_empty() || !spotify_id.chars().all(|c| c.is_ascii_alphanumeric()) {
-        return Ok(None);
+pub async fn track_mood(
+    app: AppHandle,
+    spotify_id: String,
+    title: String,
+    artist: String,
+) -> Result<Option<Mood>, String> {
+    let k = with_features(&app, &song_key(&title, &artist), Some(&spotify_id)).await;
+    if !k.asked_features && is_spotify_id(&spotify_id) {
+        return Err("Couldn't reach the song details service".into());
     }
-    let (f, _) = features(&spotify_id).await?;
-    Ok(f.map(|f| Mood {
+    Ok(k.info.features.map(|f| Mood {
         energy: f.energy,
         valence: f.valence,
         tempo: f.tempo,
@@ -122,11 +171,16 @@ pub async fn track_mood(spotify_id: String) -> Result<Option<Mood>, String> {
 }
 
 async fn features(spotify_id: &str) -> Result<(Option<Features>, Option<String>), String> {
-    let v: Value = http()
+    let r = http()
         .get("https://api.reccobeats.com/v1/audio-features")
         .query(&[("ids", spotify_id)])
         .polite()
-        .await?
+        .await?;
+    // An error isn't "doesn't know the song", which would be kept.
+    if !r.status().is_success() {
+        return Err(format!("ReccoBeats said {}", r.status().as_u16()));
+    }
+    let v: Value = r
         .json()
         .await
         .map_err(|_| "The song details service sent something Aster couldn't read".to_string())?;
@@ -232,11 +286,7 @@ async fn recording_id(
                 .collect()
         })
         .unwrap_or_default();
-    let ids = closest(&list);
-    if ids.is_empty() {
-        return Err("No credits found for this song".into());
-    }
-    Ok(ids)
+    Ok(closest(&list))
 }
 
 fn urlencode(s: &str) -> String {

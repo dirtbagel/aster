@@ -1,7 +1,7 @@
 // Listening history, kept only on this PC: minutes of music per hour of each
 // day (for the heat map), the first song played each day (for the morning
 // card) and, from 1.5, seconds per song (for the Listening recap card). Nothing
-// is sent anywhere. Settings › Today and listening turns it off or clears it.
+// is sent anywhere. Settings › Music › Listening history turns it off or clears it.
 //
 // player.js passes every media update to listenNote(); a 30-second tick adds the
 // time played since the last one. It is saved at most once a minute.
@@ -147,11 +147,12 @@ function heatGrid(weeks = pref('heatWeeks', 4)) {
   return { grid, total };
 }
 
-/** The heat map: 7 rows of 24 cells, darker to brighter with more listening. */
-export function heatHtml(weeks = pref('heatWeeks', 4)) {
-  if (!listenOn()) return '<p class="mp-wait">Listening history is off (Settings › Today and listening).</p>';
+/** The heat map (7 rows of 24 cells, darker to brighter with more listening) and when you listen
+    most, or why there is none: { map, most } or { none }. */
+export function heatMap(weeks = pref('heatWeeks', 4)) {
+  if (!listenOn()) return { none: 'Listening history is off (Settings › Music › Listening history).' };
   const { grid, total } = heatGrid(weeks);
-  if (total < 60) return '<p class="mp-wait">Play some music and your listening pattern shows up here.</p>';
+  if (total < 60) return { none: 'Play some music and your listening pattern shows up here.' };
   let max = 0, top = null;
   grid.forEach((row, d) => row.forEach((s, h) => { if (s > max) { max = s; top = { d, h }; } }));
   const cells = grid.map((row, d) => `<span class="hm-day">${DAYS[d]}</span>${row.map((s, h) => {
@@ -159,6 +160,12 @@ export function heatHtml(weeks = pref('heatWeeks', 4)) {
     return `<i class="hm-c hm-${lv}" title="${DAYS[d]} ${esc(hourName(h))}: ${esc(hrs(s))}"></i>`;
   }).join('')}`).join('');
   const ticks = [0, 6, 12, 18].map((h) => `<span style="grid-column:${h + 2}">${esc(hourName(h))}</span>`).join('');
-  return `<div class="hm" role="img" aria-label="Listening by day and hour. Most on ${DAYS[top.d]} around ${esc(hourName(top.h))}.">${cells}<span></span>${ticks}</div>
-    <span class="mp-s">${esc(hrs(total))} in ${weeks} weeks · most on ${DAYS[top.d]}s around ${esc(hourName(top.h))}</span>`;
+  const most = `most on ${DAYS[top.d]}s around ${esc(hourName(top.h))}`;
+  return { weeks, total, most, map: `<div class="hm" role="img" aria-label="Listening by day and hour, ${most}.">${cells}<span></span>${ticks}</div>` };
+}
+
+/** My page's card. */
+export function heatHtml() {
+  const h = heatMap();
+  return h.none ? `<p class="mp-wait">${h.none}</p>` : `${h.map}<span class="mp-s">${esc(hrs(h.total))} in ${h.weeks} weeks · ${h.most}</span>`;
 }

@@ -1,4 +1,4 @@
-/* ---------- Cover motion (Settings › Appearance › Cover motion) ----------
+/* ---------- Cover motion (Settings › Music › Effects) ----------
    cover-motion.js adds .cover-move to the art only while it can be seen on the Music page,
    with no game running, outside Dull mode and with animations allowed. A very slow drift
    and zoom (transform only), and a longer, softer cross-fade between songs. */

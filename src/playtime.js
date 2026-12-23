@@ -1,5 +1,5 @@
 // Play time (1.5), kept only on this PC: seconds played per game per day, for
-// the Games page's Most played and Recently played order, the Play time card on
+// the Launcher's Most played and Recently played order, the Play time card on
 // My page and the dashboard. Settings › Gaming › Play time turns it off or clears it.
 //
 // launcher.js says when the game tracker sees a game start or stop (playSet). A
@@ -12,7 +12,7 @@ import { esc, readJson } from './util.js';
 import { dayKey, hrs, playSince, playWeek } from './stats.js';
 import './recap.css';
 
-registerExtra({ key: 'playOn', label: 'Keep play time', def: true, hint: 'How long you play each game, kept only on this PC. Sorts the Games page and fills the Play time card' });
+registerExtra({ key: 'playOn', label: 'Keep play time', def: true, hint: 'How long you play each game, kept only on this PC. Sorts the Launcher page and fills the Play time card' });
 
 const KEEP_DAYS = 400;
 let log = readJson('playLog');
@@ -30,7 +30,7 @@ let keyOf = (name) => `~${name.toLowerCase()}`;
 export const playOn = () => pref('playOn', true);
 /** The live log, for the status fields and the cards. */
 export const playData = () => log;
-/** launcher.js: how a running game's name maps to its Games page key (its path). */
+/** launcher.js: how a running game's name maps to its Launcher key (its path). */
 export function setPlayKey(fn) { keyOf = fn; }
 
 function add() {
@@ -75,7 +75,7 @@ export function playClear() {
   window.dispatchEvent(new Event('aster:playtime'));
 }
 
-// ---------- The Games page's order ----------
+// ---------- The Launcher's order ----------
 const SORTS = [['recent', 'Recently played'], ['most', 'Most played'], ['az', 'A to Z']];
 // A to Z was the only order before 1.5, so it stays the default.
 const gameSort = () => (SORTS.some(([k]) => k === localStorage.getItem('gamesSort')) ? localStorage.getItem('gamesSort') : 'az');
