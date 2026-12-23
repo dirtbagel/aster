@@ -69,7 +69,7 @@ function cell(f, i) {
       <button type="button" class="sh-x" aria-label="${esc(`Take ${f.name} off the shelf`)}" title="Take it off the shelf">${EJECT}</button></div>`;
   }
   const next = i === items.length, held = next && over > 0;
-  const words = held ? ['<span class="in-core">Let go here</span><span class="in-retro">Let go to plug in</span>', `${over} file${over === 1 ? '' : 's'}`]
+  const words = held ? ['<span class="in-core">Let go here</span><span class="in-retro">Plug in here</span>', `${over} file${over === 1 ? '' : 's'}`]
     : ['<span class="in-core">Drop files</span><span class="in-retro">Empty slot</span>', next ? '<span class="in-core">or a folder</span><span class="in-retro">Drop a file here</span>' : ''];
   return `<div class="sh-cell vacant${next ? ' next' : ''}${held ? ' held' : ''}">
       <div class="sh-bay">${next ? `<span class="sh-card">${held ? card('', '', over > 1 ? `<span class="sh-n">${over}</span>` : '') : ''}<svg class="sh-plus" aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span>` : ''}<i class="sh-lip"></i></div>
@@ -172,7 +172,7 @@ grid.addEventListener('dragstart', (e) => e.preventDefault());
 // ---------- Dropping ----------
 const setOver = (n) => { if (n !== over) { over = n; draw(); } };
 const here = (e) => page === 'shelf' && !out && e.dataTransfer?.types.includes('Files');
-document.addEventListener('dragover', (e) => { if (here(e)) setOver([...e.dataTransfer.items].filter((i) => i.kind === 'file').length || 1); });
+for (const t of ['dragenter', 'dragover']) document.addEventListener(t, (e) => { if (here(e)) setOver([...e.dataTransfer.items].filter((i) => i.kind === 'file').length || 1); });
 document.addEventListener('dragleave', (e) => { if (!e.relatedTarget) setOver(0); });
 document.addEventListener('dragend', () => setOver(0));
 document.addEventListener('drop', (e) => {

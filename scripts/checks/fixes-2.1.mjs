@@ -219,6 +219,10 @@ T['The Shelf takes files in, hands them out and lets them go'] = async () => {
   await p.locator('.sh-cell[data-i]').first().waitFor();
   await drag('dragover', '.pg-shelf', ['x.png', 'y.png']);
   if (!(await p.locator('.held').innerText()).includes('2 files')) bad.push('it does not say how many files are held');
+  const edge = await p.locator('.sh-lip').evaluateAll((l) => new Set(l.map((n) => Math.round(n.getBoundingClientRect().top))).size);
+  if (edge !== 1) bad.push('the edge of the shelf is broken');
+  const hit = await p.locator('.held').evaluate((n) => { const r = n.getBoundingClientRect(); return !!document.elementFromPoint(r.x + r.width / 2, r.y + 60).closest('.sh-grid'); });
+  if (hit) bad.push('a file is let go on a card that is about to be drawn anew');
   await drag('drop', '.pg-shelf', ['x.png', 'y.png']);
   const posted = await p.evaluate(() => JSON.stringify(window.__posted));
   if (posted !== '[["aster-shelf",2]]') bad.push(`dropped files went as ${posted}`);

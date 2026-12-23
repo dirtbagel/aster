@@ -5,6 +5,8 @@
 .pg-shelf .wd-card.sh-board { gap: 0; padding: 0; overflow: hidden; }
 .pg-shelf .wd-ch { padding-bottom: 4px; }
 .pg-shelf :is(.in-retro, .sh-gold, .sh-grip, .sh-ej), .pg-shelf.none .sh-grid, .pg-shelf:not(.none) .sh-none { display: none; }
+/* Windows only lets a file go on what it was last held over, and the grid is drawn anew meanwhile. */
+.pg-shelf.over .sh-grid { pointer-events: none; }
 .pg-shelf.over .sh-board { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), 0 0 44px color-mix(in srgb, var(--accent) 38%, transparent); }
 
 .sh-btn, .sh-add { flex: none; height: 32px; padding: 0 14px; border-radius: 99px; background: rgb(var(--w) / .12); font-size: 13.5px; font-weight: 600; white-space: nowrap; transition: background .2s; }
@@ -14,8 +16,9 @@
 
 .sh-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .sh-cell { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; padding-bottom: 24px; text-align: center; }
-.sh-bay { position: relative; align-self: stretch; display: grid; justify-items: center; padding-top: 30px; margin-bottom: 8px; }
-.sh-lip { justify-self: stretch; height: 14px; margin-top: 16px; background: linear-gradient(180deg, color-mix(in srgb, var(--pt) 70%, #fff) 0 1.5px, color-mix(in srgb, var(--pt) 34%, transparent) 1.5px, transparent); }
+.sh-bay { position: relative; align-self: stretch; display: grid; grid-template-rows: 88px auto; justify-items: center; padding-top: 30px; margin-bottom: 8px; }
+/* The second row, so the edge stays level under a place with nothing on it. */
+.sh-lip { grid-row: 2; justify-self: stretch; height: 14px; margin-top: 16px; background: linear-gradient(180deg, color-mix(in srgb, var(--pt) 70%, #fff) 0 1.5px, color-mix(in srgb, var(--pt) 34%, transparent) 1.5px, transparent); }
 .sh-cell > :is(b, small) { max-width: 100%; padding: 0 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sh-cell > b { font-size: 13px; font-weight: 600; }
 .sh-cell > small { min-height: 16px; font-size: 12px; color: var(--text-2); }
