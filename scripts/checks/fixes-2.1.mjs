@@ -1,5 +1,5 @@
 // What 2.1 must not lose or bring back (check-fixes.mjs).
-import { goTo, main, setting, SONG } from './harness.mjs';
+import { forecast, goTo, main, setting, SONG } from './harness.mjs';
 
 const T = {};
 const NOTES = JSON.stringify([
@@ -342,6 +342,54 @@ T['Every World view opens when its data has come, the space station included'] =
     const text = await p.locator('.wd-body').innerText();
     if (/Something went wrong/.test(text)) bad.push(`${view} failed`);
     if (view === 'sky' && !/station/i.test(text)) bad.push('Sky says nothing of the space station');
+    await p.context().close();
+  }
+  return bad;
+};
+T['A weather alert leaves the clock and the weather whole on every dashboard'] = async () => {
+  const bad = [];
+  const day = (event) => ({ now: { kind: 'rain', text: 'Heavy rain', temp: 52, hi: 58, lo: 41 }, hours: ['3 PM', '6 PM', '9 PM', '12 AM'].map((t) => ({ t, kind: 'rain', temp: 51 })), alert: { event, severity: 'Severe', ends: new Date(Date.now() + 7.2e6).toISOString() } });
+  for (const [layout, size] of [['wide', [960, 230]], ['two', [960, 440]], ['compact', [720, 210]]]) {
+    for (const style of ['core', 'retro']) {
+      const p = await main({ file: 'dash.html', label: 'dash', size, wait: 700, store: { dashLayout: layout, dashPanels: ['today', 'pc'], style } });
+      for (const event of ['Tornado Watch', 'Severe Thunderstorm Warning']) {
+        await p.evaluate((d) => window.__emit('dash-day', d), day(event));
+        await p.waitForTimeout(200);
+        const cut = await p.evaluate(() => {
+          const alert = document.querySelector('.t-alert'), box = alert.closest('.db-panel').getBoundingClientRect(), top = alert.getBoundingClientRect().top;
+          return [...document.querySelectorAll('.t-time, .t-temp, .t-hours b, .t-alert')].filter((n) => {
+            const r = n.getBoundingClientRect();
+            return r.width && (r.top < box.top || r.bottom > (n === alert ? box.bottom : top) + 1);
+          }).map((n) => n.className || 'an hour');
+        });
+        if (cut.length) bad.push(`${layout}, ${style}, ${event}: ${cut.join(', ')} cut off`);
+      }
+      await p.context().close();
+    }
+  }
+  return bad;
+};
+T['Rain falls in 30 pictures a second at most, snow in 12, and neither unseen'] = async () => {
+  const bad = [];
+  for (const [wx, most] of [['rain', 31], ['snow', 13]]) {
+    const p = await main({ store: { wxPlace: '{"name":"Chicago","lat":41.9,"lon":-87.6}', extras: '{"livingBg":true,"livingWx":true}' }, over: { weather: forecast(0, 0, Date.now() - 3_600_000) } });
+    await p.evaluate((k) => { sessionStorage.setItem('debug', JSON.stringify({ wx: k, all: true })); }, wx);
+    await p.reload();
+    await p.waitForTimeout(1500);
+    const moved = () => p.evaluate(async () => {
+      const el = document.querySelector('.sky-fall');
+      let n = 0;
+      const seen = new MutationObserver(() => { n++; });
+      seen.observe(el, { attributes: true, attributeFilter: ['style'] });
+      await new Promise((r) => { setTimeout(r, 2000); });
+      seen.disconnect();
+      return [n / 2, document.getAnimations().filter((a) => a.playState === 'running').length];
+    });
+    const [n, running] = await moved();
+    if (n < 4 || n > most) bad.push(`${wx} moved ${n} times a second`);
+    if (running) bad.push(`${running} animations redraw the window while there is ${wx}`);
+    await p.evaluate(() => window.__emit('seen', false));
+    if ((await moved())[0] > 0.5) bad.push(`${wx} still falls unseen`);
     await p.context().close();
   }
   return bad;

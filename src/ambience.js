@@ -5,7 +5,8 @@ import { registerExtra, extra } from './extras.js';
 import { skyWeather, weatherCheck, weatherNow, wxOf } from './weather.js';
 import { showAllWeather } from './debug.js';
 import { isGaming } from './launcher.js';
-import { rain, skyTiles } from './sky-tiles.js';
+import { setFalling } from './falling.js';
+import { TILES, rain, skyTiles } from './sky-tiles.js';
 import { addStars, starsUpdate } from './star-field.js';
 import { applySkyLook, skyLook } from './sky-day.js';
 import { skyNightUpdate, skyPlace } from './sky-night.js';
@@ -33,6 +34,7 @@ ambient.insertBefore(sky, ambient.querySelector('.album-light'));
 const railFall = document.createElement('div');
 railFall.className = 'rail-fall';
 railFall.setAttribute('aria-hidden', 'true');
+railFall.innerHTML = '<i></i>';
 app.append(railFall);
 
 // Faint stars behind the Music page and, on a switch, down the sidebar (star-field.js draws them)
@@ -69,6 +71,14 @@ function falling() {
 /** Whether a running game should calm Aster down (Settings › Gaming › While you play › Keep effects during games). */
 export const gameCalm = () => isGaming() && !extra('gameEffects');
 
+// Behind the pages and down the sidebar, each at its own tile's height and pace.
+function fallTogether(railW, wx, railWx) {
+  if (wx || railWx) skyTiles(railW); // the tiles' sizes
+  const of = (name, sway) => ({ ...TILES[name], sway });
+  setFalling(sky.querySelector('.sky-fall'), wx === 'rain' || wx === 'snow' ? wx : '', wx === 'rain' ? { tall: 420, speed: 350 } : of('snow-sky'));
+  setFalling(railFall.firstChild, railWx, of(railWx === 'rain' ? 'rain-rail' : 'snow-rail', railWx === 'snow' ? 5 : 0));
+}
+
 export function ambienceUpdate() {
   const now = new Date();
   app.classList.toggle('gaming', gameCalm());
@@ -94,6 +104,7 @@ export function ambienceUpdate() {
   const railWx = wx === 'rain' || wx === 'snow' ? wx : '';
   railFall.dataset.wx = railWx;
   railFall.hidden = !railWx;
+  fallTogether(railW, on ? sky.dataset.wx : '', railWx);
   railStars.hidden = !extra('railStars') || quiet;
   // The stars, snow and rain are cut to fit the sidebar and the window.
   app.style.setProperty('--rail-w', `${railW}px`);

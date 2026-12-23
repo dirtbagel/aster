@@ -41,8 +41,11 @@ export function rain(w, h, per, lo, hi, slant = 0.22) {
   return svg(w, h, c, "<defs><linearGradient id='r' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#c8d8ff' stop-opacity='0'/><stop offset='.7' stop-color='#d3e0ff' stop-opacity='.75'/><stop offset='1' stop-color='#eaf1ff'/></linearGradient></defs>");
 }
 
+/** Each tile's height and speed (pixels a second), for falling.js. */
+export const TILES = {};
 /** Sets one tile: its picture, size, and a loop time that keeps the same speed (pixels a second) at any size. */
 function setTile(name, url, w, h, speed) {
+  TILES[name] = { tall: h, speed };
   const s = app.style;
   s.setProperty(`--${name}`, url);
   s.setProperty(`--${name}-w`, `${w}px`);

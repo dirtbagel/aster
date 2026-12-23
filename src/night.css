@@ -71,12 +71,12 @@
    it covers by the wind's slant; its own downward slide then runs along the slant. It grows just
    past the edges it would otherwise uncover as it turns (--fall-x and --fall-y, from sky-wx.js).
    Rain switches to upright streaks for this. */
-.sky-tint[data-wind="1"] .sky-fall, .rail-fall[data-wind="1"]::after {
+.sky-tint[data-wind="1"] .sky-fall, .rail-fall[data-wind="1"] > i {
   left: calc(-1 * var(--fall-x, 0px)); right: calc(-1 * var(--fall-x, 0px));
   top: calc(-1 * var(--tile) - var(--fall-y, 0px)); height: calc(100% + var(--tile) + 2 * var(--fall-y, 0px));
   transform-origin: 50% calc(50% + var(--tile) / 2); rotate: var(--fall-rot, 0deg); }
 .sky-tint[data-wind="1"][data-wx="rain"] .sky-fall { background-image: var(--rain-sky-up); }
-.rail-fall[data-wind="1"][data-wx="rain"]::after { background-image: var(--rain-rail-up); }
+.rail-fall[data-wind="1"][data-wx="rain"] > i { background-image: var(--rain-rail-up); }
 
 /* ---------- Storm glow ---------- */
 /* Two soft glows high in the sky, each swelling over about two seconds and fading over

@@ -131,24 +131,10 @@
 .rail-fall { position: fixed; left: 0; top: 0; bottom: 0; width: var(--rail-w, 72px); overflow: hidden; pointer-events: none; z-index: 2; }
 .rail-fall[hidden] { display: none; }
 .rail-fall { -webkit-mask-image: linear-gradient(180deg, #000 55%, transparent 98%); mask-image: linear-gradient(180deg, #000 55%, transparent 98%); }
-.rail-fall::after { content: ''; position: absolute; left: 0; right: 0; top: calc(-1 * var(--tile)); height: calc(100% + var(--tile)); display: none; will-change: transform; }
-.rail-fall[data-wx="snow"]::after { --tile: var(--snow-rail-h); display: block; opacity: 1;
-  background: var(--snow-rail) 0 0 / var(--snow-rail-w) var(--snow-rail-h); animation: rail-snow var(--snow-rail-t) linear infinite; }
-.rail-fall[data-wx="rain"]::after { --tile: var(--rain-rail-h); display: block; opacity: .9; background: var(--rain-rail) 0 0 / var(--rain-rail-w) var(--rain-rail-h); animation: sky-fall var(--rain-rail-t) linear infinite; }
-/* Falling one tile per loop with a gentle side-to-side sway that ends where it starts */
-@keyframes rail-snow {
-  0% { transform: translate(0, 0); }
-  25% { transform: translate(5px, calc(var(--tile) * .25)); }
-  50% { transform: translate(0, calc(var(--tile) * .5)); }
-  75% { transform: translate(-5px, calc(var(--tile) * .75)); }
-  100% { transform: translate(0, var(--tile)); }
-}
-/* These come after the rules above so that they win. Hidden or out of sight: the sidebar's weather pauses too. Animation effects off: rain stops, snow slows. */
-#app:is(.is-hidden, .unseen) .rail-fall::after { animation-play-state: paused; }
-@media (prefers-reduced-motion: reduce) {
-  .rail-fall[data-wx="rain"]::after { animation: none; }
-  .rail-fall[data-wx="snow"]::after { animation: sky-fall calc(var(--snow-rail-t) * 2.1) linear infinite; }
-}
+.rail-fall > i { position: absolute; left: 0; right: 0; top: calc(-1 * var(--tile)); height: calc(100% + var(--tile)); display: none; will-change: transform; }
+.rail-fall[data-wx="snow"] > i { --tile: var(--snow-rail-h); display: block; opacity: 1;
+  background: var(--snow-rail) 0 0 / var(--snow-rail-w) var(--snow-rail-h); }
+.rail-fall[data-wx="rain"] > i { --tile: var(--rain-rail-h); display: block; opacity: .9; background: var(--rain-rail) 0 0 / var(--rain-rail-w) var(--rain-rail-h); }
 
 /* Games without a tall cover: a wide picture sits centred on a blurred copy of itself */
 .lg-cover.is-wide { position: relative; }

@@ -96,13 +96,16 @@
 .t-wx { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .wx-pict { flex: none; display: block; }
 .t-temp { display: block; font-size: 46px; margin-bottom: 5px; }
-.t-hours { display: flex; gap: 16px; padding-left: 20px; border-left: 1px solid rgb(var(--w) / .1); }
+.t-hours { display: flex; gap: 13px; padding-left: 15px; border-left: 1px solid rgb(var(--w) / .1); }
 .t-hours > div { display: flex; flex-direction: column; align-items: center; gap: 7px; font-size: 12.5px; color: rgb(var(--w) / .72); white-space: nowrap; }
 .t-hours b { font-size: 17px; font-weight: 600; color: rgb(var(--w)); }
 .t-off { display: flex; align-items: center; gap: 9px; font-size: 14px; color: rgb(var(--w) / .78); }
 .t-off i { flex: none; width: 7px; height: 7px; border-radius: 50%; background: #f2a33a; }
 .t-alert { flex: none; display: flex; align-items: center; gap: 8px; margin: 8px -10px -6px; padding: 8px 12px; border-radius: 10px; font-size: 13.5px; background: rgba(240,140,50,.24); color: #ffd9b5; white-space: nowrap; }
 .t-alert svg { flex: none; }
+.t-alert b { max-width: calc(100% - 23px); overflow: hidden; text-overflow: ellipsis; }
+/* The end time shows only when it fits: it wraps to a line that is out of sight */
+@container panel (min-width: 210.1px) { .t-alert { flex-wrap: wrap; row-gap: 12px; height: 34px; overflow: hidden; line-height: 18px; } }
 .t-alert:is(.sev-extreme, .sev-severe) { background: rgba(255,90,80,.24); color: #ffc4bd; }
 .t-alert.sev-minor { background: rgb(var(--w) / .1); color: rgb(var(--w) / .86); }
 
@@ -182,10 +185,15 @@
   .p-t b { display: block; }
   .p-foot { margin-top: 6px; padding-top: 8px; }
 }
+/* A short panel with an alert: the alert takes the next hours' place */
+@container panel (max-height: 240px) and (max-width: 470px) {
+  .t-main:has(+ .t-alert) .t-hours { display: none; }
+}
 /* The narrowest places */
 @container panel (max-width: 210px) {
   .t-hours, .t-wx .t-text, .s-end, .p-foot, .t-alert span { display: none; }
   .t-alert { white-space: normal; font-size: 12.5px; line-height: 1.25; padding: 6px 10px; }
+  .t-alert b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
   .t-main:has(+ .t-alert) .t-clock .t-sub { display: none; }
   .p-dials { gap: 6px 4px; }
   .p-d { flex-direction: column; gap: 3px; }

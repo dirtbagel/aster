@@ -1,5 +1,5 @@
 // The twelve bugs fixed in 1.9.1 (check-fixes.mjs).
-import { main, setting, SONG } from './harness.mjs';
+import { forecast, main, setting, SONG } from './harness.mjs';
 
 const booted = (p) => p.evaluate(() => document.querySelectorAll('.rail-item.on').length > 0 && document.getElementById('app').className.includes('page-'));
 const T = {};
@@ -249,20 +249,6 @@ T['Wake-up'] = async () => {
   if ((await plays()) !== 2) bad.push('second time that day: ' + (await plays()));
   return bad.concat(p.errs);
 };
-const forecast = (mm, chance) => ({
-  properties: {
-    timeseries: Array.from({ length: 60 }, (_, i) => ({
-      time: new Date(Date.UTC(2026, 11, 22, 6 + i)).toISOString(),
-      data: {
-        instant: { details: { air_temperature: 8, relative_humidity: 90, wind_speed: 3 } },
-        next_1_hours: {
-          summary: { symbol_code: 'heavyrain' },
-          details: { precipitation_amount: mm, ...(chance == null ? {} : { probability_of_precipitation: chance }) },
-        },
-      },
-    })),
-  },
-});
 T['Rain in the forecast'] = async () => {
   const bad = [];
   for (const [mm, ch, want] of [

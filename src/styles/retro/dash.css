@@ -64,7 +64,7 @@
 .st-retro .t-wx .wx-pict { width: 50px; height: 50px; }
 .st-retro.dark .wx-pict { filter: none; }
 .st-retro.light .wx-pict { filter: grayscale(1) brightness(.42) contrast(1.25) !important; }
-.st-retro .t-hours { gap: 11px; padding-left: 14px; border-color: rgb(var(--lcdw) / .22); }
+.st-retro .t-hours { gap: 9px; padding-left: 12px; border-color: rgb(var(--lcdw) / .22); }
 .st-retro .t-hours b { font: 400 20px var(--f-dots); letter-spacing: 0; color: var(--lcdink); }
 .st-retro .t-off { font-size: 13px; color: var(--lcdink2); }
 .st-retro .t-off i { background: var(--lcdink); }

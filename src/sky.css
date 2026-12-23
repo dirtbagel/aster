@@ -128,18 +128,11 @@
 .sky-tint[data-wx="grey"]::after { content: ''; position: absolute; inset: 0; background: rgba(120,128,140,.10); }
 .page-music .sky-tint { opacity: .55; }
 /* Rain or snow: one tall layer of random streaks or flakes that slides down exactly
-   one tile and repeats (only a transform changes, nothing is repainted) */
+   one tile and repeats (only a transform changes, nothing is repainted): moved by falling.js,
+   or on the phone page by phone.css */
 .sky-fall { position: absolute; left: 0; right: 0; top: calc(-1 * var(--tile)); height: calc(100% + var(--tile)); display: none; will-change: transform; }
-.sky-tint[data-wx="rain"] .sky-fall { --tile: 420px; display: block; opacity: .8; background: var(--rain-sky) 0 0 / 420px 420px; animation: sky-fall 1.2s linear infinite; }
-.sky-tint[data-wx="snow"] .sky-fall { --tile: var(--snow-sky-h); display: block; opacity: .6; background: var(--snow-sky) 0 0 / var(--snow-sky-w) var(--snow-sky-h); animation: sky-fall var(--snow-sky-t) steps(var(--snow-sky-n)) infinite; }
-@keyframes sky-fall { from { transform: translateY(0); } to { transform: translateY(var(--tile)); } }
-/* Hidden, or out of sight (covered, locked, displays off: the "unseen" class from main.js): paused. */
-#app:is(.is-hidden, .unseen) .sky-fall { animation-play-state: paused; }
-/* With Windows animation effects off, rain stops and snow falls slower. */
-@media (prefers-reduced-motion: reduce) {
-  .sky-tint[data-wx="rain"] .sky-fall { animation: none; }
-  .sky-tint[data-wx="snow"] .sky-fall { animation-duration: calc(var(--snow-sky-t) * 2); }
-}
+.sky-tint[data-wx="rain"] .sky-fall { --tile: 420px; display: block; opacity: .8; background: var(--rain-sky) 0 0 / 420px 420px; }
+.sky-tint[data-wx="snow"] .sky-fall { --tile: var(--snow-sky-h); display: block; opacity: .6; background: var(--snow-sky) 0 0 / var(--snow-sky-w) var(--snow-sky-h); }
 
 /* ---- Faint stars on the Music page ----
    One canvas (star-field.js), fading out toward the album light. Off the Music page it leaves the

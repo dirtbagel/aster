@@ -87,6 +87,22 @@ export async function setting(p, topic) {
   await p.locator(`.set-pane[data-path="${topic}"]`).waitFor();
 }
 
+/** MET Norway's answer: 60 hours from `from`, each with `mm` of rain at `chance` percent. */
+export const forecast = (mm, chance, from = Date.UTC(2026, 11, 22, 6)) => ({
+  properties: {
+    timeseries: Array.from({ length: 60 }, (_, i) => ({
+      time: new Date(from + i * 3_600_000).toISOString(),
+      data: {
+        instant: { details: { air_temperature: 8, relative_humidity: 90, wind_speed: 3 } },
+        next_1_hours: {
+          summary: { symbol_code: 'heavyrain' },
+          details: { precipitation_amount: mm, ...(chance == null ? {} : { probability_of_precipitation: chance }) },
+        },
+      },
+    })),
+  },
+});
+
 /** Runs checks a few at a time and says how each went. True when all passed. */
 export async function run(checks, only) {
   const jobs = Object.entries(checks).filter(([k]) => !only || k.includes(only));

@@ -98,7 +98,6 @@
 /* The stars, snow and rain drawn over the sidebar go with it (and stop moving
    once gone), unless Settings › Music › Page layout › Hide the sidebar too is off. */
 #app.page-music.lay-room.room-still:not(.room-keep-rail) :is(.rail, .rail-stars, .rail-fall) { opacity: 0; }
-#app.page-music.lay-room.room-still:not(.room-keep-rail) .rail-fall::after { animation-play-state: paused; }
 #app.page-music.lay-room.room-still .panel:has(:focus-visible) :is(.seek-wrap, .controls, .volume, .track-actions),
 #app.page-music.lay-room.room-still .rail:has(:focus-visible) { opacity: 1; }
 #app.page-music.lay-room.room-still:has(.rail :focus-visible) :is(.rail-stars, .rail-fall) { opacity: 1; }
