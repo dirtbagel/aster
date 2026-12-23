@@ -119,7 +119,8 @@ function fetchPicture(url, small) {
   const key = small ? `s:${url}` : url;
   if (small && thumbs.has(url)) return Promise.resolve(thumbs.get(url));
   if (images.has(key)) return images.get(key);
-  let p = images.get(url) ?? invoke('news_image', { url }).catch(() => null);
+  // Some feeds give a blank picture, one pixel wide, only to count readers. No real one is that short.
+  let p = images.get(url) ?? invoke('news_image', { url }).then((d) => (d?.length > 400 ? d : null)).catch(() => null);
   if (!images.has(url)) {
     images.set(url, p);
     // Keep memory bounded: forget the oldest pictures beyond 60.
