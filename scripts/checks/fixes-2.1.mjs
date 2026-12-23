@@ -331,4 +331,19 @@ T['Retromorphism draws nothing while paused, stars included'] = async () => {
   }
   return bad;
 };
+T['Every World view opens when its data has come, the space station included'] = async () => {
+  const bad = [];
+  const TLE = 'ISS (ZARYA)\n1 25544U 98067A   26356.50000000  .00016717  00000-0  10270-3 0  9005\n2 25544  51.6400 208.9163 0006317  69.9862  25.2906 15.49560000 10009';
+  const place = { wxPlace: JSON.stringify({ name: 'Chicago', lat: 41.9, lon: -87.6 }) };
+  for (const [view, data] of [['sky', TLE], ['earth', { features: [{ properties: { mag: 5.1, place: 'Off a coast', time: Date.now() }, geometry: { coordinates: [10, 10, 5] } }] }], ['launches', { results: [] }], ['overhead', { ac: [] }]]) {
+    const p = await main({ store: { ...place, page: 'world', worldView: view }, over: { world_get: data }, clock: null });
+    await p.locator(`.wd-seg [data-view="${view}"]`).click();
+    await p.waitForTimeout(900);
+    const text = await p.locator('.wd-body').innerText();
+    if (/Something went wrong/.test(text)) bad.push(`${view} failed`);
+    if (view === 'sky' && !/station/i.test(text)) bad.push('Sky says nothing of the space station');
+    await p.context().close();
+  }
+  return bad;
+};
 export default T;

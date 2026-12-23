@@ -64,7 +64,7 @@ async function renderSky() {
   const tomorrow = SunCalc.getTimes(new Date(now.getTime() + 86_400_000), lat, lon);
   const mt = SunCalc.getMoonTimes(now, lat, lon);
   const iss = await get('iss');
-  const pass = iss.data ? issPass(iss.data, lat, lon) : null;
+  const pass = iss.data ? await issPass(iss.data, lat, lon) : null;
   if (view !== 'sky') return;
   const dark = sun.altitude < -6 * Math.PI / 180;
   const parts = [];
