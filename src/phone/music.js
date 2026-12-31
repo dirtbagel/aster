@@ -14,7 +14,7 @@ const mmss = (ms) => { const s = Math.max(0, Math.round(ms / 1000)); return `${M
 let el = null;
 let tick = 0;
 let stopViz = null;
-let dragging = false, volBusy = 0, lastQueueKey = '';
+let dragging = false, volBusy = 0, volAt = 0, lastQueueKey = '';
 
 /** Runs a command, telling the person in plain words if it didn't work. */
 export function run(name, args) {
@@ -63,6 +63,7 @@ function build(box) {
   });
   el.vol.addEventListener('input', () => {
     setText(el.volPct, `${el.vol.value}%`);
+    volAt = Date.now();
     clearTimeout(volBusy);
     // One change every so often while the finger moves, and the last one when it stops.
     volBusy = setTimeout(() => { volBusy = 0; run('volume-set', { level: Number(el.vol.value) }); }, 120);
@@ -113,7 +114,8 @@ function render(s) {
   const v = s?.volume;
   el.mute.innerHTML = icon(v?.muted ? 'mute' : 'vol', 20);
   el.mute.setAttribute('aria-label', v?.muted ? 'Unmute' : 'Mute');
-  if (!volBusy && document.activeElement !== el.vol) {
+  // Yours wins while you move it. (Not for as long as it has focus: it keeps that once touched.)
+  if (!volBusy && Date.now() - volAt > 1500) {
     el.vol.value = String(v?.level ?? 0);
     setText(el.volPct, v && v.available !== false ? `${v.level}%` : '–');
   }

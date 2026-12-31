@@ -6,6 +6,18 @@
 
 <p align="center">A now-playing window for your second screen, wrapped in light from the album art.</p>
 
+> [!NOTE]
+> **Aster is feature complete and in maintenance mode.**
+>
+> The feature set is finished, and I intend to leave it as it is. Aster still gets security
+> updates, bug fixes and general maintenance, but these arrive **eventually, not immediately**.
+>
+> No new features are planned. One *could* be added if enough people ask for the same thing, so
+> you're welcome to [request a feature](https://github.com/dirtbagel/aster/issues/new?template=feature.yml)
+> or add a 👍 to [one already there](https://github.com/dirtbagel/aster/issues?q=is%3Aissue%20label%3Aenhancement%20sort%3Areactions-%2B1-desc).
+> Found a bug? [Report it](https://github.com/dirtbagel/aster/issues/new?template=bug.yml).
+> Found a security problem? Please [report it privately](SECURITY.md).
+
 Aster is a compact, always-available player window. The background takes its colours
 from the current album art, under frosted-glass controls, and a visualizer glows around
 the art in time with the music.
@@ -151,7 +163,7 @@ adds it to one of your playlists (your own and collaborative ones).
 It uses Authorization Code with PKCE (no client secret) with playback-state,
 library and playlist scopes. Accounts connected before like/playlist support are
 asked to approve the extra access once, the first time either button is used. Tokens are kept in
-`%APPDATA%\Aster-player\spotify.json`; "Disconnect Spotify account" in the
+`%APPDATA%\Aster-player\spotify.json`, encrypted by Windows for your account (since 2.3.1); "Disconnect Spotify account" in the
 Settings page deletes them. The queue refreshes on each track change and every 30 s.
 Other apps show "Not available".
 

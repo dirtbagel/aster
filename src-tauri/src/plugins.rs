@@ -158,7 +158,7 @@ fn save_enabled(app: &AppHandle, enabled: Vec<String>) -> Result<(), String> {
         fs::create_dir_all(d).map_err(|_| "Couldn't save the plugin list".to_string())?;
     }
     let bytes = serde_json::to_vec(&State { enabled }).map_err(|e| e.to_string())?;
-    fs::write(p, bytes).map_err(|_| "Couldn't save the plugin list".to_string())
+    crate::safe::write(&p, &bytes).map_err(|_| "Couldn't save the plugin list".to_string())
 }
 
 // ---- manifest -----------------------------------------------------------
@@ -361,6 +361,10 @@ fn copy_dir(src: &Path, dst: &Path, files: &mut usize, bytes: &mut u64) -> Resul
         }
         let to = dst.join(e.file_name());
         if t.is_dir() {
+            *files += 1;
+            if *files > MAX_FILES {
+                return Err("This plugin is too big (over 500 files or 20 MB)".into());
+            }
             copy_dir(&e.path(), &to, files, bytes)?;
         } else if t.is_file() {
             *files += 1;
@@ -394,13 +398,14 @@ fn unzip_to(z: &mut zip::ZipArchive<fs::File>, prefix: &str, dst: &Path) -> Resu
             continue;
         }
         let out = dst.join(rel);
-        if f.is_dir() {
-            fs::create_dir_all(&out).map_err(|_| "Couldn't unpack the plugin".to_string())?;
-            continue;
-        }
+        // Folders count too: a zip of nothing but folders could otherwise fill the disk.
         files += 1;
         if files > MAX_FILES {
             return Err("This plugin is too big (over 500 files or 20 MB)".into());
+        }
+        if f.is_dir() {
+            fs::create_dir_all(&out).map_err(|_| "Couldn't unpack the plugin".to_string())?;
+            continue;
         }
         if let Some(d) = out.parent() {
             fs::create_dir_all(d).map_err(|_| "Couldn't unpack the plugin".to_string())?;
@@ -504,14 +509,28 @@ fn import_into(
             exists: true,
         });
     }
-    if dest.exists() {
-        fs::remove_dir_all(&dest).map_err(|_| "Couldn't replace the old copy".to_string())?;
-    }
-    fs::rename(tmp, &dest).map_err(|_| "Couldn't install the plugin".to_string())?;
-    // New or replaced, it starts off until the person turns it on.
+    // New or replaced, it starts off until the person turns it on. Switched off first, so new
+    // code can never run on the old copy's switch.
     let mut list = load_enabled(app);
     list.retain(|x| x != &manifest.id);
     save_enabled(app, list)?;
+    // The old copy steps aside, and comes back if the new one can't take its place.
+    let mut aside = tmp.as_os_str().to_owned();
+    aside.push("-old");
+    let aside = PathBuf::from(aside);
+    let had = dest.exists();
+    if had {
+        fs::rename(&dest, &aside).map_err(|_| "Couldn't replace the old copy".to_string())?;
+    }
+    if fs::rename(tmp, &dest).is_err() {
+        if had {
+            let _ = fs::rename(&aside, &dest);
+        }
+        return Err("Couldn't install the plugin".into());
+    }
+    if had {
+        let _ = fs::remove_dir_all(&aside);
+    }
     Ok(ImportResult {
         id: manifest.id,
         name: manifest.name,
@@ -606,13 +625,16 @@ pub async fn plugin_fetch(app: AppHandle, id: String, url: String) -> Result<Fet
         q.push_back(now);
     }
     // Redirects would slip past the host list, so none are followed.
-    static NO_REDIRECT: OnceLock<reqwest::Client> = OnceLock::new();
-    let client = NO_REDIRECT.get_or_init(|| {
-        crate::net::builder(Duration::from_secs(10))
-            .redirect(reqwest::redirect::Policy::none())
-            .build()
-            .unwrap_or_default()
-    });
+    static NO_REDIRECT: OnceLock<Option<reqwest::Client>> = OnceLock::new();
+    let client = NO_REDIRECT
+        .get_or_init(|| {
+            crate::net::outside(Duration::from_secs(10))
+                .redirect(reqwest::redirect::Policy::none())
+                .build()
+                .ok()
+        })
+        .as_ref()
+        .ok_or("Couldn't reach the service")?;
     let mut r = client.get(u).polite().await?;
     let status = r.status().as_u16();
     let content_type = r
@@ -678,7 +700,7 @@ pub fn plugin_storage_set(app: AppHandle, id: String, value: Value) -> Result<()
     if let Some(d) = p.parent() {
         fs::create_dir_all(d).map_err(|_| "Couldn't save".to_string())?;
     }
-    fs::write(p, bytes).map_err(|_| "Couldn't save".to_string())
+    crate::safe::write(&p, &bytes).map_err(|_| "Couldn't save".to_string())
 }
 
 // ---- card files (asterplugin://) ------------------------------------------

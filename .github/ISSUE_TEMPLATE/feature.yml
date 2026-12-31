@@ -1,0 +1,19 @@
+name: Request a feature
+description: None are planned, but one could be added if enough people ask for it.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Aster's feature set is complete and no new features are planned. One *could* be added if enough people ask for the same thing.
+        **[Look for it first](https://github.com/dirtbagel/aster/issues?q=is%3Aissue%20label%3Aenhancement%20sort%3Areactions-%2B1-desc)**: if it's already there, add a 👍 to it instead. That is how requests are counted.
+  - type: textarea
+    id: what
+    attributes:
+      label: What would you like Aster to do?
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: What would you use it for?

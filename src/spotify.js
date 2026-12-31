@@ -38,7 +38,7 @@ function spotifyFailed(e) {
   if (why !== 'not_connected') return toast(why);
   setSpotifyState({ ...spotify, connected: false, needsReconnect: false });
   queue = null;
-  current = null;
+  forgetAccount();
   renderQueue();
   renderTrackActions();
   redrawSettings();
@@ -68,7 +68,7 @@ export async function loadQueue() {
     } else {
       queueFails++;
       queueError = String(qr.reason);
-      if (queueError === 'not_connected') { setSpotifyState({ ...spotify, connected: false, needsReconnect: false }); queue = null; current = null; }
+      if (queueError === 'not_connected') { setSpotifyState({ ...spotify, connected: false, needsReconnect: false }); queue = null; forgetAccount(); }
       soon = true;
     }
     if (cr.status === 'fulfilled') {
@@ -278,6 +278,8 @@ el.like.onclick = () => toggleLike();
 
 let playlists = null;
 let playlistsAt = 0;
+// Another account may be connected next: it has its own playlists and likes.
+function forgetAccount() { current = null; playlists = null; closePlaylists(); }
 
 function renderPlaylists() {
   const q = el.plFilter.value.trim().toLowerCase();
@@ -437,6 +439,7 @@ export async function disconnectSpotify() {
     setSpotifyState(await invoke('spotify_status'));
   } catch (e) { toast(String(e)); return; }
   queue = null;
+  forgetAccount();
   renderQueue();
   renderTrackActions();
   redrawSettings();

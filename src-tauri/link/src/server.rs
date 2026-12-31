@@ -17,15 +17,13 @@ use tokio_tungstenite::tungstenite::Message;
 use tokio_tungstenite::WebSocketStream;
 
 use crate::http;
-use crate::hub::{err, Hub, Out, OUT_QUEUE};
+use crate::hub::{err, Hub, Opening, Out, OUT_QUEUE};
 use crate::peers;
 use crate::proto::IDLE_SECS;
 
 /// The ports tried in turn. The firewall rule Aster adds covers this range only.
 pub const FIRST_PORT: u16 = 39230;
 pub const LAST_PORT: u16 = 39239;
-/// At most this many connections (phones, and pages loading) at once.
-const MAX_CONNS: usize = 8;
 const HEAD_MAX: usize = 8 * 1024;
 const HEAD_WAIT: Duration = Duration::from_secs(5);
 const MSG_MAX: usize = 256 * 1024;
@@ -78,14 +76,10 @@ pub async fn serve(hub: Hub, listener: TcpListener, root: Arc<PathBuf>) {
         if !peers::allowed(addr.ip()) {
             continue; // dropped unread: not from the home network
         }
-        {
-            let mut i = hub.lock();
-            if i.phones.len() + i.opening >= MAX_CONNS {
-                continue;
-            }
-            i.opening += 1;
-        }
-        tokio::spawn(connection(hub.clone(), sock, addr, root.clone()));
+        let Some(place) = hub.open(addr.ip()) else {
+            continue;
+        };
+        tokio::spawn(connection(hub.clone(), place, sock, addr, root.clone()));
     }
 }
 
@@ -107,19 +101,23 @@ async fn read_head(sock: &mut TcpStream) -> Option<(Vec<u8>, usize)> {
     }
 }
 
-async fn connection(hub: Hub, mut sock: TcpStream, addr: SocketAddr, root: Arc<PathBuf>) {
+async fn connection(
+    hub: Hub,
+    place: Opening,
+    mut sock: TcpStream,
+    addr: SocketAddr,
+    root: Arc<PathBuf>,
+) {
     let head = tokio::time::timeout(HEAD_WAIT, read_head(&mut sock)).await;
     let parsed = match head {
         Ok(Some((buf, end))) => http::parse(&buf[..end]).map(|h| (h, buf[end..].to_vec())),
         _ => None,
     };
     let Some((h, rest)) = parsed else {
-        hub.lock().opening -= 1;
         return;
     };
     if h.path == crate::proto::WS_PATH {
         if !http::upgrade_ok(&h) {
-            hub.lock().opening -= 1;
             let _ = sock
                 .write_all(&http::plain("403 Forbidden", "Not allowed"))
                 .await;
@@ -128,17 +126,15 @@ async fn connection(hub: Hub, mut sock: TcpStream, addr: SocketAddr, root: Arc<P
         let key = derive_accept_key(h.header("sec-websocket-key").unwrap_or("").as_bytes());
         let ok = format!("HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: {key}\r\n\r\n");
         if sock.write_all(ok.as_bytes()).await.is_err() {
-            hub.lock().opening -= 1;
             return;
         }
         let cfg = WebSocketConfig::default()
             .max_message_size(Some(MSG_MAX))
             .max_frame_size(Some(MSG_MAX));
         let ws = WebSocketStream::from_partially_read(sock, rest, Role::Server, Some(cfg)).await;
-        phone(hub, ws, addr.ip()).await;
+        phone(hub, place, ws, addr.ip()).await;
         return;
     }
-    hub.lock().opening -= 1;
     let reply = page(&h, &root).await;
     let _ = tokio::time::timeout(SEND_WAIT, sock.write_all(&reply)).await;
     let _ = sock.shutdown().await;
@@ -185,14 +181,11 @@ where
     )
 }
 
-async fn phone(hub: Hub, ws: WebSocketStream<TcpStream>, ip: IpAddr) {
+async fn phone(hub: Hub, place: Opening, ws: WebSocketStream<TcpStream>, ip: IpAddr) {
     let (mut sink, mut stream) = ws.split();
     let (tx, mut rx) = mpsc::channel::<Out>(OUT_QUEUE);
-    let conn = {
-        let c = hub.add_phone(ip, tx);
-        hub.lock().opening -= 1;
-        c
-    };
+    let conn = hub.add_phone(ip, tx);
+    drop(place); // it counts among the phones now
     let mut window = Instant::now();
     let mut count = 0u32;
     let idle = Duration::from_secs(IDLE_SECS);

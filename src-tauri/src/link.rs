@@ -171,7 +171,7 @@ fn read<T: for<'de> Deserialize<'de> + Default>(app: &AppHandle, file: &str) -> 
 
 pub fn write<T: Serialize>(app: &AppHandle, file: &str, v: &T) {
     if let (Some(d), Ok(b)) = (config_dir(app), serde_json::to_vec_pretty(v)) {
-        let _ = std::fs::write(d.join(file), b);
+        let _ = crate::safe::write(&d.join(file), &b);
     }
 }
 

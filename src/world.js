@@ -235,7 +235,7 @@ async function renderOverhead() {
   // alt_baro (feet, or "ground"), gs (knots), track (degrees).
   const planes = (p.data?.ac ?? p.data?.aircraft ?? [])
     .filter((a) => typeof a.lat === 'number' && typeof a.lon === 'number' && a.alt_baro !== 'ground')
-    .map((a) => ({ call: (a.flight ?? '').trim() || a.r || a.hex, from: [a.desc ?? a.t, a.flight && a.r].filter(Boolean).join(' · '), lon: a.lon, lat: a.lat, ft: typeof a.alt_baro === 'number' ? Math.round(a.alt_baro) : null, mph: typeof a.gs === 'number' ? Math.round(a.gs * 1.151) : null, track: a.track ?? a.true_heading ?? 0, d: km(lat, lon, a.lat, a.lon) }))
+    .map((a) => ({ call: (a.flight ?? '').trim() || a.r || a.hex, from: [a.desc ?? a.t, a.flight && a.r].filter(Boolean).join(' · '), lon: a.lon, lat: a.lat, ft: typeof a.alt_baro === 'number' ? Math.round(a.alt_baro) : null, mph: typeof a.gs === 'number' ? Math.round(a.gs * 1.151) : null, track: Number(a.track ?? a.true_heading) || 0, d: km(lat, lon, a.lat, a.lon) }))
     .filter((s) => s.d <= 100)
     .sort((a, b) => a.d - b.d);
   const R = 110; // drawing radius for 100 km

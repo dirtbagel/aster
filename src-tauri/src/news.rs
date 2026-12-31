@@ -7,7 +7,6 @@
 //!   feed fetched here actually listed.
 
 use crate::net::Polite;
-use base64::Engine;
 use serde::Serialize;
 use std::collections::HashMap;
 use std::sync::{Mutex, OnceLock};
@@ -225,29 +224,13 @@ pub async fn news_image(url: String) -> Option<String> {
     if !web(&url) {
         return None;
     }
-    let r = crate::net::http().get(&url).polite().await.ok()?;
-    let kind = r
-        .headers()
-        .get(reqwest::header::CONTENT_TYPE)?
-        .to_str()
-        .ok()?
-        .split(';')
-        .next()?
-        .trim()
-        .to_string();
-    if !kind.starts_with("image/") || kind.contains("svg") || !r.status().is_success() {
-        return None;
-    }
-    // Skip big pictures before downloading them, when the server says their size.
-    if r.content_length().is_some_and(|n| n > 3 * 1024 * 1024) {
-        return None;
-    }
-    let bytes = r.bytes().await.ok()?;
-    if bytes.len() > 3 * 1024 * 1024 {
-        return None;
-    }
-    let b64 = base64::engine::general_purpose::STANDARD.encode(&bytes);
-    Some(format!("data:{kind};base64,{b64}"))
+    static C: OnceLock<Option<reqwest::Client>> = OnceLock::new();
+    let client = C
+        .get_or_init(|| crate::net::outside(Duration::from_secs(10)).build().ok())
+        .as_ref()?;
+    crate::net::picture(client, &url, 3 * 1024 * 1024)
+        .await
+        .ok()
 }
 
 #[tauri::command]

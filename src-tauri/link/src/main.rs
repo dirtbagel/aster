@@ -26,6 +26,11 @@ mod ticket;
 #[path = "../../loopback_check.rs"]
 mod loopback_check;
 
+// The main app's safety helpers, tested here for the same reason.
+#[cfg(test)]
+#[path = "../../src/safe.rs"]
+mod safe;
+
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::{Instant, SystemTime, UNIX_EPOCH};

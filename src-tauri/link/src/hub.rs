@@ -41,8 +41,8 @@ pub struct Inner {
     pub gate: Gate,
     pub devices: Vec<Device>,
     pub phones: HashMap<u64, Phone>,
-    /// Connections still being set up; they count towards the limit.
-    pub opening: usize,
+    /// Connections still being set up, by address; they count towards the limits.
+    opening: HashMap<IpAddr, usize>,
     next_conn: u64,
     /// Latest status, cover and look, by message type, ready to send.
     cache: HashMap<String, String>,
@@ -52,6 +52,29 @@ pub struct Inner {
     next_req: u64,
     wanted: HashMap<String, usize>,
     pub version: String,
+}
+
+/// Connections that haven't signed in (pages loading, phones opening the link), from one
+/// address and in all. A browser opens up to six at once for a page.
+const WAITING_EACH: usize = 12;
+const WAITING_ALL: usize = 48;
+
+/// A connection being set up: its place is free again when this goes.
+pub struct Opening {
+    hub: Hub,
+    ip: IpAddr,
+}
+
+impl Drop for Opening {
+    fn drop(&mut self) {
+        let mut i = self.hub.lock();
+        if let Some(n) = i.opening.get_mut(&self.ip) {
+            *n -= 1;
+            if *n == 0 {
+                i.opening.remove(&self.ip);
+            }
+        }
+    }
 }
 
 #[derive(Clone)]
@@ -79,6 +102,35 @@ impl Hub {
     /// Sends one message to Aster.
     pub fn tell(&self, v: Value) {
         let _ = self.aster.send(v.to_string());
+    }
+
+    /// Lets a new connection in, unless too many are already waiting to sign in: from this
+    /// address, or from all of them. Phones that have signed in don't count, so nothing
+    /// else on the network can use up their places.
+    pub fn open(&self, ip: IpAddr) -> Option<Opening> {
+        let mut i = self.lock();
+        let waiting = |only: Option<IpAddr>| {
+            let is = |a: &IpAddr| only.is_none_or(|o| o == *a);
+            let opening: usize = i
+                .opening
+                .iter()
+                .filter(|(a, _)| is(a))
+                .map(|(_, n)| n)
+                .sum();
+            let quiet = i
+                .phones
+                .values()
+                .filter(|p| p.device.is_none() && is(&p.ip));
+            opening + quiet.count()
+        };
+        if waiting(Some(ip)) >= WAITING_EACH || waiting(None) >= WAITING_ALL {
+            return None;
+        }
+        *i.opening.entry(ip).or_default() += 1;
+        Some(Opening {
+            hub: self.clone(),
+            ip,
+        })
     }
 
     pub fn add_phone(&self, ip: IpAddr, tx: mpsc::Sender<Out>) -> u64 {
@@ -574,6 +626,37 @@ mod tests {
         assert!(!closed(&mut second));
         hub.on_aster(r#"{"t":"stop","why":"pause"}"#, now);
         assert_eq!(texts(&mut third).last().unwrap()["reason"], "pause");
+    }
+
+    #[test]
+    fn a_silent_device_cannot_keep_phones_out() {
+        let (tx, _aster) = mpsc::unbounded_channel();
+        let hub = Hub::new(tx);
+        let quiet: IpAddr = "192.168.1.66".parse().unwrap();
+        let mine: IpAddr = "192.168.1.20".parse().unwrap();
+        // It opens as many as it is let, and never signs in.
+        let mut held = Vec::new();
+        while let Some(o) = hub.open(quiet) {
+            let (tx, rx) = mpsc::channel(4);
+            held.push((hub.add_phone(quiet, tx), rx));
+            drop(o);
+        }
+        assert_eq!(held.len(), WAITING_EACH);
+        assert!(hub.open(mine).is_some(), "another address still gets in");
+        // Phones that have signed in take none of these places.
+        for (c, _) in &held {
+            hub.lock().phones.get_mut(c).unwrap().device = Some("d".into());
+        }
+        assert!(hub.open(quiet).is_some());
+        assert!(
+            hub.lock().opening.is_empty(),
+            "a place let go is free again"
+        );
+        // Many addresses together have a limit too.
+        let all: Vec<_> = (0..=255u8)
+            .filter_map(|n| hub.open(IpAddr::from([192, 168, 2, n])))
+            .collect();
+        assert_eq!(all.len(), WAITING_ALL);
     }
 
     fn closed(rx: &mut mpsc::Receiver<Out>) -> bool {

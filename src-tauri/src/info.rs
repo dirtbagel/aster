@@ -13,7 +13,6 @@
 
 use crate::net::Polite;
 use crate::net::{clean_title, http};
-use base64::Engine;
 use kept::Kept;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -180,8 +179,7 @@ async fn features(spotify_id: &str) -> Result<(Option<Features>, Option<String>)
     if !r.status().is_success() {
         return Err(format!("ReccoBeats said {}", r.status().as_u16()));
     }
-    let v: Value = r
-        .json()
+    let v = crate::net::json(r)
         .await
         .map_err(|_| "The song details service sent something Aster couldn't read".to_string())?;
     let Some(f) = v["content"].get(0) else {
@@ -231,7 +229,7 @@ async fn mb_get(path: &str) -> Result<Value, String> {
     if !r.status().is_success() {
         return Err(format!("MusicBrainz said {}", r.status().as_u16()));
     }
-    r.json()
+    crate::net::json(r)
         .await
         .map_err(|_| "MusicBrainz sent something Aster couldn't read".to_string())
 }
@@ -524,22 +522,22 @@ pub async fn cover_art(
                     r.status().as_u16()
                 ));
             }
-            let mime = r
+            let said = r
                 .headers()
                 .get(reqwest::header::CONTENT_TYPE)
                 .and_then(|v| v.to_str().ok())
-                .filter(|m| m.starts_with("image/"))
-                .unwrap_or("image/jpeg")
-                .to_string();
-            let bytes = r
-                .bytes()
-                .await
-                .map_err(|_| "The cover download was cut off".to_string())?;
-            if bytes.is_empty() || bytes.len() > 6_000_000 {
+                .unwrap_or_default()
+                .to_ascii_lowercase();
+            if r.content_length().is_some_and(|n| n > MAX_COVER as u64) {
                 continue 'groups;
             }
-            let b64 = base64::engine::general_purpose::STANDARD.encode(&bytes);
-            found = Some(format!("data:{mime};base64,{b64}"));
+            let bytes = crate::net::body(r, MAX_COVER)
+                .await
+                .map_err(|_| "The cover download was cut off".to_string())?;
+            let Some(url) = crate::net::picture_url(&bytes, &said) else {
+                continue 'groups;
+            };
+            found = Some(url);
             break 'groups;
         }
     }
@@ -550,3 +548,6 @@ pub async fn cover_art(
     cache.push((key, found.clone()));
     Ok(found)
 }
+
+/// The biggest cover Aster takes.
+const MAX_COVER: usize = 6_000_000;

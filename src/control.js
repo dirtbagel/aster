@@ -159,7 +159,7 @@ export function controlGroup(group, again) {
     for (const p of paired) {
       if (asking?.id === p.id) {
         const q = mk('div', 'choice-row set-action');
-        q.append(mk('span', 'set-lab', { label: `Remove ${p.name}? It will need pairing again.` }));
+        q.append(mk('span', 'set-lab', `Remove ${p.name}? It will need pairing again.`));
         const t = mk('span', 'pl-btns');
         t.append(btn('Remove', async () => { asking = null; await invoke('control_remove', { id: p.id }).catch((e) => toast(errText(e))); await refreshPaired(); redraw(); }), btn('Keep', () => { asking = null; redraw(); }));
         q.append(t);
