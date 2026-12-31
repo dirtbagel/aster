@@ -5,7 +5,7 @@
 /* Settings rows */
 .te-colour input[type="color"] {
   flex: none; width: 46px; height: 28px; padding: 0; cursor: pointer;
-  background: none; border: 1px solid var(--surface-line); border-radius: 8px;
+  background: none; border: 1px solid var(--surface-line); border-radius: calc(8px * var(--rk, 1));
 }
 .te-colour input[type="color"]::-webkit-color-swatch-wrapper { padding: 3px; }
 .te-colour input[type="color"]::-webkit-color-swatch { border: 0; border-radius: 5px; }

@@ -20,6 +20,7 @@ import { dailyCardHtml } from './daily.js';
 import { skyCardHtml } from './sky-alerts.js';
 import { fillPluginCard, isPluginCard, pluginWantsWeather, syncPluginCards } from './plugin-cards.js';
 import './plugins.css';
+import { applyLayout, layoutBar, resetLayout } from './mypage-layout.js';
 import { clockCard, openDeskClock } from './desk-clock.js';
 import { clock, day, issPass, moonName, nextFullMoon, until, worldGet, worldPlace, km } from './world-data.js';
 import { daylight } from './daylight.js';
@@ -72,6 +73,18 @@ const box = document.querySelector('.pg-mine');
 const grid = box.querySelector('.mp-grid');
 const sheet = box.querySelector('.mp-sheet');
 const editBtn = box.querySelector('.mp-edit');
+const opts = layoutBar({ changed: () => requestAnimationFrame(placeGlow), reset });
+box.querySelector('.nt-head').after(opts);
+applyLayout();
+/** Everything on My page back to how it came. */
+function reset() {
+  resetLayout();
+  sizes = {};
+  localStorage.removeItem('myCardSizes');
+  setCards([...DEFAULT]);
+  for (const id of DEFAULT) load(id);
+  requestAnimationFrame(placeGlow);
+}
 
 /** What the cards need while My page is open (pages.js asks for these by name: `wants` and the kind). */
 export const wantsSys = () => cards.some((id) => id.startsWith('pc-'));
@@ -282,7 +295,8 @@ function render() {
   setText(editBtn.querySelector('span'), editing ? 'Done' : 'Edit');
   editBtn.setAttribute('aria-label', editing ? 'Done editing My page' : 'Edit My page');
   editBtn.classList.toggle('on', editing);
-  sheet.hidden = !editing;
+  sheet.hidden = opts.hidden = !editing;
+  requestAnimationFrame(placeGlow);
   const els = cards.filter((id) => CARDS[id]).map((id) => { // plugin cards of a plugin that is off or gone wait here
     const el = document.createElement('section');
     el.className = `mp-card sz-${sizeOf(id)}`;

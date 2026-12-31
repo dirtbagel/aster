@@ -98,7 +98,10 @@ async function renderSky() {
   }
   if (sun.altitude > 0) {
     const [x, y] = skyXY(sun.azimuth, sun.altitude);
-    parts.push(`<circle cx="${x}" cy="${y}" r="15" fill="#ffd36b"/><text x="${Number(x) + 22}" y="${Number(y) + 4}" class="wd-svg-t">Sun</text>`);
+    // On the sun's left when the moon stands just to its right (around a new moon)
+    const m = moon.altitude > 0 ? skyXY(moon.azimuth, moon.altitude) : null;
+    const left = m && m[0] - x > -8 && m[0] - x < 70 && Math.abs(m[1] - y) < 26;
+    parts.push(`<circle cx="${x}" cy="${y}" r="15" fill="#ffd36b"/><text x="${Number(x) + (left ? -22 : 22)}" y="${Number(y) + 4}" text-anchor="${left ? 'end' : 'start'}" class="wd-svg-t">Sun</text>`);
   }
   const sky = dark ? 'linear-gradient(180deg, #0b1236 0%, #1b2a6e 70%, #3a3a7a 100%)' : 'linear-gradient(180deg, #2a5fae 0%, #4f8fe0 70%, #9cc4f0 100%)';
   // With no sunrise or sunset today or tomorrow (polar night or midnight sun), say so rather than

@@ -71,3 +71,5 @@
   .av-pcs { gap: 14px; }
 }
 @container main (max-width: 330px) { .av-pcs { grid-template-columns: minmax(0, 1fr); } }
+
+@container main (max-width: 330px) { .pg-activity > .nt-head .lr-long { display: none; } .pg-activity > .nt-head .lr-short { display: inline; } }

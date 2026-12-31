@@ -1,6 +1,6 @@
 /* Plugin cards on My page and the Plugins settings rows. Everything else reuses Aster's own classes. */
 .pl-body { flex: 1; min-height: 120px; display: flex; }
-.pl-frame { flex: 1; width: 100%; border: 0; border-radius: 10px; background: transparent; }
+.pl-frame { flex: 1; width: 100%; border: 0; border-radius: calc(10px * var(--rk, 1)); background: transparent; }
 .pg-mine.editing .pl-frame { pointer-events: none; } /* so the card can be dragged */
 .pl-row { flex-wrap: wrap; }
 .pl-row .set-lab { flex: 1; min-width: 0; }

@@ -116,7 +116,8 @@
   box-shadow: var(--bevel), 0 3px 0 var(--edge), 4px 8px 8px -2px var(--cast);
 }
 .st-retro .pg-launcher .lg-tile .lg-cover { border-radius: 4px; box-shadow: 0 0 0 1px rgb(0 0 0 / .4), 1px 1px 0 1px var(--hi); }
-.st-retro .pg-launcher .lg-tile:hover .lg-cover { transform: none; }
+.st-retro .pg-launcher .lg-tile:hover .lg-pic { transform: none; }
+.st-retro .lg-week { border-radius: 3px; right: 3px; bottom: 3px; max-width: calc(100% - 6px); padding: 2px 4px; letter-spacing: -.5px; }
 
 /* News: the top story's picture is on a screen of its own */
 .st-retro .nw-top { overflow: visible; padding: 21px 21px 0; }

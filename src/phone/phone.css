@@ -79,7 +79,7 @@ h1, h2, h3, p { margin: 0; }
     overflow-y: auto; scrollbar-width: none; border-top: 0; border-right: 1px solid var(--surface-line);
   }
   .p-nav::-webkit-scrollbar { display: none; }
-  .p-nav-i { min-height: 54px; font-size: 10.5px; text-align: center; }
+  .p-nav-i { min-height: 54px; font-size: 11px; text-align: center; }
   .p-nav-i svg { padding: 3px 10px; }
   .p-wide-only { display: flex; }
   .p-tall-only { display: none; }

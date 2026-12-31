@@ -9,7 +9,7 @@
 import { registerExtra } from './extras.js';
 import { pref } from './notice.js';
 import { esc, readJson } from './util.js';
-import { dayKey, hrs, playSince, playWeek } from './stats.js';
+import { dayKey, hrs, playSince, playWeek, spanFrom } from './stats.js';
 import './recap.css';
 
 registerExtra({ key: 'playOn', label: 'Keep play time', def: true, hint: 'How long you play each game, kept only on this PC. Sorts the Launcher page and fills the Play time card' });
@@ -80,12 +80,23 @@ const SORTS = [['recent', 'Recently played'], ['most', 'Most played'], ['az', 'A
 // A to Z was the only order before 1.5, so it stays the default.
 const gameSort = () => (SORTS.some(([k]) => k === localStorage.getItem('gamesSort')) ? localStorage.getItem('gamesSort') : 'az');
 
+// A game's time may be under its path, or under its name if the library wasn't loaded when it ran.
+// Each only once: the name and the folder are often the same.
+const keys = (g) => [...new Set([g.path, `~${g.name.toLowerCase()}`, `~${(g.folder ?? '').toLowerCase()}`])];
+
+/** What each of these games' tiles says about this week: [game, "Played 42 minutes this week" or '']. */
+export function playedThisWeek(list) {
+  const per = playOn() ? playSince(log, dayKey(spanFrom('week'))) : new Map();
+  return new Map(list.map((g) => {
+    const min = Math.round(keys(g).reduce((a, k) => a + (per.get(k) ?? 0), 0) / 60);
+    return [g, min ? `Played ${min.toLocaleString()} ${min === 1 ? 'minute' : 'minutes'} this week` : ''];
+  }));
+}
+
 /** The library in the chosen order (A to Z as found, otherwise by play time; unplayed games after, A to Z). */
 export function sortGames(list) {
   const how = gameSort();
   if (how === 'az') return list;
-  // A game's time may be under its path, or under its name if the library wasn't loaded when it ran.
-  const keys = (g) => [g.path, `~${g.name.toLowerCase()}`, `~${(g.folder ?? '').toLowerCase()}`];
   let val;
   if (how === 'most') {
     const per = playSince(log, '');

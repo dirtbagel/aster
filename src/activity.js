@@ -60,7 +60,7 @@ function drawRecap() {
   const el = part('recap'), title = head('Listening recap');
   if (!listenOn()) { el.innerHTML = title + none('Listening history is off (Settings › Music › Listening history).'); return; }
   const s = span(), { days, songs } = listenData(), r = recap(days, songs, s);
-  if (r.sec < 60) { el.innerHTML = title + none(`Nothing played yet this ${s}.`); return; }
+  if (r.sec < 60) { el.innerHTML = title + none(`Nothing played in a music app yet this ${s}.`); return; }
   const busy = r.busy && new Date(`${r.busy.day}T12:00`);
   const best = (name, x) => (x ? `<span>${name}<b title="${esc(x.name)}">${esc(x.name)}</b></span>` : '');
   el.innerHTML = `${title}<div class="av-top">${big(r.sec)}${busy ? sub(`Most on ${s === 'week' ? dayName(busy, 'long') : busy.toLocaleDateString([], { day: 'numeric', month: 'short' })}`) : ''}</div>

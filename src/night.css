@@ -126,7 +126,7 @@
 /* ---------- Live preview (Settings › Look) ---------- */
 .lpv-wrap:empty { display: none; }
 .lpv-wrap { padding: 4px 8px 6px; }
-.lpv { position: relative; height: 190px; border-radius: 14px; overflow: hidden; isolation: isolate; background: var(--bg, #141420); }
+.lpv { position: relative; height: 190px; border-radius: calc(14px * var(--rk, 1)); overflow: hidden; isolation: isolate; background: var(--bg, #141420); }
 .lpv > * { position: absolute; pointer-events: none; }
 .lpv-bg { inset: 0; background:
   radial-gradient(70% 70% at 12% 10%, color-mix(in srgb, var(--c1) 75%, transparent), transparent 72%),
@@ -146,9 +146,9 @@
 .lpv-aura { left: 10%; right: 10%; bottom: -30%; height: 70%; border-radius: 50%; opacity: .75;
   background: radial-gradient(closest-side, color-mix(in srgb, color-mix(in srgb, var(--c3) 85%, var(--mood-tint, #fff) var(--mood-mix, 0%)) 90%, transparent), color-mix(in srgb, var(--c1) 50%, transparent) 55%, transparent); }
 .lpv-viz { inset: 0; width: 100%; height: 100%; }
-.lpv-cover { left: 50%; top: calc(50% - 6px); width: 58px; height: 58px; translate: -50% -50%; border-radius: 10px;
+.lpv-cover { left: 50%; top: calc(50% - 6px); width: 58px; height: 58px; translate: -50% -50%; border-radius: calc(10px * var(--rk, 1));
   background: linear-gradient(135deg, var(--c1), var(--c2)) center / cover; box-shadow: 0 6px 18px rgba(0,0,0,.35); }
-.lpv-clock { right: 10px; top: 10px; width: 88px; height: 52px; border-radius: 10px; overflow: hidden; background: rgba(0,0,0,.22); }
+.lpv-clock { right: 10px; top: 10px; width: 88px; height: 52px; border-radius: calc(10px * var(--rk, 1)); overflow: hidden; background: rgba(0,0,0,.22); }
 .lpv-clock .dk { transform: scale(.9); transform-origin: 50% 50%; }
 .lpv-mood { left: 10px; bottom: 10px; padding: 3px 8px; border-radius: 999px; font-size: 11px; color: #fff; background: rgba(0,0,0,.3); }
 .lpv-mood[hidden], .lpv-moon[hidden], .lpv-stars[hidden] { display: none; }

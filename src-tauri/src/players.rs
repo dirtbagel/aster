@@ -17,6 +17,7 @@ const KNOWN: &[(&str, &str)] = &[
     ("vlc", "VLC"),
     ("tidal", "TIDAL"),
     ("deezer", "Deezer"),
+    ("primevideo", "Prime Video"), // its id also has "amazon" in it
     ("amazon", "Amazon Music"),
 ];
 const BROWSERS: &[&str] = &[
@@ -259,6 +260,9 @@ mod tests {
         assert_eq!(friendly("1234ABCD1234ABCD", Some("Zen")), "Zen");
         assert_eq!(friendly(r"C:\Apps\Winamp.exe", None), "Winamp");
         assert!(!is_browser("Spotify.exe", "Spotify"));
+        let prime = "AmazonVideo.PrimeVideo_pwbj9vvecjh7j!App";
+        assert_eq!(friendly(prime, None), "Prime Video");
+        assert_eq!(friendly("Amazon Music.exe", None), "Amazon Music");
     }
 
     #[test]

@@ -1,5 +1,5 @@
-//! Aster Link: the small program behind Aster's phone link (Settings ›
-//! Network access). It is the only part of Aster that listens beyond this PC,
+//! Aster Link: the small program behind Aster's phone link (Settings › Shortcuts
+//! and devices › Phone link). It is the only part of Aster that listens beyond this PC,
 //! so it lives on its own, is installed only when you choose, and runs only
 //! while the switch is on. Aster starts it, hands it a one-time secret
 //! (ticket.rs) and talks to it over its stdin and stdout; Aster itself keeps

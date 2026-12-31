@@ -37,10 +37,11 @@ Settings › Look › Style and theme picks what Aster is made of. Every style s
 
 ### The window
 
-- **Rail** (left): the Aster mark at the top, one button per page (icon 22px over an 11px label), a gap, then Settings. 76px wide, a labelled menu from 900px wide. Background `rail` on every page, with a `rail-line` hairline on its right. The rail and the cards are always the same surface.
+- **Rail** (left): the Aster mark at the top, one button per page (icon 22px over an 11px label), a gap, then Settings. 76px wide, a labelled menu (272px) from 900px wide. Background `rail` on every page, with a `rail-line` hairline on its right. The rail and the cards are always the same surface.
 - **Top bar**: the source chip on the left (`--chip`, pill), the clock and the window buttons on the right. Window buttons (30px, `r-sm` 8px) hide until the pointer is over the window; a pinned window keeps its pin showing. Close turns `--close-hover` on hover.
 - **Pages**: a page title in `large-title`, then cards. Each page has its own colour (`--page-*`): it lights its rail item, tints its backdrop gradient and, in the Light theme, is mixed at 12% into the shared surface. Music takes the album's accent.
-- **Player**: on Music, big art with the visualizer around it and the glass panel below; on other pages it docks at the bottom.
+- **Player**: on Music, big art with the visualizer around it and the glass panel below; on other pages it docks at the bottom, or at the foot of the labelled menu in windows 900px wide or more. On My page it is part of the page, in one of three sizes: Small (76px cover, one row), Medium (196px, the default) or Large (300px, on top of the song when there's no room beside it).
+- **My page**: cards on a grid of four columns (two in a narrow window, one in a very narrow one; six or eight when the page is set to Wide). While editing, its layout choices sit in one bar under the title, not in Settings.
 - **Backdrop**: three soft blobs in the album colours (`album-c1..3`) under a vignette and fine grain. New songs cross-fade colours over 1.5s.
 
 ### Surfaces: one scale, used everywhere
@@ -63,7 +64,16 @@ Rules:
 2. **No card on a card.** Something inside a card or a page surface is an inset (`surface-2`) or a row with dividers, never a second tinted card.
 3. **One value per layer per theme.** A page never chooses its own card alpha.
 4. **Cards have no drop shadow**, only the `rail-line` hairline; depth comes from the layer order. Only popovers and the art carry a shadow.
-5. **Dull mode** works with either theme and keeps the same layers: it drops the tints, the backdrop and the glow, swaps the page colours to `#9a9aa6`, and the shared surface becomes flat grey (`#1a1a20` dark, `#2c2c33` light).
+5. **No gradient under a see-through border.** The gradient starts again there and shows as a pale line along the edge. Leave the border out.
+6. **Dull mode** works with either theme and keeps the same layers: it drops the tints, the backdrop and the glow, swaps the page colours to `#9a9aa6`, and the shared surface becomes flat grey (`#1a1a20` dark, `#2c2c33` light).
+
+### Corners
+
+`--r-lg` 24 for panels, `--r-md` 18 for cards, `--r-sm` 12 for rows and small tiles. Something that needs a radius between those writes `calc(9px * var(--rk, 1))`, so it still follows Settings › Look › Corners. Pills and round buttons stay fully round.
+
+### Labels on pictures
+
+A short fact on a cover (a game's minutes this week) sits in its bottom right corner on `rgba(10,10,16,.78)`, 11px semibold white, and isn't shown when there's nothing to say.
 
 ### Set-up page
 
@@ -97,11 +107,11 @@ Show the largest cover available: Spotify's 640px image when Spotify is connecte
 
 ## Iconography
 
-Inline SVG, 24px grid, stroke 2 (1.75 in settings headers), round caps and joins, `currentColor`. Rail icons 22px, window buttons 15px. No icon fonts, no emoji, no filled glyphs except the play button, the liked heart and status dots.
+Inline SVG, 24px grid, stroke 2 (1.75 in the rail and settings headers), round caps and joins, `currentColor`. Rail icons 22px, window buttons 15px. No icon fonts, no emoji, no filled glyphs except the play button, the liked heart and status dots.
 
 ## Motion and quiet rules
 
-- Easing `cubic-bezier(.2,.7,.2,1)`. Hover 200ms, state changes 350ms, page colour 600ms, album colour cross-fade 1.5s.
+- Easing `cubic-bezier(.2,.7,.2,1)`; small pops (a button let go, a card added) overshoot a little with `cubic-bezier(.3,1.45,.5,1)`. Hover 200ms, state changes 350ms, page colour 600ms, album colour cross-fade 1.5s.
 - Only `transform` and `opacity` animate. The backdrop drifts in 2-second steps set from script, never a continuous animation.
 - **Quiet**: while a game or full-screen app runs (unless Settings › Gaming › While you play › Keep effects during games is on), in Dull mode and while the window is hidden or covered, stars, snow, rain, the moving backdrop and the breathing light stop.
 - With Windows animation effects off, stars and snow keep a slow drift; twinkle, sway and the breathing light stop.

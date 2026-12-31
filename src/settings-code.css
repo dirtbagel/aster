@@ -5,7 +5,7 @@
   width: 100%; box-sizing: border-box; resize: vertical; min-height: 52px; max-height: 160px;
   font: inherit; font-family: var(--f-mono); font-size: 12px; line-height: 1.45; word-break: break-all;
   color: inherit; background: var(--inset, rgb(var(--w) / .08)); border: 1px solid rgb(var(--w) / .14);
-  border-radius: 10px; padding: 8px 10px; outline: 0;
+  border-radius: calc(10px * var(--rk, 1)); padding: 8px 10px; outline: 0;
 }
 .sc-input:focus { border-color: rgb(var(--w) / .3); }
 #app.theme-light .sc-input { border-color: rgba(0,0,0,.14); }

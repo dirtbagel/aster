@@ -1,8 +1,8 @@
-# Aster Link: the small program behind the phone link (Settings › Network access).
+# Aster Link: the small program behind the phone link (Settings › Shortcuts and devices › Phone link).
 # It only runs while the switch is on, started by Aster. See src/main.rs.
 [package]
 name = "aster-link"
-version = "1.9.1"
+version = "2.3.0"
 edition = "2021"
 license = "MIT"
 publish = false

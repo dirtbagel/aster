@@ -17,7 +17,7 @@
 //!   `{"type":"ready","device":"<id>","name":"…","version":"<Aster version>"}`.
 //! - Failures: `{"type":"error","code":"…","reason":"…"}` with code
 //!   `wrong-code`, `no-code` (none showing: ask for one in Aster's Settings ›
-//!   Network access), `blocked` (too many wrong tries, wait a minute),
+//!   Shortcuts and devices › Phone link), `blocked` (too many wrong tries, wait a minute),
 //!   `unknown-key` (forgotten on the PC: pair again; the link then closes),
 //!   `not-signed-in`, `bad-message`, `too-fast`.
 //!
@@ -42,7 +42,7 @@
 //! - `viz` topic: binary frames, byte 0 = [`VIZ_FRAME`], then one byte (0–255)
 //!   per visualizer band, about 30 a second while music plays.
 //! - `look` topic: `{"type":"look",…}` theme, accent, palette, Dull mode,
-//!   glass, corners, effects, and `phone: {effects, fps}` from Settings › Network access › Phone.
+//!   glass, corners, effects, and `phone: {effects, fps}` from Settings › Shortcuts and devices › Phone link.
 //! - `notice` topic: `{"type":"notice","kind":"…","title":"…","lines":[…]}`.
 //! - Always: `{"type":"gaming","on":true}` while a game runs (the PC then sends
 //!   only the song and controls), and `{"type":"bye","reason":"off"|"pause"|"forgotten"|"reset"}`

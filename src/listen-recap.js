@@ -29,7 +29,7 @@ export function recapHtml() {
   const sum = r.sec >= 60
     ? `<span class="mp-big2">${esc(hrs(r.sec))}</span><span class="mp-s">${esc(when)}${r.busy ? ` · busiest ${esc(dayName(r.busy.day, span))} (${esc(hrs(r.busy.sec))})` : ''}</span>`
     : '';
-  if (r.songSec < 60) return `${top}${sum}<p class="mp-wait">Aster starts counting songs from 1.5, so this fills in as you listen.</p>`;
+  if (r.songSec < 60) return `${top}${sum}<p class="mp-wait">This fills in as you listen in a music app, such as Spotify, Apple Music or TIDAL.</p>`;
   return `${top}${sum}<div class="lr-cols">${list('Songs', r.songs)}${list('Artists', r.artists)}${list('Albums', r.albums)}</div>`;
 }
 

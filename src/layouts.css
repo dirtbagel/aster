@@ -42,7 +42,7 @@
   grid-column: 2; grid-row: 3; margin: 0; padding: 0;
   width: clamp(64px, calc(100cqh - 120px), 150px); aspect-ratio: 1; min-height: 0; flex: none;
 }
-#app.page-music.lay-strip .art { border-radius: 14px; }
+#app.page-music.lay-strip .art { border-radius: calc(14px * var(--rk, 1)); }
 /* Song info needs a full-size cover to be readable, so the small one doesn't turn over */
 #app.page-music.lay-strip .art { pointer-events: none; }
 #app.page-music.lay-strip .art-hint { display: none; }
@@ -186,5 +186,5 @@
 /* ---------- Settings: six layouts need the whole row ---------- */
 .settings .choice-row.lay-pick { flex-wrap: wrap; row-gap: 8px; padding-block: 10px; }
 .settings .choice-row.lay-pick > .set-lab { flex: 1 1 100%; }
-.settings .choice-row.lay-pick > .seg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); flex: 1 1 100%; border-radius: 16px; }
+.settings .choice-row.lay-pick > .seg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); flex: 1 1 100%; border-radius: calc(16px * var(--rk, 1)); }
 .settings .choice-row.lay-pick > .seg button { padding-block: 6px; text-align: center; justify-content: center; }
