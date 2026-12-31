@@ -3,6 +3,8 @@
 // card) and, from 1.5, seconds per song (for the Listening recap card). Nothing
 // is sent anywhere. Settings › Music › Listening history turns it off or clears it.
 //
+// Only apps made for music count (2.3): not browsers, Discord, or video and game players.
+//
 // player.js passes every media update to listenNote(); a 30-second tick adds the
 // time played since the last one. It is saved at most once a minute.
 
@@ -102,11 +104,20 @@ function pruneSongs() {
   ids = new Map(table.map((t, i) => [t.join('\u0001'), i]));
 }
 
+// The apps whose playing counts as listening, by the names they are shown under
+// (src-tauri/src/players.rs; an app it doesn't know goes by its program's name).
+const MUSIC_APPS = new Set([
+  'spotify', 'apple music', 'itunes', 'tidal', 'deezer', 'amazon music', 'qobuz', 'pandora', 'soundcloud', 'youtube music', 'youtube-music',
+  'foobar2000', 'musicbee', 'winamp', 'aimp', 'mediamonkey', 'plexamp', 'cider', 'roon',
+]);
+export const isMusicApp = (name) => MUSIC_APPS.has(String(name ?? '').trim().toLowerCase());
+
 /** Every media update from player.js. */
 export function listenNote(s) {
   add();
-  playing = Boolean(s?.active && s.playing);
-  song = s?.title ? { title: s.title, artist: s.artist || s.activeName || '', album: s.album && s.album !== s.title ? s.album : '' } : null;
+  const music = isMusicApp(s?.activeName);
+  playing = Boolean(music && s.active && s.playing);
+  song = music && s.title ? { title: s.title, artist: s.artist || s.activeName || '', album: s.album && s.album !== s.title ? s.album : '' } : null;
   if (playing && song && listenOn() && log.first?.date !== dayKey()) {
     log.first = { date: dayKey(), title: song.title, artist: song.artist, at: Date.now() };
     dirty = true;
@@ -152,7 +163,7 @@ function heatGrid(weeks = pref('heatWeeks', 4)) {
 export function heatMap(weeks = pref('heatWeeks', 4)) {
   if (!listenOn()) return { none: 'Listening history is off (Settings › Music › Listening history).' };
   const { grid, total } = heatGrid(weeks);
-  if (total < 60) return { none: 'Play some music and your listening pattern shows up here.' };
+  if (total < 60) return { none: 'Play something in a music app, such as Spotify, and your listening pattern shows up here.' };
   let max = 0, top = null;
   grid.forEach((row, d) => row.forEach((s, h) => { if (s > max) { max = s; top = { d, h }; } }));
   const cells = grid.map((row, d) => `<span class="hm-day">${DAYS[d]}</span>${row.map((s, h) => {

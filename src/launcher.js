@@ -6,7 +6,7 @@ import { invoke } from '@tauri-apps/api/core';
 import { ago } from './ago.js';
 import { $, emptyState, loadingState, pixels, readJson, setAttr, setText, toast } from './util.js';
 import { flip, leave } from './motion.js';
-import { playSet, setPlayKey, sortControl, sortGames } from './playtime.js';
+import { playedThisWeek, playSet, setPlayKey, sortControl, sortGames } from './playtime.js';
 
 // ---------- Quick launch ----------
 // Your games and programs, each with its own icon. + adds one (a program,
@@ -169,10 +169,20 @@ const covers = new Map(); // steamId or icon path -> image URL (or null)
 const grid = document.querySelector('.lp-grid');
 let order = ''; // the paths in the order last drawn
 grid?.parentElement.querySelector('.lp-head')?.append(sortControl(() => renderLibrary()));
-// Play time changed: redraw only if the order it gives is different.
+// Play time changed: redraw only if the order it gives is different, else just the tiles' minutes.
 window.addEventListener('aster:playtime', () => {
-  if (library?.length && sortGames(library).map((g) => g.path).join('\n') !== order) renderLibrary();
+  if (library?.length && sortGames(library).map((g) => g.path).join('\n') !== order) renderLibrary(); else renderPlayed();
 });
+window.addEventListener('aster:extras', (e) => { if (e.detail?.key === 'playOn') renderPlayed(); });
+
+const tiles = new Map(); // game -> its label in the grid
+function renderPlayed() {
+  for (const [g, text] of playedThisWeek([...tiles.keys()])) {
+    const n = tiles.get(g);
+    setText(n, text);
+    n.hidden = !text;
+  }
+}
 
 async function loadLibrary() {
   libraryAt = Date.now();
@@ -243,6 +253,7 @@ function renderLibrary() {
   const stores = [...new Set(list.map((g) => g.source))];
   const storeList = stores.length > 1 ? `${stores.slice(0, -1).join(', ')} and ${stores.at(-1)}` : stores[0];
   setText(grid.parentElement.querySelector('.lp-stores'), list.length ? `${list.length} from ${storeList}` : '');
+  tiles.clear();
   if (!list.length) {
     grid.innerHTML = library ? emptyState('game', 'No games found on this PC', 'Aster looks in the Steam, Epic, GOG, EA, Ubisoft, Riot and Xbox game folders.') : loadingState('tiles', 'Looking for your games…');
     return;
@@ -252,17 +263,20 @@ function renderLibrary() {
     b.type = 'button';
     b.className = 'lg-tile';
     b.title = `Play ${g.name}`;
-    b.innerHTML = '<span class="lg-cover"></span><span class="lg-name"></span>';
+    b.innerHTML = '<span class="lg-pic"><span class="lg-cover"></span><span class="lg-week" hidden></span></span><span class="lg-name"></span>';
+    tiles.set(g, b.querySelector('.lg-week'));
     b.querySelector('.lg-name').textContent = g.name;
     paint(b.querySelector('.lg-cover'), g);
     b.onclick = () => launch(g);
     return b;
   }));
+  renderPlayed();
 }
 
 /** The Launcher page opened: find games again if the list is over 5 minutes old. */
 export function launcherShown() {
   if (Date.now() - libraryAt > 5 * 60_000) loadLibrary();
+  renderPlayed(); // a new week may have begun
 }
 
 // ---------- The game you're playing, or played last ----------

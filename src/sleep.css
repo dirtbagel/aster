@@ -1,6 +1,6 @@
 /* Sleep timer: a small moon by the volume, lit in the accent while a timer runs. */
 .sleep-wrap { position: relative; flex: none; display: grid; margin: 0 -7px 0 4px; }
-.vol-btn.sleep-btn { width: 28px; height: 28px; margin: 0; }
+.vol-btn.sleep-btn { width: 32px; height: 28px; margin: 0; }
 .vol-btn.sleep-btn.on { color: var(--accent); }
 .vol-btn.sleep-btn.on:hover { color: var(--accent); }
 /* The menu opens upwards from the moon; in the small docked player it opens downwards. */

@@ -23,7 +23,7 @@
 .fc-pre { min-height: 36px; border-radius: 12px; background: rgb(var(--w) / 0.08); color: var(--text-2); font-size: 12.5px; font-weight: 500; }
 .fc-pre:hover { background: rgb(var(--w) / 0.14); color: rgb(var(--w)); }
 .fc-custom { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-3); }
-.fc-custom input { width: 64px; min-height: 32px; padding: 0 10px; border-radius: 10px; border: 1px solid rgb(var(--w) / 0.12); background: rgb(var(--w) / 0.06); color: rgb(var(--w)); font-family: var(--f-mono); font-size: 13px; }
+.fc-custom input { width: 64px; min-height: 32px; padding: 0 10px; border-radius: calc(10px * var(--rk, 1)); border: 1px solid rgb(var(--w) / 0.12); background: rgb(var(--w) / 0.06); color: rgb(var(--w)); font-family: var(--f-mono); font-size: 13px; }
 .fc-actions { display: flex; gap: 8px; justify-content: flex-end; }
 .fc-btn { min-height: 36px; padding: 0 16px; border-radius: 99px; font-size: 13px; font-weight: 600; background: rgb(var(--w) / 0.1); color: rgb(var(--w)); }
 .fc-btn:hover { background: rgb(var(--w) / 0.16); }

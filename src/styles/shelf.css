@@ -55,7 +55,7 @@ button.sh-card:hover { translate: 0 -3px; }
 .sh-list { margin: 0 0 -6px; padding: 0; list-style: none; }
 .sh-list li { display: flex; align-items: center; gap: 12px; min-height: 60px; }
 .sh-list li + li { border-top: 1px solid var(--hairline); }
-.sh-k { flex: none; width: 36px; height: 36px; border-radius: 9px; display: grid; place-items: center; overflow: hidden; background: rgb(var(--w) / .09); font: 600 11px/1 var(--f-mono); }
+.sh-k { flex: none; width: 36px; height: 36px; border-radius: calc(9px * var(--rk, 1)); display: grid; place-items: center; overflow: hidden; background: rgb(var(--w) / .09); font: 600 11px/1 var(--f-mono); }
 .sh-k img { width: 100%; height: 100%; object-fit: cover; }
 .sh-k svg { width: 18px; }
 .sh-l { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }

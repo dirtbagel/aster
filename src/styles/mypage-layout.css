@@ -1,0 +1,60 @@
+/* My page's layout choices (src/mypage-layout.js): the bar shown while editing, the player's sizes
+   and the wide page. Retromorphism's own sizes are in retro/mine.css. */
+.mp-opts { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; padding: 12px 14px; border-radius: var(--r-md); background: var(--surface); border: 1px solid var(--surface-line); }
+.mp-opts[hidden] { display: none; }
+.mp-opt { display: flex; align-items: center; gap: 8px; }
+.mp-opts .lr-b { position: relative; min-height: 28px; padding: 3px 10px; font-size: 12.5px; }
+.mp-opts .lr-b::before { content: ''; position: absolute; inset: -8px 0; }
+.mp-reset { margin-left: auto; }
+@container main (max-width: 440px) { .mp-opt { flex: 1 1 100%; justify-content: space-between; } .mp-reset { margin-left: 0; } }
+@container main (max-width: 330px) { .mp-opt { flex-wrap: wrap; } }
+
+/* ---- Wide: the page fills the window, with room for more cards in a row ---- */
+#app.page-mine.mp-wide { --col: 1800px; }
+@container main (min-width: 1000px) { .mp-wide .mp-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+@container main (min-width: 1400px) { .mp-wide .mp-grid { grid-template-columns: repeat(8, minmax(0, 1fr)); } }
+
+/* ---- Small: one slim row ---- */
+html:not(.st) #app.mp-small.bar-mine .mp-player { --mp-cover: 76px; }
+.mp-small.bar-mine .volume, .mp-small.bar-mine #shuffle, .mp-small.bar-mine #repeat, .mp-small.bar-mine #add { display: none !important; }
+html:not(.st) #app.mp-small.bar-mine .mp-player > .panel { grid-template-columns: var(--mp-cover) minmax(0, 1fr) auto auto; grid-template-rows: auto auto; align-content: center; column-gap: 14px; row-gap: 4px; }
+html:not(.st) #app.mp-small.bar-mine .np-thumb { grid-row: 1 / span 2; border-radius: calc(14px * var(--rk, 1)); }
+html:not(.st) #app.mp-small.bar-mine .meta { grid-column: 2; grid-row: 1; align-self: end; gap: 2px; }
+html:not(.st) #app.mp-small.bar-mine h1 { font-size: 19px; }
+html:not(.st) #app.mp-small.bar-mine #artist { font-size: 13px; }
+html:not(.st) #app.mp-small.bar-mine .seek-wrap { grid-column: 2; grid-row: 2; margin: 0; }
+html:not(.st) #app.mp-small.bar-mine .times { display: none; }
+html:not(.st) #app.mp-small.bar-mine .track-actions { grid-column: 3; grid-row: 1 / span 2; align-self: center; justify-self: end; margin: 0; }
+html:not(.st) #app.mp-small.bar-mine .controls { grid-column: 4; grid-row: 1 / span 2; align-self: center; gap: 2px; margin: 0; }
+html:not(.st) #app.mp-small.bar-mine .play { width: 48px; height: 48px; }
+@container main (max-width: 440px) {
+  html:not(.st) #app.mp-small.bar-mine .mp-player { --mp-cover: 60px; }
+  html:not(.st) #app.mp-small.bar-mine .mp-player > .panel { column-gap: 10px; }
+  html:not(.st) .mp-small.bar-mine #prev { display: none; }
+}
+@container main (max-width: 330px) { .mp-small.bar-mine .track-actions { display: none; } }
+
+/* ---- Large: the cover leads, as on the Music page ---- */
+html:not(.st) #app.mp-large.bar-mine .mp-player { --mp-cover: 300px; }
+html:not(.st) #app.mp-large.bar-mine .mp-player > .panel { grid-template-rows: auto auto auto 1fr; column-gap: 24px; row-gap: 10px; }
+html:not(.st) #app.mp-large.bar-mine .np-thumb { border-radius: calc(22px * var(--rk, 1)); }
+html:not(.st) #app.mp-large.bar-mine .meta { gap: 6px; padding-top: 10px; }
+html:not(.st) #app.mp-large.bar-mine h1 { font-size: 34px; }
+html:not(.st) #app.mp-large.bar-mine :is(#artist, #album) { font-size: 16px; }
+html:not(.st) #app.mp-large.bar-mine .seek-wrap { margin-top: 8px; }
+html:not(.st) #app.mp-large.bar-mine .play { width: 68px; height: 68px; margin: 0 6px; }
+html:not(.st) #app.mp-large.bar-mine .play svg { width: 26px; height: 26px; }
+@container main (max-width: 720px) { html:not(.st) #app.mp-large.bar-mine .mp-player { --mp-cover: 250px; } }
+/* Too narrow for a cover that size beside the song: it goes on top, over the full width */
+@container main (max-width: 620px) {
+  html:not(.st) #app.mp-large.bar-mine .mp-player > .panel { grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: none; }
+  html:not(.st) #app.mp-large.bar-mine .np-thumb { grid-column: 1 / -1; grid-row: 1; width: min(100%, 440px); height: auto; aspect-ratio: 1; justify-self: center; }
+  html:not(.st) #app.mp-large.bar-mine .meta { grid-column: 1; grid-row: 2; padding-top: 4px; }
+  html:not(.st) #app.mp-large.bar-mine h1 { font-size: 26px; }
+  html:not(.st) #app.mp-large.bar-mine .track-actions { grid-column: 2; grid-row: 2; align-self: center; margin: 0; }
+  html:not(.st) #app.mp-large.bar-mine .seek-wrap { grid-column: 1 / -1; grid-row: 3; }
+  html:not(.st) #app.mp-large.bar-mine .controls { grid-column: 1 / -1; grid-row: 4; justify-content: center; gap: 10px; margin: 0; }
+  html:not(.st) #app.mp-large.bar-mine :is(#shuffle, #repeat) { display: grid !important; }
+  html:not(.st) #app.mp-large.bar-mine .volume { display: flex !important; grid-column: 1 / -1; grid-row: 5; width: 100%; }
+}
+@container main (max-width: 330px) { html:not(.st) #app.mp-large.bar-mine :is(#shuffle, #repeat) { display: none !important; } }

@@ -104,7 +104,7 @@
 .stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .stat {
   min-width: 0; display: flex; flex-direction: column; gap: 3px; padding: 11px 13px 12px;
-  border-radius: 14px; background: rgb(var(--w) / 0.08); box-shadow: inset 0 0 0 1px rgb(var(--w) / 0.08);
+  border-radius: calc(14px * var(--rk, 1)); background: rgb(var(--w) / 0.08); box-shadow: inset 0 0 0 1px rgb(var(--w) / 0.08);
 }
 .stat-label { font-size: 11px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-3); }
 .stat-value {
@@ -120,7 +120,7 @@
 .meter-label { font-size: 12.5px; font-weight: 500; color: var(--text-2); }
 .meter-bar { position: relative; height: 5px; border-radius: 99px; background: rgb(var(--w) / 0.14); overflow: hidden; }
 .meter-bar::after { content: ''; position: absolute; inset: 0 auto 0 0; width: var(--v); border-radius: inherit; background: var(--accent); }
-.meter-ends { display: flex; justify-content: space-between; font-size: 10.5px; color: var(--text-3); }
+.meter-ends { display: flex; justify-content: space-between; font-size: 11px; color: var(--text-3); }
 
 .credits h3 { margin: 0 0 8px; }
 .credits dl { margin: 0; display: flex; flex-direction: column; }
@@ -167,7 +167,7 @@
 /* ---------- Night dimming ---------- */
 .hours-row { justify-content: flex-start; gap: 8px; padding-top: 0; color: var(--text-3); font-size: 12.5px; }
 .hour-sel {
-  height: 28px; padding: 0 6px; border-radius: 8px; border: 1px solid rgb(var(--w) / 0.16);
+  height: 28px; padding: 0 6px; border-radius: calc(8px * var(--rk, 1)); border: 1px solid rgb(var(--w) / 0.16);
   background: rgba(0,0,0,0.3); color: rgb(var(--w)); font: inherit; font-size: 12.5px; color-scheme: dark;
 }
 #app::after {
@@ -193,12 +193,12 @@
 .compact:not(.mini) .queue { display: none !important; }
 .compact:not(.mini) .panel {
   display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 12px; row-gap: 4px;
-  padding: 12px 14px 10px; border-radius: 20px;
+  padding: 12px 14px 10px; border-radius: calc(20px * var(--rk, 1));
 }
 .compact:not(.mini) .meta-row, .compact:not(.mini) .seek-wrap { grid-column: 1 / -1; }
 .compact:not(.mini) .meta-row { align-items: center; gap: 12px; }
 .compact:not(.mini) .np-thumb {
-  display: block; flex: none; width: 48px; height: 48px; border-radius: 10px; overflow: hidden;
+  display: block; flex: none; width: 48px; height: 48px; border-radius: calc(10px * var(--rk, 1)); overflow: hidden;
   background: radial-gradient(circle at 68% 34%, var(--c3) 0 15%, transparent 15.5%), linear-gradient(155deg, var(--c1), var(--c2));
   box-shadow: inset 0 0 0 1px rgb(var(--w) / 0.12);
 }
@@ -289,6 +289,6 @@
 .ap-head .info-close { width: 28px; height: 28px; }
 .app-picker .pl-list { flex: 1; min-height: 0; }
 .app-picker .pl-item:disabled { opacity: 0.5; }
-.ap-icon { flex: none; width: 32px; height: 32px; border-radius: 8px; display: grid; place-items: center; background: rgb(var(--w) / 0.08); }
+.ap-icon { flex: none; width: 32px; height: 32px; border-radius: calc(8px * var(--rk, 1)); display: grid; place-items: center; background: rgb(var(--w) / 0.08); }
 .ap-icon img { width: 24px; height: 24px; }
 .ap-browse { align-self: stretch; height: 34px; font-size: 13px; }

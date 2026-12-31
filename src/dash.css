@@ -242,7 +242,7 @@
 .db[data-layout="compact"] {
   .db-choose { width: 306px; }
   .db-done { padding: 0 11px; }
-  .c-tile { font-size: 10.5px; letter-spacing: -.01em; }
+  .c-tile { font-size: 11px; letter-spacing: -.01em; }
   .c-tile svg { width: 40px; }
   .c-rows { gap: 0 14px; }
   .c-row { gap: 6px; min-height: 31px; }

@@ -261,13 +261,13 @@ impl Hub {
             Attempt::Wrong => return (Some(err("wrong-code", "That code isn't right.")), false),
             Attempt::Withdrawn => {
                 self.tell(json!({ "t": "code-gone", "why": "withdrawn" }));
-                return (Some(err("no-code", "Too many wrong codes. Show a new code in Aster's Settings › Network access.")), false);
+                return (Some(err("no-code", "Too many wrong codes. Show a new code in Aster's Settings › Shortcuts and devices › Phone link.")), false);
             }
             Attempt::Closed => {
                 return (
                     Some(err(
                         "no-code",
-                        "No code is showing. Show one in Aster's Settings › Network access.",
+                        "No code is showing. Show one in Aster's Settings › Shortcuts and devices › Phone link.",
                     )),
                     false,
                 )

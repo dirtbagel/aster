@@ -17,10 +17,10 @@
 .rail-item {
   --pc: rgb(var(--w) / 0.3);
   position: relative; width: 64px; min-height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
-  padding: 8px 0; border-radius: 14px; font-size: 11px; font-weight: 500;
+  padding: 8px 0; border-radius: calc(14px * var(--rk, 1)); font-size: 11px; font-weight: 500;
 }
 .rail-item.on { background: color-mix(in srgb, var(--pc) 38%, transparent); color: rgb(var(--w)); font-weight: 600; }
-.rail-item:focus-visible { border-radius: 14px; outline-offset: 1px; }
+.rail-item:focus-visible { border-radius: calc(14px * var(--rk, 1)); outline-offset: 1px; }
 /* Each page's own colour (spec section 3); Music takes the album's */
 .rail-item[data-page="music"] { --pc: var(--accent); }
 .rail-item[data-page="weather"] { --pc: #4f8fe0; }
@@ -61,7 +61,7 @@
 .settings [hidden] { display: none !important; }
 .settings button {
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  min-height: 44px; padding: 0 12px; border-radius: 10px; text-align: left; font-size: 14px;
+  min-height: 44px; padding: 0 12px; border-radius: calc(10px * var(--rk, 1)); text-align: left; font-size: 14px;
 }
 .settings button:hover { background: rgb(var(--w) / 0.1); }
 .settings .menu-quiet { color: var(--text-2); }
@@ -79,7 +79,7 @@
 .page-music h1 { font-weight: 800; font-size: 32px; line-height: 1.05; }
 @container main (min-width: 900px) { .page-music h1 { font-size: 40px; } }
 .page-music .art {
-  border-radius: 22px;
+  border-radius: calc(22px * var(--rk, 1));
 }
 .page-music .seek::-webkit-slider-runnable-track { height: 5px; background: linear-gradient(90deg, #fff var(--p, 0%), rgb(var(--w) / 0.22) var(--p, 0%)); }
 .page-music .times { font-family: var(--f-mono); font-size: 12px; color: var(--text-3); }
@@ -102,7 +102,7 @@
   box-shadow: none; backdrop-filter: none;
 }
 #app.bar-bottom .meta-row { flex: 1; min-width: 0; gap: 12px; align-items: center; }
-#app.bar-bottom .np-thumb { display: block; width: 56px; height: 56px; border-radius: 10px; box-shadow: 0 6px 18px rgba(0,0,0,0.35); }
+#app.bar-bottom .np-thumb { display: block; width: 56px; height: 56px; border-radius: calc(10px * var(--rk, 1)); box-shadow: 0 6px 18px rgba(0,0,0,0.35); }
 #app.bar-bottom h1 { font-family: var(--f-display); font-weight: 700; font-size: 17px; letter-spacing: -0.01em; }
 #app.bar-bottom #artist { font-size: 13px; color: var(--text-3); }
 #app.bar-bottom #album, #app.bar-bottom #add,
@@ -123,7 +123,7 @@
 
 /* ---------- Player at the foot of the labelled menu (900 px and wider) ---------- */
 #app.bar-rail .rail > .panel {
-  flex: none; width: auto; margin-top: 10px; padding: 12px 12px 8px; border-radius: 20px;
+  flex: none; width: auto; margin-top: 10px; padding: 12px 12px 8px; border-radius: calc(20px * var(--rk, 1));
   display: grid; grid-template-columns: minmax(0, 1fr); row-gap: 6px;
   background:
     linear-gradient(rgba(0,0,0,calc(var(--dim, 0) * 0.8)), rgba(0,0,0,calc(var(--dim, 0) * 0.8))),

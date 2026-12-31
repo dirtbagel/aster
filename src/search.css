@@ -10,12 +10,12 @@
   border-bottom: 1px solid rgb(var(--w) / 0.08); cursor: text; }
 .sr-in { flex: 1; min-width: 0; height: 44px; border: 0; outline: 0; background: none; color: rgb(var(--w)); font: 500 16px var(--f-text); }
 .sr-in::placeholder { color: var(--text-3); }
-.sr-k { flex: none; padding: 2px 7px; border-radius: 7px; font: 11.5px var(--f-mono); color: var(--text-2); background: rgb(var(--w) / 0.1); }
+.sr-k { flex: none; padding: 2px 7px; border-radius: calc(7px * var(--rk, 1)); font: 11.5px var(--f-mono); color: var(--text-2); background: rgb(var(--w) / 0.1); }
 .sr-list { overflow: auto; scrollbar-width: thin; padding: 6px 8px 10px; }
 .sr-group { padding: 10px 10px 4px; font-size: 12px; font-weight: 600; color: var(--text-3); }
 .sr-row { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 6px 10px; border-radius: 12px; cursor: pointer; }
 .sr-row.on { background: rgb(var(--w) / 0.09); }
-.sr-i { flex: none; width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; overflow: hidden;
+.sr-i { flex: none; width: 30px; height: 30px; border-radius: calc(9px * var(--rk, 1)); display: grid; place-items: center; overflow: hidden;
   color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
 .sr-i img { width: 100%; height: 100%; object-fit: cover; }
 .sr-t { flex: 1; min-width: 0; display: flex; flex-direction: column; }

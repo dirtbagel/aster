@@ -40,7 +40,7 @@
 /* Settings: grouped inset lists */
 .set-card { padding: 6px 0; gap: 0; }
 .settings .set-card > button, .settings .set-card > .choice-row, .settings .set-card > .wx-pick {
-  margin: 0 8px; border-radius: 10px; padding-left: 10px; padding-right: 10px;
+  margin: 0 8px; border-radius: calc(10px * var(--rk, 1)); padding-left: 10px; padding-right: 10px;
 }
 .settings .set-card > :is(button, .choice-row):hover { box-shadow: none; }
 .settings .wx-pick > .choice-row { padding-left: 0; padding-right: 0; }
@@ -92,7 +92,7 @@
 .dy-row { display: flex; align-items: baseline; gap: 12px; padding-top: 8px; border-top: 1px solid rgb(var(--w) / 0.07); }
 .dy-k { flex: none; width: 76px; font-size: 12px; font-weight: 600; color: var(--text-3); }
 .dy-v { min-width: 0; font-size: 14px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
-.dy-pic { position: relative; overflow: hidden; border-radius: 16px; aspect-ratio: 16 / 9; background: rgb(var(--w) / 0.05); }
+.dy-pic { position: relative; overflow: hidden; border-radius: calc(16px * var(--rk, 1)); aspect-ratio: 16 / 9; background: rgb(var(--w) / 0.05); }
 .dy-pic[hidden] { display: none; }
 .dy-pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .dy-cap { position: absolute; left: 0; right: 0; bottom: 0; padding: 18px 12px 9px; font-size: 12.5px; font-weight: 600;
@@ -109,7 +109,7 @@
 .hm-2 { background: color-mix(in srgb, var(--pt) 50%, transparent); }
 .hm-3 { background: color-mix(in srgb, var(--pt) 74%, transparent); }
 .hm-4 { background: var(--pt); }
-.hm > span:not(.hm-day) { font-size: 10.5px; color: var(--text-3); white-space: nowrap; padding-top: 2px; }
+.hm > span:not(.hm-day) { font-size: 11px; color: var(--text-3); white-space: nowrap; padding-top: 2px; }
 .mp-card[data-card^="music"] { --pt: var(--accent); }
 .mp-card[data-card^="sky"] { --pt: #7b8cff; } .mp-card[data-card^="day"] { --pt: #f2a33a; }
 .mp-card[data-card="day-today"] .dy-row:first-of-type { border-top: 0; }
@@ -149,7 +149,7 @@
    Soft shapes in the layout of what's coming, with one slow shimmer
    sweeping across them. No shimmer while gaming or with animations off. */
 .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.sk-bar, .sk-block { display: block; border-radius: 8px; background: rgb(var(--w) / 0.08);
+.sk-bar, .sk-block { display: block; border-radius: calc(8px * var(--rk, 1)); background: rgb(var(--w) / 0.08);
   background-image: linear-gradient(100deg, transparent 30%, rgb(var(--w) / 0.09) 50%, transparent 70%);
   background-size: 300% 100%; background-attachment: fixed; animation: sk-shine 1.8s ease-in-out infinite; }
 .sk-bar { height: 12px; border-radius: 99px; }
@@ -160,7 +160,7 @@
 .sk-tile { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .sk-tile .sk-block { aspect-ratio: 2 / 3; border-radius: 12px; }
 .sk-rows { display: flex; flex-direction: column; gap: 10px; }
-.sk-row { display: flex; align-items: center; gap: 14px; padding: 12px; border-radius: 16px; background: var(--inset); }
+.sk-row { display: flex; align-items: center; gap: 14px; padding: 12px; border-radius: calc(16px * var(--rk, 1)); background: var(--inset); }
 .sk-thumb { flex: none; width: 72px; height: 72px; border-radius: 12px; }
 .sk-lines { flex: 1; display: flex; flex-direction: column; gap: 9px; min-width: 0; }
 .sk-wx { display: flex; flex-direction: column; gap: 14px; padding: 18px 0 4px; margin-bottom: auto; width: 100%; }
@@ -216,7 +216,7 @@
 .nw-src-btn { border-style: solid; border-color: transparent; background: rgb(var(--w) / 0.06); color: var(--text-2); }
 .nw-src-btn:hover { background: rgb(var(--w) / 0.12); color: rgb(var(--w)); }
 .empty { border: 0; }
-.wd-seg, .wd-sky, .mp-edit { border-color: transparent; }
+.wd-seg, .mp-edit { border-color: transparent; }
 
 /* ---- 44px hit areas ----
    Pills, tabs and segment buttons keep their slim look, but a transparent
@@ -231,6 +231,10 @@
   content: ''; position: absolute; left: 50%; top: 50%;
   width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%);
 }
+/* Mute and the sleep moon grow up, down and away from the slider between them. */
+.vol-btn { position: relative; }
+.vol-btn::before { content: ''; position: absolute; inset: -6px 0 -6px -8px; }
+.vol-btn.sleep-btn::before { inset: -8px 0 -8px -6px; }
 /* These clip their text with an ellipsis; let the hit area poke out. */
 .nt-tab, .wd-seg button { overflow: clip; overflow-clip-margin: 6px; }
 /* The seek and volume bars are thin: give the pointer a taller target. */
@@ -295,7 +299,8 @@
    Old data stays on screen, dimmed to 60%, with the time it is from. */
 :root { --st-offline: #f2a33a; --st-down: #ff6b6b; --st-ok: #3ddc97; --st-setup: rgb(var(--w) / 0.3); }
 .st-line { display: flex; align-items: center; gap: 7px; margin-top: 8px; min-height: 26px; font-size: 12px; color: var(--text-2); }
-.st-line > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.st-line:has(> button) { flex-wrap: wrap; }
+.st-line > span { flex: 1 1 90px; min-width: 0; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.3; }
 .st-line i, .wx-pill i { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--st-setup); }
 .st-offline i { background: var(--st-offline); }
 .st-down i { background: var(--st-down); }

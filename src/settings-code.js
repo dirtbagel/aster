@@ -53,7 +53,7 @@ const NAMES = {
   nightDim: 'Dim at night', nightFrom: 'Dim from', nightTo: 'Dim until',
   themePreset: 'Theme', themeSrc: 'Theme colours from', themeWhen: 'When the theme shows', themeMine: 'Your themes',
   dashLayout: 'Dashboard layout', dashPanels: 'Dashboard panels', dashOnTop: 'Dashboard on top',
-  myCards: 'My page cards', myCardSizes: 'My page card sizes', railOrder: 'Sidebar order', railHidden: 'Sidebar pages',
+  myCards: 'My page cards', myCardSizes: 'My page card sizes', myPlayerSize: 'My page player size', myPlayerPlace: 'My page player place', myPageWidth: 'My page width', railOrder: 'Sidebar order', railHidden: 'Sidebar pages',
   newsSources: 'News sources', newsTopic: 'News topic', globalKeys: 'Shortcuts', mediaKeys: 'Media keys',
   wheelVol: 'Scroll for volume', tempUnit: 'Temperature unit', focusLen: 'Focus minutes', focusChime: 'Focus chime',
   focusGlow: 'Focus glow', pingTo: 'Ping address', locked: 'Lock the window', pinned: 'Keep on top',

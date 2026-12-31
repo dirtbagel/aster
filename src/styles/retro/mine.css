@@ -41,3 +41,29 @@
 .st-retro #app.bar-rail .seek-wrap { border-radius: 0 0 10px 10px; padding: 4px 12px 10px; }
 .st-retro #app.bar-rail .controls { margin: 12px 0 6px !important; gap: 7px; display: grid; grid-template-columns: 1fr 1.5fr 1fr; }
 .st-retro #app.bar-rail .controls .ib, .st-retro #app.bar-rail .play { width: auto; height: 40px; margin: 0; }
+
+/* The player's other sizes (src/mypage-layout.js) */
+.st-retro #app.bar-mine.mp-small .mp-player > .panel { grid-template-columns: 102px minmax(0, 1fr) auto; column-gap: 12px; grid-template-rows: auto auto; }
+.st-retro #app.bar-mine.mp-small .np-thumb { width: 86px; height: 86px; margin: 8px; grid-row: 1 / span 2; }
+.st-retro #app.bar-mine.mp-small .meta { padding: 10px 60px 2px 14px; }
+.st-retro #app.bar-mine.mp-small h1 { font-size: 20px; }
+.st-retro #app.bar-mine.mp-small #artist { font-size: 13px; }
+.st-retro #app.bar-mine.mp-small :is(.meta, .seek-wrap) { grid-column: 2; }
+.st-retro #app.bar-mine.mp-small .seek-wrap { padding: 2px 14px 8px; margin-bottom: 0; }
+.st-retro #app.bar-mine.mp-small .times { display: none; }
+.st-retro #app.bar-mine.mp-small .track-actions { grid-column: 2; grid-row: 1; margin-right: 8px; }
+.st-retro #app.bar-mine.mp-small .controls { grid-column: 3; grid-row: 1 / span 2; align-self: center; width: auto; margin: 6px 8px 0 !important; }
+.st-retro #app.bar-mine.mp-large .mp-player > .panel { grid-template-columns: 316px minmax(0, 1fr) auto; }
+.st-retro #app.bar-mine.mp-large .np-thumb { width: 300px; height: 300px; }
+.st-retro #app.bar-mine.mp-large h1 { font-size: 50px; }
+.st-retro #app.bar-mine.mp-large h1.t-long { font-size: 30px; }
+@container main (max-width: 700px) {
+  .st-retro #app.bar-mine.mp-large .mp-player > .panel { grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: none; }
+  .st-retro #app.bar-mine.mp-large .np-thumb { grid-column: 1 / -1; grid-row: 1; width: min(100% - 16px, 420px); height: auto; aspect-ratio: 1; justify-self: center; margin-bottom: 16px; }
+  .st-retro #app.bar-mine.mp-large .meta { grid-column: 1 / -1; grid-row: 2; }
+  .st-retro #app.bar-mine.mp-large .track-actions { grid-column: 2; grid-row: 2; }
+  .st-retro #app.bar-mine.mp-large .seek-wrap { grid-column: 1 / -1; grid-row: 3; }
+  .st-retro #app.bar-mine.mp-large .controls { grid-column: 1 / -1; grid-row: 4; justify-content: center; width: 100%; }
+  .st-retro #app.bar-mine.mp-large .volume { display: flex !important; grid-column: 1 / -1; grid-row: 5; width: 100%; }
+  .st-retro #app.bar-mine.mp-large h1 { font-size: 30px; }
+}

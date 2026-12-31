@@ -42,7 +42,7 @@
 .dull .shade { background: none; }
 
 /* Shape scale (styles/polish.css explains it): 24 for big surfaces, 18 for cards, 12 for rows. */
-:root { --r-lg: 24px; --r-md: 18px; --r-sm: 12px; }
+:root { --r-lg: 24px; --r-md: 18px; --r-sm: 12px; --rk: 1; } /* --rk: for a radius between these, as calc(9px * var(--rk)) */
 
 /* Theme editor (1.4) choices, as classes on #app (theme-editor.js). */
 /* Your own accent also shows in Dull mode, which otherwise forces a plain grey one. */
@@ -56,6 +56,6 @@
 #app.theme-light.glass-frosted:not(.dull) { --surface: color-mix(in srgb, var(--pt) 14%, rgb(var(--w) / 0.17)); --surface-line: rgb(var(--w) / 0.16); }
 
 /* Corners: the shape scale above. Round is the usual 24 / 18 / 12. */
-#app.corners-soft { --r-lg: 16px; --r-md: 12px; --r-sm: 8px; }
-#app.corners-square { --r-lg: 6px; --r-md: 4px; --r-sm: 3px; }
+#app.corners-soft { --r-lg: 16px; --r-md: 12px; --r-sm: 8px; --rk: .66; }
+#app.corners-square { --r-lg: 6px; --r-md: 4px; --r-sm: 3px; --rk: .23; }
 
