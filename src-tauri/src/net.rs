@@ -55,6 +55,115 @@ pub(crate) fn client(timeout: Duration) -> reqwest::Client {
     builder(timeout).build().unwrap_or_default()
 }
 
+/// Finds websites only: a name that leads to this PC or the home network has no address here.
+struct Websites;
+impl reqwest::dns::Resolve for Websites {
+    fn resolve(&self, name: reqwest::dns::Name) -> reqwest::dns::Resolving {
+        Box::pin(async move {
+            let mut found: Vec<std::net::SocketAddr> =
+                tokio::net::lookup_host((name.as_str(), 0)).await?.collect();
+            found.retain(|a| !crate::safe::private(a.ip()));
+            if found.is_empty() {
+                return Err("not a website's address".into());
+            }
+            Ok(Box::new(found.into_iter()) as reqwest::dns::Addrs)
+        })
+    }
+}
+
+/// Whether an address may be loaded for a feed or a plugin. A number isn't looked up
+/// (`Websites`), so it is checked here.
+pub(crate) fn website(url: &reqwest::Url) -> bool {
+    let host = url.host_str().unwrap_or_default();
+    matches!(url.scheme(), "http" | "https")
+        && !host.is_empty()
+        && host
+            .trim_matches(['[', ']'])
+            .parse::<std::net::IpAddr>()
+            .map_or(true, |ip| !crate::safe::private(ip))
+}
+
+/// The start of a client for addresses that come from outside (a feed's pictures, a plugin's
+/// requests): it can't be sent to this PC or the home network, by name, number or redirect.
+pub(crate) fn outside(timeout: Duration) -> reqwest::ClientBuilder {
+    builder(timeout)
+        .dns_resolver(std::sync::Arc::new(Websites))
+        .redirect(reqwest::redirect::Policy::custom(|a| {
+            if a.previous().len() < 10 && website(a.url()) {
+                a.follow()
+            } else {
+                a.stop()
+            }
+        }))
+}
+
+/// A picture from an address in a feed, as a data URL.
+pub(crate) async fn picture(
+    client: &reqwest::Client,
+    url: &str,
+    max: usize,
+) -> Result<String, String> {
+    let u = reqwest::Url::parse(url)
+        .ok()
+        .filter(website)
+        .ok_or("Not a web address")?;
+    let r = client.get(u).polite().await?;
+    if !r.status().is_success() {
+        return Err(format!("The website answered {}", r.status()));
+    }
+    let said = r
+        .headers()
+        .get(reqwest::header::CONTENT_TYPE)
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or_default()
+        .to_ascii_lowercase();
+    let bytes = body(r, max).await?;
+    picture_url(&bytes, &said).ok_or_else(|| "That isn't a picture".into())
+}
+
+/// Picture bytes as a data URL. Goes by the bytes, or else by what the server `said`;
+/// a drawing (SVG) or anything else is refused.
+pub(crate) fn picture_url(bytes: &[u8], said: &str) -> Option<String> {
+    use base64::Engine;
+    let kind = crate::players::picture_type(bytes, said);
+    let known =
+        crate::players::picture_type(bytes, "") != "image/png" || bytes.starts_with(b"\x89PNG");
+    if bytes.is_empty() || kind.contains("svg") || !(known || said.starts_with("image/")) {
+        return None;
+    }
+    let b64 = base64::engine::general_purpose::STANDARD.encode(bytes);
+    Some(format!("data:{kind};base64,{b64}"))
+}
+
+/// The biggest answer Aster takes from a service (the week's earthquakes are about 1 MB).
+pub(crate) const MAX_ANSWER: usize = 16 * 1024 * 1024;
+
+/// All of an answer, up to `max` bytes: a service that has gone wrong can't fill the memory.
+pub(crate) async fn body(mut r: reqwest::Response, max: usize) -> Result<Vec<u8>, String> {
+    if r.content_length().is_some_and(|n| n > max as u64) {
+        return Err("The answer is too big".into());
+    }
+    let mut out = Vec::new();
+    while let Some(part) = r
+        .chunk()
+        .await
+        .map_err(|_| "The service stopped part way through".to_string())?
+    {
+        if out.len() + part.len() > max {
+            return Err("The answer is too big".into());
+        }
+        out.extend_from_slice(&part);
+    }
+    Ok(out)
+}
+
+/// The same, read as JSON.
+pub(crate) async fn json(r: reqwest::Response) -> Result<serde_json::Value, String> {
+    let bytes = body(r, MAX_ANSWER).await?;
+    serde_json::from_slice(&bytes)
+        .map_err(|_| "The service sent something Aster couldn't read".to_string())
+}
+
 pub(crate) fn http() -> &'static reqwest::Client {
     static C: OnceLock<reqwest::Client> = OnceLock::new();
     C.get_or_init(|| client(Duration::from_secs(10)))

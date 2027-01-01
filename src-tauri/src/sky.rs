@@ -122,7 +122,5 @@ pub async fn sky_routes(flights: Vec<Flight>) -> Result<Value, String> {
 
 async fn get_json(req: reqwest::RequestBuilder) -> Result<Value, String> {
     let r = req.answer().await?;
-    r.json::<Value>()
-        .await
-        .map_err(|_| "The service sent something Aster couldn't read".to_string())
+    crate::net::json(r).await
 }

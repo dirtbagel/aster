@@ -49,7 +49,7 @@ pub fn about_open(app: tauri::AppHandle, what: String) -> Result<(), String> {
             "spotify" => "https://developer.spotify.com",
             "pawnio" => "https://pawnio.eu",
             "nws" => "https://www.weather.gov",
-            "issues" => "https://github.com/dirtbagel/aster/issues",
+            "issues" => "https://github.com/dirtbagel/aster/issues/new/choose",
             _ => return Err("Unknown link".into()),
         }
     };

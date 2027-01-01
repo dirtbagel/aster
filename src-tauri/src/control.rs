@@ -144,7 +144,7 @@ fn load(app: &AppHandle) -> Vec<Stored> {
 
 fn save(app: &AppHandle, list: &[Stored]) -> Result<(), String> {
     let b = serde_json::to_vec_pretty(list).map_err(|e| e.to_string())?;
-    std::fs::write(dir(app)?.join("controllers.json"), b).map_err(|e| e.to_string())
+    crate::safe::write(&dir(app)?.join("controllers.json"), &b).map_err(|e| e.to_string())
 }
 
 fn hex(b: &[u8]) -> String {
@@ -153,12 +153,6 @@ fn hex(b: &[u8]) -> String {
 
 fn sha_hex(s: &str) -> String {
     hex(&Sha256::digest(s.as_bytes()))
-}
-
-fn random(n: usize) -> Vec<u8> {
-    let mut b = vec![0u8; n];
-    let _ = getrandom::getrandom(&mut b);
-    b
 }
 
 fn now_secs() -> u64 {
@@ -244,7 +238,7 @@ pub fn control_pair_start(ctl: State<'_, Control>) -> Result<Value, String> {
     if !i.on {
         return Err("Turn controllers on first.".into());
     }
-    let n = u32::from_le_bytes(random(4).try_into().unwrap_or([0; 4])) % 1_000_000;
+    let n = u32::from_le_bytes(crate::safe::random()?) % 1_000_000;
     let code = format!("{n:06}");
     i.pairing = Some(Pairing {
         code: code.clone(),
@@ -626,7 +620,9 @@ fn pair(app: &AppHandle, ctl: &Control, cid: u64, v: &Value) -> (Option<String>,
     if !ok {
         return (Some(err("That code isn't right.")), false);
     }
-    let token = hex(&random(32));
+    let Ok(token) = crate::safe::random::<32>().map(|b| hex(&b)) else {
+        return (Some(err("Aster couldn't make a key. Try again.")), false);
+    };
     let id = sha_hex(&token)[..12].to_string();
     let mut list = load(app);
     list.push(Stored {

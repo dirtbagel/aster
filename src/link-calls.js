@@ -9,6 +9,7 @@ import { listen } from '@tauri-apps/api/event';
 import { nowPlaying, runCommand } from './commands.js';
 import { send } from './player.js';
 import { snap } from './state.js';
+import { el } from './dom.js';
 import { weatherNow } from './weather.js';
 import { newsEnsure, newsState } from './news-data.js';
 import { worldBrief } from './world-brief.js';
@@ -56,7 +57,8 @@ const ACTIONS = {
 
 const GETS = {
   status: () => nowPlaying(),
-  queue: () => [...document.querySelectorAll('#queue-list li')].slice(0, 20).map((li) => li.textContent.trim()),
+  // What Up next shows now. The list keeps its last songs while hidden (another app is playing).
+  queue: () => (el.queueList.hidden ? [] : [...el.queueList.children].map((li) => [li.querySelector('.q-title'), li.querySelector('.q-artist')].map((x) => x?.textContent.trim()).filter(Boolean).join(' · '))),
   weather: () => { const w = weatherNow(); return { wx: w.wx, place: w.place?.name ?? null, at: w.at, kind: w.kind }; },
   // Headlines and summaries only: pictures and links would make the phone reach the internet.
   // Asking keeps the PC's own list fresh, the way opening its News view does.

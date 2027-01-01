@@ -27,6 +27,10 @@
 ; rather than the app's id, so "Delete the application data" on uninstall removes those
 ; too. Only the everyday Aster: a test build (Aster Sunrise) never touches them.
 
+; The installer's first page says that Aster is feature complete (2.3.1). Tauri's installer adds
+; that page after it includes this file, and an update doesn't show it.
+!define MUI_WELCOMEPAGE_TEXT "Setup will guide you through installing Aster.$\r$\n$\r$\nAster is feature complete and in maintenance mode. It still gets security updates, bug fixes and general maintenance, but these arrive eventually, not immediately.$\r$\n$\r$\nNo new features are planned. One could be added if enough people ask for it on Aster's GitHub page.$\r$\n$\r$\nClick Next to continue."
+
 ; Aster Link's folder, into $R9: in Aster-player for the everyday Aster, under the id for a
 ; test build. A macro, because BUNDLEID is only defined after this file is included.
 !macro ASTER_LINK_DIR

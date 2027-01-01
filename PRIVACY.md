@@ -1,6 +1,6 @@
 # Aster privacy policy
 
-Last updated: 23 December 2026
+Last updated: 31 December 2026
 
 Aster is a now-playing and desktop companion app for Windows. This policy says
 what it keeps, what it sends and to whom. In short: Aster has no account, no
@@ -12,7 +12,8 @@ server of its own and no tracking. What you put in it stays on your PC.
   dashboard choices. They are kept in Aster's own folders under your Windows
   user account (%APPDATA% and %LOCALAPPDATA%\Aster-player).
 - If you connect Spotify, its sign-in (access and refresh tokens) is kept in
-  %APPDATA%\Aster-player\spotify.json. "Disconnect Spotify account" in
+  %APPDATA%\Aster-player\spotify.json, encrypted by Windows so that only your
+  Windows account on this PC can read it. "Disconnect Spotify account" in
   Settings deletes it.
 - The game tracker, play times, listening history and PC stats are worked out
   and kept on your PC. Aster never reads your clipboard.
@@ -100,6 +101,9 @@ no firewall rule.
   names. It never sends file paths,
   your Spotify sign-in, or anything to a server or the internet; phones fetch
   nothing online through it.
+- It isn't encrypted on the way: it travels as plain http over your own network,
+  so someone already on your network, and able to listen in on it, could read what
+  is sent and copy a phone's pairing key. Use it only on a network you trust.
 - What it keeps: each paired phone's name, when it was last seen, and a hash of
   its pairing key, in %APPDATA%\Aster-player\link-devices.json. The key itself
   is only on the phone. Forget (or "Disconnect all and new codes") shuts a phone

@@ -6,6 +6,7 @@
 pub mod library;
 pub mod sign_in;
 
+use base64::Engine;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::path::PathBuf;
@@ -66,25 +67,54 @@ fn store_path(app: &AppHandle) -> Option<PathBuf> {
         .map(|d| d.join("spotify.json"))
 }
 
+/// spotify.json since 2.3.1: the keys to the account are sealed (seal.rs). The Client ID isn't
+/// secret, and stays readable so that connecting again starts with it filled in.
+#[derive(Serialize, Deserialize)]
+struct Kept {
+    client_id: String,
+    sealed: String,
+}
+
 fn save(app: &AppHandle, t: &Tokens) {
-    if let Some(p) = store_path(app) {
-        if let Some(dir) = p.parent() {
-            let _ = std::fs::create_dir_all(dir);
-        }
-        // Write beside, then swap in, so a crash can't leave a half-written file.
-        let tmp = p.with_extension("json.tmp");
-        if std::fs::write(&tmp, serde_json::to_vec(t).unwrap_or_default()).is_ok() {
-            let _ = std::fs::rename(&tmp, &p);
-        }
+    let sealed = serde_json::to_vec(t)
+        .ok()
+        .and_then(|b| crate::seal::seal(&b));
+    let (Some(p), Some(sealed)) = (store_path(app), sealed) else {
+        return;
+    };
+    if let Some(dir) = p.parent() {
+        let _ = std::fs::create_dir_all(dir);
     }
+    let kept = Kept {
+        client_id: t.client_id.clone(),
+        sealed: base64::engine::general_purpose::STANDARD.encode(sealed),
+    };
+    let _ = crate::safe::write(&p, &serde_json::to_vec(&kept).unwrap_or_default());
+}
+
+/// The saved sign-in. One this account on this PC can't open leaves only the Client ID.
+fn kept(app: &AppHandle) -> Option<Tokens> {
+    let file = std::fs::read(store_path(app)?).ok()?;
+    if let Ok(k) = serde_json::from_slice::<Kept>(&file) {
+        let opened = base64::engine::general_purpose::STANDARD
+            .decode(&k.sealed)
+            .ok()
+            .and_then(|b| crate::seal::open(&b))
+            .and_then(|b| serde_json::from_slice(&b).ok());
+        return Some(opened.unwrap_or(Tokens {
+            client_id: k.client_id,
+            ..Default::default()
+        }));
+    }
+    // Saved before 2.3.1, readable as it was: sealed from now on.
+    let t: Tokens = serde_json::from_slice(&file).ok()?;
+    save(app, &t);
+    Some(t)
 }
 
 pub fn load(app: &AppHandle) -> Spotify {
-    let tokens = store_path(app)
-        .and_then(|p| std::fs::read(p).ok())
-        .and_then(|b| serde_json::from_slice::<Tokens>(&b).ok());
     Spotify {
-        tokens: Mutex::new(tokens),
+        tokens: Mutex::new(kept(app)),
         refreshing: tokio::sync::Mutex::new(()),
         // A hung request would freeze the queue and leave Like / Add waiting forever.
         // It names Aster like every other request (net.rs).
@@ -232,7 +262,8 @@ async fn api(
     path: &str,
     body: Option<Value>,
 ) -> Result<(reqwest::StatusCode, Value), String> {
-    let Some(mut t) = state.tokens.lock().unwrap().clone() else {
+    let saved = state.tokens.lock().unwrap().clone();
+    let Some(mut t) = saved.filter(|t| !t.refresh_token.is_empty()) else {
         return Err("not_connected".into());
     };
     if now() + 30 >= t.expires_at {

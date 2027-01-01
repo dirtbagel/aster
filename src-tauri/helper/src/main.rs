@@ -26,6 +26,11 @@
 mod fetch;
 mod pawn;
 
+// Aster's own use of Windows' encryption, tested here because build.yml tests this crate on Windows.
+#[cfg(test)]
+#[path = "../../src/seal.rs"]
+mod seal;
+
 use std::ffi::c_void;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;

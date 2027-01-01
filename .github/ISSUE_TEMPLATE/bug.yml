@@ -1,0 +1,36 @@
+name: Report a bug
+description: Something in Aster doesn't work as it should.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Aster is in maintenance mode: bugs do get fixed, but eventually, not immediately.
+        **Everyone can read this.** Leave out anything private, and report security problems [privately](https://github.com/dirtbagel/aster/security/advisories/new).
+  - type: textarea
+    id: what
+    attributes:
+      label: What goes wrong?
+      description: What you did, what happened, and what you expected instead. Screenshots help.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Which version of Aster?
+      description: It's in Settings › About.
+      placeholder: 2.3.1
+    validations:
+      required: true
+  - type: dropdown
+    id: windows
+    attributes:
+      label: Which Windows?
+      options: [Windows 11, Windows 10]
+    validations:
+      required: true
+  - type: input
+    id: player
+    attributes:
+      label: What was playing the music?
+      description: Only if it matters here, such as Spotify, Apple Music, or YouTube in Chrome.

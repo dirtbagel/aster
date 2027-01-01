@@ -14,7 +14,6 @@
 //! belong to their photographers, and its API key is only for trying out.)
 
 use crate::net::Polite;
-use base64::Engine;
 use serde_json::Value;
 use std::sync::OnceLock;
 use std::time::Duration;
@@ -38,10 +37,8 @@ pub async fn world_get(what: String, lat: f64, lon: f64) -> Result<Value, String
 
 async fn fetch(url: &str) -> Result<Value, String> {
     let r = crate::net::http().get(url).answer().await?;
-    let text = r
-        .text()
-        .await
-        .map_err(|_| "The service stopped part way through".to_string())?;
+    let bytes = crate::net::body(r, crate::net::MAX_ANSWER).await?;
+    let text = String::from_utf8_lossy(&bytes).into_owned();
     Ok(serde_json::from_str(&text).unwrap_or(Value::String(text)))
 }
 
@@ -73,56 +70,18 @@ pub async fn world_image(url: String) -> Result<String, String> {
 }
 
 async fn picture(url: &str) -> Result<String, String> {
-    static C: OnceLock<reqwest::Client> = OnceLock::new();
-    let client = C.get_or_init(|| crate::net::client(Duration::from_secs(45)));
-    let mut r = client.get(url).polite().await.map_err(|e| {
-        if e == crate::net::TOO_LONG {
-            "NASA took too long to send the picture".to_string()
-        } else {
-            "Couldn't reach NASA's picture server".to_string()
-        }
-    })?;
-    if !r.status().is_success() {
-        return Err(format!("NASA answered {}", r.status()));
-    }
-    let kind = r
-        .headers()
-        .get(reqwest::header::CONTENT_TYPE)
-        .and_then(|v| v.to_str().ok())
-        .and_then(|v| v.split(';').next())
-        .map(|v| v.trim().to_string())
-        .unwrap_or_default();
-    // Some servers leave the type out; go by the file name then.
-    let kind = if kind.starts_with("image/") && !kind.contains("svg") {
-        kind
-    } else {
-        let l = url.to_ascii_lowercase();
-        if l.ends_with(".png") {
-            "image/png".into()
-        } else if l.ends_with(".gif") {
-            "image/gif".into()
-        } else if l.ends_with(".jpg") || l.ends_with(".jpeg") {
-            "image/jpeg".into()
-        } else {
-            return Err("That isn't a picture".into());
-        }
-    };
-    // Give up on one that is too big before downloading it, or as soon as it proves to be.
-    let too_large = || "The picture is too large".to_string();
-    if r.content_length().is_some_and(|n| n > MAX_PICTURE as u64) {
-        return Err(too_large());
-    }
-    let mut bytes = Vec::new();
-    while let Some(part) = r
-        .chunk()
+    static C: OnceLock<Option<reqwest::Client>> = OnceLock::new();
+    let client = C
+        .get_or_init(|| crate::net::outside(Duration::from_secs(45)).build().ok())
+        .as_ref()
+        .ok_or("Couldn't reach NASA's picture server")?;
+    crate::net::picture(client, url, MAX_PICTURE)
         .await
-        .map_err(|_| "The picture download stopped".to_string())?
-    {
-        if bytes.len() + part.len() > MAX_PICTURE {
-            return Err(too_large());
-        }
-        bytes.extend_from_slice(&part);
-    }
-    let b64 = base64::engine::general_purpose::STANDARD.encode(&bytes);
-    Ok(format!("data:{kind};base64,{b64}"))
+        .map_err(|e| {
+            if e == crate::net::TOO_LONG {
+                "NASA took too long to send the picture".into()
+            } else {
+                e
+            }
+        })
 }

@@ -22,6 +22,8 @@ mod notes;
 mod pins;
 mod players;
 mod plugins;
+mod safe;
+mod seal;
 mod seen;
 mod sensors;
 mod settings_file;

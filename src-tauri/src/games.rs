@@ -28,6 +28,19 @@ pub(crate) fn steam_roots() -> Vec<std::path::PathBuf> {
         std::path::PathBuf::from(r"C:\Program Files (x86)\Steam"),
         std::path::PathBuf::from(r"C:\Program Files\Steam"),
     ];
+    // Steam notes where it is, which can be another drive.
+    let noted = RegKey::predef(HKEY_CURRENT_USER)
+        .open_subkey(r"Software\Valve\Steam")
+        .and_then(|k| k.get_value::<String, _>("SteamPath"));
+    if let Ok(p) = noted {
+        let p = p.replace('/', "\\");
+        if !dirs
+            .iter()
+            .any(|d| d.to_string_lossy().eq_ignore_ascii_case(&p))
+        {
+            dirs.push(p.into());
+        }
+    }
     dirs.retain(|d| d.join("steamapps").is_dir());
     dirs
 }

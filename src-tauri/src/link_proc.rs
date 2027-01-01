@@ -39,12 +39,6 @@ pub fn sha_hex(s: &str) -> String {
     hex(&Sha256::digest(s.as_bytes()))
 }
 
-pub fn random_hex(n: usize) -> String {
-    let mut b = vec![0u8; n];
-    let _ = getrandom::getrandom(&mut b);
-    hex(&b)
-}
-
 fn now_ms() -> u128 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
@@ -62,7 +56,7 @@ pub fn start(
     on_exit: fn(&AppHandle, u32),
 ) -> Result<Proc, String> {
     let dir = exe.parent().ok_or("Aster Link's folder is missing.")?;
-    let secret = random_hex(32);
+    let secret = hex(&crate::safe::random::<32>()?);
     let ticket = dir.join("link.ticket");
     std::fs::write(&ticket, format!("{}\n{}\n", sha_hex(&secret), now_ms()))
         .map_err(|_| "Aster couldn't prepare Aster Link's start.".to_string())?;
