@@ -142,6 +142,7 @@ pub async fn spotify_connect(
         .map_err(|_| OFFLINE.to_string())?;
     let tokens = read_tokens(res, &client_id, None).await?;
     save(&app, &tokens);
+    state.forget_account();
     *state.tokens.lock().unwrap() = Some(tokens);
     Ok(())
 }

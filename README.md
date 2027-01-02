@@ -164,7 +164,9 @@ It uses Authorization Code with PKCE (no client secret) with playback-state,
 library and playlist scopes. Accounts connected before like/playlist support are
 asked to approve the extra access once, the first time either button is used. Tokens are kept in
 `%APPDATA%\Aster-player\spotify.json`, encrypted by Windows for your account (since 2.3.1); "Disconnect Spotify account" in the
-Settings page deletes them. The queue refreshes on each track change and every 30 s.
+Settings page deletes them. The queue refreshes on each track change, every minute while music plays and every 5 minutes while
+it's paused. Spotify limits how many requests each developer account can make and doesn't publish the
+numbers. When a limit is reached, Aster says how long Spotify wants it to wait and asks nothing until then.
 Other apps show "Not available".
 
 ## Sky and today
