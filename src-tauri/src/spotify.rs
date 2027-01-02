@@ -4,6 +4,7 @@
 //! app's Client ID.
 
 pub mod library;
+mod pace;
 pub mod sign_in;
 
 use base64::Engine;
@@ -11,7 +12,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::path::PathBuf;
 use std::sync::Mutex;
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::{Instant, SystemTime, UNIX_EPOCH};
 use tauri::{AppHandle, Manager, State};
 
 pub const REDIRECT_URI: &str = "http://127.0.0.1:43821/callback";
@@ -33,6 +34,15 @@ struct Tokens {
     scope: String,
 }
 
+impl Spotify {
+    /// Another account may be next: it has its own songs, id and limits.
+    fn forget_account(&self) {
+        *self.pace.lock().unwrap() = Default::default();
+        *self.liked.lock().unwrap() = None;
+        *self.me.lock().unwrap() = None;
+    }
+}
+
 impl Tokens {
     fn has_all_scopes(&self) -> bool {
         let granted: Vec<&str> = self.scope.split_whitespace().collect();
@@ -47,6 +57,12 @@ pub struct Spotify {
     /// queue, the current song and the album all load on a track change)
     /// share one refresh instead of racing to spend the same refresh token.
     refreshing: tokio::sync::Mutex<()>,
+    /// What Spotify has asked Aster to leave alone for a while (pace.rs).
+    pace: Mutex<pace::Pace>,
+    /// The last song looked up in Liked Songs, whether it's there, and when that was known.
+    liked: Mutex<Option<(String, bool, Instant)>>,
+    /// The account's id, asked for once.
+    me: Mutex<Option<String>>,
     http: reqwest::Client,
 }
 
@@ -115,7 +131,10 @@ fn kept(app: &AppHandle) -> Option<Tokens> {
 pub fn load(app: &AppHandle) -> Spotify {
     Spotify {
         tokens: Mutex::new(kept(app)),
-        refreshing: tokio::sync::Mutex::new(()),
+        refreshing: Default::default(),
+        pace: Default::default(),
+        liked: Default::default(),
+        me: Default::default(),
         // A hung request would freeze the queue and leave Like / Add waiting forever.
         // It names Aster like every other request (net.rs).
         http: crate::net::client(std::time::Duration::from_secs(10)),
@@ -168,6 +187,7 @@ pub fn open_spotify_uri(uri: String) -> Result<(), String> {
 #[tauri::command]
 pub fn spotify_disconnect(app: AppHandle, state: State<'_, Spotify>) {
     *state.tokens.lock().unwrap() = None;
+    state.forget_account();
     if let Some(p) = store_path(&app) {
         let _ = std::fs::remove_file(p);
     }
@@ -254,7 +274,8 @@ async fn refresh(app: &AppHandle, state: &Spotify, t: &Tokens) -> Result<Tokens,
 }
 
 /// One Web API call with a fresh token; retries once after a 401.
-/// Returns the status and the JSON body (Null when there is none).
+/// Returns the status and the JSON body (Null when there is none). While Spotify has asked for
+/// quiet, it fails without asking.
 async fn api(
     app: &AppHandle,
     state: &Spotify,
@@ -266,6 +287,15 @@ async fn api(
     let Some(mut t) = saved.filter(|t| !t.refresh_token.is_empty()) else {
         return Err("not_connected".into());
     };
+    let reading = method == reqwest::Method::GET;
+    let wait = state
+        .pace
+        .lock()
+        .unwrap()
+        .wait(path, reading, Instant::now());
+    if let Some(why) = wait {
+        return Err(why);
+    }
     if now() + 30 >= t.expires_at {
         t = refresh(app, state, &t).await?;
     }
@@ -294,17 +324,29 @@ async fn api(
             .map_err(|_| OFFLINE.to_string())?;
     }
     let status = res.status();
+    let retry_after = res
+        .headers()
+        .get(reqwest::header::RETRY_AFTER)
+        .and_then(|v| v.to_str().ok())
+        .and_then(|v| v.trim().parse().ok());
     let text = res.text().await.unwrap_or_default();
-    let json = serde_json::from_str(&text).unwrap_or(Value::Null);
+    let json: Value = serde_json::from_str(&text).unwrap_or(Value::Null);
+    if status == reqwest::StatusCode::TOO_MANY_REQUESTS {
+        let quota = json["error"]["reason"].as_str() == Some("QUOTA_EXCEEDED");
+        return Err(state.pace.lock().unwrap().refused(
+            path,
+            reading,
+            retry_after,
+            quota,
+            Instant::now(),
+        ));
+    }
     Ok((status, json))
 }
 
 /// Turn a failed call into a short message for the UI.
 fn api_error(status: reqwest::StatusCode, body: &Value) -> String {
     let why = body["error"]["message"].as_str().unwrap_or("");
-    if status == reqwest::StatusCode::TOO_MANY_REQUESTS {
-        return "Spotify is busy right now. Try again in a minute.".into();
-    }
     if status == reqwest::StatusCode::FORBIDDEN {
         return if why.is_empty() || why == "Forbidden" {
             "Spotify refused that request (403).".into()

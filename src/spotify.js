@@ -16,6 +16,7 @@ let queue = null; // { current, items } from Spotify, or null
 // artists differently (one name, or all of them), so a shared name is enough, and one that still
 // differs after a few looks is taken to be the same song written another way.
 let artistMiss = 0;
+let behind = 0; // looks in a row at which Spotify still had another song than Windows
 const names = (s) => String(s ?? '').toLowerCase().split(/\s*(?:,|;|&| feat\.? | x )\s*/).filter(Boolean);
 function sameSong(title, artist) {
   if (title !== snap?.title) return false;
@@ -25,7 +26,7 @@ function sameSong(title, artist) {
 let current = null; // { id, uri, title, liked } of Spotify's current track
 let queueError = null;
 export let lastQueueKey = null;
-export function setLastQueueKeyState(v) { lastQueueKey = v; artistMiss = 0; }
+export function setLastQueueKeyState(v) { lastQueueKey = v; artistMiss = 0; behind = 0; }
 export let queueTimer = null;
 export function setQueueTimerState(v) { queueTimer = v; }
 
@@ -45,6 +46,11 @@ function spotifyFailed(e) {
   toast('Spotify was disconnected. Connect it again to use Up next.');
 }
 
+// Spotify counts every request towards a quota, and refuses likes and playlists once it's used up.
+// So: once a minute while music plays, every 5 minutes while it's paused, and sooner only when
+// something is off, backing off each time: 4 s, 8 s, 16 s... up to 5 minutes.
+const LOOK = 60_000, LOOK_PAUSED = 300_000;
+const backOff = (times) => Math.min(LOOK_PAUSED, 4_000 * 2 ** (times - 1));
 let queueFails = 0;
 export async function loadQueue() {
   clearTimeout(queueTimer);
@@ -79,9 +85,10 @@ export async function loadQueue() {
     }
     renderQueue();
     renderTrackActions();
-    // Errors back off: 4 s, 8 s, 16 s... up to 2 minutes.
-    const retry = queueFails ? Math.min(120_000, 4_000 * 2 ** (queueFails - 1)) : 4_000;
-    queueTimer = setTimeout(loadQueue, soon ? retry : 30_000);
+    // Spotify can stay on another song for hours: playing on a phone while this PC is paused, say.
+    behind = soon && !queueFails ? behind + 1 : 0;
+    clearTimeout(queueTimer); // two looks at once would each leave a timer
+    queueTimer = setTimeout(loadQueue, soon ? backOff(queueFails || behind) : snap?.playing ? LOOK : LOOK_PAUSED);
     return;
   }
   queueTimer = setTimeout(loadQueue, 30_000);
@@ -344,6 +351,8 @@ async function openPlaylists() {
       playlists = await invoke('spotify_playlists');
       playlistsAt = Date.now();
     } catch (e) {
+      // The list from before still works for adding a song.
+      if (playlists && String(e) !== 'not_connected') return;
       closePlaylists();
       return spotifyFailed(e);
     }

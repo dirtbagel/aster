@@ -4,7 +4,12 @@ use super::sign_in::enc;
 use super::{api, api_error, api_first, Spotify};
 use serde::Serialize;
 use serde_json::Value;
+use std::time::{Duration, Instant};
 use tauri::{AppHandle, State};
+
+/// How long a song's place in Liked Songs is believed before asking again. Aster looks at the
+/// current song every minute, and each look would otherwise spend some of Spotify's quota.
+const LIKED_FOR: Duration = Duration::from_secs(600);
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -157,6 +162,16 @@ pub async fn spotify_album(
 }
 
 async fn liked_state(app: &AppHandle, state: &Spotify, id: &str, uri: &str) -> Option<bool> {
+    let known = |since: Option<Instant>| {
+        let kept = state.liked.lock().unwrap();
+        let (song, liked, at) = kept.as_ref()?;
+        let good = since.map_or(at.elapsed() < LIKED_FOR, |s| *at > s);
+        (song == uri && good).then_some(*liked)
+    };
+    if let Some(liked) = known(None) {
+        return Some(liked);
+    }
+    let asked = Instant::now();
     // /me/library is current; /me/tracks is the older endpoint, now refused
     // (403) for development-mode apps.
     let paths = [
@@ -169,9 +184,13 @@ async fn liked_state(app: &AppHandle, state: &Spotify, id: &str, uri: &str) -> O
     if !s.is_success() {
         return None;
     }
-    v.as_array()
-        .and_then(|a| a.first())
-        .and_then(|b| b.as_bool())
+    // The heart was clicked while this was on its way: that is the newer answer.
+    if let Some(liked) = known(Some(asked)) {
+        return Some(liked);
+    }
+    let liked = v.as_array()?.first()?.as_bool()?;
+    *state.liked.lock().unwrap() = Some((uri.to_string(), liked, Instant::now()));
+    Some(liked)
 }
 
 #[tauri::command]
@@ -193,6 +212,7 @@ pub async fn spotify_set_liked(
     ];
     let (s, v) = api_first(&app, &state, method, &paths, None).await?;
     if s.is_success() {
+        *state.liked.lock().unwrap() = Some((uri, liked, Instant::now()));
         Ok(())
     } else {
         Err(api_error(s, &v))
@@ -205,11 +225,21 @@ pub async fn spotify_playlists(
     app: AppHandle,
     state: State<'_, Spotify>,
 ) -> Result<Vec<Playlist>, String> {
-    let (s, me) = api(&app, &state, reqwest::Method::GET, "/me", None).await?;
-    if !s.is_success() {
-        return Err(api_error(s, &me));
-    }
-    let my_id = me["id"].as_str().unwrap_or_default().to_string();
+    let known = state.me.lock().unwrap().clone();
+    let my_id = match known {
+        Some(id) => id,
+        None => {
+            let (s, me) = api(&app, &state, reqwest::Method::GET, "/me", None).await?;
+            if !s.is_success() {
+                return Err(api_error(s, &me));
+            }
+            let id = me["id"].as_str().unwrap_or_default().to_string();
+            if !id.is_empty() {
+                *state.me.lock().unwrap() = Some(id.clone());
+            }
+            id
+        }
+    };
 
     let mut out = Vec::new();
     let mut next = Some("/me/playlists?limit=50".to_string());
