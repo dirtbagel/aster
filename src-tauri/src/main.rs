@@ -227,7 +227,6 @@ fn main() {
             spotify::sign_in::spotify_cancel,
             spotify::spotify_disconnect,
             spotify::library::spotify_queue,
-            spotify::library::spotify_current,
             spotify::library::spotify_album,
             spotify::library::spotify_set_liked,
             spotify::library::spotify_playlists,

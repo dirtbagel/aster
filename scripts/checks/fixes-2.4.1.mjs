@@ -9,7 +9,7 @@ const track = (title) => ({ id: '1', uri: 'spotify:track:1', title, artist: 'Som
 // 4 seconds for as long as Spotify had another song than Windows, and every 30 seconds otherwise.
 const asks = async (title, playing) => {
   const p = await main({ clock: '2026-12-22T12:00:00-06:00', over: {
-    spotify_status: on, spotify_queue: { current: title, currentArtist: 'Som', items: [] }, spotify_current: track(title),
+    spotify_status: on, spotify_queue: { current: title, currentArtist: 'Som', items: [], song: track(title) },
   } });
   await p.evaluate((s) => window.__media(s), { ...SONG, playing });
   for (let i = 0; i < 10; i++) await p.clock.runFor(60_000);

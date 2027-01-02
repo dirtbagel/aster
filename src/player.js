@@ -12,7 +12,7 @@ import { onAccentChange, withAccent } from './theme-editor.js';
 import { listenNote } from './listening.js';
 import { appName, dull, seen, setSnapState, snap, spotify } from './state.js';
 import { el } from './dom.js';
-import { currentTrack, lastQueueKey, loadQueue, queueTimer, renderLinks, renderQueue, renderTrackActions, setLastQueueKeyState, setQueueTimerState } from './spotify.js';
+import { currentTrack, lastQueueKey, lookAtSong, renderLinks, renderQueue, renderTrackActions, setLastQueueKeyState } from './spotify.js';
 import { infoTrackChanged } from './songinfo.js';
 import { vizUpdate } from './visualizer.js';
 import { coverMoving } from './cover-motion.js';
@@ -80,8 +80,7 @@ export function render(s) {
   if (s.trackKey !== lastQueueKey) {
     setLastQueueKeyState(s.trackKey);
     // Spotify's API lags Windows by a moment after a skip.
-    clearTimeout(queueTimer);
-    setQueueTimerState(setTimeout(loadQueue, 900));
+    lookAtSong();
   }
   // The queue, track buttons, info and links only change with the song
   // (most updates are just play/pause or a new position).

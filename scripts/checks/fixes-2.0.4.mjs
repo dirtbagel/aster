@@ -73,7 +73,7 @@ T['Two songs with the same title'] = async () => {
   const bad = [];
   const track = (artist) => ({ id: 'x1', uri: 'spotify:track:x1', title: 'A', artist, liked: false, image: null, explicit: true });
   for (const [artist, same] of [['Somebody Else', false], ['Som, Guest', true]]) {
-    const p = await main({ over: { spotify_status: { connected: true, needsReconnect: false, clientId: 'c', redirectUri: '' }, spotify_queue: { current: 'A', currentArtist: artist, items: [] }, spotify_current: track(artist) } });
+    const p = await main({ over: { spotify_status: { connected: true, needsReconnect: false, clientId: 'c', redirectUri: '' }, spotify_queue: { current: 'A', currentArtist: artist, items: [], song: track(artist) } } });
     await media(p);
     await p.waitForTimeout(1300);
     const like = await p.evaluate(() => { const b = document.getElementById('like'); return Boolean(b?.offsetParent) && !b.disabled; });
