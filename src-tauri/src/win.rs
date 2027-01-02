@@ -1,9 +1,10 @@
 //! Small Windows calls that several parts of Aster share: running programs and where their
-//! files are, and running one as administrator.
+//! files are, running one as administrator, and how fine a screen's pixels are.
 
 use std::path::Path;
 use windows::core::{PCWSTR, PWSTR};
-use windows::Win32::Foundation::CloseHandle;
+use windows::Win32::Foundation::{CloseHandle, HWND};
+use windows::Win32::Graphics::Gdi::{MonitorFromWindow, MONITOR_DEFAULTTONEAREST};
 use windows::Win32::System::Diagnostics::ToolHelp::{
     CreateToolhelp32Snapshot, Process32FirstW, Process32NextW, PROCESSENTRY32W, TH32CS_SNAPPROCESS,
 };
@@ -11,6 +12,7 @@ use windows::Win32::System::Threading::{
     GetExitCodeProcess, OpenProcess, QueryFullProcessImageNameW, WaitForSingleObject, INFINITE,
     PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION,
 };
+use windows::Win32::UI::HiDpi::{GetDpiForMonitor, MDT_RAW_DPI};
 use windows::Win32::UI::Shell::{ShellExecuteExW, SEE_MASK_NOCLOSEPROCESS, SHELLEXECUTEINFOW};
 use windows::Win32::UI::WindowsAndMessaging::SHOW_WINDOW_CMD;
 
@@ -78,4 +80,19 @@ pub fn run_elevated(exe: &Path, args: &str, show: SHOW_WINDOW_CMD) -> windows::c
         let _ = CloseHandle(info.hProcess);
         Ok(code)
     }
+}
+
+/// Real pixels per inch of the screen the window is on, from the size the screen gives Windows
+/// (Settings › About › Test tools › Window size). None when it gives none, as some TVs and
+/// projectors do, or one that can't be right.
+#[tauri::command]
+pub fn screen_ppi(window: tauri::WebviewWindow) -> Option<f64> {
+    let hwnd = HWND(window.hwnd().ok()?.0 as _);
+    let (mut x, mut y) = (0u32, 0u32);
+    unsafe {
+        let screen = MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST);
+        GetDpiForMonitor(screen, MDT_RAW_DPI, &mut x, &mut y).ok()?;
+    }
+    let ppi = (f64::from(x) + f64::from(y)) / 2.0;
+    (30.0..=1000.0).contains(&ppi).then_some(ppi)
 }

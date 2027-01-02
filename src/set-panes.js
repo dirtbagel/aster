@@ -52,7 +52,7 @@ import { pickPlace, wxPlace } from './weather.js';
 import { applyDull, autostart, fullscreen, nightCheck, pinned, setAutostart, setDull, setFullscreen, setLocked, setNightDim, setPinned, setTheme } from './window.js';
 import './star-pause.js';
 
-const ui = { sw, choice, action };
+const ui = { sw, choice, action, value };
 const save = (key, on) => localStorage.setItem(key, on ? '1' : '0');
 const cleared = (label, title) => notice({ id: 'cleared', kind: 'sun', label, title, ms: 4000 });
 const note = (text) => Object.assign(document.createElement('p'), { className: 'set-note', textContent: text });
@@ -303,7 +303,7 @@ export const TOPIC_ROWS = {
   'about/backup': backupGroups,
   'about/privacy': privacyGroups,
   'about/sources': sourceGroups,
-  'about/test': (ctx) => debugGroups(group, ui, ctx.redraw),
+  'about/test': (ctx) => debugGroups(group, ui, ctx.redraw, ctx.signal),
 };
 
 /** The set-up page's rows (setup-page.js): the same ones, a few from here and there. */
@@ -355,5 +355,5 @@ export const NOW = {
   'devices/phone': () => (!link.installed ? 'Not installed' : onOff(link.on)),
   'devices/plugins': () => 'Cards made by other people',
   'about/version': () => `Version ${APP_VERSION || '–'}`,
-  'about/test': () => (testingWeather() || debugNow().moon ? 'Test sky showing' : 'Try out weather and moons'),
+  'about/test': () => (testingWeather() || debugNow().moon ? 'Test sky showing' : 'Window size, weather and moons'),
 };
