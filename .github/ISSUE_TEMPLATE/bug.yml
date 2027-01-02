@@ -19,7 +19,7 @@ body:
     attributes:
       label: Which version of Aster?
       description: It's in Settings › About.
-      placeholder: 2.3.1
+      placeholder: 2.4.0
     validations:
       required: true
   - type: dropdown

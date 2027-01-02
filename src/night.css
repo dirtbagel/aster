@@ -186,4 +186,21 @@
   .settings .dbg-row > .dbg-val { flex: 1; width: auto; }
 }
 .settings .choice-row.dbg-wx > .seg { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+/* Window size (window-size.js) */
+.ws-box { display: flex; align-items: center; gap: 8px; flex: none; }
+.ws-x { color: var(--text-3); font-size: 13px; }
+.ws-in {
+  width: 76px; min-height: 32px; box-sizing: border-box; padding: 0 10px; border-radius: calc(10px * var(--rk, 1));
+  border: 1px solid rgb(var(--w) / 0.14); background: var(--inset, rgb(var(--w) / 0.08)); color: inherit;
+  font: inherit; font-size: 13px; font-variant-numeric: tabular-nums; appearance: textfield;
+}
+.ws-in::-webkit-inner-spin-button, .ws-in::-webkit-outer-spin-button { appearance: none; margin: 0; }
+#app.theme-light .ws-in { border-color: rgba(0,0,0,.14); }
+.settings .ws-row { flex-wrap: wrap; row-gap: 8px; padding-block: 10px; }
+.settings .ws-row > .set-lab { flex: 1 1 180px; }
+@container main (max-width: 440px) {
+  .settings .ws-row > .ws-box { flex: 1 1 100%; min-width: 0; gap: 6px; }
+  .ws-in { flex: 0 1 76px; min-width: 0; }
+  .settings .ws-now { flex-wrap: wrap; row-gap: 2px; padding-block: 10px; }
+}
 @container main (max-width: 440px) { .settings .choice-row.dbg-wx > .seg { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

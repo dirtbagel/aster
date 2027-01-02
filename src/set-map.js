@@ -93,7 +93,7 @@ export const CATS = [
     { id: 'backup', name: 'Back up and share', icon: svg.save, words: 'Your settings as a code or a file', find: [['Back up and share', 'backup settings code export import copy restore reset undo']] },
     { id: 'privacy', name: 'Privacy', icon: svg.lock, words: 'What Aster sends, and to whom', find: [['Privacy', 'policy data tracking licence']] },
     { id: 'sources', name: 'Data sources', icon: svg.globe, words: 'Where the weather, news and sky come from', find: [['Data sources', 'credits licences weather maps']] },
-    { id: 'test', name: 'Test tools', icon: svg.tube, words: 'Try out weather and moons', find: [['Test tools', 'debug weather moon phase rain snow storm fog try sky']] },
+    { id: 'test', name: 'Test tools', icon: svg.tube, words: 'Window size, weather and moons', find: [['Test tools', 'debug weather moon phase rain snow storm fog try sky'], ['Window size', 'resize width height pixels inches aspect ratio shape dimensions', 'Window size']] },
   ] },
 ];
 

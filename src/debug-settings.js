@@ -1,9 +1,10 @@
-// Settings › About › Test tools: set the weather and the moon by hand to see what they do to Aster. The values are
-// debug.js's and last until Aster closes. Other harmless testing tools belong here too.
+// Settings › About › Test tools: set the window's size (window-size.js), the weather and the moon by hand to see what
+// they do to Aster. The sky's values are debug.js's and last until Aster closes. Other harmless testing tools belong here too.
 import { TEST_WEATHER, debugNow, resetDebug, setDebug, testMoon, testingWeather } from './debug.js';
 import { moonSvg } from './moon-svg.js';
 import { moonName } from './world-data.js';
 import { mk } from './util.js';
+import { windowSizeGroup } from './window-size.js';
 
 
 // A label, a slider and what it stands at.
@@ -21,7 +22,7 @@ function slider(label, get, set, says) {
 }
 
 /** The groups of Settings › About › Test tools. */
-export function debugGroups(group, { sw, choice, action }, redraw) {
+export function debugGroups(group, { sw, choice, action, value }, redraw, signal) {
   const look = () => action('Take a look', 'Show me', () => window.dispatchEvent(new CustomEvent('aster:go', { detail: 'music' })), 'Goes to the Music page, where it all shows.');
 
   const wx = choice('Weather', [['', 'Real'], ...Object.entries(TEST_WEATHER).map(([k, [name]]) => [k, name])], () => debugNow().wx, (v) => { setDebug({ wx: v }); redraw(); });
@@ -45,8 +46,8 @@ export function debugGroups(group, { sw, choice, action }, redraw) {
       slider('Where it is', () => debugNow().place, (v) => setDebug({ place: v }), () => { const p = debugNow().place; return p < 0.2 ? 'Rising' : p < 0.42 ? 'Climbing' : p < 0.58 ? 'At its highest' : p < 0.8 ? 'Sinking' : 'Setting'; }),
       look());
   }
-  const groups = [group('Weather', wxRows), group('Moon', moonRows)];
+  const groups = [windowSizeGroup(group, { choice, value }, redraw, signal), group('Weather', wxRows), group('Moon', moonRows)];
   if (testingWeather() || debugNow().moon) groups.push(group('', [action('Back to the real sky', 'Reset', () => { resetDebug(); redraw(); })]));
-  groups[groups.length - 1].append(mk('p', 'set-foot', 'For seeing what Aster can look like. Nothing here is saved: closing Aster brings the real sky back.'));
+  groups[groups.length - 1].append(mk('p', 'set-foot', 'For seeing what Aster can look like. A test sky isn’t saved: closing Aster brings the real one back.'));
   return groups;
 }

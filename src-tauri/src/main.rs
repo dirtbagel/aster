@@ -248,6 +248,7 @@ fn main() {
             sys::sys_dash,
             sys::ping::ping_target,
             seen::window_pin,
+            win::screen_ppi,
             sys::addon::sensors_info,
             sys::addon::sensors_addon,
             apps::weather_alerts,
