@@ -4,7 +4,7 @@ import './spotify.js'; // runs before this module (load order: see main.js)
 import { flipped, setFlippedState, snap, spotify } from './state.js';
 import { el } from './dom.js';
 import { fmt } from './player.js';
-import { currentTrack, isSpotify, loadQueue } from './spotify.js';
+import { currentTrack, isSpotify, lookForInfo } from './spotify.js';
 import { extra } from './extras.js';
 import { settled } from './song-details.js';
 
@@ -76,7 +76,7 @@ export function infoTrackChanged() {
   infoKey = key;
   renderInfo();
   if (waiting) {
-    loadQueue();
+    lookForInfo();
     // No match from Spotify (an ad, DJ voice-over): go ahead without it.
     setTimeout(() => { if (infoKey === key && !infoCache.has(key)) fetchInfo(key, null); }, 3000);
     return;

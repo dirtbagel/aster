@@ -17,8 +17,7 @@ T['A phone sees Up next as song and artist, and only while there is one'] = asyn
   const item = (title, artist) => ({ title, artist, image: null, durationMs: 1000 });
   const p = await main({ over: {
     spotify_status: { connected: true, needsReconnect: false, clientId: 'x', redirectUri: '' },
-    spotify_queue: { current: 'A', currentArtist: 'Som', items: [item('One', 'Ann'), item('Two', 'Ben')] },
-    spotify_current: { id: '1', uri: 'spotify:track:1', title: 'A', artist: 'Som', liked: false },
+    spotify_queue: { current: 'A', currentArtist: 'Som', items: [item('One', 'Ann'), item('Two', 'Ben')], song: { id: '1', uri: 'spotify:track:1', title: 'A', artist: 'Som', liked: false } },
   } });
   const ask = async () => {
     await p.evaluate(() => window.__emit('link-call', { req: 'q', kind: 'get', name: 'queue', args: {} }));

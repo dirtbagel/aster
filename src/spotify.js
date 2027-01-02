@@ -27,8 +27,7 @@ let current = null; // { id, uri, title, liked } of Spotify's current track
 let queueError = null;
 export let lastQueueKey = null;
 export function setLastQueueKeyState(v) { lastQueueKey = v; artistMiss = 0; behind = 0; }
-export let queueTimer = null;
-export function setQueueTimerState(v) { queueTimer = v; }
+let queueTimer = null;
 
 export const isSpotify = () => snap?.activeName === 'Spotify';
 
@@ -52,16 +51,35 @@ function spotifyFailed(e) {
 const LOOK = 60_000, LOOK_PAUSED = 300_000;
 const backOff = (times) => Math.min(LOOK_PAUSED, 4_000 * 2 ** (times - 1));
 let queueFails = 0;
+let looks = 0; // which look is the newest: only that one counts, and decides when the next is
+
+function lookIn(ms) {
+  looks++;
+  clearTimeout(queueTimer);
+  queueTimer = setTimeout(loadQueue, ms);
+}
+
+// A new song: look once Spotify has had a moment to catch up. While someone skips through songs,
+// only the first is looked up at once; the next look waits until they've stayed on one.
+const SKIPPING = 5_000, STAYED = 2_500;
+let songAt = -Infinity;
+export function lookAtSong() {
+  const now = performance.now();
+  lookIn(now - songAt < SKIPPING ? STAYED : 900);
+  songAt = now;
+}
+/** The song card is waiting for Spotify's details: look now, unless the new song's look is on its way. */
+export function lookForInfo() { if (performance.now() - songAt > STAYED) loadQueue(); }
+
 export async function loadQueue() {
   clearTimeout(queueTimer);
+  const mine = ++looks;
   // Nobody is looking (hidden, covered, or a game is up): check back later.
   if (document.hidden || !seen) { queueTimer = setTimeout(loadQueue, 30_000); return; }
   if (spotify.connected && isSpotify()) {
     let soon;
-    const [qr, cr] = await Promise.allSettled([
-      invoke('spotify_queue'),
-      spotify.needsReconnect ? Promise.resolve(null) : invoke('spotify_current'),
-    ]);
+    const [qr] = await Promise.allSettled([invoke('spotify_queue', { withSong: !spotify.needsReconnect })]);
+    if (mine !== looks) return; // the song changed meanwhile, or a newer look is under way
     if (qr.status === 'fulfilled') {
       const q = qr.value ?? { items: [] };
       // Spotify's API catches up a beat after Windows does. If it still
@@ -77,8 +95,8 @@ export async function loadQueue() {
       if (queueError === 'not_connected') { setSpotifyState({ ...spotify, connected: false, needsReconnect: false }); queue = null; forgetAccount(); }
       soon = true;
     }
-    if (cr.status === 'fulfilled') {
-      current = cr.value;
+    if (qr.status === 'fulfilled') {
+      current = qr.value?.song ?? null;
       if (current && current.title === snap?.title && !sameSong(current.title, current.artist)) artistMiss++;
       window.dispatchEvent(new CustomEvent('aster:spotify-current', { detail: current })); // the player's sharper art
       if (current && snap?.title && !currentTrack()) soon = true;
@@ -87,7 +105,6 @@ export async function loadQueue() {
     renderTrackActions();
     // Spotify can stay on another song for hours: playing on a phone while this PC is paused, say.
     behind = soon && !queueFails ? behind + 1 : 0;
-    clearTimeout(queueTimer); // two looks at once would each leave a timer
     queueTimer = setTimeout(loadQueue, soon ? backOff(queueFails || behind) : snap?.playing ? LOOK : LOOK_PAUSED);
     return;
   }
@@ -181,8 +198,7 @@ async function skipTo(item, count) {
   } finally {
     skipping = false;
     el.queueList.classList.remove('busy');
-    clearTimeout(queueTimer);
-    queueTimer = setTimeout(loadQueue, 1200);
+    lookIn(1200);
   }
 }
 
@@ -285,8 +301,9 @@ el.like.onclick = () => toggleLike();
 
 let playlists = null;
 let playlistsAt = 0;
+let playlistsComing = null; // the request under way, shared if the list is opened again meanwhile
 // Another account may be connected next: it has its own playlists and likes.
-function forgetAccount() { current = null; playlists = null; closePlaylists(); }
+function forgetAccount() { current = null; playlists = null; playlistsComing = null; closePlaylists(); }
 
 function renderPlaylists() {
   const q = el.plFilter.value.trim().toLowerCase();
@@ -347,10 +364,15 @@ async function openPlaylists() {
   renderPlaylists();
   el.plFilter.focus();
   if (!playlists || Date.now() - playlistsAt > 5 * 60_000) {
+    const coming = playlistsComing ??= invoke('spotify_playlists');
     try {
-      playlists = await invoke('spotify_playlists');
+      const got = await coming;
+      if (coming !== playlistsComing && playlists !== got) return; // another account since
+      playlists = got;
       playlistsAt = Date.now();
+      playlistsComing = null;
     } catch (e) {
+      if (coming === playlistsComing) playlistsComing = null;
       // The list from before still works for adding a song.
       if (playlists && String(e) !== 'not_connected') return;
       closePlaylists();

@@ -11,6 +11,9 @@ use tauri::{AppHandle, State};
 /// current song every minute, and each look would otherwise spend some of Spotify's quota.
 const LIKED_FOR: Duration = Duration::from_secs(600);
 
+/// Between two pages of playlists, so a large library isn't asked for in one burst.
+const PAGE_GAP: Duration = Duration::from_millis(500);
+
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Current {
@@ -66,37 +69,20 @@ pub struct Queue {
     /// What Spotify thinks is playing, to match against Windows' view.
     current: Option<String>,
     current_artist: Option<String>,
+    /// The same song in full, when it was asked for and is one that can be liked.
+    song: Option<Current>,
     items: Vec<QueueItem>,
 }
 
-#[tauri::command]
-pub async fn spotify_current(
-    app: AppHandle,
-    state: State<'_, Spotify>,
-) -> Result<Option<Current>, String> {
-    let (s, v) = api(
-        &app,
-        &state,
-        reqwest::Method::GET,
-        "/me/player/currently-playing",
-        None,
-    )
-    .await?;
-    if s == reqwest::StatusCode::NO_CONTENT {
-        return Ok(None);
+/// The song in an answer from Spotify, and whether it's in Liked Songs.
+async fn song(app: &AppHandle, state: &Spotify, item: &Value) -> Option<Current> {
+    // No id: ads, local files, DJ voice-overs.
+    let (id, uri) = (item["id"].as_str()?, item["uri"].as_str()?);
+    if item["type"].as_str() != Some("track") {
+        return None; // a podcast
     }
-    if !s.is_success() {
-        return Err(api_error(s, &v));
-    }
-    let item = &v["item"];
-    let (Some(id), Some(uri)) = (item["id"].as_str(), item["uri"].as_str()) else {
-        return Ok(None); // ads, local files, DJ voice-overs
-    };
-    if v["currently_playing_type"].as_str() != Some("track") {
-        return Ok(None);
-    }
-    let liked = liked_state(&app, &state, id, uri).await;
-    Ok(Some(Current {
+    let liked = liked_state(app, state, id, uri).await;
+    Some(Current {
         id: id.to_string(),
         uri: uri.to_string(),
         title: item["name"].as_str().unwrap_or_default().to_string(),
@@ -119,7 +105,7 @@ pub async fn spotify_current(
                 .filter(|u| u.starts_with("https://"))
                 .map(String::from)
         }),
-    }))
+    })
 }
 
 /// Label and copyright line for the song info card.
@@ -276,6 +262,9 @@ pub async fn spotify_playlists(
             .as_str()
             .map(String::from)
             .filter(|_| out.len() < 300);
+        if next.is_some() {
+            tokio::time::sleep(PAGE_GAP).await;
+        }
     }
     Ok(out)
 }
@@ -301,13 +290,20 @@ pub async fn spotify_add_to_playlist(
     }
 }
 
+/// Up next and the current song, which Spotify gives in one answer. `with_song`: the song too, which
+/// can take a second request to see if it's liked.
 #[tauri::command]
-pub async fn spotify_queue(app: AppHandle, state: State<'_, Spotify>) -> Result<Queue, String> {
+pub async fn spotify_queue(
+    app: AppHandle,
+    state: State<'_, Spotify>,
+    with_song: bool,
+) -> Result<Queue, String> {
     let (s, body) = api(&app, &state, reqwest::Method::GET, "/me/player/queue", None).await?;
     if s == reqwest::StatusCode::NO_CONTENT {
         return Ok(Queue {
             current: None,
             current_artist: None,
+            song: None,
             items: vec![],
         });
     }
@@ -318,9 +314,16 @@ pub async fn spotify_queue(app: AppHandle, state: State<'_, Spotify>) -> Result<
         .as_array()
         .map(|q| q.iter().map(to_item).collect())
         .unwrap_or_default();
+    let playing = &body["currently_playing"];
+    let song = if with_song {
+        song(&app, &state, playing).await
+    } else {
+        None
+    };
     Ok(Queue {
-        current: body["currently_playing"]["name"].as_str().map(String::from),
-        current_artist: artists(&body["currently_playing"]),
+        song,
+        current: playing["name"].as_str().map(String::from),
+        current_artist: artists(playing),
         items,
     })
 }
